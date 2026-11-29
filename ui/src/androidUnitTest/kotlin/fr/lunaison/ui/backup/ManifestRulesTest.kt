@@ -21,7 +21,16 @@ class ManifestRulesTest {
         val manifest = withoutComments(File(appMain, "AndroidManifest.xml"))
         val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
 
-        assertEquals(setOf("android.permission.POST_NOTIFICATIONS", "android.permission.CAMERA"), permissions)
+        assertEquals(
+            setOf(
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.CAMERA",
+                // Rappels à l'heure exacte (pilule) : sans elles, Android peut différer l'alarme de plusieurs heures.
+                "android.permission.SCHEDULE_EXACT_ALARM",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+            ),
+            permissions,
+        )
         assertFalse(manifest.contains("INTERNET"))
         assertFalse(manifest.contains("EXTERNAL_STORAGE"))
     }
