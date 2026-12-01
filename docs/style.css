@@ -212,3 +212,20 @@ dialog.zoom img { display: block; max-width: 94vw; max-height: 82vh; width: auto
   .brand { color: #000; }
   .card, .figure, .callout, .faq details { background: #fff; box-shadow: none; break-inside: avoid; }
 }
+
+/* Page d'accueil : besoins, engagements, bientôt. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.need { display: grid; gap: var(--space-2) var(--space-5); padding: var(--space-5) 0; border-top: 1px solid var(--line); align-items: start; }
+@media (min-width: 760px) { .need { grid-template-columns: 1fr 1.25fr; } }
+.need .num { color: var(--clay); font-weight: 800; letter-spacing: .08em; font-size: var(--step--2); text-transform: uppercase; margin: 0 0 6px; }
+.need h3 { font-size: var(--step-2); line-height: 1.2; margin: 0; }
+.need .body ul { margin: 0 0 var(--space-2); padding-left: 1.2em; color: var(--text-muted); }
+.need .body li { margin-bottom: .5rem; }
+.need .body li strong { color: var(--text); }
+.need .body p { margin: 0 0 var(--space-2); max-width: var(--measure); }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--line); list-style: none; padding: 0; margin: var(--space-3) 0; }
+.rules li { padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.rules strong { display: block; font-size: var(--step-1); }
+.rules span { color: var(--text-muted); font-size: var(--step--1); }
+.soon { margin: 0; padding-left: 1.2em; color: var(--text-muted); max-width: var(--measure); }
+.soon li { margin-bottom: .5rem; }
