@@ -71,6 +71,11 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun `TEMPORAIRE affiche le schema 10`() {
+        kotlin.test.fail("SCHEMA10<<<\n" + latestSchema.readText() + "\n>>>SCHEMA10")
+    }
+
+    @Test
     fun `la migration 9 vers 10 ajoute le registre des profils sans toucher aux donnees`() = withDatabase { conn, db ->
         createV1(db)
         LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 9 }.forEach { step -> step.statements.forEach(db::execSQL) }
