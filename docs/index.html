@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lunaison : suivre son cycle, sans compte et sans Internet</title>
-  <meta name="description" content="Lunaison est une appli gratuite et libre pour suivre son cycle menstruel : noter ses journées, savoir quand arrivent les prochaines règles, comprendre ce qui se passe. Sans compte, sans publicité, sans Internet.">
+  <meta name="description" content="Notez vos règles, voyez à peu près quand arrivent les prochaines et comprenez ce qui se passe. Appli Android gratuite et libre, sans compte et sans Internet.">
   <meta property="og:title" content="Lunaison : suivre son cycle, sans compte et sans Internet">
-  <meta property="og:description" content="Lunaison est une appli gratuite et libre pour suivre son cycle menstruel : noter ses journées, savoir quand arrivent les prochaines règles, comprendre ce qui se passe. Sans compte, sans publicité, sans Internet.">
+  <meta property="og:description" content="Notez vos règles, voyez à peu près quand arrivent les prochaines et comprenez ce qui se passe. Appli Android gratuite et libre, sans compte et sans Internet.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://pilmil-studio.github.io/lunaison/">
   <meta property="og:image" content="https://pilmil-studio.github.io/lunaison/marketing/captures/fr/accueil.png">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="en" href="en/index.html">
+  <link rel="stylesheet" href="pilmil.css">
   <link rel="stylesheet" href="style.css">
 <link rel="canonical" href="https://pilmil-studio.github.io/lunaison/">
-<script type="application/ld+json" data-ref="app">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Lunaison", "operatingSystem": "Android", "applicationCategory": "HealthApplication", "description": "Lunaison est une appli gratuite et libre pour suivre son cycle menstruel : noter ses journées, savoir quand arrivent les prochaines règles, comprendre ce qui se passe. Sans compte, sans publicité, sans Internet.", "url": "https://pilmil-studio.github.io/lunaison/", "inLanguage": "fr", "installUrl": "https://play.google.com/store/apps/details?id=fr.lunaison", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "isAccessibleForFree": true, "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": "Pilmil Studio", "url": "https://pilmil-studio.github.io/"}}</script>
+<script type="application/ld+json" data-ref="app">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Lunaison", "operatingSystem": "Android", "applicationCategory": "HealthApplication", "description": "Notez vos règles, voyez à peu près quand arrivent les prochaines et comprenez ce qui se passe. Appli Android gratuite et libre, sans compte et sans Internet.", "url": "https://pilmil-studio.github.io/lunaison/", "inLanguage": "fr", "installUrl": "https://play.google.com/store/apps/details?id=fr.lunaison", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "isAccessibleForFree": true, "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": "Pilmil Studio", "url": "https://pilmil-studio.github.io/"}}</script>
 </head>
-<body>
+<body class="page-pm">
   <a class="skip" href="#contenu">Aller au contenu</a>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="./">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#F1E2EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <img src="icone.svg" alt="" width="32" height="32">
         Lunaison
       </a>
       <nav class="site-nav" aria-label="Navigation du site">
@@ -29,6 +30,7 @@
         <a href="guides.html">Guides</a>
         <a href="fonctionnement.html">Comment ça marche</a>
         <a href="sources.html">Ce que disent les études</a>
+        <a href="professionnels.html">Soignants</a>
         <a href="questions.html">Questions</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="en/index.html" lang="en" hreflang="en">English</a>
@@ -36,291 +38,222 @@
     </div>
   </header>
   <main id="contenu" class="wrap">
-    <section class="hero">
-      <p class="eyebrow">Appli de suivi du cycle pour Android</p>
-      <h1>Votre cycle, rien qu'à vous.</h1>
-      <p class="lead">Lunaison vous aide à noter vos règles et comment vous vous sentez, à savoir à peu près quand arrivent les prochaines, et à comprendre ce qui se passe dans votre corps. Elle est gratuite, sans compte, sans publicité et sans Internet : ce que vous notez reste sur votre téléphone.</p>
-      <div class="actions">
-        <a class="button" href="#installer">Installer Lunaison</a>
-        <a class="button secondary" href="#besoins">Ce que vous y trouvez</a>
+    <section class="home-hero">
+      <div>
+        <p class="eyebrow">Appli de suivi du cycle pour Android</p>
+        <h1>Votre cycle, rien qu'à vous.</h1>
+        <p class="lead">Notez vos règles et comment vous vous sentez, voyez à peu près quand arrivent les prochaines, et comprenez ce qui se passe dans votre corps.</p>
+        <p class="pm-status">En test sur Google Play · APK disponible sur GitHub</p>
+        <div class="pm-actions">
+          <a class="pm-btn" href="#installer">Installer Lunaison</a>
+          <a class="pm-btn pm-ghost" href="#besoins">Ce que vous y trouvez</a>
+        </div>
+        <ul class="badges" aria-label="Nos engagements">
+          <li>Gratuit</li>
+          <li>Sans compte</li>
+          <li>Sans publicité</li>
+          <li>Sans Internet</li>
+        </ul>
       </div>
-      <p class="source">Android 8 ou plus · Libre et gratuit · La version iPhone est en développement.</p>
+      <div class="pm-seq-visual">
+        <div class="pm-daynight">
+          <input type="radio" name="accueil" id="accueil-j" checked><label for="accueil-j">Jour</label>
+          <input type="radio" name="accueil" id="accueil-n"><label for="accueil-n">Nuit</label>
+          <figure class="pm-phone">
+            <img class="pm-day" src="captures/accueil.png" alt="Accueil en thème clair : jour 28 du cycle, phase lutéale, plage probable des prochaines règles et boutons pour noter sa journée" width="461" height="1000">
+            <img class="pm-night" src="captures/accueil_sombre.png" alt="Le même accueil en thème sombre : jour du cycle, phase et plage probable des prochaines règles" width="461" height="1000">
+          </figure>
+        </div>
+      </div>
     </section>
 
-    <section aria-labelledby="promesses">
-      <h2 id="promesses" class="sr">En bref</h2>
-      <ul class="rules">
-        <li><strong>Gratuit</strong><span>Pas d'abonnement, pas de fonction payante.</span></li>
-        <li><strong>Sans compte</strong><span>Vous ouvrez l'appli, vous notez.</span></li>
-        <li><strong>Sans publicité</strong><span>Personne ne vous suit pour vous vendre quoi que ce soit.</span></li>
-        <li><strong>Sans Internet</strong><span>Ce que vous notez ne quitte pas votre téléphone.</span></li>
-      </ul>
-    </section>
-
-    <section class="section" id="besoins" aria-labelledby="besoins-titre">
-      <p class="eyebrow">Ce dont vous avez besoin</p>
+    <section class="pm-section" id="besoins" aria-labelledby="besoins-titre">
       <h2 id="besoins-titre">Ce que vous vous dites, et ce que Lunaison fait</h2>
-      <p>Voici les questions qu'on se pose le plus souvent à propos de son cycle, et ce que fait l'appli pour y répondre.</p>
 
-      <article class="need">
-        <div><p class="num">Besoin n° 1</p><h3>« Je voudrais savoir où j'en suis, et quand arrivent mes prochaines règles. »</h3></div>
-        <div class="body">
+      <article class="pm-seq">
+        <div>
+          <h3>« Je voudrais savoir où j'en suis, et quand arrivent mes prochaines règles. »</h3>
           <ul>
-            <li><strong>L'accueil vous dit où vous en êtes</strong> : le jour du cycle, la phase en cours et un conseil du moment.</li>
-            <li><strong>Une prévision en fourchette de dates</strong>, calculée d'après vos six derniers cycles. Une prévision reste une estimation : l'appli ne promet jamais une date exacte.</li>
-            <li><strong>Un réglage pour les cycles très variables</strong> (périménopause, syndrome des ovaires polykystiques) : les fourchettes s'élargissent et l'appli ne s'alarme pas d'un retard.</li>
-            <li><strong>Une pause des prévisions</strong> pendant une grossesse, un allaitement ou une contraception continue.</li>
-            <li>Une estimation de la période fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée au départ, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.</li>
+            <li><strong>Le jour du cycle et la phase en cours</strong> dès l'accueil, avec un conseil du moment.</li>
+            <li><strong>Une fourchette de dates</strong>, calculée d'après vos six derniers cycles. Une prévision reste une estimation : l'appli ne promet jamais une date exacte.</li>
+            <li><strong>Des cycles très variables ?</strong> Un réglage élargit les fourchettes, sans alarme au moindre retard. Les prévisions se mettent aussi en pause (grossesse, allaitement, contraception continue).</li>
           </ul>
+          <p class="source">Une estimation de la période fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée au départ, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.</p>
+        </div>
+        <div class="pm-seq-visual">
+          <figure class="pm-phone"><img src="captures/calendrier.png" alt="Calendrier de novembre avec les règles prévues entourées, les boutons Analyse des cycles et Bilan soignant, et la durée habituelle des cycles" width="461" height="1000" loading="lazy"></figure>
         </div>
       </article>
 
-      <article class="need">
-        <div><p class="num">Besoin n° 2</p><h3>« Je veux noter ma journée sans y passer dix minutes. »</h3></div>
-        <div class="body">
+      <article class="pm-seq">
+        <div>
+          <h3>« Je veux noter ma journée sans y passer dix minutes. »</h3>
           <ul>
             <li><strong>Quelques appuis suffisent</strong> : flux, douleur, symptômes, humeur, prise de contraception ou d'un traitement, et une note libre.</li>
             <li><strong>Un oubli ne gâche rien</strong> : les sept derniers jours s'affichent sur l'accueil, et le calendrier permet de compléter un jour passé.</li>
-            <li><strong>Des rappels discrets</strong> si vous les voulez : ils s'affichent simplement sous le nom « Lunaison » sur l'écran verrouillé.</li>
-            <li>Des repères facultatifs pour qui observe son ovulation (glaire, température), sans clavier.</li>
+            <li><strong>Des rappels discrets</strong> si vous les voulez : sur l'écran verrouillé, ils n'affichent que « Lunaison ».</li>
           </ul>
+        </div>
+        <div class="pm-seq-visual">
+          <figure class="pm-phone"><img src="captures/journee.png" alt="Écran Ma journée : pastilles pour les règles, la douleur et les symptômes, et bouton Enregistrer" width="461" height="1000" loading="lazy"></figure>
         </div>
       </article>
 
-      <article class="need">
-        <div><p class="num">Besoin n° 3</p><h3>« Je veux comprendre ce qui se passe dans mon corps, avec des informations fiables. »</h3></div>
-        <div class="body">
+      <article class="pm-seq">
+        <div>
+          <h3>« Je veux comprendre ce qui se passe dans mon corps, avec des informations fiables. »</h3>
           <ul>
-            <li><strong>Des fiches courtes et sourcées</strong> : le cycle, les douleurs de règles, l'alimentation, le syndrome prémenstruel (les gênes des jours avant les règles), les protections, la contraception, la périménopause, l'endométriose.</li>
+            <li><strong>Des fiches courtes et sourcées</strong> : cycle, douleurs de règles, alimentation, syndrome prémenstruel, protections, contraception, périménopause, endométriose.</li>
             <li><strong>Chaque conseil renvoie à ses études</strong>, avec un niveau de preuve. Quand les preuves sont faibles, l'appli le dit.</li>
-            <li><strong>Des schémas</strong> de l'appareil reproducteur et de la vulve, pour mettre des images sur les mots.</li>
-            <li><strong>Une minute de respiration guidée</strong> pour relâcher la tension, avec les crampes ou avant les règles.</li>
+            <li><strong>Des schémas</strong> du cycle, de l'appareil reproducteur et de la vulve, pour mettre des images sur les mots.</li>
           </ul>
-          <p class="source">Les fiches informent, elles ne remplacent pas un avis médical. Voir aussi <a href="guides.html">les guides du site</a> et <a href="sources.html">ce que disent les études</a>.</p>
+          <p class="source">Les fiches informent, elles ne remplacent pas un avis médical.</p>
+        </div>
+        <div class="pm-seq-visual">
+          <div class="pm-daynight">
+            <input type="radio" name="fiche" id="fiche-j" checked><label for="fiche-j">Jour</label>
+            <input type="radio" name="fiche" id="fiche-n"><label for="fiche-n">Nuit</label>
+            <figure class="pm-phone">
+              <img class="pm-day" src="captures/fiche_cycle.png" alt="Fiche Comprendre son cycle en thème clair : schéma des quatre temps du cycle, des règles à la phase lutéale" width="461" height="1000" loading="lazy">
+              <img class="pm-night" src="captures/fiche_cycle_sombre.png" alt="La même fiche Comprendre son cycle en thème sombre" width="461" height="1000" loading="lazy">
+            </figure>
+          </div>
         </div>
       </article>
 
-      <article class="need">
-        <div><p class="num">Besoin n° 4</p><h3>« Je ne sais pas si ce que je vis est normal. »</h3></div>
-        <div class="body">
+      <article class="pm-seq">
+        <div>
+          <h3>« Je ne sais pas si ce que je vis est normal. »</h3>
           <ul>
             <li><strong>Des signaux qui invitent à demander un avis</strong> : douleurs fortes qui reviennent, règles de plus de huit jours, saignements entre les règles, absence de règles, retard prolongé. C'est une invitation à en parler, jamais un diagnostic.</li>
-            <li><strong>Un bilan à montrer en consultation</strong>, en un appui depuis le calendrier : durée des cycles, durée des règles, jours de douleur, symptômes qui reviennent. Vous le montrez ou le partagez si vous le décidez.</li>
+            <li><strong>Un bilan à montrer en consultation</strong>, en un appui depuis le calendrier : durée des cycles et des règles, jours de douleur, symptômes qui reviennent. Vous le montrez ou le partagez si vous le décidez.</li>
           </ul>
-          <p class="source">Vous êtes médecin ou sage-femme ? Une page est faite pour vous : <a href="professionnels.html">espace professionnels de santé</a>.</p>
+          <p class="source">Vous êtes médecin ou sage-femme ? Voir <a href="professionnels.html">la page pour les professionnels de santé</a>.</p>
         </div>
-      </article>
-
-      <article class="need">
-        <div><p class="num">Besoin n° 5</p><h3>« Je voudrais que mon ou ma partenaire comprenne et sache m'aider. »</h3></div>
-        <div class="body">
-          <ul>
-            <li><strong>Des messages déjà rédigés</strong> pour prévenir de l'arrivée des règles, que vous envoyez avec la messagerie de votre choix.</li>
-            <li><strong>Des conseils concrets</strong> pour la personne qui vous accompagne, et une fiche pour l'entourage.</li>
-            <li><strong>Un partage d'un téléphone à l'autre</strong>, par QR Code (le carré à scanner) ou par message, sans passer par un serveur. Réservé aux personnes de 18 ans et plus.</li>
-          </ul>
-        </div>
-      </article>
-
-      <article class="need">
-        <div><p class="num">Besoin n° 6</p><h3>« Je ne veux pas perdre mon historique, ni que mes données finissent ailleurs. »</h3></div>
-        <div class="body">
-          <ul>
-            <li><strong>Vous reprenez votre historique</strong> si vous utilisiez l'application <em>Calendrier des règles</em> : l'import se fait sur votre téléphone, sans rien envoyer.</li>
-            <li><strong>Vous gardez la main</strong> : export de vos données en fichier, sauvegarde chiffrée protégée par un mot de passe de votre choix, effacement complet en un geste.</li>
-            <li><strong>Un code à 4 chiffres facultatif</strong> verrouille l'appli et masque son aperçu dans la liste des applis récentes.</li>
-            <li>Quatre palettes de couleurs (claires et sombres) et un widget d'accueil discret.</li>
-          </ul>
+        <div class="pm-seq-visual">
+          <figure class="pm-phone"><img src="captures/fiche_douleurs.png" alt="Fiche Soulager les douleurs de règles : mécanisme de la douleur, leviers d'apaisement et début des explications" width="461" height="1000" loading="lazy"></figure>
         </div>
       </article>
     </section>
 
-    <section class="section" aria-labelledby="demarrer">
-      <p class="eyebrow">Comment ça se passe</p>
-      <h2 id="demarrer">Rien à créer, rien à configurer avant de commencer</h2>
-      <ol class="steps">
-        <li><strong>Installez l'appli.</strong> Aucun compte à ouvrir, aucune adresse mail à donner.</li>
-        <li><strong>Notez vos règles et votre journée.</strong> Quelques appuis, quand vous y pensez.</li>
-        <li><strong>Laissez l'appli estimer.</strong> Plus vous avez noté de cycles, plus la fourchette de dates s'affine.</li>
-        <li><strong>Lisez, partagez, ou gardez pour vous.</strong> Tout ce qui sort du téléphone, c'est vous qui le décidez.</li>
-      </ol>
-    </section>
-
-    <section class="section" aria-labelledby="captures">
-      <p class="eyebrow">Aperçu</p>
-      <h2 id="captures">À quoi ressemble l'appli</h2>
-      <ul class="gallery">
-        <li><figure><img src="captures/accueil.png" alt="Écran d'accueil : jour du cycle, phase estimée, prochaines règles et conseil du moment" width="461" height="1000" loading="lazy"><figcaption>L'accueil : où vous en êtes, et quand arrivent les prochaines règles.</figcaption></figure></li>
-        <li><figure><img src="captures/journee.png" alt="Saisie d'une journée : flux, douleur, symptômes, humeurs et note" width="461" height="1000" loading="lazy"><figcaption>Noter sa journée : flux, douleur, symptômes, humeurs.</figcaption></figure></li>
-        <li><figure><img src="captures/calendrier.png" alt="Calendrier avec les règles notées et les règles prévues" width="461" height="1000" loading="lazy"><figcaption>Le calendrier : chaque jour se complète d'un appui, même après coup.</figcaption></figure></li>
-        <li><figure><img src="captures/accueil_regles.png" alt="Accueil pendant les règles, avec les conseils de la phase" width="461" height="1000" loading="lazy"><figcaption>Pendant les règles : des conseils adaptés à la phase.</figcaption></figure></li>
-        <li><figure><img src="captures/comprendre.png" alt="Liste des fiches : cycle, douleurs, alimentation, syndrome prémenstruel" width="461" height="1000" loading="lazy"><figcaption>Des fiches courtes, chacune avec ses études.</figcaption></figure></li>
-        <li><figure><img src="captures/fiche_douleurs.png" alt="Fiche sur les douleurs de règles avec ses sources" width="461" height="1000" loading="lazy"><figcaption>Ce qui soulage vraiment les douleurs, et quand consulter.</figcaption></figure></li>
-        <li><figure><img src="captures/partage.png" alt="Message préparé pour prévenir un ou une partenaire" width="461" height="1000" loading="lazy"><figcaption>Prévenir son ou sa partenaire, par sa propre messagerie.</figcaption></figure></li>
-        <li><figure><img src="captures/accueil_sombre.png" alt="Accueil en thème sombre" width="461" height="1000" loading="lazy"><figcaption>Un thème sombre, plus doux le soir.</figcaption></figure></li>
+    <section class="section" aria-labelledby="aussi">
+      <h2 id="aussi">Et aussi</h2>
+      <ul class="more">
+        <li><strong>Partenaire (18 ans et plus)</strong> : des messages déjà rédigés envoyés avec la messagerie de votre choix, des conseils pour la personne qui vous accompagne et une fiche pour l'entourage, un partage d'un téléphone à l'autre par QR Code ou par message, sans serveur.</li>
+        <li><strong>Repères d'ovulation facultatifs</strong> (glaire, température), sans clavier.</li>
+        <li><strong>Une minute de respiration guidée</strong> pour relâcher la tension, avec les crampes ou avant les règles.</li>
+        <li><strong>Votre historique</strong> : import depuis l'application <em>Calendrier des règles</em>, fait sur votre téléphone ; export en fichier tableur ; sauvegarde chiffrée par mot de passe (Android) ; effacement complet en un geste.</li>
+        <li><strong>Un code à 4 chiffres facultatif</strong> verrouille l'appli et masque son aperçu dans la liste des applis récentes.</li>
+        <li><strong>Quatre palettes de couleurs</strong>, claires et sombres, et un widget d'accueil discret.</li>
       </ul>
-    </section>
-
-    <section class="section" id="simulateur" aria-labelledby="sim-title">
-      <p class="eyebrow">Aperçu interactif</p>
-      <h2 id="sim-title">Se projeter dans Lunaison</h2>
-      <div style="display:flex;justify-content:center;margin-top:16px">
-        <div style="width:min(340px,100%);border:8px solid #241926;border-radius:32px;background:#fcf9fc;color:#231b24;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.22);font-size:14px">
-          <div style="background:#6c3b6e;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700">
-            <span>Lunaison</span><span style="font-size:11px;opacity:.85">PIN local · Hors-ligne</span>
-          </div>
-          <div id="lu-screen" style="padding:14px;min-height:360px;display:grid;gap:10px;align-content:start;background:linear-gradient(180deg,rgba(108,59,110,.09),#fcf9fc 45%)"></div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #eadfeb;background:#fff">
-            <button type="button" class="lu-tab" data-tab="home" style="padding:10px 4px;border:0;background:none;font:inherit;font-weight:700;color:#6c3b6e;cursor:pointer">Accueil</button>
-            <button type="button" class="lu-tab" data-tab="log" style="padding:10px 4px;border:0;background:none;font:inherit;font-weight:600;color:#666;cursor:pointer">Noter</button>
-            <button type="button" class="lu-tab" data-tab="cycles" style="padding:10px 4px;border:0;background:none;font:inherit;font-weight:600;color:#666;cursor:pointer">Cycles</button>
-          </div>
-        </div>
+      <div class="callout">
+        <p><strong>Les limites à connaître.</strong> Lunaison n'est ni un dispositif médical, ni une méthode de contraception. Elle ne pose pas de diagnostic et ne remplace pas l'avis d'un professionnel de santé. Elle s'utilise à partir de 13 ans ; le partage avec un ou une partenaire est réservé aux 18 ans et plus.</p>
       </div>
     </section>
-    <script>
-    (function(){
-      let tab = "home", card = 0, flow = "Moyen", pain = "Légère";
-      function render() {
-        const scr = document.getElementById("lu-screen");
-        document.querySelectorAll(".lu-tab").forEach(b => {
-          const act = b.dataset.tab === tab;
-          b.style.color = act ? "#6c3b6e" : "#6b5f6c";
-          b.style.fontWeight = act ? "700" : "500";
-        });
-        if (tab === "home") {
-          const cards = [
-            `<div style="background:#fff;border:1px solid #eadfeb;border-radius:14px;padding:12px"><strong>Phase folliculaire</strong><p style="margin:6px 0 0;font-size:12px;color:#5d515e">Énergie souvent plus stable, œstrogènes en hausse progressive.</p></div>`,
-            `<div style="background:#fff;border:1px solid #eadfeb;border-radius:14px;padding:12px"><strong>7 prochains jours</strong><p style="margin:6px 0 0;font-size:12px;color:#5d515e">J11 à J17 · Période ovulatoire estimée vers J14.</p></div>`,
-            `<div style="background:#fff;border:1px solid #eadfeb;border-radius:14px;padding:12px"><strong>Hormones</strong><p style="margin:6px 0 0;font-size:12px;color:#5d515e">Œstrogènes : en hausse · Progestérone : basse</p></div>`
-          ];
-          scr.innerHTML = `
-            <div style="background:#f3e6f4;border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center">
-              <div style="width:52px;height:52px;border-radius:50%;background:#6c3b6e;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px">J10</div>
-              <div><div style="font-weight:800">Prochaines règles : ~18 j</div><div style="font-size:12px;color:#5d515e">Fenêtre : 27–30 jours</div></div>
-            </div>
-            <div style="display:flex;gap:6px">
-              ${["Aujourd'hui","7 jours","Hormones"].map((l,i) => `<button type="button" data-c="${i}" style="padding:5px 9px;border-radius:999px;border:1px solid ${i===card?'#6c3b6e':'#dcd0dd'};background:${i===card?'#6c3b6e':'#fff'};color:${i===card?'#fff':'#231b24'};font-size:12px;cursor:pointer">${l}</button>`).join("")}
-            </div>
-            ${cards[card]}
-          `;
-        } else if (tab === "log") {
-          scr.innerHTML = `
-            <div style="font-weight:800;font-size:16px">Noter ma journée</div>
-            <div style="font-size:12px;color:#5d515e">Flux :</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${["Aucun","Léger","Moyen","Abondant"].map(f => `<button type="button" data-f="${f}" style="padding:5px 10px;border-radius:999px;border:1px solid ${f===flow?'#6c3b6e':'#dcd0dd'};background:${f===flow?'#6c3b6e':'#fff'};color:${f===flow?'#fff':'#231b24'};font-size:12px;cursor:pointer">${f}</button>`).join("")}
-            </div>
-            <div style="font-size:12px;color:#5d515e">Douleur :</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${["Aucune","Légère","Modérée","Forte"].map(p => `<button type="button" data-p="${p}" style="padding:5px 10px;border-radius:999px;border:1px solid ${p===pain?'#6c3b6e':'#dcd0dd'};background:${p===pain?'#6c3b6e':'#fff'};color:${p===pain?'#fff':'#231b24'};font-size:12px;cursor:pointer">${p}</button>`).join("")}
-            </div>
-            <div style="background:#fff;border:1px solid #eadfeb;border-radius:12px;padding:10px;font-size:12px">Enregistré localement : Flux <strong>${flow}</strong> · Douleur <strong>${pain}</strong></div>
-          `;
-        } else {
-          scr.innerHTML = `
-            <div style="font-weight:800;font-size:16px">Mes cycles récents</div>
-            <div style="background:#fff;border:1px solid #eadfeb;border-radius:14px;padding:12px;display:grid;gap:8px;font-size:12px">
-              <div>Cycle 1 · 28 jours <div style="height:8px;width:85%;background:#6c3b6e;border-radius:4px;margin-top:3px"></div></div>
-              <div>Cycle 2 · 29 jours <div style="height:8px;width:90%;background:#6c3b6e;border-radius:4px;margin-top:3px"></div></div>
-              <div>Cycle 3 · 27 jours <div style="height:8px;width:80%;background:#6c3b6e;border-radius:4px;margin-top:3px"></div></div>
-            </div>
-            <div style="font-size:12px;color:#5d515e">Export PDF clinique en 1 tap pour votre rendez-vous médical.</div>
-          `;
-        }
-      }
-      document.getElementById("simulateur").addEventListener("click", (e) => {
-        const t = e.target.closest(".lu-tab"); if (t) { tab = t.dataset.tab; render(); return; }
-        const c = e.target.closest("[data-c]"); if (c) { card = parseInt(c.dataset.c, 10); render(); return; }
-        const f = e.target.closest("[data-f]"); if (f) { flow = f.dataset.f; render(); return; }
-        const p = e.target.closest("[data-p]"); if (p) { pain = p.dataset.p; render(); }
-      });
-      render();
-    })();
-    </script>
 
-    <section class="section" aria-labelledby="engagements">
-      <p class="eyebrow">Nos engagements</p>
-      <h2 id="engagements">Ce que Lunaison ne fait jamais</h2>
-      <ul class="rules">
-        <li><strong>Pas de compte</strong><span>Aucune donnée n'est liée à une identité.</span></li>
-        <li><strong>Pas de publicité</strong><span>Ni bannière, ni abonnement, ni verrou payant.</span></li>
-        <li><strong>Pas de suivi</strong><span>Aucun outil de mesure de ce que vous faites dans l'appli.</span></li>
-        <li><strong>Pas de connexion</strong><span>L'appli n'a même pas l'autorisation d'accéder à Internet.</span></li>
-        <li><strong>Pas de promesse médicale</strong><span>Lunaison n'est ni un dispositif médical, ni une méthode de contraception.</span></li>
-        <li><strong>Pas de boîte noire</strong><span>Le code est public : chacun peut vérifier.</span></li>
-      </ul>
-      <p class="source"><a href="confidentialite.html">Lire la page de confidentialité</a></p>
-    </section>
-
-    <section class="section" aria-labelledby="installer">
-      <p class="eyebrow">Installer</p>
-      <h2 id="installer">Pour Android 8 et plus</h2>
-      <p>Lunaison est disponible en fichier d'installation (APK) signé sur GitHub, et en test sur Google Play : rejoignez d'abord le <a href="https://groups.google.com/g/testeurs-pilmil">groupe de testeurs</a> en un clic pour activer l'accès. La version iPhone est en développement.</p>
-      <div class="actions">
-        <a class="button secondary" href="https://play.google.com/store/apps/details?id=fr.lunaison">Google Play</a>
-        <a class="button" href="https://github.com/Pilmil-Studio/lunaison/releases/latest">Télécharger l'APK (GitHub)</a>
-        <a class="button secondary" href="testeur.html">Devenir testeur ou testeuse</a>
-        <span class="button secondary" aria-disabled="true">App Store · bientôt</span>
+    <section class="pm-section" id="installer" aria-labelledby="installer-titre">
+      <h2 id="installer-titre">Installer Lunaison</h2>
+      <p class="pm-sub">Pour Android 8 et plus. La version iPhone est en développement.</p>
+      <div class="pm-install pm-with-qr">
+        <div class="pm-way">
+          <h3>Essai Google Play</h3>
+          <p>Lunaison est en test sur Google Play : il faut d'abord rejoindre le groupe de testeurs <em>testeurs-pilmil</em>. La page d'installation explique les trois étapes.</p>
+          <div class="pm-actions"><a class="pm-btn" href="testeur.html#essai-play">Suivre les étapes</a></div>
+        </div>
+        <div class="pm-way">
+          <h3>Installation directe (APK)</h3>
+          <p>Le fichier d'installation signé est publié sur GitHub ; Android vous demandera d'autoriser l'installation depuis votre navigateur, comme pour tout fichier pris hors du Play Store.</p>
+          <div class="pm-actions"><a class="pm-btn pm-ghost" href="https://github.com/Pilmil-Studio/lunaison/releases/latest">Télécharger l'APK (GitHub)</a></div>
+        </div>
+        <figure class="pm-qr">
+          <img src="qr-installer.svg" alt="QR Code menant à la page d'installation de Lunaison" width="150" height="150" loading="lazy">
+          <figcaption>Sur ordinateur : scannez pour installer depuis votre téléphone</figcaption>
+        </figure>
       </div>
       <p class="source">La version GitHub et la version Google Play ne sont pas signées par la même clé : pour passer de l'une à l'autre, désinstallez d'abord la première (en exportant vos données si besoin, depuis les réglages).</p>
-      <p>Le code de Lunaison est écrit avec l'aide d'un assistant d'intelligence artificielle, puis relu et maintenu par les membres de Pilmil Studio, association loi 1901.</p>
     </section>
 
-    <section class="section" aria-labelledby="bientot">
-      <p class="eyebrow">Bientôt</p>
-      <h2 id="bientot">Ce qui se prépare, sans date annoncée</h2>
-      <ul class="soon">
-        <li>La version iPhone et son déverrouillage biométrique.</li>
-        <li>L'import des historiques d'autres applications de suivi, quand leurs exports seront exploitables.</li>
-        <li>La sauvegarde automatique chiffrée sur iPhone.</li>
-      </ul>
+    <section class="pm-section" id="aller-plus-loin" aria-labelledby="loin-titre">
+      <h2 id="loin-titre">Pour aller plus loin</h2>
+      <div class="pm-deeper">
+        <div class="pm-card">
+          <h3>Ce que disent les études, et les limites</h3>
+          <p>Les études derrière les conseils, leur niveau de preuve, et la façon dont les prévisions sont calculées.</p>
+          <ul>
+            <li><a href="sources.html">Ce que disent les études</a></li>
+            <li><a href="references.html">Sources détaillées et choix de conception</a></li>
+            <li><a href="fonctionnement.html">Comment ça marche</a></li>
+          </ul>
+        </div>
+        <div class="pm-card">
+          <h3>Pour les professionnels</h3>
+          <p>Repères cliniques utilisés, bilan de consultation et fiche à imprimer pour les patientes.</p>
+          <ul>
+            <li><a href="professionnels.html">Page pour les professionnels de santé</a></li>
+            <li><a href="guides.html">Guides pratiques sur les règles</a></li>
+          </ul>
+        </div>
+        <div class="pm-card">
+          <h3>Sous le capot</h3>
+          <p>L'appli n'a pas l'autorisation d'accéder à Internet et n'embarque aucun outil de mesure de ce que vous y faites. Ses données sont exclues de la sauvegarde Android dans le nuage ; un transfert direct vers un nouveau téléphone reste possible.</p>
+          <p>Les notifications ne sont demandées que si vous activez un rappel, la caméra que si vous ouvrez le lecteur de QR Code. Pour choisir un contact, le sélecteur du téléphone ne donne accès qu'à celui que vous désignez.</p>
+          <details>
+            <summary>Autorisations Android, noms techniques</summary>
+            <p>Déclarées par Lunaison : <code>POST_NOTIFICATIONS</code>, <code>CAMERA</code>, et <code>VIBRATE</code> (retour au toucher, module commun Pilmil).</p>
+            <p>Ajoutées par les bibliothèques Android, notamment celle qui programme les rappels : <code>WAKE_LOCK</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>FOREGROUND_SERVICE</code>, <code>ACCESS_NETWORK_STATE</code> (lire l'état du réseau, sans pouvoir s'y connecter) et une autorisation interne à l'appli (<code>DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>).</p>
+            <p>La permission <code>INTERNET</code> n'est pas demandée.</p>
+          </details>
+          <details>
+            <summary>Format de la sauvegarde chiffrée</summary>
+            <p>Sur Android, le fichier <code>.pilmil</code> contient le journal et les réglages, sans le code PIN. Il est compressé (GZIP) puis chiffré en AES-256-GCM, avec une clé tirée de votre mot de passe (PBKDF2-HMAC-SHA256, 600 000 itérations). Sans ce mot de passe, le fichier est illisible.</p>
+          </details>
+          <p>Le code est public, sous licence MPL-2.0. Il est écrit avec l'aide d'un assistant d'intelligence artificielle, puis relu et maintenu par les membres de Pilmil Studio, association loi 1901.</p>
+          <ul>
+            <li><a href="https://github.com/Pilmil-Studio/lunaison">Code source</a></li>
+            <li><a href="confidentialite.html">Confidentialité</a></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section class="section faq" aria-labelledby="faq-titre">
-      <p class="eyebrow">Questions fréquentes</p>
-      <h2 id="faq-titre">Les réponses courtes</h2>
-      <details><summary>Est-ce vraiment gratuit ?</summary><p>Oui. Il n'y a ni abonnement, ni achat dans l'appli, ni publicité.</p></details>
+      <h2 id="faq-titre">Questions fréquentes</h2>
       <details><summary>Lunaison est-elle une méthode de contraception ?</summary><p>Non. Une estimation de calendrier est souvent fausse et ne protège pas d'une grossesse. Pour la contraception, parlez-en à un professionnel de santé.</p></details>
-      <details><summary>Où vont mes données ?</summary><p>Nulle part : elles restent sur votre téléphone, puisque l'appli n'a pas accès à Internet. Vous seul·e décidez de ce que vous exportez ou partagez.</p></details>
-      <details><summary>Et si je change de téléphone ?</summary><p>Enregistrez une sauvegarde chiffrée depuis les réglages, avec un mot de passe que vous choisissez, puis restaurez-la sur le nouveau téléphone.</p></details>
       <details><summary>Que faire si mes règles sont très douloureuses ou irrégulières ?</summary><p>L'appli vous aide à noter ce qui se passe et à préparer un rendez-vous, mais elle ne pose pas de diagnostic. N'hésitez pas à en parler à un médecin ou à une sage-femme.</p></details>
+      <details><summary>J'ai moins de 18 ans, je peux l'utiliser ?</summary><p>Oui, à partir de 13 ans. Les repères de cycle sont alors adaptés aux premières années de règles, plus irrégulières. Le partage avec un ou une partenaire est désactivé.</p></details>
+      <details><summary>Et si je change de téléphone ?</summary><p>Sur Android, enregistrez une sauvegarde chiffrée depuis les réglages, avec un mot de passe que vous choisissez, puis restaurez-la sur le nouveau téléphone.</p></details>
+      <details><summary>Y aura-t-il une version iPhone ?</summary><p>Elle est en développement, sans date annoncée, comme son déverrouillage biométrique et sa sauvegarde automatique chiffrée. L'import des historiques d'autres applications de suivi est aussi envisagé, quand leurs exports seront exploitables.</p></details>
       <details><summary>Qui est derrière Lunaison ?</summary><p>Lunaison est conçue par Pilmil Studio, en France, qui publie des applis libres qui fonctionnent hors ligne.</p></details>
-      <p class="source">Pour aller plus loin : <a href="questions.html">toutes les questions</a>, <a href="fonctionnement.html">le détail du calcul des prévisions</a> et <a href="sources.html">les sources et choix de conception</a>.</p>
-    </section>
-
-    <section class="section" aria-labelledby="atelier">
-      <p class="eyebrow">Du même atelier (Pilmil Studio)</p>
-      <h2 id="atelier">Cinq autres applications libres, gratuites et sans accès à Internet</h2>
-      <div class="cards">
-        <div class="card"><h3>Sommelle : retrouver le sommeil (TCC-I)</h3><p>Un programme de 6 à 8 semaines fondé sur la thérapie cognitivo-comportementale de l'insomnie, avec agenda du sommeil en 20 secondes, fenêtre de sommeil ajustée chaque semaine et exercices guidés à la voix.</p><p><a href="https://pilmil-studio.github.io/sommelle/">Découvrir Sommelle</a></p></div>
-        <div class="card"><h3>Respire : une pause avant d'ouvrir par réflexe</h3><p>Une courte respiration avant les applications à défilement infini et un filtre des Reels et Shorts, sans jamais collecter vos habitudes.</p><p><a href="https://pilmil-studio.github.io/respire/">Découvrir Respire</a></p></div>
-        <div class="card"><h3>Sauve : les gestes d'urgence sans réseau</h3><p>Guide de premiers secours hors-ligne, métronome interactif de réanimation cardio-pulmonaire (RCP) et annonces vocales guidées.</p><p><a href="https://pilmil-studio.github.io/sauve/">Découvrir Sauve</a></p></div>
-        <div class="card"><h3>Sillon : potager et diagnostic foliaire</h3><p>Calendrier de semis adapté aux gelées locales, projection du jardin et diagnostic embarqué des maladies et ravageurs du feuillage.</p><p><a href="https://pilmil-studio.github.io/sillon/">Découvrir Sillon</a></p></div>
-        <div class="card"><h3>Fredonne : saisie mélodique et transposition</h3><p>Saisie d'une mélodie au clavier ou à la portée, lecture MIDI immédiate, transposition (Si&#9837;, Mi&#9837;, Fa) et import/export MusicXML et MIDI.</p><p><a href="https://pilmil-studio.github.io/fredonne/">Découvrir Fredonne</a></p></div>
-      </div>
-      <div class="card" style="margin-top:16px"><h3>Proposer un besoin d'application hors-ligne</h3><p>Un outil du quotidien vous manque sans pub, sans compte et sans connexion ? Écrivez à <a href="mailto:pilmil.studio@proton.me?subject=Id%C3%A9e%20d%27application%20hors-ligne">pilmil.studio@proton.me</a> en précisant la situation concrète, les applis existantes qui posent problème et, si possible, des sources de référence.</p></div>
+      <p class="source"><a href="questions.html">Toutes les questions</a></p>
     </section>
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <p><img src="pilmil-logo.svg" alt="" width="18" height="18" style="vertical-align:-3px;margin-right:6px"><a href="https://pilmil-studio.github.io/"><strong>Pilmil Studio</strong></a> · France · MPL-2.0</p>
       <p>Lunaison n'est ni un dispositif médical ni une méthode de contraception. Elle ne remplace pas l'avis d'un professionnel de santé.</p>
+      <p>Pilmil Studio · France · MPL-2.0</p>
       <div class="footer-links">
         <a href="./">L'appli</a>
         <a href="fonctionnement.html">Comment ça marche</a>
         <a href="sources.html">Ce que disent les études</a>
+        <a href="references.html">Sources détaillées</a>
+        <a href="guides.html">Guides</a>
         <a href="professionnels.html">Soignants</a>
         <a href="questions.html">Questions</a>
         <a href="remboursement-protections.html">Protections remboursées</a>
         <a href="contraception-urgence.html">Contraception d'urgence</a>
         <a href="regles-douloureuses.html">Règles douloureuses</a>
+        <a href="testeur.html">Installer en test</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="https://github.com/Pilmil-Studio/lunaison">Code source</a>
         <a href="mailto:pilmil.studio@proton.me">Contact</a>
       </div>
+      <p>Vous dormez mal depuis un moment ? <a href="https://pilmil-studio.github.io/sommelle/">Sommelle</a> accompagne les adultes insomniaques.</p>
+      <p>Une idée d'appli hors ligne ? <a href="mailto:pilmil.studio@proton.me?subject=Id%C3%A9e%20d%27application%20hors-ligne">Écrivez-nous</a>.</p>
+      <div class="pm-brand">
+        <p><img src="pilmil-logo.svg" alt="" width="22" height="22"> Une application Pilmil Studio</p>
+        <a href="https://pilmil-studio.github.io/">Découvrir toutes nos applications hors ligne →</a>
+      </div>
     </div>
   </footer>
-  <script src="zoom.js" defer></script>
 </body>
 </html>
