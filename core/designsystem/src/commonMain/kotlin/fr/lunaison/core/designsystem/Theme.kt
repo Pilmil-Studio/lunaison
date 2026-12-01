@@ -11,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +68,13 @@ private val LightColors: ColorScheme = lightColorScheme(
     onSurfaceVariant = LunaColors.InkMuted,
     outline = LunaColors.Outline,
     outlineVariant = LunaColors.Line,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF6ECEE),
+    surfaceContainer = Color(0xFFF3E6EC),
+    surfaceContainerHigh = Color(0xFFE7D9E1),
+    surfaceContainerHighest = Color(0xFFDBCED5),
+    surfaceDim = Color(0xFFD4C7CE),
+    surfaceBright = Color(0xFFFFFFFF),
     error = LunaColors.Error,
     onError = LunaColors.OnError,
     errorContainer = LunaColors.ErrorContainer,
@@ -90,6 +98,13 @@ private val DarkColors: ColorScheme = darkColorScheme(
     onSurfaceVariant = LunaColors.TextNightMuted,
     outline = LunaColors.TextNightMuted,
     outlineVariant = LunaColors.NightContainer,
+    surfaceContainerLowest = Color(0xFF150E1A),
+    surfaceContainerLow = Color(0xFF241A2B),
+    surfaceContainer = Color(0xFF2C2034),
+    surfaceContainerHigh = Color(0xFF3C2F44),
+    surfaceContainerHighest = Color(0xFF463A4E),
+    surfaceDim = Color(0xFF1A1220),
+    surfaceBright = Color(0xFF4C4053),
     error = LunaColors.ErrorNight,
     onError = LunaColors.OnErrorNight,
     errorContainer = LunaColors.ErrorContainerNight,
@@ -113,6 +128,13 @@ private val SageLightColors: ColorScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF495950),
     outline = Color(0xFF6F8277),
     outlineVariant = Color(0xFFD8E0DA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFE8F0E9),
+    surfaceContainer = Color(0xFFE1ECE4),
+    surfaceContainerHigh = Color(0xFFD3E0D8),
+    surfaceContainerHighest = Color(0xFFC8D4CD),
+    surfaceDim = Color(0xFFC2CDC6),
+    surfaceBright = Color(0xFFFFFFFF),
     error = LunaColors.Error,
     onError = LunaColors.OnError,
     errorContainer = LunaColors.ErrorContainer,
@@ -136,6 +158,13 @@ private val SageDarkColors: ColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFB1C2B8),
     outline = Color(0xFFB1C2B8),
     outlineVariant = Color(0xFF24382E),
+    surfaceContainerLowest = Color(0xFF0E1612),
+    surfaceContainerLow = Color(0xFF192720),
+    surfaceContainer = Color(0xFF1F3027),
+    surfaceContainerHigh = Color(0xFF2D4036),
+    surfaceContainerHighest = Color(0xFF384A41),
+    surfaceDim = Color(0xFF121C17),
+    surfaceBright = Color(0xFF3E5047),
     error = LunaColors.ErrorNight,
     onError = LunaColors.OnErrorNight,
     errorContainer = LunaColors.ErrorContainerNight,
@@ -159,6 +188,13 @@ private val OceanLightColors: ColorScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF495866),
     outline = Color(0xFF6F8391),
     outlineVariant = Color(0xFFD8E1E8),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFE6EFF6),
+    surfaceContainer = Color(0xFFDEEAF4),
+    surfaceContainerHigh = Color(0xFFD0DEE8),
+    surfaceContainerHighest = Color(0xFFC5D2DC),
+    surfaceDim = Color(0xFFBFCBD5),
+    surfaceBright = Color(0xFFFFFFFF),
     error = LunaColors.Error,
     onError = LunaColors.OnError,
     errorContainer = LunaColors.ErrorContainer,
@@ -182,6 +218,13 @@ private val OceanDarkColors: ColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFB0C0CE),
     outline = Color(0xFFB0C0CE),
     outlineVariant = Color(0xFF213445),
+    surfaceContainerLowest = Color(0xFF0E151B),
+    surfaceContainerLow = Color(0xFF172430),
+    surfaceContainer = Color(0xFF1C2C3A),
+    surfaceContainerHigh = Color(0xFF2A3C4C),
+    surfaceContainerHighest = Color(0xFF354656),
+    surfaceDim = Color(0xFF111A22),
+    surfaceBright = Color(0xFF3C4C5B),
     error = LunaColors.ErrorNight,
     onError = LunaColors.OnErrorNight,
     errorContainer = LunaColors.ErrorContainerNight,
@@ -205,6 +248,13 @@ private val TerracottaLightColors: ColorScheme = lightColorScheme(
     onSurfaceVariant = Color(0xFF635049),
     outline = Color(0xFF937D76),
     outlineVariant = Color(0xFFE8DAD4),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF8EAE4),
+    surfaceContainer = Color(0xFFF6E4DC),
+    surfaceContainerHigh = Color(0xFFEBD6CD),
+    surfaceContainerHighest = Color(0xFFDFCBC3),
+    surfaceDim = Color(0xFFD8C4BC),
+    surfaceBright = Color(0xFFFFFFFF),
     error = LunaColors.Error,
     onError = LunaColors.OnError,
     errorContainer = LunaColors.ErrorContainer,
@@ -228,6 +278,13 @@ private val TerracottaDarkColors: ColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFC7B4AC),
     outline = Color(0xFFC7B4AC),
     outlineVariant = Color(0xFF3D261E),
+    surfaceContainerLowest = Color(0xFF19100D),
+    surfaceContainerLow = Color(0xFF2B1B16),
+    surfaceContainer = Color(0xFF34211A),
+    surfaceContainerHigh = Color(0xFF452F27),
+    surfaceContainerHighest = Color(0xFF4E3A32),
+    surfaceDim = Color(0xFF1F1410),
+    surfaceBright = Color(0xFF544039),
     error = LunaColors.ErrorNight,
     onError = LunaColors.OnErrorNight,
     errorContainer = LunaColors.ErrorContainerNight,
@@ -242,34 +299,72 @@ internal val AllColorSchemes: List<Triple<String, Boolean, ColorScheme>> = listO
     Triple("TERRACOTTA", false, TerracottaLightColors), Triple("TERRACOTTA", true, TerracottaDarkColors),
 )
 
+/** Vrai si le système fournit des couleurs dynamiques (Android 12 et plus) ; faux sur iOS et Android plus ancien. */
+expect val dynamicColorsSupported: Boolean
+
+/** Jeu de couleurs Material You tiré du fond d'écran, ou null si [dynamicColorsSupported] est faux. */
+@Composable
+internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
+
 /** Atkinson Hyperlegible Next (Braille Institute, licence SIL OFL 1.1, voir FONT-LICENSE.txt). */
 @Composable
 internal expect fun atkinsonFamily(): FontFamily
 
-private fun style(family: FontFamily, size: Int, weight: FontWeight, lineHeight: Int = (size * 1.3).toInt()) = TextStyle(
+/** Active les chiffres à chasse fixe (« tnum ») : les chiffres gardent la même largeur et les colonnes ne dansent pas. */
+private const val TABULAR_FIGURES = "tnum"
+
+/**
+ * Chiffres à chasse fixe, à utiliser pour les dates, durées, jours de cycle et compteurs
+ * (par exemple `MaterialTheme.typography.titleLarge.tabular()`). Sans effet sur les lettres.
+ */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
+
+/** Même réglage pour un texte enrichi (`AnnotatedString`, `withStyle`). */
+val TabularFigures: SpanStyle = SpanStyle(fontFeatureSettings = TABULAR_FIGURES)
+
+/** Gros chiffre mis en avant (jour du cycle, compte à rebours) : displayLarge à chasse fixe. */
+val Typography.numberLarge: TextStyle get() = displayLarge.tabular()
+
+/** Chiffre de taille intermédiaire (statistiques, durées) : displaySmall à chasse fixe. */
+val Typography.numberMedium: TextStyle get() = displaySmall.tabular()
+
+/** Chiffre courant (dates, compteurs dans une ligne) : titleLarge à chasse fixe. */
+val Typography.numberSmall: TextStyle get() = titleLarge.tabular()
+
+private fun style(
+    family: FontFamily,
+    size: Int,
+    weight: FontWeight,
+    lineHeight: Int = (size * 1.3).toInt(),
+    letterSpacing: Double = 0.0,
+) = TextStyle(
     fontFamily = family,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
+    letterSpacing = letterSpacing.sp,
 )
 
-/** Corps de texte à 17 sp, jamais sous 14 sp ; la taille suit le réglage du téléphone. */
+/**
+ * Échelle contrastée : de très gros chiffres et des titres affirmés, un corps de texte plus léger (graisse normale,
+ * interlignage aéré). Le corps reste à 17 sp, jamais sous 14 sp ; la taille suit le réglage du téléphone.
+ */
 private fun lunaTypography(family: FontFamily) = Typography(
-    displayLarge = style(family, 56, FontWeight.ExtraBold, 62),
-    displayMedium = style(family, 44, FontWeight.ExtraBold),
-    displaySmall = style(family, 34, FontWeight.ExtraBold),
-    headlineLarge = style(family, 30, FontWeight.ExtraBold),
-    headlineMedium = style(family, 26, FontWeight.Bold),
-    headlineSmall = style(family, 22, FontWeight.Bold),
-    titleLarge = style(family, 20, FontWeight.Bold),
-    titleMedium = style(family, 18, FontWeight.Bold),
-    titleSmall = style(family, 16, FontWeight.Bold),
-    bodyLarge = style(family, 18, FontWeight.Normal, 26),
-    bodyMedium = style(family, 17, FontWeight.Normal, 24),
-    bodySmall = style(family, 15, FontWeight.Normal, 21),
-    labelLarge = style(family, 18, FontWeight.Bold),
-    labelMedium = style(family, 15, FontWeight.SemiBold),
-    labelSmall = style(family, 14, FontWeight.SemiBold),
+    displayLarge = style(family, 64, FontWeight.ExtraBold, 68, -1.5),
+    displayMedium = style(family, 48, FontWeight.ExtraBold, 54, -1.0),
+    displaySmall = style(family, 36, FontWeight.ExtraBold, 42, -0.5),
+    headlineLarge = style(family, 32, FontWeight.ExtraBold, 38, -0.5),
+    headlineMedium = style(family, 28, FontWeight.ExtraBold, 34, -0.25),
+    headlineSmall = style(family, 24, FontWeight.Bold, 30),
+    titleLarge = style(family, 22, FontWeight.ExtraBold, 28),
+    titleMedium = style(family, 18, FontWeight.Bold, 24),
+    titleSmall = style(family, 16, FontWeight.Bold, 22),
+    bodyLarge = style(family, 18, FontWeight.Normal, 27, 0.1),
+    bodyMedium = style(family, 17, FontWeight.Normal, 25, 0.1),
+    bodySmall = style(family, 15, FontWeight.Normal, 22, 0.1),
+    labelLarge = style(family, 18, FontWeight.Bold, 24),
+    labelMedium = style(family, 15, FontWeight.SemiBold, 20, 0.1),
+    labelSmall = style(family, 14, FontWeight.SemiBold, 19, 0.2),
 )
 
 private val LunaShapes = Shapes(
@@ -286,7 +381,9 @@ fun LunaisonTheme(
     palette: String = "PLUM",
     content: @Composable () -> Unit,
 ) {
-    val scheme = when (palette) {
+    // « DYNAMIC » : couleurs du fond d'écran (Android 12 et plus). Ailleurs, on retombe sur Prune.
+    val dynamic = if (palette == "DYNAMIC") dynamicColorScheme(dark) else null
+    val scheme = dynamic ?: when (palette) {
         "SAGE" -> if (dark) SageDarkColors else SageLightColors
         "OCEAN" -> if (dark) OceanDarkColors else OceanLightColors
         "TERRACOTTA" -> if (dark) TerracottaDarkColors else TerracottaLightColors

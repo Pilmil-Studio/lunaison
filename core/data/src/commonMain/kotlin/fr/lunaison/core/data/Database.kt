@@ -68,6 +68,37 @@ data class SettingsEntity(
     val articleLastShown: String = "",
 )
 
+/**
+ * Registre des profils supplémentaires, dans la base PRINCIPALE uniquement (id, prénom, couleur, ordre).
+ * Les bases secondaires ont la même table (même schéma Room) mais ne s'en servent pas.
+ * Le profil principal est implicite : il n'a pas de ligne ici.
+ */
+@Entity(tableName = "profiles")
+data class ProfileEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val colorIndex: Int,
+    val position: Int,
+)
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM profiles ORDER BY position, id")
+    fun profiles(): Flow<List<ProfileEntity>>
+
+    @Query("SELECT * FROM profiles ORDER BY position, id")
+    suspend fun profilesOnce(): List<ProfileEntity>
+
+    @Upsert
+    suspend fun upsertProfile(profile: ProfileEntity)
+
+    @Query("DELETE FROM profiles WHERE id = :id")
+    suspend fun deleteProfile(id: String)
+
+    @Query("DELETE FROM profiles")
+    suspend fun deleteProfiles()
+}
+
 @Dao
 interface LunaisonDao {
     @Query("SELECT * FROM day_logs ORDER BY date")
@@ -107,14 +138,15 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class], version = 9, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 10, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
+    abstract fun profileDao(): ProfileDao
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 8, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 10, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -172,6 +204,13 @@ abstract class LunaisonDatabase : RoomDatabase() {
             SqlMigration(
                 8, 9,
                 "UPDATE settings SET showFertility = 0",
+            ),
+            // Version 10 : registre des profils supplémentaires (un profil = une base `lunaison-<id>.db`).
+            // Aucune donnée existante n'est touchée : le profil principal garde `lunaison.db` tel quel.
+            SqlMigration(
+                9, 10,
+                "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`colorIndex` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
             ),
         )
     }

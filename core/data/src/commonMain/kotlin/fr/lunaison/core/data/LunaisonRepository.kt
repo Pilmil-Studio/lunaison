@@ -175,16 +175,19 @@ class LunaisonRepository(private val dao: LunaisonDao) {
      * Document JSON de la sauvegarde complète : toutes les tables de la base, sans le code PIN.
      * C'est le contenu qu'on chiffre dans un fichier .pilmil.
      */
-    suspend fun exportBackupJson(): String =
-        LunaisonBackup.encode(BackupContent(dao.logsOnce(), dao.settingsOnce()))
+    suspend fun exportBackupJson(): String = LunaisonBackup.encode(backupContent())
+
+    internal suspend fun backupContent(): BackupContent = BackupContent(dao.logsOnce(), dao.settingsOnce())
 
     /**
      * Remplace toutes les données actuelles par celles d'une sauvegarde. Le document est lu et vérifié en entier
      * avant tout changement ; en cas d'échec ([BackupFormatException]) rien n'est modifié.
      * Le code PIN de ce téléphone est conservé : il n'est pas dans la sauvegarde.
+     * Seul ce profil est restauré ; la restauration de tous les profils passe par [ProfileManager.restoreBackupJson].
      */
-    suspend fun restoreBackupJson(json: String): BackupRestoreSummary {
-        val content = LunaisonBackup.decode(json)
+    suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
+
+    internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
             // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout son code PIN.
@@ -309,8 +312,8 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     }
 }
 
-/** Ce qu'une restauration a remis en place. */
-data class BackupRestoreSummary(val daysCount: Int, val settingsRestored: Boolean)
+/** Ce qu'une restauration a remis en place : [daysCount] compte les journées de tous les profils, [profilesCount] les profils supplémentaires. */
+data class BackupRestoreSummary(val daysCount: Int, val settingsRestored: Boolean, val profilesCount: Int = 0)
 
 /** Bilan d'un import CSV : journées importées, lignes ignorées (illisibles ou vides) et valeurs non reconnues. */
 data class CsvImportReport(val imported: Int, val skipped: Int, val unknownValues: Int)

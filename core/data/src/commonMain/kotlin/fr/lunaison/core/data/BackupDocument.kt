@@ -10,11 +10,17 @@ import kotlinx.datetime.LocalTime
  * {
  *   "format": "lunaison-backup",
  *   "version": 1,
- *   "schemaVersion": 7,
- *   "tables": { "day_logs": [ ... ], "settings": [ ... ] }
+ *   "schemaVersion": 10,
+ *   "tables": { "day_logs": [ ... ], "settings": [ ... ] },
+ *   "profiles": [ { "id": "k3x9a1bz", "name": "Léa", "colorIndex": 1, "position": 1, "tables": { ... } } ]
  * }
  *
- * `tables` reprend chaque table de la base Room, colonne par colonne. Le code PIN (`pinHash`) n'y figure jamais.
+ * `tables` reprend chaque table de la base Room du profil PRINCIPAL, colonne par colonne. Le code PIN (`pinHash`)
+ * n'y figure jamais. `profiles` (facultatif) contient les profils supplémentaires, chacun avec ses propres `tables`.
+ *
+ * Rétrocompatibilité : `version` reste à 1. Une ancienne sauvegarde (sans `profiles`) se restaure dans le profil
+ * principal ; une sauvegarde récente relue par une ancienne version de l'appli restaure le profil principal
+ * (les clés inconnues sont ignorées).
  */
 
 /** Pourquoi une sauvegarde a été refusée. */
@@ -28,19 +34,36 @@ enum class BackupFailure {
 
 class BackupFormatException(val failure: BackupFailure, message: String) : Exception(message)
 
-/** Ce qu'une sauvegarde contient : toutes les lignes de toutes les tables. */
-data class BackupContent(val logs: List<DayLogEntity>, val settings: SettingsEntity?)
+/** Un profil supplémentaire dans une sauvegarde : son registre et toutes les lignes de ses tables. */
+data class BackupProfile(
+    val id: String,
+    val name: String,
+    val colorIndex: Int,
+    val position: Int,
+    val logs: List<DayLogEntity>,
+    val settings: SettingsEntity?,
+)
+
+/**
+ * Ce qu'une sauvegarde contient : toutes les lignes de toutes les tables du profil principal et, si le document
+ * les mentionne, les profils supplémentaires. [profiles] vaut null pour une ancienne sauvegarde (sans la clé).
+ */
+data class BackupContent(
+    val logs: List<DayLogEntity>,
+    val settings: SettingsEntity?,
+    val profiles: List<BackupProfile>? = null,
+)
 
 object LunaisonBackup {
     const val FORMAT = "lunaison-backup"
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 8
+    const val SCHEMA_VERSION = 10
 
-    /** Écrit le document ; le hachage du code PIN est retiré des réglages. */
-    fun encode(content: BackupContent): String {
-        val logs = content.logs.map { log ->
+    /** Les deux tables d'un profil ; le hachage du code PIN n'est jamais écrit. */
+    private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
+        val logs = logsIn.map { log ->
             linkedMapOf<String, Any?>(
                 "date" to log.date,
                 "flow" to log.flow,
@@ -58,7 +81,7 @@ object LunaisonBackup {
                 "libido" to log.libido,
             )
         }
-        val settings = listOfNotNull(content.settings).map { s ->
+        val settings = listOfNotNull(settingsIn).map { s ->
             linkedMapOf<String, Any?>(
                 "id" to s.id,
                 "onboarded" to s.onboarded,
@@ -89,12 +112,28 @@ object LunaisonBackup {
                 "articleLastShown" to s.articleLastShown,
             )
         }
+        return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
+    }
+
+    /** Écrit le document ; le hachage du code PIN est retiré des réglages. */
+    fun encode(content: BackupContent): String {
         val document = linkedMapOf<String, Any?>(
             "format" to FORMAT,
             "version" to VERSION,
             "schemaVersion" to SCHEMA_VERSION,
-            "tables" to linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings),
+            "tables" to encodeTables(content.logs, content.settings),
         )
+        content.profiles?.let { profiles ->
+            document["profiles"] = profiles.map { p ->
+                linkedMapOf<String, Any?>(
+                    "id" to p.id,
+                    "name" to p.name,
+                    "colorIndex" to p.colorIndex,
+                    "position" to p.position,
+                    "tables" to encodeTables(p.logs, p.settings),
+                )
+            }
+        }
         return BackupJson.write(document)
     }
 
@@ -115,6 +154,16 @@ object LunaisonBackup {
             throw BackupFormatException(BackupFailure.UNSUPPORTED_VERSION, "Version de sauvegarde inconnue : $version")
         }
         val tables = root["tables"] as? Map<*, *> ?: throw invalid("Tables absentes")
+        val (logs, settings) = decodeTables(tables)
+        val profiles = when (val rows = root["profiles"]) {
+            null -> null
+            is List<*> -> decodeProfiles(rows)
+            else -> throw invalid("Champ profiles invalide")
+        }
+        return BackupContent(logs, settings, profiles)
+    }
+
+    private fun decodeTables(tables: Map<*, *>): Pair<List<DayLogEntity>, SettingsEntity?> {
         val logRows = tables["day_logs"] as? List<*> ?: throw invalid("Table day_logs absente")
         val settingsRows = tables["settings"] as? List<*> ?: throw invalid("Table settings absente")
         if (settingsRows.size > 1) throw invalid("La table settings n'a qu'une ligne")
@@ -122,7 +171,24 @@ object LunaisonBackup {
         val logs = logRows.map { row -> Row(row as? Map<*, *> ?: throw invalid("Ligne day_logs invalide")).toLog() }
         if (logs.map { it.date }.toSet().size != logs.size) throw invalid("Dates en double dans day_logs")
         val settings = settingsRows.firstOrNull()?.let { Row(it as? Map<*, *> ?: throw invalid("Ligne settings invalide")).toSettings() }
-        return BackupContent(logs, settings)
+        return logs to settings
+    }
+
+    /** Les identifiants servent de noms de fichiers : un identifiant douteux, en double ou trop de profils refuse le document. */
+    private fun decodeProfiles(rows: List<*>): List<BackupProfile> {
+        if (rows.size > Profile.MAX_PROFILES - 1) throw invalid("Trop de profils dans la sauvegarde")
+        val profiles = rows.map { raw ->
+            val map = raw as? Map<*, *> ?: throw invalid("Profil invalide")
+            val row = Row(map)
+            val id = row.string("id")
+            if (!Profile.isValidSecondaryId(id)) throw invalid("Identifiant de profil invalide")
+            val name = Profile.cleanName(row.string("name")) ?: throw invalid("Prénom de profil vide")
+            val tables = map["tables"] as? Map<*, *> ?: throw invalid("Tables du profil absentes")
+            val (logs, settings) = decodeTables(tables)
+            BackupProfile(id, name, row.int("colorIndex"), row.int("position"), logs, settings)
+        }
+        if (profiles.map { it.id }.toSet().size != profiles.size) throw invalid("Profils en double dans la sauvegarde")
+        return profiles
     }
 
     private fun invalid(message: String) = BackupFormatException(BackupFailure.INVALID, message)

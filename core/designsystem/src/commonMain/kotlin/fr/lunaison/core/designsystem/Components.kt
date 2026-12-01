@@ -1,6 +1,34 @@
 package fr.lunaison.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.contentColorFor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import fr.lunaison.core.model.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -99,21 +127,275 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Carte de contenu. */
+/**
+ * Carte de contenu tonale (Material 3) : surface `surfaceContainerLow`, coins de 24 dp, sans ombre ni bordure.
+ * Avec [featured], la carte est mise en avant sur `primaryContainer` (information principale de l'écran).
+ * [container] permet une autre teinte tonale (par exemple `secondaryContainer`) ; le texte s'y adapte seul.
+ */
 @Composable
 fun LunaCard(
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.surface,
+    featured: Boolean = false,
+    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+private val CardShape = RoundedCornerShape(24.dp)
+
+/**
+ * Carte tonale repliable. Fermée, elle montre le [title] et un [summary] d'une ligne ; ouverte, elle révèle [content].
+ * L'état est porté par l'appelant ([expanded], [onExpandedChange]). Accessible : rôle bouton, état « déplié » ou « replié »
+ * annoncé, zone tactile d'au moins 64 dp. Le changement de taille est animé.
+ */
+@Composable
+fun CollapsibleSection(
+    title: String,
+    summary: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val stateText = if (expanded) {
+        tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+    } else {
+        tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr("Replier", "Collapse", pl = "Zwiń", uk = "Згорнути", es = "Plegar", de = "Zuklappen")
+    } else {
+        tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
+    }
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f)
+    Card(
+        modifier = modifier.fillMaxWidth().animateContentSize(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = actionText, role = Role.Button) {
+                    haptics.selection()
+                    onExpandedChange(!expanded)
+                }
+                .semantics(mergeDescendants = true) { stateDescription = stateText }
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (!expanded && summary.isNotBlank()) {
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(28.dp).rotate(rotation))
+        }
+        if (expanded) {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Variante de [CollapsibleSection] qui garde elle-même son état (conservé à la rotation de l'écran). */
+@Composable
+fun CollapsibleSection(
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    CollapsibleSection(title, summary, expanded, { expanded = it }, modifier, container, content)
+}
+
+/**
+ * Barre segmentée à choix unique (2 à 4 options courtes). Un second toucher sur l'option choisie la désélectionne
+ * ([onSelect] reçoit alors null) sauf si [allowDeselect] est faux. La sélection est signalée par la couleur, la bordure
+ * et, sans [leading], une coche. [leading] ajoute un pictogramme facultatif devant chaque option.
+ */
+@Composable
+fun <T> SegmentedChoice(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T?) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    allowDeselect: Boolean = true,
+    leading: (@Composable (T) -> Unit)? = null,
+) {
+    val haptics = rememberHaptics()
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    val itemShape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceContainerHigh)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            val background by animateColorAsState(if (isSelected) colors.primaryContainer else Color.Transparent)
+            val content = if (isSelected) colors.onPrimaryContainer else colors.onSurface
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = if (leading != null) 64.dp else 48.dp)
+                    .clip(itemShape)
+                    .background(background)
+                    .then(if (isSelected) Modifier.border(2.dp, colors.primary, itemShape) else Modifier)
+                    .selectable(selected = isSelected, role = Role.RadioButton) {
+                        haptics.selection()
+                        onSelect(if (isSelected && allowDeselect) null else option)
+                    }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides content) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        when {
+                            leading != null -> leading(option)
+                            isSelected -> Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        SingleLineLabel(label(option))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Libellé sur une seule ligne, jamais coupé au milieu d'un mot : la taille diminue (jusqu'à 9 sp) puis, en dernier recours, une ellipse. */
+@Composable
+private fun SingleLineLabel(text: String) {
+    val base = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val available = constraints.maxWidth
+        // Mesure à la composition (et non après coup) pour que la taille soit juste dès la première image.
+        var scale = 1f
+        while (scale > MIN_LABEL_SCALE) {
+            val width = measurer.measure(text, base.copy(fontSize = base.fontSize * scale), maxLines = 1, softWrap = false).size.width
+            if (width <= available) break
+            scale -= 0.04f
+        }
+        Text(
+            text,
+            style = base.copy(fontSize = base.fontSize * scale),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private const val MIN_LABEL_SCALE = 0.75f
+
+/**
+ * Onglets segmentés pleine largeur pour passer d'une sous-vue à l'autre (par exemple Jour / Semaine / Mois).
+ * Toujours une option active : choisir l'onglet actif ne fait rien. Rôle « onglet » pour TalkBack.
+ */
+@Composable
+fun <T> SegmentedTabs(
+    tabs: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        tabs.forEach { tab ->
+            val isSelected = tab == selected
+            val background by animateColorAsState(if (isSelected) colors.primary else Color.Transparent)
+            val content by animateColorAsState(if (isSelected) colors.onPrimary else colors.onSurfaceVariant)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(CircleShape)
+                    .background(background)
+                    .selectable(selected = isSelected, role = Role.Tab) {
+                        if (!isSelected) {
+                            haptics.selection()
+                            onSelect(tab)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(tab),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/** Petite pastille tonale pour résumer une donnée (« 28 jours », « Flux moyen »), avec une icône facultative. */
+@Composable
+fun InfoPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColorFor(container), modifier = Modifier.size(16.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = contentColorFor(container))
     }
 }
 
@@ -128,12 +410,16 @@ fun <T> ChoiceChips(
     modifier: Modifier = Modifier,
     showCheckmark: Boolean = true,
 ) {
+    val haptics = rememberHaptics()
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val selected = isSelected(option)
             FilterChip(
                 selected = selected,
-                onClick = { onToggle(option) },
+                onClick = {
+                    haptics.selection()
+                    onToggle(option)
+                },
                 label = { Text(label(option), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 10.dp)) },
                 leadingIcon = if (selected && showCheckmark) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }

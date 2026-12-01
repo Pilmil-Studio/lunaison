@@ -42,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,11 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.Profile
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.dynamicColorsSupported
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.ThemePalette
 import kotlinx.coroutines.launch
@@ -62,12 +66,13 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.plusHours
 import fr.lunaison.core.model.minusHours
 
-private val ThemePalette.swatchColor: Color
+private val ThemePalette.swatch: Brush
     get() = when (this) {
-        ThemePalette.PLUM -> Color(0xFF4A2C4F)
-        ThemePalette.SAGE -> Color(0xFF2E5443)
-        ThemePalette.OCEAN -> Color(0xFF234A63)
-        ThemePalette.TERRACOTTA -> Color(0xFF6E3828)
+        ThemePalette.PLUM -> SolidColor(Color(0xFF4A2C4F))
+        ThemePalette.SAGE -> SolidColor(Color(0xFF2E5443))
+        ThemePalette.OCEAN -> SolidColor(Color(0xFF234A63))
+        ThemePalette.TERRACOTTA -> SolidColor(Color(0xFF6E3828))
+        ThemePalette.DYNAMIC -> Brush.sweepGradient(listOf(Color(0xFF3D6FA8), Color(0xFF3F8A6A), Color(0xFFC08A3E), Color(0xFFB0506E), Color(0xFF3D6FA8)))
     }
 
 @Composable
@@ -98,8 +103,11 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
+        ProfilesSection(state, actions)
+
         SectionTitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
         LunaCard {
+            ReminderProfileNote(state)
             Text(tr("Règles et carnet", "Period & daily log", pl = "Miesiączka i dziennik", uk = "Менструація й щоденник", es = "Regla y registro diario", de = "Periode und Tagebuch"), style = MaterialTheme.typography.titleSmall)
             SwitchRow(
                 tr("Prévenir avant mes règles", "Notify me before my period", pl = "Powiadom mnie przed miesiączką", uk = "Попереджати перед менструацією", es = "Avisarme antes de mi regla", de = "Vor meiner Periode benachrichtigen"),
@@ -244,7 +252,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ThemePalette.entries.forEach { palette ->
+                ThemePalette.entries.filter { it != ThemePalette.DYNAMIC || dynamicColorsSupported }.forEach { palette ->
                     val selected = palette == settings.themePalette
                     FilterChip(
                         selected = selected,
@@ -260,7 +268,7 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .size(18.dp)
-                                    .background(palette.swatchColor, CircleShape),
+                                    .background(palette.swatch, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (selected) {
@@ -320,7 +328,7 @@ fun SettingsScreen(
             LunaButton(tr("Bilan de santé pour un soignant", "Health report for a clinician", pl = "Raport medyczny dla personelu medycznego", uk = "Медичний звіт для медичного працівника", es = "Informe médico para el profesional sanitario", de = "Arztbericht für medizinisches Fachpersonal"), onClick = onHealthReport, style = LunaButtonStyle.Outlined)
             LunaButton(
                 tr("Exporter le journal (CSV)", "Export the log (CSV)", pl = "Eksportuj dziennik (CSV)", uk = "Експортувати щоденник (CSV)", es = "Exportar el diario (CSV)", de = "Tagebuch exportieren (CSV)"),
-                onClick = { exportCsv("lunaison.csv") },
+                onClick = { exportCsv(csvFileName(state.exportProfileName)) },
                 style = LunaButtonStyle.Outlined,
             )
             if (encryptedBackupAvailable) {
@@ -475,8 +483,11 @@ fun SettingsScreen(
                     Text(tr("Nous écrire", "Contact us", pl = "Napisz do nas", uk = "Напишіть нам", es = "Escríbenos", de = "Schreib uns"), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            TextButton(onClick = onReplayWelcome, modifier = Modifier.fillMaxWidth()) {
-                Text(tr("Revoir l'accueil de bienvenue", "Replay the welcome tour", pl = "Zobacz ponownie ekran powitalny", uk = "Переглянути вітання ще раз", es = "Volver a ver la bienvenida", de = "Willkommen erneut ansehen"), style = MaterialTheme.typography.labelMedium)
+            // L'accueil de bienvenue appartient au profil principal.
+            if (state.activeProfileId == Profile.MAIN_ID) {
+                TextButton(onClick = onReplayWelcome, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr("Revoir l'accueil de bienvenue", "Replay the welcome tour", pl = "Zobacz ponownie ekran powitalny", uk = "Переглянути вітання ще раз", es = "Volver a ver la bienvenida", de = "Willkommen erneut ansehen"), style = MaterialTheme.typography.labelMedium)
+                }
             }
             if (storePageAvailable) {
                 TextButton(onClick = { openStore(context) }, modifier = Modifier.fillMaxWidth()) {
@@ -533,7 +544,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text(tr("Tout effacer ?", "Erase everything?", pl = "Usunąć wszystko?", uk = "Стерти все?", es = "¿Borrar todo?", de = "Alles löschen?")) },
-            text = { Text(tr("Toutes vos journées et vos réglages seront supprimés de ce téléphone. Ce n'est pas réversible.", "All your days and settings will be deleted from this phone. This cannot be undone.", pl = "Wszystkie Twoje dni i ustawienia zostaną usunięte z tego telefonu. Tego nie można cofnąć.", uk = "Усі ваші дні та налаштування буде видалено з цього телефону. Це неможливо скасувати.", es = "Todos tus días y ajustes se eliminarán de este teléfono. No se puede deshacer.", de = "Alle deine Tage und Einstellungen werden von diesem Telefon gelöscht. Das lässt sich nicht rückgängig machen.")) },
+            text = { Text(tr("Toutes vos journées et vos réglages seront supprimés de ce téléphone. Ce n'est pas réversible.", "All your days and settings will be deleted from this phone. This cannot be undone.", pl = "Wszystkie Twoje dni i ustawienia zostaną usunięte z tego telefonu. Tego nie można cofnąć.", uk = "Усі ваші дні та налаштування буде видалено з цього телефону. Це неможливо скасувати.", es = "Todos tus días y ajustes se eliminarán de este teléfono. No se puede deshacer.", de = "Alle deine Tage und Einstellungen werden von diesem Telefon gelöscht. Das lässt sich nicht rückgängig machen.") + eraseAllProfilesNote(state)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmErase = false

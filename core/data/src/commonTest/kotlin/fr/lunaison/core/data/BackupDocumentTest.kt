@@ -97,7 +97,7 @@ class BackupDocumentTest {
     fun `une sauvegarde v7 sans articleLastShown reste importable`() {
         val v8Json = LunaisonBackup.encode(BackupContent(logs, settings))
         val v7Json = v8Json
-            .replace("\"schemaVersion\":8", "\"schemaVersion\":7")
+            .replace("\"schemaVersion\":${LunaisonBackup.SCHEMA_VERSION}", "\"schemaVersion\":7")
             .replace(",\"articleLastShown\":\"spm@2026-02-01,cycle@2026-01-20\"", "")
         val back = LunaisonBackup.decode(v7Json)
         assertEquals("", back.settings?.articleLastShown)
@@ -156,5 +156,69 @@ class BackupDocumentTest {
         val json = LunaisonBackup.encode(BackupContent(listOf(tricky), null))
         val back = LunaisonBackup.decode(json)
         assertEquals(listOf(tricky), back.logs)
+    }
+
+    private val secondProfile = BackupProfile(
+        id = "lea8k2x1",
+        name = "Léa",
+        colorIndex = 1,
+        position = 1,
+        logs = listOf(logs[0].copy(date = "2026-02-10", note = "Chez Léa")),
+        settings = settings.copy(ageGroup = "UNDER_18", myShareName = "Léa", partnerName = null, partnerPhone = null, partnerChannel = null),
+    )
+
+    @Test
+    fun `aller-retour avec profils supplementaires`() {
+        val other = BackupProfile("zoe00001", "Zoé", 2, 2, emptyList(), null)
+        val json = LunaisonBackup.encode(BackupContent(logs, settings, listOf(secondProfile, other)))
+        assertTrue(json.contains("\"version\":1"))
+        assertFalse(json.contains("pinHash"))
+
+        val back = LunaisonBackup.decode(json)
+        assertEquals(logs, back.logs)
+        assertEquals(settings.copy(pinHash = null), back.settings)
+        assertEquals(listOf(secondProfile.copy(settings = secondProfile.settings?.copy(pinHash = null)), other), back.profiles)
+    }
+
+    @Test
+    fun `une ancienne sauvegarde sans profils se lit comme profil principal seul`() {
+        val legacy = LunaisonBackup.encode(BackupContent(logs, settings))
+        assertFalse(legacy.contains("profiles"))
+        val back = LunaisonBackup.decode(legacy)
+        assertNull(back.profiles)
+        assertEquals(logs, back.logs)
+    }
+
+    @Test
+    fun `une sauvegarde avec profils reste lisible par un lecteur qui les ignore`() {
+        // Un lecteur de l'ancien format ne lit que `tables` : la clé `profiles` est en plus, au premier niveau.
+        val json = LunaisonBackup.encode(BackupContent(logs, settings, listOf(secondProfile)))
+        val withoutProfiles = json.substring(0, json.indexOf(",\"profiles\":")) + "}"
+        val back = LunaisonBackup.decode(withoutProfiles)
+        assertEquals(logs, back.logs)
+        assertNull(back.profiles)
+    }
+
+    @Test
+    fun `des profils douteux sont refuses`() {
+        fun encodeWith(vararg profiles: BackupProfile) = LunaisonBackup.encode(BackupContent(logs, settings, profiles.toList()))
+        val bad = listOf(
+            encodeWith(secondProfile.copy(id = "main")),
+            encodeWith(secondProfile.copy(id = "../../etc")),
+            encodeWith(secondProfile.copy(id = "Lea")),
+            encodeWith(secondProfile.copy(id = "")),
+            encodeWith(secondProfile.copy(id = "a".repeat(17))),
+            encodeWith(secondProfile.copy(name = "   ")),
+            encodeWith(secondProfile, secondProfile),
+            encodeWith(*Array(Profile.MAX_PROFILES) { secondProfile.copy(id = "p$it") }),
+            LunaisonBackup.encode(BackupContent(logs, settings)).dropLast(1) + ",\"profiles\":\"oops\"}",
+        )
+        bad.forEach { json ->
+            val e = assertFailsWith<BackupFormatException>(json.take(80)) { LunaisonBackup.decode(json) }
+            assertEquals(BackupFailure.INVALID, e.failure)
+        }
+        // Le maximum autorisé (5 profils supplémentaires) passe.
+        val ok = encodeWith(*Array(Profile.MAX_PROFILES - 1) { secondProfile.copy(id = "p$it") })
+        assertEquals(Profile.MAX_PROFILES - 1, LunaisonBackup.decode(ok).profiles?.size)
     }
 }

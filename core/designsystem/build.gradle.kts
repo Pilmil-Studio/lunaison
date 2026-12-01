@@ -32,6 +32,7 @@ kotlin {
             api(compose.material3)
             api(libs.compose.icons.core)
             implementation(compose.components.resources)
+            implementation(project(":core:model"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
