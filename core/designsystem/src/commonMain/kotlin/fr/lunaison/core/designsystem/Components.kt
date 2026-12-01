@@ -5,16 +5,17 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -250,35 +251,66 @@ fun <T> SegmentedChoice(
 ) {
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
+    val shape = RoundedCornerShape(20.dp)
+    val itemShape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceContainerHigh)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { option ->
             val isSelected = option == selected
-            SegmentedButton(
-                selected = isSelected,
-                onClick = {
-                    haptics.selection()
-                    onSelect(if (isSelected && allowDeselect) null else option)
-                },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = colors.primaryContainer,
-                    activeContentColor = colors.onPrimaryContainer,
-                    activeBorderColor = colors.primary,
-                    inactiveContainerColor = Color.Transparent,
-                    inactiveContentColor = colors.onSurface,
-                    inactiveBorderColor = colors.outline,
-                ),
-                icon = {
-                    if (leading != null) leading(option) else SegmentedButtonDefaults.Icon(active = isSelected)
-                },
-                label = {
-                    Text(label(option), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
-                },
-            )
+            val background by animateColorAsState(if (isSelected) colors.primaryContainer else Color.Transparent)
+            val content = if (isSelected) colors.onPrimaryContainer else colors.onSurface
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = if (leading != null) 64.dp else 48.dp)
+                    .clip(itemShape)
+                    .background(background)
+                    .then(if (isSelected) Modifier.border(2.dp, colors.primary, itemShape) else Modifier)
+                    .selectable(selected = isSelected, role = Role.RadioButton) {
+                        haptics.selection()
+                        onSelect(if (isSelected && allowDeselect) null else option)
+                    }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides content) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        when {
+                            leading != null -> leading(option)
+                            isSelected -> Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        SingleLineLabel(label(option))
+                    }
+                }
+            }
         }
     }
 }
+
+/** Libellé sur une seule ligne, jamais coupé au milieu d'un mot : la taille diminue (jusqu'à 9 sp) puis, en dernier recours, une ellipse. */
+@Composable
+private fun SingleLineLabel(text: String) {
+    val base = MaterialTheme.typography.labelMedium
+    var scale by remember(text) { mutableStateOf(1f) }
+    Text(
+        text,
+        style = base.copy(fontSize = base.fontSize * scale),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (it.didOverflowWidth && scale > MIN_LABEL_SCALE) scale = (scale * 0.92f).coerceAtLeast(MIN_LABEL_SCALE) },
+    )
+}
+
+private const val MIN_LABEL_SCALE = 0.75f
 
 /**
  * Onglets segmentés pleine largeur pour passer d'une sous-vue à l'autre (par exemple Jour / Semaine / Mois).
