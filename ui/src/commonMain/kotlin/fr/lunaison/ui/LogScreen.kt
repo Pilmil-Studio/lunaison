@@ -170,6 +170,16 @@ fun LogScreen(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(tr("Glaires / pertes", "Discharge / mucus", pl = "Śluz / upławy", uk = "Виділення / слиз", es = "Flujo / moco", de = "Ausfluss / Schleim"))
+            ChoiceChips(
+                options = CervicalMucus.entries,
+                label = { it.label },
+                isSelected = { draft.mucus == it },
+                onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle(tr("Humeur", "Mood", pl = "Nastrój", uk = "Настрій", es = "Estado de ánimo", de = "Stimmung"))
             ChoiceChips(
                 options = Mood.entries,
@@ -180,7 +190,7 @@ fun LogScreen(
         }
 
         var showMeasurements by remember(date) {
-            mutableStateOf(draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null || draft.mucus != null)
+            mutableStateOf(draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null)
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,12 +227,12 @@ fun LogScreen(
             )
         }
 
-        val hasMeasurements = draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null || draft.mucus != null
+        val hasMeasurements = draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null
         val toggleLabel = if (showMeasurements) {
             tr("Masquer les options secondaires", "Hide secondary options", pl = "Ukryj dodatkowe opcje", uk = "Сховати додаткові параметри", es = "Ocultar opciones secundarias", de = "Weitere Optionen ausblenden")
         } else {
             val badge = if (hasMeasurements) tr(" (notées)", " (logged)", pl = " (zanotowane)", uk = " (записано)", es = " (anotado)", de = " (eingetragen)") else ""
-            tr("Plus d'options : poids, température, traitements…$badge", "More options: weight, temperature, medications…$badge", pl = "Więcej opcji: waga, temperatura, leki…$badge", uk = "Більше параметрів: вага, температура, ліки…$badge", es = "Más opciones: peso, temperatura, medicamentos…$badge", de = "Mehr Optionen: Gewicht, Temperatur, Medikamente…$badge")
+            tr("Plus d'options : poids, température basale, traitements…$badge", "More options: weight, basal temperature, medications…$badge", pl = "Więcej opcji: waga, temperatura podstawowa, leki…$badge", uk = "Більше параметрів: вага, базальна температура, ліки…$badge", es = "Más opciones: peso, temperatura basal, medicamentos…$badge", de = "Mehr Optionen: Gewicht, Basaltemperatur, Medikamente…$badge")
         }
         LunaButton(
             toggleLabel,
@@ -279,13 +289,7 @@ fun LogScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(tr("Signes d'ovulation (glaire et température)", "Ovulation signs (mucus and temperature)", pl = "Oznaki owulacji (śluz i temperatura)", uk = "Ознаки овуляції (слиз і температура)", es = "Signos de ovulación (flujo y temperatura)", de = "Eisprungzeichen (Schleim und Temperatur)"))
-                ChoiceChips(
-                    options = CervicalMucus.entries,
-                    label = { it.label },
-                    isSelected = { draft.mucus == it },
-                    onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
-                )
+                SectionTitle(tr("Température basale", "Basal temperature", pl = "Podstawowa temperatura ciała", uk = "Базальна температура", es = "Temperatura basal", de = "Basaltemperatur"))
                 val temp = draft.basalTemperature
                 if (temp == null) {
                     LunaButton(

@@ -32,6 +32,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
@@ -419,6 +420,8 @@ fun HealthReportScreen(
                 LunaCard {
                     if (mucusDays.isNotEmpty()) {
                         Bullet(ReportText.labelValue(ReportText.mucusObservations(), Format.days(mucusDays.size)))
+                        val unusualDays = mucusDays.count { it.mucus == CervicalMucus.UNUSUAL }
+                        if (unusualDays > 0) Bullet(ReportText.labelValue(ReportText.unusualDischarge(), Format.days(unusualDays)))
                     }
                     if (tempDays.isNotEmpty()) {
                         val avg = tempDays.map { it.basalTemperature!! }.average()
