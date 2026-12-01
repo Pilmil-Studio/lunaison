@@ -31,7 +31,21 @@ class ThemeContrastTest {
         "error/surface" to (c.error to c.surface),
         "error/background" to (c.error to c.background),
         "onErrorContainer/errorContainer" to (c.onErrorContainer to c.errorContainer),
-    )
+    ) + containerPairs(c)
+
+    /** Surfaces tonales : texte et texte secondaire lisibles sur toute l'échelle surfaceContainerLowest..Highest. */
+    private fun containerPairs(c: ColorScheme) = listOf(
+        "Lowest" to c.surfaceContainerLowest,
+        "Low" to c.surfaceContainerLow,
+        "Container" to c.surfaceContainer,
+        "High" to c.surfaceContainerHigh,
+        "Highest" to c.surfaceContainerHighest,
+    ).flatMap { (name, bg) ->
+        listOf(
+            "onSurface/surfaceContainer$name" to (c.onSurface to bg),
+            "onSurfaceVariant/surfaceContainer$name" to (c.onSurfaceVariant to bg),
+        )
+    }
 
     private fun stateAndBorderPairs(c: ColorScheme) = listOf(
         "outline/surface" to (c.outline to c.surface),
@@ -39,6 +53,8 @@ class ThemeContrastTest {
         "outline/surfaceVariant" to (c.outline to c.surfaceVariant),
         "primary/surface (bordure sélectionnée)" to (c.primary to c.surface),
         "primary/primaryContainer" to (c.primary to c.primaryContainer),
+        "outline/surfaceContainerLow (carte)" to (c.outline to c.surfaceContainerLow),
+        "primary/surfaceContainerHigh (onglets)" to (c.primary to c.surfaceContainerHigh),
     )
 
     @Test

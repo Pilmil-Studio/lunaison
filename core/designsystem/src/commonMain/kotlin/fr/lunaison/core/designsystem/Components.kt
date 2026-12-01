@@ -1,6 +1,32 @@
 package fr.lunaison.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.contentColorFor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import fr.lunaison.core.model.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -99,21 +125,235 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Carte de contenu. */
+/**
+ * Carte de contenu tonale (Material 3) : surface `surfaceContainerLow`, coins de 24 dp, sans ombre ni bordure.
+ * Avec [featured], la carte est mise en avant sur `primaryContainer` (information principale de l'écran).
+ * [container] permet une autre teinte tonale (par exemple `secondaryContainer`) ; le texte s'y adapte seul.
+ */
 @Composable
 fun LunaCard(
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.surface,
+    featured: Boolean = false,
+    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+private val CardShape = RoundedCornerShape(24.dp)
+
+/**
+ * Carte tonale repliable. Fermée, elle montre le [title] et un [summary] d'une ligne ; ouverte, elle révèle [content].
+ * L'état est porté par l'appelant ([expanded], [onExpandedChange]). Accessible : rôle bouton, état « déplié » ou « replié »
+ * annoncé, zone tactile d'au moins 64 dp. Le changement de taille est animé.
+ */
+@Composable
+fun CollapsibleSection(
+    title: String,
+    summary: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val stateText = if (expanded) {
+        tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+    } else {
+        tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr("Replier", "Collapse", pl = "Zwiń", uk = "Згорнути", es = "Plegar", de = "Zuklappen")
+    } else {
+        tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
+    }
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f)
+    Card(
+        modifier = modifier.fillMaxWidth().animateContentSize(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = actionText, role = Role.Button) {
+                    haptics.selection()
+                    onExpandedChange(!expanded)
+                }
+                .semantics(mergeDescendants = true) { stateDescription = stateText }
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (!expanded && summary.isNotBlank()) {
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(28.dp).rotate(rotation))
+        }
+        if (expanded) {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Variante de [CollapsibleSection] qui garde elle-même son état (conservé à la rotation de l'écran). */
+@Composable
+fun CollapsibleSection(
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    CollapsibleSection(title, summary, expanded, { expanded = it }, modifier, container, content)
+}
+
+/**
+ * Barre segmentée à choix unique (2 à 4 options courtes). Un second toucher sur l'option choisie la désélectionne
+ * ([onSelect] reçoit alors null) sauf si [allowDeselect] est faux. La sélection est signalée par la couleur, la bordure
+ * et, sans [leading], une coche. [leading] ajoute un pictogramme facultatif devant chaque option.
+ */
+@Composable
+fun <T> SegmentedChoice(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T?) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    allowDeselect: Boolean = true,
+    leading: (@Composable (T) -> Unit)? = null,
+) {
+    val haptics = rememberHaptics()
+    val colors = MaterialTheme.colorScheme
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            val isSelected = option == selected
+            SegmentedButton(
+                selected = isSelected,
+                onClick = {
+                    haptics.selection()
+                    onSelect(if (isSelected && allowDeselect) null else option)
+                },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.primaryContainer,
+                    activeContentColor = colors.onPrimaryContainer,
+                    activeBorderColor = colors.primary,
+                    inactiveContainerColor = Color.Transparent,
+                    inactiveContentColor = colors.onSurface,
+                    inactiveBorderColor = colors.outline,
+                ),
+                icon = {
+                    if (leading != null) leading(option) else SegmentedButtonDefaults.Icon(active = isSelected)
+                },
+                label = {
+                    Text(label(option), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Onglets segmentés pleine largeur pour passer d'une sous-vue à l'autre (par exemple Jour / Semaine / Mois).
+ * Toujours une option active : choisir l'onglet actif ne fait rien. Rôle « onglet » pour TalkBack.
+ */
+@Composable
+fun <T> SegmentedTabs(
+    tabs: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        tabs.forEach { tab ->
+            val isSelected = tab == selected
+            val background by animateColorAsState(if (isSelected) colors.primary else Color.Transparent)
+            val content by animateColorAsState(if (isSelected) colors.onPrimary else colors.onSurfaceVariant)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(CircleShape)
+                    .background(background)
+                    .selectable(selected = isSelected, role = Role.Tab) {
+                        if (!isSelected) {
+                            haptics.selection()
+                            onSelect(tab)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(tab),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = content,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/** Petite pastille tonale pour résumer une donnée (« 28 jours », « Flux moyen »), avec une icône facultative. */
+@Composable
+fun InfoPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColorFor(container), modifier = Modifier.size(16.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = contentColorFor(container))
     }
 }
 
@@ -128,12 +368,16 @@ fun <T> ChoiceChips(
     modifier: Modifier = Modifier,
     showCheckmark: Boolean = true,
 ) {
+    val haptics = rememberHaptics()
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val selected = isSelected(option)
             FilterChip(
                 selected = selected,
-                onClick = { onToggle(option) },
+                onClick = {
+                    haptics.selection()
+                    onToggle(option)
+                },
                 label = { Text(label(option), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 10.dp)) },
                 leadingIcon = if (selected && showCheckmark) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }

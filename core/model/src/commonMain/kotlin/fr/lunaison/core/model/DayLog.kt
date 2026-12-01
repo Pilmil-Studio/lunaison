@@ -291,6 +291,9 @@ enum class ThemePalette {
     SAGE,
     OCEAN,
     TERRACOTTA,
+
+    /** Couleurs du fond d'écran (Android 12 et plus). Là où elles ne sont pas disponibles, le thème retombe sur Prune. */
+    DYNAMIC,
     ;
 
     val label: String get() = when (this) {
@@ -325,6 +328,14 @@ enum class ThemePalette {
             uk = "Тепла земля (Теракота)",
             es = "Tierra cálida (Terracota)",
             de = "Warme Erde (Terrakotta)",
+        )
+        DYNAMIC -> tr(
+            fr = "Couleurs du téléphone",
+            en = "Phone colors",
+            pl = "Kolory telefonu",
+            uk = "Кольори телефону",
+            es = "Colores del teléfono",
+            de = "Farben des Telefons",
         )
     }
 }
