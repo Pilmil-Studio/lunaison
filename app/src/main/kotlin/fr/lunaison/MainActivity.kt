@@ -22,21 +22,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Écran protégé avant tout rendu : la protection n'est levée qu'une fois les réglages lus, sans code PIN.
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
         val repository = (application as LunaisonApplication).repository
         setContent {
             val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
+            val loaded = settings != null
             val hasPin = settings?.pinHash != null
-            LaunchedEffect(hasPin) {
+            LaunchedEffect(loaded, hasPin) {
+                if (!loaded) return@LaunchedEffect
                 if (hasPin) {
                     window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }
+            // Tant que les réglages sont inconnus, LunaisonApp n'affiche qu'un voile uni : la palette de repli ne se voit pas.
             LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
-                LunaisonApp(repository, BuildConfig.VERSION_NAME, link = pendingLink, onLinkHandled = { pendingLink = null })
+                LunaisonApp(repository, settings, BuildConfig.VERSION_NAME, link = pendingLink, onLinkHandled = { pendingLink = null })
             }
         }
     }
