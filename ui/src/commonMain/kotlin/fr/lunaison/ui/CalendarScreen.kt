@@ -285,7 +285,7 @@ private fun bandShape(joinStart: Boolean, joinEnd: Boolean): Shape {
 }
 
 /** Règles prévues : fond translucide hachuré et deux filets en pointillés, distincts d'une bande pleine. */
-private fun Modifier.predictedBand(color: Color, shape: Shape, column: Int, joinStart: Boolean): Modifier = drawBehind {
+private fun Modifier.predictedBand(color: Color, shape: Shape, column: Int): Modifier = drawBehind {
     val spacing = 7.dp.toPx()
     // Le décalage garde les hachures alignées d'une case à l'autre sur la même ligne.
     val phase = (column * size.width) % spacing
@@ -296,23 +296,23 @@ private fun Modifier.predictedBand(color: Color, shape: Shape, column: Int, join
             is Outline.Generic -> addPath(outline.path)
         }
     }
-    drawRect(color.copy(alpha = 0.10f))
     clipPath(clip) {
+        drawRect(color.copy(alpha = 0.10f))
         var x = -size.height - phase
         while (x < size.width) {
             drawLine(color.copy(alpha = 0.35f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = 1.5.dp.toPx())
             x += spacing
         }
+        drawDashedEdges(color, size.width, size.height, column)
     }
-    drawDashedEdges(color, size.width, size.height, if (joinStart) 0f else size.height / 2, column)
 }
 
-private fun DrawScope.drawDashedEdges(color: Color, width: Float, height: Float, inset: Float, column: Int) {
+private fun DrawScope.drawDashedEdges(color: Color, width: Float, height: Float, column: Int) {
     val dash = 4.dp.toPx()
     val effect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), (column * width) % (2 * dash))
     val stroke = 1.5.dp.toPx()
-    drawLine(color, Offset(inset, stroke / 2), Offset(width, stroke / 2), strokeWidth = stroke, pathEffect = effect)
-    drawLine(color, Offset(inset, height - stroke / 2), Offset(width, height - stroke / 2), strokeWidth = stroke, pathEffect = effect)
+    drawLine(color, Offset(0f, stroke / 2), Offset(width, stroke / 2), strokeWidth = stroke, pathEffect = effect)
+    drawLine(color, Offset(0f, height - stroke / 2), Offset(width, height - stroke / 2), strokeWidth = stroke, pathEffect = effect)
 }
 
 @Composable
@@ -323,7 +323,7 @@ private fun DayBand(info: CellInfo) {
     when (info.mark) {
         DayMark.PERIOD -> Box(base.background(colors.secondary, shape))
         DayMark.SPOTTING -> Box(base.background(colors.secondaryContainer, shape))
-        DayMark.PREDICTED -> Box(base.predictedBand(colors.secondary, shape, info.column, info.joinStart))
+        DayMark.PREDICTED -> Box(base.predictedBand(colors.secondary, shape, info.column))
         DayMark.NONE -> Unit
     }
 }
@@ -407,7 +407,7 @@ private fun Legend(showFertility: Boolean) {
         val pill = RoundedCornerShape(7.dp)
         LegendItem(tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode")) { Box(swatch.background(colors.secondary, pill)) }
         LegendItem(tr("Traces", "Spotting", pl = "Plamienie", uk = "Мажучі виділення", es = "Manchado", de = "Schmierblutung")) { Box(swatch.background(colors.secondaryContainer, pill)) }
-        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) { Box(swatch.predictedBand(colors.secondary, pill, 0, false)) }
+        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) { Box(swatch.predictedBand(colors.secondary, pill, 0)) }
         if (showFertility) {
             LegendItem(tr("Fenêtre fertile", "Fertile window", pl = "Dni płodne", uk = "Фертильне вікно", es = "Ventana fértil", de = "Fruchtbares Fenster")) {
                 Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(colors.tertiary.copy(alpha = 0.6f)))
