@@ -131,6 +131,22 @@ class HealthReportDocumentTest {
     }
 
     @Test
+    fun profileNameAppearsInTheTitleOnlyWhenGiven() {
+        val plain = buildReportDocument(report(), "", logs, setOf(ReportSection.OVERVIEW))
+        val named = buildReportDocument(report(), "", logs, setOf(ReportSection.OVERVIEW), profileName = "Léa")
+        assertEquals(plain.title + " · Léa", named.title)
+    }
+
+    @Test
+    fun exportFileNamesCarryTheProfileName() {
+        assertEquals("lunaison.csv", csvFileName(null))
+        assertEquals("lunaison-léa.csv", csvFileName(" Léa "))
+        assertEquals("lunaison-jean-pierre.csv", csvFileName("Jean-Pierre"))
+        assertEquals("lunaison.csv", csvFileName("../"))
+        assertEquals("bilan-lunaison-zoé-2.pdf", pdfFileName("Zoé 2"))
+    }
+
+    @Test
     fun referencesOnlyListWhatIsUsed() {
         assertTrue(build(setOf(ReportSection.WEIGHT)).references.isEmpty())
         assertEquals(2, build(setOf(ReportSection.OVERVIEW)).references.size)

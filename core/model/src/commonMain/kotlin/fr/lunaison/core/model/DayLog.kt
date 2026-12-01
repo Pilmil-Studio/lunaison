@@ -110,7 +110,10 @@ enum class Symptom(
     val allLabels: List<String> get() = listOf(fr, en, pl, uk, es, de)
 }
 
-/** Observation facultative de la glaire cervicale (suivi symptothermique / signes d'ovulation). */
+/**
+ * Observation facultative de la glaire cervicale ou des pertes (suivi symptothermique / signes d'ovulation).
+ * [UNUSUAL] n'est pas un signe de fertilité : c'est un repère de santé (odeur, couleur, démangeaisons).
+ */
 enum class CervicalMucus(
     private val fr: String,
     private val en: String,
@@ -123,7 +126,15 @@ enum class CervicalMucus(
     STICKY("Collant ou épais", "Sticky or thick", "Lepki lub gęsty", "Липкий або густий", "Pegajoso o espeso", "Klebrig oder dicklich"),
     CREAMY("Crémeux ou laiteux", "Creamy or lotion-like", "Kremowy lub mleczny", "Кремоподібний", "Cremoso o lechoso", "Cremig oder milchig"),
     EGG_WHITE("Fluide, transparent (très fertile)", "Clear, stretchy (very fertile)", "Przejrzysty, rozciągliwy (płodny)", "Прозорий, тягучий (плідний)", "Transparente y elástico (fértil)", "Klar, spinnbar (fruchtbar)"),
+    UNUSUAL(
+        "Inhabituelles : odeur, couleur ou démangeaisons", "Unusual: smell, colour or itching",
+        "Nietypowe: zapach, kolor lub swędzenie", "Незвичні: запах, колір або свербіж",
+        "Inusuales: olor, color o picor", "Ungewöhnlich: Geruch, Farbe oder Juckreiz",
+    ),
     ;
+
+    /** Vrai pour les seuls aspects qui renseignent sur la fertilité (jamais [UNUSUAL], ni [DRY]). */
+    val isFertilitySign: Boolean get() = this == EGG_WHITE
 
     val label: String get() = tr(fr, en, pl, uk, es, de)
 
@@ -280,6 +291,9 @@ enum class ThemePalette {
     SAGE,
     OCEAN,
     TERRACOTTA,
+
+    /** Couleurs du fond d'écran (Android 12 et plus). Là où elles ne sont pas disponibles, le thème retombe sur Prune. */
+    DYNAMIC,
     ;
 
     val label: String get() = when (this) {
@@ -314,6 +328,14 @@ enum class ThemePalette {
             uk = "Тепла земля (Теракота)",
             es = "Tierra cálida (Terracota)",
             de = "Warme Erde (Terrakotta)",
+        )
+        DYNAMIC -> tr(
+            fr = "Couleurs du téléphone",
+            en = "Phone colors",
+            pl = "Kolory telefonu",
+            uk = "Кольори телефону",
+            es = "Colores del teléfono",
+            de = "Farben des Telefons",
         )
     }
 }

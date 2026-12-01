@@ -285,6 +285,15 @@ internal object ReportText {
         de = "Beobachtungen des Zervixschleims",
     )
 
+    fun unusualDischarge(): String = tr(
+        fr = "Pertes inhabituelles (odeur, couleur ou démangeaisons)",
+        en = "Unusual discharge (smell, colour or itching)",
+        pl = "Nietypowe upławy (zapach, kolor lub swędzenie)",
+        uk = "Незвичні виділення (запах, колір або свербіж)",
+        es = "Flujo inusual (olor, color o picor)",
+        de = "Ungewöhnlicher Ausfluss (Geruch, Farbe oder Juckreiz)",
+    )
+
     fun basalTemperature(): String = tr(
         fr = "Température basale notée",
         en = "Basal temperature logged",

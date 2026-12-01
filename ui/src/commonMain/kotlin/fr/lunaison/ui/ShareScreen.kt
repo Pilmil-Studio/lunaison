@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -20,13 +23,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import fr.lunaison.core.content.ShareKind
 import fr.lunaison.core.content.ShareMessages
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.PainTendency
 import fr.lunaison.core.data.Partner
 import fr.lunaison.core.data.PartnerChannel
 import fr.lunaison.core.designsystem.ChoiceChips
@@ -149,6 +155,13 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
     val suggestions = remember(state.cycle) { ShareMessages.suggestions(state.cycle) }
     var kind by rememberSaveable { mutableStateOf(suggestions.first()) }
     var text by rememberSaveable(kind) { mutableStateOf(ShareMessages.text(kind, state.cycle)) }
+    // Tendance seulement, jamais un jour précis : la phrase est générique et facultative (décochée par défaut).
+    val painTendency = remember(state.logs, state.cycle, state.today) {
+        (state.cycle as? CycleState.Known)?.let { PainTendency.compute(state.logs, it.periods, state.today) }
+    }
+    var includePain by rememberSaveable { mutableStateOf(false) }
+    val painSentence = painTendency?.toPartnerPain()?.messageSentence()
+    val outgoing = if (includePain && painSentence != null) text.trimEnd() + "\n\n" + painSentence else text
 
     SectionTitle(tr("Message pour ${partner.name}", "Message for ${partner.name}", pl = "Wiadomość dla ${partner.name}", uk = "Повідомлення для ${partner.name}", es = "Mensaje para ${partner.name}", de = "Nachricht an ${partner.name}"))
     ChoiceChips(
@@ -164,6 +177,24 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
         modifier = Modifier.fillMaxWidth(),
         minLines = 3,
     )
+    if (painSentence != null) {
+        val painLabel = tr(
+            "Ajouter une phrase sur mes règles douloureuses",
+            "Add a sentence about my painful periods",
+            pl = "Dodaj zdanie o moich bolesnych miesiączkach",
+            uk = "Додати речення про мої болісні місячні",
+            es = "Añadir una frase sobre mis reglas dolorosas",
+            de = "Einen Satz zu meiner schmerzhaften Periode hinzufügen",
+        )
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = includePain, role = Role.Checkbox, onValueChange = { includePain = it }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = includePain, onCheckedChange = null)
+            Text(painLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+        }
+        Muted(painSentence)
+    }
     LunaButton(
         tr(
             "Partager avec ${partner.name}",
@@ -173,7 +204,7 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
             es = "Compartir con ${partner.name}",
             de = "Mit ${partner.name} teilen",
         ),
-        onClick = { ShareLauncher.send(context, partner, text) },
+        onClick = { ShareLauncher.send(context, partner, outgoing) },
         icon = Icons.AutoMirrored.Filled.Send,
     )
     Muted(
@@ -201,6 +232,8 @@ private fun QrSyncSection(
     var showQr by rememberSaveable { mutableStateOf(false) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
     var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
+    // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
+    var includePain by rememberSaveable { mutableStateOf(false) }
 
     SectionTitle(
         tr(
@@ -224,13 +257,15 @@ private fun QrSyncSection(
             }
             base.sortedBy { it.start }.takeLast(6)
         }
-        val snapshot = remember(allPeriods, state.today, state.settings.myShareName, includeFertility, known.stats.cycleLength) {
+        val painTendency = remember(state.logs, known, state.today) { PainTendency.compute(state.logs, known.periods, state.today) }
+        val snapshot = remember(allPeriods, state.today, state.settings.myShareName, includeFertility, known.stats.cycleLength, includePain, painTendency) {
             PartnerSnapshot(
                 partnerName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") },
                 sharedAt = state.today,
                 periods = allPeriods,
                 usualCycleLength = known.stats.cycleLength,
                 showFertility = includeFertility,
+                pain = if (includePain) painTendency?.toPartnerPain() else null,
             )
         }
         val encoded = remember(snapshot) { snapshot.encode() }
@@ -270,6 +305,23 @@ private fun QrSyncSection(
                     onCheckedChange = { includeFertility = it },
                     modifier = Modifier.semantics { contentDescription = label },
                 )
+            }
+            if (painTendency != null) {
+                val painLabel = tr("Inclure ma tendance de douleur", "Include my pain tendency", pl = "Dołącz moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Incluir mi tendencia de dolor", de = "Meine Schmerztendenz einbeziehen")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(painLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = includePain,
+                        onCheckedChange = { includePain = it },
+                        modifier = Modifier.semantics { contentDescription = painLabel },
+                    )
+                }
+                // La phrase exacte que verra la personne qui reçoit le code, jamais une date.
+                Muted(painTendency.toPartnerPain().ownSentence())
             }
             LunaButton(
                 if (showQr) tr("Masquer mon QR Code", "Hide my QR Code", pl = "Ukryj mój kod QR", uk = "Сховати мій QR-код", es = "Ocultar mi código QR", de = "Meinen QR-Code ausblenden") else tr("Afficher mon QR Code (partage ou mise à jour)", "Show my QR Code (share or update)", pl = "Pokaż mój kod QR (udostępnianie lub aktualizacja)", uk = "Показати мій QR-код (передача або оновлення)", es = "Mostrar mi código QR (compartir o actualizar)", de = "Meinen QR-Code anzeigen (Teilen oder Aktualisieren)"),

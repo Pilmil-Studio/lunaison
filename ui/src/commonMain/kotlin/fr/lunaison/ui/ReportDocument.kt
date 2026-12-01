@@ -3,6 +3,7 @@ package fr.lunaison.ui
 import fr.lunaison.core.content.Sources
 import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.HealthReport
+import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
@@ -108,6 +109,8 @@ fun buildReportDocument(
     medicationLabel: String,
     logsLast90Days: List<DayLog>,
     sections: Set<ReportSection>,
+    /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
+    profileName: String? = null,
 ): ReportDocument {
     val overview = report.overview
     val period = ReportText.last90Days()
@@ -216,7 +219,7 @@ fun buildReportDocument(
             uk = "Звіт про цикл",
             es = "Informe del ciclo",
             de = "Zyklusbericht",
-        ),
+        ) + profileName?.let { " · $it" }.orEmpty(),
         subtitle = ReportText.subtitle(),
         generatedLabel = tr(
             fr = "Généré le ${formatReportFullDate(report.generatedOn)}",
@@ -522,10 +525,12 @@ private fun weightPart(logs: List<DayLog>, period: String): ReportPart? {
 
 private fun ovulationPart(logs: List<DayLog>, period: String): ReportPart? {
     val mucusDays = logs.count { it.mucus != null }
+    val unusualDays = logs.count { it.mucus == CervicalMucus.UNUSUAL }
     val temps = logs.mapNotNull { it.basalTemperature?.toDouble() }
     if (mucusDays == 0 && temps.isEmpty()) return null
     val rows = buildList {
         if (mucusDays > 0) add(ReportText.mucusObservations() to Format.days(mucusDays))
+        if (unusualDays > 0) add(ReportText.unusualDischarge() to Format.days(unusualDays))
         if (temps.isNotEmpty()) add(ReportText.basalTemperature() to ReportText.basalTemperatureValue(temps.size, temps.average()))
     }
     return ReportPart(

@@ -1,8 +1,6 @@
 package fr.lunaison.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +35,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,17 +55,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleState
-import fr.lunaison.core.designsystem.LunaButton
-import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.SegmentedTabs
+import fr.lunaison.core.designsystem.tabular
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
+import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.minusMonths
 import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.plusMonths
@@ -92,6 +104,13 @@ private data class YearMonth(val year: Int, val month: Int) {
 
 private enum class DayMark { PERIOD, SPOTTING, PREDICTED, NONE }
 
+/** Les trois onglets de l'écran : seul « Calendrier » est affiché ici, les deux autres ouvrent les écrans existants. */
+private enum class CalendarTab { CALENDAR, INSIGHTS, REPORT }
+
+/** Hauteur d'une case de jour (zone tactile) et de la bande qui relie les jours de règles. */
+private val CellHeight = 48.dp
+private val BandHeight = 36.dp
+
 @Composable
 fun CalendarScreen(
     state: AppState,
@@ -102,8 +121,11 @@ fun CalendarScreen(
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(state.today).toString()) }
     val month = YearMonth.parse(monthText)
     val known = state.cycle as? CycleState.Known
-    val predicted = remember(known) {
-        known?.upcoming(3)?.flatMap { it.likelyDays() }?.toSet().orEmpty()
+    val predictions = remember(known) { known?.upcoming(3).orEmpty() }
+    val predicted = remember(predictions) { predictions.flatMap { it.likelyDays() }.toSet() }
+    val showFertility = state.settings.showFertility && state.settings.isAdult
+    val fertile = remember(predictions, showFertility) {
+        if (showFertility) predictions.flatMap { fertileDays(it.start) }.toSet() else emptySet()
     }
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 
@@ -119,29 +141,26 @@ fun CalendarScreen(
 
     Page {
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LunaButton(
-                tr("Analyse des cycles", "Cycle insights", "Analiza cykli", "Аналіз циклів", "Análisis de ciclos", "Zyklusanalyse"),
-                onClick = onInsights,
-                style = LunaButtonStyle.Quiet,
-                modifier = Modifier.weight(1f),
-            )
-            LunaButton(
-                tr("Bilan soignant", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
-                onClick = onHealthReport,
-                style = LunaButtonStyle.Quiet,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { monthText = month.minusMonths(1).toString() }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Mois précédent", "Previous month", pl = "Poprzedni miesiąc", uk = "Попередній місяць", es = "Mes anterior", de = "Vorheriger Monat"))
-            }
-            Text(Format.monthYear(month.atDay(1)), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            IconButton(onClick = { monthText = month.plusMonths(1).toString() }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Mois suivant", "Next month", pl = "Następny miesiąc", uk = "Наступний місяць", es = "Mes siguiente", de = "Nächster Monat"))
-            }
-        }
+        // Les deux autres onglets mènent aux écrans « cycles » et « bilan » : ils restent atteignables depuis l'accueil et les réglages.
+        SegmentedTabs(
+            tabs = CalendarTab.entries,
+            selected = CalendarTab.CALENDAR,
+            onSelect = { tab ->
+                when (tab) {
+                    CalendarTab.INSIGHTS -> onInsights()
+                    CalendarTab.REPORT -> onHealthReport()
+                    CalendarTab.CALENDAR -> Unit
+                }
+            },
+            label = { tab ->
+                when (tab) {
+                    CalendarTab.CALENDAR -> tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender")
+                    CalendarTab.INSIGHTS -> tr("Analyse", "Insights", pl = "Analiza", uk = "Аналіз", es = "Análisis", de = "Analyse")
+                    CalendarTab.REPORT -> tr("Bilan", "Report", pl = "Raport", uk = "Звіт", es = "Informe", de = "Bericht")
+                }
+            },
+        )
+        MonthHeader(month) { monthText = it.toString() }
 
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
@@ -164,13 +183,42 @@ fun CalendarScreen(
                     )
                 }
         ) {
-            MonthGrid(month, state.today, ::markOf, loggedDates.keys, onDay)
+            MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay)
         }
-        Legend()
+        Legend(showFertility)
 
         if (known != null) History(known)
     }
 }
+
+/** Jours de la fenêtre fertile estimée pour des règles prévues à `start` (mêmes repères que l'accueil). */
+private fun fertileDays(start: LocalDate): List<LocalDate> {
+    val ovulation = start.minusDays(CycleConfig.LUTEAL_DAYS.toLong())
+    return (-5..1).map { ovulation.plusDays(it.toLong()) }
+}
+
+@Composable
+private fun MonthHeader(month: YearMonth, onChange: (YearMonth) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onChange(month.minusMonths(1)) }) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Mois précédent", "Previous month", pl = "Poprzedni miesiąc", uk = "Попередній місяць", es = "Mes anterior", de = "Vorheriger Monat"))
+        }
+        Text(Format.monthYear(month.atDay(1)), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onChange(month.plusMonths(1)) }) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Mois suivant", "Next month", pl = "Następny miesiąc", uk = "Наступний місяць", es = "Mes siguiente", de = "Nächster Monat"))
+        }
+    }
+}
+
+/** Ce qu'une case de jour doit savoir de son entourage pour dessiner la bande continue. */
+private data class CellInfo(
+    val mark: DayMark,
+    val logged: Boolean,
+    val fertile: Boolean,
+    val joinStart: Boolean,
+    val joinEnd: Boolean,
+    val column: Int,
+)
 
 @Composable
 private fun MonthGrid(
@@ -178,6 +226,7 @@ private fun MonthGrid(
     today: LocalDate,
     markOf: (LocalDate) -> DayMark,
     logged: Set<LocalDate>,
+    fertile: Set<LocalDate>,
     onDay: (LocalDate) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -195,16 +244,27 @@ private fun MonthGrid(
         }
         val first = month.atDay(1)
         val offset = first.dayOfWeek.isoDayNumber - 1
-        val cells = offset + month.lengthOfMonth()
-        val rows = (cells + 6) / 7
+        val length = month.lengthOfMonth()
+        val rows = (offset + length + 6) / 7
         for (row in 0 until rows) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Pas d'espace entre les colonnes : la bande doit se prolonger d'une case à l'autre.
+            Row(Modifier.fillMaxWidth()) {
                 for (column in 0 until 7) {
                     val index = row * 7 + column - offset
-                    Box(Modifier.weight(1f).heightIn(min = 48.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        if (index in 0 until month.lengthOfMonth()) {
+                    Box(Modifier.weight(1f).height(CellHeight), contentAlignment = Alignment.Center) {
+                        if (index in 0 until length) {
                             val date = first.plusDays(index.toLong())
-                            DayCell(date, today, markOf(date), date in logged, onDay)
+                            val mark = markOf(date)
+                            val banded = mark != DayMark.NONE
+                            val info = CellInfo(
+                                mark = mark,
+                                logged = date in logged,
+                                fertile = date in fertile,
+                                joinStart = banded && column > 0 && index > 0 && markOf(first.plusDays((index - 1).toLong())) == mark,
+                                joinEnd = banded && column < 6 && index < length - 1 && markOf(first.plusDays((index + 1).toLong())) == mark,
+                                column = column,
+                            )
+                            DayCell(date, today, info, onDay)
                         }
                     }
                 }
@@ -213,33 +273,89 @@ private fun MonthGrid(
     }
 }
 
+/** Forme de la bande : arrondie aux extrémités de la série, droite là où elle se prolonge sur la case voisine. */
+private fun bandShape(joinStart: Boolean, joinEnd: Boolean): Shape {
+    val radius = BandHeight / 2
+    return RoundedCornerShape(
+        topStart = if (joinStart) 0.dp else radius,
+        bottomStart = if (joinStart) 0.dp else radius,
+        topEnd = if (joinEnd) 0.dp else radius,
+        bottomEnd = if (joinEnd) 0.dp else radius,
+    )
+}
+
+/** Règles prévues : fond translucide hachuré et deux filets en pointillés, distincts d'une bande pleine. */
+private fun Modifier.predictedBand(color: Color, shape: Shape, column: Int): Modifier = drawBehind {
+    val spacing = 7.dp.toPx()
+    // Le décalage garde les hachures alignées d'une case à l'autre sur la même ligne.
+    val phase = (column * size.width) % spacing
+    val clip = Path().apply {
+        when (val outline = shape.createOutline(size, LayoutDirection.Ltr, this@drawBehind)) {
+            is Outline.Rounded -> addRoundRect(outline.roundRect)
+            is Outline.Rectangle -> addRect(outline.rect)
+            is Outline.Generic -> addPath(outline.path)
+        }
+    }
+    clipPath(clip) {
+        drawRect(color.copy(alpha = 0.10f))
+        var x = -size.height - phase
+        while (x < size.width) {
+            drawLine(color.copy(alpha = 0.35f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = 1.5.dp.toPx())
+            x += spacing
+        }
+        drawDashedEdges(color, size.width, size.height, column)
+    }
+}
+
+private fun DrawScope.drawDashedEdges(color: Color, width: Float, height: Float, column: Int) {
+    val dash = 4.dp.toPx()
+    val effect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), (column * width) % (2 * dash))
+    val stroke = 1.5.dp.toPx()
+    drawLine(color, Offset(0f, stroke / 2), Offset(width, stroke / 2), strokeWidth = stroke, pathEffect = effect)
+    drawLine(color, Offset(0f, height - stroke / 2), Offset(width, height - stroke / 2), strokeWidth = stroke, pathEffect = effect)
+}
+
 @Composable
-private fun DayCell(date: LocalDate, today: LocalDate, mark: DayMark, logged: Boolean, onDay: (LocalDate) -> Unit) {
+private fun DayBand(info: CellInfo) {
+    val colors = MaterialTheme.colorScheme
+    val shape = bandShape(info.joinStart, info.joinEnd)
+    val base = Modifier.fillMaxWidth().height(BandHeight)
+    when (info.mark) {
+        DayMark.PERIOD -> Box(base.background(colors.secondary, shape))
+        DayMark.SPOTTING -> Box(base.background(colors.secondaryContainer, shape))
+        DayMark.PREDICTED -> Box(base.predictedBand(colors.secondary, shape, info.column))
+        DayMark.NONE -> Unit
+    }
+}
+
+private fun describeDay(date: LocalDate, today: LocalDate, info: CellInfo): String = buildString {
+    append(Format.weekday(date))
+    when (info.mark) {
+        DayMark.PERIOD -> append(tr(", règles", ", period", pl = ", miesiączka", uk = ", менструація", es = ", regla", de = ", Periode"))
+        DayMark.SPOTTING -> append(tr(", traces", ", spotting", pl = ", plamienie", uk = ", мажучі виділення", es = ", manchado", de = ", Schmierblutung"))
+        DayMark.PREDICTED -> append(tr(", règles probables", ", likely period", pl = ", prawdopodobna miesiączka", uk = ", ймовірна менструація", es = ", regla probable", de = ", voraussichtliche Periode"))
+        DayMark.NONE -> Unit
+    }
+    if (info.fertile) append(tr(", fenêtre fertile estimée", ", estimated fertile window", pl = ", szacowane dni płodne", uk = ", орієнтовне фертильне вікно", es = ", ventana fértil estimada", de = ", geschätztes fruchtbares Fenster"))
+    if (info.logged) append(tr(", journée notée", ", day logged", pl = ", dzień zapisany", uk = ", день записано", es = ", día anotado", de = ", Tag eingetragen"))
+    if (date == today) append(tr(", aujourd'hui", ", today", pl = ", dzisiaj", uk = ", сьогодні", es = ", hoy", de = ", heute"))
+}
+
+@Composable
+private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val clickable = !date.isAfter(today)
-    val (background, foreground) = when (mark) {
-        DayMark.PERIOD -> colors.secondary to colors.onSecondary
-        DayMark.SPOTTING -> colors.secondaryContainer to colors.onSecondaryContainer
-        DayMark.PREDICTED -> Color.Transparent to colors.onSurface
-        DayMark.NONE -> Color.Transparent to if (clickable) colors.onSurface else colors.onSurfaceVariant
+    val isToday = date == today
+    val foreground = when {
+        isToday -> colors.onPrimary
+        info.mark == DayMark.PERIOD -> colors.onSecondary
+        info.mark == DayMark.SPOTTING -> colors.onSecondaryContainer
+        clickable || info.mark == DayMark.PREDICTED -> colors.onSurface
+        else -> colors.onSurfaceVariant
     }
-    val description = buildString {
-        append(Format.weekday(date))
-        when (mark) {
-            DayMark.PERIOD -> append(tr(", règles", ", period", pl = ", miesiączka", uk = ", менструація", es = ", regla", de = ", Periode"))
-            DayMark.SPOTTING -> append(tr(", traces", ", spotting", pl = ", plamienie", uk = ", мажучі виділення", es = ", manchado", de = ", Schmierblutung"))
-            DayMark.PREDICTED -> append(tr(", règles probables", ", likely period", pl = ", prawdopodobna miesiączka", uk = ", ймовірна менструація", es = ", regla probable", de = ", voraussichtliche Periode"))
-            DayMark.NONE -> Unit
-        }
-        if (logged && mark == DayMark.NONE) append(tr(", journée notée", ", day logged", pl = ", dzień zapisany", uk = ", день записано", es = ", día anotado", de = ", Tag eingetragen"))
-        if (date == today) append(tr(", aujourd'hui", ", today", pl = ", dzisiaj", uk = ", сьогодні", es = ", hoy", de = ", heute"))
-    }
-    var modifier = Modifier
-        .fillMaxWidth()
-        .aspectRatio(1f)
-        .clip(CircleShape)
-    if (mark == DayMark.PREDICTED) modifier = modifier.border(BorderStroke(2.dp, colors.secondary), CircleShape)
-    if (date == today) modifier = modifier.border(BorderStroke(2.dp, colors.primary), CircleShape)
+    val description = describeDay(date, today, info)
+    var modifier = Modifier.fillMaxSize()
+    // Zone tactile : toute la case (48 dp de haut, pleine largeur de colonne), sans espace entre voisines.
     if (clickable) modifier = modifier.minimumInteractiveComponentSize().clickable { onDay(date) }
     modifier = modifier.clearAndSetSemantics {
         contentDescription = description
@@ -248,37 +364,57 @@ private fun DayCell(date: LocalDate, today: LocalDate, mark: DayMark, logged: Bo
             onClick { onDay(date); true }
         }
     }
-    Surface(color = background, shape = CircleShape, modifier = modifier) {
-        Box(contentAlignment = Alignment.Center) {
-            Text("${date.dayOfMonth}", style = MaterialTheme.typography.labelMedium, color = foreground)
-            if (logged && mark == DayMark.NONE) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 4.dp)
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(foreground),
-                )
-            }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        DayBand(info)
+        if (isToday) Box(Modifier.size(BandHeight).clip(CircleShape).background(colors.primary))
+        Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
+        if (info.fertile && !isToday) {
+            // Fenêtre fertile : simple filet sous le chiffre, volontairement discret.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 6.dp)
+                    .width(14.dp)
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(colors.tertiary.copy(alpha = 0.6f)),
+            )
+        }
+        if (info.logged) {
+            // Jour noté : petit point dans la marge haute de la case, hors de la bande.
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 1.dp)
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.onSurfaceVariant),
+            )
         }
     }
 }
 
 @Composable
-private fun Legend() {
+private fun Legend(showFertility: Boolean) {
     val colors = MaterialTheme.colorScheme
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LegendItem(tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode")) { Surface(color = colors.secondary, shape = CircleShape, modifier = Modifier.size(16.dp)) {} }
-        LegendItem(tr("Traces", "Spotting", pl = "Plamienie", uk = "Мажучі виділення", es = "Manchado", de = "Schmierblutung")) { Surface(color = colors.secondaryContainer, shape = CircleShape, modifier = Modifier.size(16.dp)) {} }
-        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) {
-            Box(Modifier.size(16.dp).border(BorderStroke(2.dp, colors.secondary), CircleShape))
+        val swatch = Modifier.width(28.dp).height(14.dp)
+        val pill = RoundedCornerShape(7.dp)
+        LegendItem(tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode")) { Box(swatch.background(colors.secondary, pill)) }
+        LegendItem(tr("Traces", "Spotting", pl = "Plamienie", uk = "Мажучі виділення", es = "Manchado", de = "Schmierblutung")) { Box(swatch.background(colors.secondaryContainer, pill)) }
+        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) { Box(swatch.predictedBand(colors.secondary, pill, 0)) }
+        if (showFertility) {
+            LegendItem(tr("Fenêtre fertile", "Fertile window", pl = "Dni płodne", uk = "Фертильне вікно", es = "Ventana fértil", de = "Fruchtbares Fenster")) {
+                Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(colors.tertiary.copy(alpha = 0.6f)))
+            }
         }
+        LegendItem(tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute")) { Box(Modifier.size(16.dp).clip(CircleShape).background(colors.primary)) }
+        LegendItem(tr("Jour noté", "Day logged", pl = "Dzień zapisany", uk = "День записано", es = "Día anotado", de = "Tag eingetragen")) { Box(Modifier.size(4.dp).clip(CircleShape).background(colors.onSurfaceVariant)) }
     }
 }
 
@@ -298,16 +434,40 @@ private fun History(state: CycleState.Known) {
         if (cycles.isEmpty()) {
             Text(tr("Dès que vous aurez noté deux débuts de règles, vos cycles apparaîtront ici.", "Once you have logged the start of two periods, your cycles will appear here.", pl = "Gdy zapiszesz początki dwóch miesiączek, Twoje cykle pojawią się tutaj.", uk = "Щойно ви запишете початок двох менструацій, ваші цикли з'являться тут.", es = "En cuanto hayas anotado dos inicios de regla, tus ciclos aparecerán aquí.", de = "Sobald du den Beginn von zwei Perioden eingetragen hast, erscheinen deine Zyklen hier."), style = MaterialTheme.typography.bodyMedium)
         } else {
-            Text(
-                tr("Votre cycle dure en général ${Format.days(state.stats.cycleLength)}, et vos règles ${Format.days(state.stats.periodLength)}.", "Your cycle usually lasts ${Format.days(state.stats.cycleLength)}, and your period ${Format.days(state.stats.periodLength)}.", pl = "Twój cykl trwa zwykle ${Format.days(state.stats.cycleLength)}, a miesiączka ${Format.days(state.stats.periodLength)}.", uk = "Ваш цикл зазвичай триває ${Format.days(state.stats.cycleLength)}, а менструація ${Format.days(state.stats.periodLength)}.", es = "Tu ciclo suele durar ${Format.days(state.stats.cycleLength)} y tu regla ${Format.days(state.stats.periodLength)}.", de = "Dein Zyklus dauert in der Regel ${Format.days(state.stats.cycleLength)} und deine Periode ${Format.days(state.stats.periodLength)}."),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                InfoPill(tr("Cycle : ${Format.days(state.stats.cycleLength)}", "Cycle: ${Format.days(state.stats.cycleLength)}", pl = "Cykl: ${Format.days(state.stats.cycleLength)}", uk = "Цикл: ${Format.days(state.stats.cycleLength)}", es = "Ciclo: ${Format.days(state.stats.cycleLength)}", de = "Zyklus: ${Format.days(state.stats.cycleLength)}"))
+                InfoPill(tr("Règles : ${Format.days(state.stats.periodLength)}", "Period: ${Format.days(state.stats.periodLength)}", pl = "Miesiączka: ${Format.days(state.stats.periodLength)}", uk = "Менструація: ${Format.days(state.stats.periodLength)}", es = "Regla: ${Format.days(state.stats.periodLength)}", de = "Periode: ${Format.days(state.stats.periodLength)}"))
+            }
+            val longest = cycles.maxOf { it.length }.coerceAtLeast(1)
             cycles.forEach { cycle ->
                 val period = state.periods.firstOrNull { it.start == cycle.start }
-                val periodText = period?.let { tr(", règles de ${Format.days(it.length)}", ", period of ${Format.days(it.length)}", pl = ", miesiączka: ${Format.days(it.length)}", uk = ", менструація: ${Format.days(it.length)}", es = ", regla de ${Format.days(it.length)}", de = ", Periode: ${Format.days(it.length)}") }.orEmpty()
-                Bullet(tr("Depuis le ${Format.dayMonth(cycle.start)} : ${Format.days(cycle.length)}$periodText", "From ${Format.dayMonth(cycle.start)}: ${Format.days(cycle.length)}$periodText", pl = "Od ${Format.dayMonth(cycle.start)}: ${Format.days(cycle.length)}$periodText", uk = "Від ${Format.dayMonth(cycle.start)}: ${Format.days(cycle.length)}$periodText", es = "Desde el ${Format.dayMonth(cycle.start)}: ${Format.days(cycle.length)}$periodText", de = "Ab dem ${Format.dayMonth(cycle.start)}: ${Format.days(cycle.length)}$periodText"))
+                CycleBar(cycle.start, cycle.length, period?.length, longest)
             }
-            Muted(tr("Un écart de quelques jours d'un cycle à l'autre est normal.", "A difference of a few days from one cycle to the next is normal.", pl = "Różnica kilku dni między kolejnymi cyklami jest normalna.", uk = "Різниця в кілька днів між одним циклом і наступним є нормальною.", es = "Una diferencia de unos días de un ciclo a otro es normal.", de = "Ein Unterschied von einigen Tagen von einem Zyklus zum nächsten ist normal."))
+            Muted(tr("La partie foncée de chaque barre correspond aux règles. Un écart de quelques jours d'un cycle à l'autre est normal.", "The darker part of each bar is the period. A difference of a few days from one cycle to the next is normal.", pl = "Ciemniejsza część każdego paska to miesiączka. Różnica kilku dni między kolejnymi cyklami jest normalna.", uk = "Темніша частина кожної смужки це менструація. Різниця в кілька днів між одним циклом і наступним є нормальною.", es = "La parte más oscura de cada barra corresponde a la regla. Una diferencia de unos días de un ciclo a otro es normal.", de = "Der dunklere Teil jedes Balkens ist die Periode. Ein Unterschied von einigen Tagen von einem Zyklus zum nächsten ist normal."))
         }
+    }
+}
+
+/** Une ligne par cycle : date de début, barre proportionnelle à la durée (règles en teinte foncée), durée en chiffres tabulaires. */
+@Composable
+private fun CycleBar(start: LocalDate, length: Int, periodLength: Int?, longest: Int) {
+    val colors = MaterialTheme.colorScheme
+    val periodText = periodLength?.let { tr(", règles de ${Format.days(it)}", ", period of ${Format.days(it)}", pl = ", miesiączka: ${Format.days(it)}", uk = ", менструація: ${Format.days(it)}", es = ", regla de ${Format.days(it)}", de = ", Periode: ${Format.days(it)}") }.orEmpty()
+    val description = tr("Depuis le ${Format.dayMonth(start)} : ${Format.days(length)}$periodText", "From ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", pl = "Od ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", uk = "Від ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", es = "Desde el ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", de = "Ab dem ${Format.dayMonth(start)}: ${Format.days(length)}$periodText")
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
+        Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
+            Box(Modifier.fillMaxWidth(length.toFloat() / longest).fillMaxHeight().clip(CircleShape).background(colors.primary.copy(alpha = 0.55f))) {
+                if (periodLength != null) {
+                    Box(Modifier.fillMaxWidth((periodLength.toFloat() / length).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colors.secondary))
+                }
+            }
+        }
+        Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
     }
 }

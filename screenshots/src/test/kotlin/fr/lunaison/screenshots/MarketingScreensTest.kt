@@ -18,6 +18,7 @@ import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.ui.ArticleScreen
 import fr.lunaison.ui.CalendarScreen
 import fr.lunaison.ui.HomeScreen
+import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.LearnScreen
 import fr.lunaison.ui.LogScreen
 import fr.lunaison.ui.OnboardingScreen
@@ -53,7 +54,7 @@ abstract class MarketingScreens(private val locale: Locale) {
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
         paparazzi.snapshot(name) {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
                 LunaisonTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
                 }

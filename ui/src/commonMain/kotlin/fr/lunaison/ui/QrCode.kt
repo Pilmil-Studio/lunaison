@@ -231,6 +231,29 @@ fun PartnerSnapshotCard(
                 )
             }
         }
+        snapshot.pain?.let { pain ->
+            Text(
+                tr("Règles douloureuses", "Painful periods", pl = "Bolesne miesiączki", uk = "Болісні місячні", es = "Reglas dolorosas", de = "Schmerzhafte Periode"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+                pain.partnerSentence(snapshot.partnerName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            val dayMonth = Format.dayMonth(cycle.next.start)
+            Text(
+                if (cycle.inPeriod) {
+                    tr("Pendant ces règles :", "During this period:", pl = "Podczas tej miesiączki:", uk = "Під час цих місячних:", es = "Durante esta regla:", de = "Während dieser Periode:")
+                } else {
+                    tr("Pour les prochaines règles, estimées vers le $dayMonth :", "For the next period, estimated around $dayMonth:", pl = "Na następną miesiączkę, szacowaną około $dayMonth:", uk = "На наступні місячні, орієнтовно близько $dayMonth:", es = "Para la próxima regla, estimada hacia el $dayMonth:", de = "Für die nächste Periode, geschätzt um den $dayMonth:")
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            pain.supportTips().forEach { tip -> Bullet(tip) }
+        }
         Text(
             tr("Comment soutenir aujourd'hui :", "How to support today:", pl = "Jak wspierać dzisiaj:", uk = "Як підтримати сьогодні:", es = "Cómo apoyar hoy:", de = "So kann man heute unterstützen:"),
             style = MaterialTheme.typography.labelLarge,
