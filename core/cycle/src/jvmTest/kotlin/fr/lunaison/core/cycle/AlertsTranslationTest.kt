@@ -44,6 +44,23 @@ class AlertsTranslationTest {
         assertEquals(setOf("1", "2", "2.5"), numbers(frenchMessage(AlertKind.HEAVY_FLOW)))
         assertEquals(setOf("9"), numbers(frenchMessage(AlertKind.IRREGULAR)))
         assertEquals(setOf("90"), numbers(frenchMessage(AlertKind.NO_PERIOD)))
+        assertEquals(setOf("10", "3", "4"), numbers(frenchMessage(AlertKind.CYCLIC_DISTRESS)))
+    }
+
+    @Test
+    fun `la douleur forte invite a consulter un medecin ou une sage-femme`() {
+        val message = frenchMessage(AlertKind.SEVERE_PAIN)
+        assertTrue("médecin" in message && "sage-femme" in message)
+        assertTrue("banalis" in message)
+    }
+
+    @Test
+    fun `le mal-etre cyclique reste prudent`() {
+        val title = frenchTitle(AlertKind.CYCLIC_DISTRESS)
+        assertTrue("TDPM" !in title)
+        val message = frenchMessage(AlertKind.CYCLIC_DISTRESS)
+        assertTrue("Ce n'est pas un diagnostic" in message)
+        assertTrue("médecin" in message && "sage-femme" in message && "psychologue" in message)
     }
 
     @Test

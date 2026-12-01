@@ -1,8 +1,12 @@
 package fr.lunaison.core.cycle
 
 import fr.lunaison.core.model.AgeGroup
+import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.tr
+import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
+import fr.lunaison.core.model.minusDays
 
 /**
  * Signaux qui méritent d'en parler à un professionnel de santé. Jamais un diagnostic :
@@ -16,6 +20,7 @@ enum class AlertKind(val articleId: String) {
     IRREGULAR("consulter"),
     NO_PERIOD("consulter"),
     SPOTTING("consulter"),
+    CYCLIC_DISTRESS("consulter"),
     ;
 
     val title: String get() = when (this) {
@@ -75,28 +80,36 @@ enum class AlertKind(val articleId: String) {
             es = "Sangrados entre reglas",
             de = "Blutungen zwischen den Perioden",
         )
+        CYCLIC_DISTRESS -> tr(
+            fr = "Un mal-être qui revient avant les règles",
+            en = "Low mood that comes back before your period",
+            pl = "Pogorszenie samopoczucia, które wraca przed miesiączką",
+            uk = "Поганий емоційний стан, що повертається перед місячними",
+            es = "Un malestar que vuelve antes de la regla",
+            de = "Ein Stimmungstief, das vor der Periode wiederkommt",
+        )
     }
 
     val message: String get() = when (this) {
         SEVERE_PAIN -> tr(
             fr = "Vous avez noté des douleurs qui vous empêchent de faire vos activités pendant plusieurs règles. " +
-                "Ce n'est pas quelque chose qu'il faut supporter : un médecin, une sage-femme ou un gynécologue peut en chercher la cause, " +
-                "par exemple une endométriose, et vous proposer un traitement.",
+                "Une douleur invalidante ne doit pas être banalisée ni simplement supportée : prenez rendez-vous avec un médecin ou une sage-femme. " +
+                "Elle ou il pourra en chercher la cause, par exemple une endométriose, et vous proposer un traitement.",
             en = "You have logged pain that stops you from doing your activities during several periods. " +
-                "This is not something you have to put up with: a doctor, a midwife or a gynecologist can look for the cause, " +
-                "such as endometriosis, and offer you treatment.",
+                "Disabling pain should not be brushed off or simply put up with: make an appointment with a doctor or a midwife. " +
+                "They can look for the cause, such as endometriosis, and offer you treatment.",
             pl = "W Twoich zapisach pojawia się ból, który uniemożliwia codzienne aktywności podczas kilku miesiączek. " +
-                "Nie trzeba go znosić: lekarz, położna lub ginekolog może poszukać przyczyny, " +
-                "na przykład endometriozy, i zaproponować leczenie.",
+                "Bólu, który wyłącza z codzienności, nie wolno bagatelizować ani po prostu znosić: umów się na wizytę u lekarza lub położnej. " +
+                "Taka osoba może poszukać przyczyny, na przykład endometriozy, i zaproponować leczenie.",
             uk = "Ви відзначили біль, який заважає виконувати звичні справи, під час кількох менструацій. " +
-                "Терпіти його не потрібно: лікар, акушерка або гінеколог може пошукати причину, " +
-                "наприклад ендометріоз, і запропонувати лікування.",
+                "Біль, що виводить із ладу, не можна применшувати чи просто терпіти: запишіться на прийом до лікаря або акушерки. " +
+                "Фахівець може пошукати причину, наприклад ендометріоз, і запропонувати лікування.",
             es = "Has anotado dolores que te impiden realizar tus actividades durante varias reglas. " +
-                "No es algo que haya que aguantar: un médico, una matrona o un ginecólogo puede buscar la causa, " +
-                "por ejemplo una endometriosis, y proponerte un tratamiento.",
+                "Un dolor incapacitante no debe banalizarse ni aguantarse sin más: pide cita con un médico o una matrona. " +
+                "Podrá buscar la causa, por ejemplo una endometriosis, y proponerte un tratamiento.",
             de = "Du hast Schmerzen eingetragen, die dich bei mehreren Perioden im Alltag einschränken. " +
-                "Das musst du nicht aushalten: Eine Ärztin, ein Arzt, eine Hebamme oder ein Gynäkologe kann nach der Ursache suchen, " +
-                "zum Beispiel einer Endometriose, und dir eine Behandlung anbieten.",
+                "Schmerzen, die den Alltag lahmlegen, sollten nicht kleingeredet oder einfach ausgehalten werden: Vereinbare einen Termin bei einer Ärztin, einem Arzt oder einer Hebamme. " +
+                "Dort kann man nach der Ursache suchen, zum Beispiel einer Endometriose, und dir eine Behandlung anbieten.",
         )
         LONG_PERIOD -> tr(
             fr = "Des règles qui durent plus de 8 jours sortent des repères habituels. Ça vaut la peine d'en parler à un professionnel de santé.",
@@ -176,12 +189,51 @@ enum class AlertKind(val articleId: String) {
             de = "Du hast mehrmals Schmierblutungen außerhalb der Periode eingetragen. Sie sind oft harmlos, aber es lohnt sich, mit medizinischem Fachpersonal " +
                 "darüber zu sprechen, vor allem wenn sie sich wiederholen.",
         )
+        CYCLIC_DISTRESS -> tr(
+            fr = "Vous avez noté de la tristesse, de l'anxiété ou de l'irritabilité surtout dans les 10 jours avant vos règles, sur au moins 3 de vos 4 derniers cycles, et peu en dehors. " +
+                "Ce n'est pas un diagnostic, mais ça vaut la peine d'en parler à un médecin, une sage-femme ou un ou une psychologue. " +
+                "Plusieurs pistes existent (variations hormonales, sommeil, stress, parfois un trouble prémenstruel plus marqué comme le TDPM) et des solutions aussi. " +
+                "Si ces moments deviennent très lourds ou si vous avez des idées noires, ne restez pas seul ou seule : parlez-en sans attendre.",
+            en = "You have logged sadness, anxiety or irritability mostly in the 10 days before your period, in at least 3 of your last 4 cycles, and little outside that time. " +
+                "This is not a diagnosis, but it is worth talking to a doctor, a midwife or a psychologist about it. " +
+                "There are several possible explanations (hormonal changes, sleep, stress, sometimes a more marked premenstrual disorder such as PMDD) and there are solutions too. " +
+                "If these times become very heavy or you have dark thoughts, do not stay alone with it: talk to someone without waiting.",
+            pl = "W Twoich zapisach smutek, lęk lub drażliwość pojawiają się głównie w ciągu 10 dni przed miesiączką, w co najmniej 3 z Twoich 4 ostatnich cykli, a poza tym czasem rzadko. " +
+                "To nie jest diagnoza, ale warto porozmawiać o tym z lekarzem, położną lub psychologiem. " +
+                "Możliwych przyczyn jest kilka (zmiany hormonalne, sen, stres, czasem wyraźniejsze zaburzenie przedmiesiączkowe, takie jak PMDD) i istnieją też sposoby pomocy. " +
+                "Jeśli te momenty stają się bardzo ciężkie lub pojawiają się czarne myśli, nie zostawaj z tym sama ani sam: porozmawiaj z kimś bez czekania.",
+            uk = "Ви відзначили смуток, тривогу або дратівливість переважно протягом 10 днів перед місячними, щонайменше в 3 із ваших 4 останніх циклів, а поза цим періодом рідко. " +
+                "Це не діагноз, але варто поговорити про це з лікарем, акушеркою або психологом. " +
+                "Причин може бути кілька (гормональні зміни, сон, стрес, інколи виразніший передменструальний розлад, як-от ПМДР), і допомога теж існує. " +
+                "Якщо ці періоди стають дуже важкими або з'являються похмурі думки, не залишайтеся з цим наодинці: поговоріть із кимось без зволікань.",
+            es = "Has anotado tristeza, ansiedad o irritabilidad sobre todo en los 10 días previos a la regla, en al menos 3 de tus 4 últimos ciclos, y poco fuera de ese periodo. " +
+                "No es un diagnóstico, pero vale la pena hablarlo con un médico, una matrona o un psicólogo. " +
+                "Hay varias explicaciones posibles (cambios hormonales, sueño, estrés, a veces un trastorno premenstrual más marcado como el TDPM) y también hay soluciones. " +
+                "Si esos momentos se vuelven muy pesados o tienes pensamientos oscuros, no te quedes a solas con ello: habla con alguien sin esperar.",
+            de = "Du hast Traurigkeit, Angst oder Gereiztheit vor allem in den 10 Tagen vor der Periode eingetragen, in mindestens 3 deiner letzten 4 Zyklen, und außerhalb davon wenig. " +
+                "Das ist keine Diagnose, aber es lohnt sich, mit einer Ärztin, einem Arzt, einer Hebamme oder einer Psychologin bzw. einem Psychologen darüber zu sprechen. " +
+                "Es gibt mehrere mögliche Erklärungen (hormonelle Schwankungen, Schlaf, Stress, manchmal eine ausgeprägtere prämenstruelle Störung wie die PMDS) und es gibt auch Hilfe. " +
+                "Wenn diese Zeiten sehr belastend werden oder du düstere Gedanken hast, bleib nicht allein damit: Sprich ohne Zögern mit jemandem.",
+        )
     }
 }
 
 object CycleAlerts {
 
-    fun evaluate(state: CycleState.Known, ageGroup: AgeGroup): List<AlertKind> {
+    /** Jours qui précèdent les règles où l'on cherche une humeur qui revient d'un cycle à l'autre. */
+    internal const val DISTRESS_WINDOW_DAYS = 10
+
+    /** Nombre de cycles examinés et nombre minimal parmi eux où le schéma doit apparaître. */
+    internal const val DISTRESS_CYCLES = 4
+    internal const val DISTRESS_MIN_MATCHING = 3
+
+    private val negativeMoods = setOf(Mood.SAD, Mood.ANXIOUS, Mood.IRRITABLE)
+
+    /**
+     * @param logs journées notées, nécessaires seulement pour repérer l'humeur qui revient avant les règles
+     * (sans elles, [AlertKind.CYCLIC_DISTRESS] n'est jamais proposée).
+     */
+    fun evaluate(state: CycleState.Known, ageGroup: AgeGroup, logs: List<DayLog> = emptyList()): List<AlertKind> {
         val alerts = mutableListOf<AlertKind>()
         val recentPeriods = state.periods.takeLast(3)
 
@@ -205,6 +257,29 @@ object CycleAlerts {
         val since = state.periods.takeLast(3).firstOrNull()?.start
         if (since != null && state.spotting.count { !it.isBefore(since) } >= 2) alerts += AlertKind.SPOTTING
 
+        if (hasCyclicDistress(state, logs)) alerts += AlertKind.CYCLIC_DISTRESS
+
         return alerts
+    }
+
+    /**
+     * Humeurs négatives (tristesse, anxiété, irritabilité) dans les 10 jours avant les règles pour au moins
+     * 3 des 4 derniers cycles complets, et peu ou pas le reste du cycle. Un cycle compte s'il a au moins
+     * 2 jours concernés avant les règles et au plus la moitié de ce nombre en dehors.
+     */
+    internal fun hasCyclicDistress(state: CycleState.Known, logs: List<DayLog>): Boolean {
+        val cycles = state.cycles.filter { it.isPlausible }.takeLast(DISTRESS_CYCLES)
+        if (cycles.size < DISTRESS_CYCLES) return false
+        val negativeDays = logs
+            .filter { !it.date.isAfter(state.today) && it.moods.any { mood -> mood in negativeMoods } }
+            .map { it.date }
+        val matching = cycles.count { cycle ->
+            val windowStart = cycle.nextStart.minusDays(DISTRESS_WINDOW_DAYS.toLong())
+            val inCycle = negativeDays.filter { !it.isBefore(cycle.start) && it.isBefore(cycle.nextStart) }
+            val before = inCycle.count { !it.isBefore(windowStart) }
+            val outside = inCycle.size - before
+            before >= 2 && outside * 2 <= before
+        }
+        return matching >= DISTRESS_MIN_MATCHING
     }
 }

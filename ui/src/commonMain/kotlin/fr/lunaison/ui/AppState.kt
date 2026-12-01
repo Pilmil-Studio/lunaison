@@ -38,7 +38,7 @@ data class AppState(
                 emptyList()
             } else {
                 known
-                    ?.let { CycleAlerts.evaluate(it, settings.baseline.ageGroup) }
+                    ?.let { CycleAlerts.evaluate(it, settings.baseline.ageGroup, logs) }
                     .orEmpty()
                     .filterNot { settings.irregularCyclesMode && (it == AlertKind.IRREGULAR || it == AlertKind.CYCLE_LENGTH) }
                     .filterNot { settings.isDismissed(it, today) }
