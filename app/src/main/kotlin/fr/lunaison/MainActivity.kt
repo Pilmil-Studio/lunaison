@@ -24,7 +24,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
-        val repository = (application as LunaisonApplication).repository
+        val profiles = (application as LunaisonApplication).profiles
+        // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
+        val repository = profiles.main
         setContent {
             val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
             val hasPin = settings?.pinHash != null
@@ -36,7 +38,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
-                LunaisonApp(repository, BuildConfig.VERSION_NAME, link = pendingLink, onLinkHandled = { pendingLink = null })
+                LunaisonApp(profiles, BuildConfig.VERSION_NAME, link = pendingLink, onLinkHandled = { pendingLink = null })
             }
         }
     }

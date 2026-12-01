@@ -465,9 +465,10 @@ actual suspend fun shareHealthReportPdf(
     medicationLabel: String,
     logs: List<DayLog>,
     sections: Set<ReportSection>,
+    profileName: String?,
 ) {
     val file = withContext(Dispatchers.IO) {
-        HealthReportPdf.export(context, buildReportDocument(report, medicationLabel, logs, sections))
+        HealthReportPdf.export(context, buildReportDocument(report, medicationLabel, logs, sections, profileName))
     }
     sharePdf(context, file)
 }
@@ -478,12 +479,13 @@ private class PendingReport(
     val medicationLabel: String,
     val logs: List<DayLog>,
     val sections: Set<ReportSection>,
+    val profileName: String?,
 )
 
 @Composable
 actual fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>) -> Unit)? {
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val done by rememberUpdatedState(onDone)
@@ -495,7 +497,7 @@ actual fun rememberHealthReportPdfSaver(
             scope.launch {
                 val success = withContext(Dispatchers.IO) {
                     try {
-                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections)
+                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections, request.profileName)
                         val file = HealthReportPdf.export(context, document)
                         val output = context.contentResolver.openOutputStream(uri)
                         if (output == null) {
@@ -512,10 +514,10 @@ actual fun rememberHealthReportPdfSaver(
             }
         }
     }
-    return { report, medicationLabel, logs, sections ->
-        pending = PendingReport(report, medicationLabel, logs, sections)
+    return { report, medicationLabel, logs, sections, profileName ->
+        pending = PendingReport(report, medicationLabel, logs, sections, profileName)
         try {
-            launcher.launch(HealthReportPdf.FILE_NAME)
+            launcher.launch(pdfFileName(profileName))
         } catch (_: ActivityNotFoundException) {
             pending = null
             done(false)

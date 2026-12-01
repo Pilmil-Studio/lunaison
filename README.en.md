@@ -24,6 +24,8 @@ Lunaison is a free, open source (MPL-2.0) app for Android and iOS, with no ads, 
 - **Serverless data migration & import**: direct import of backups from the popular *Period Calendar* app (password-protected ZIP or JSON) and Lunaison CSV files, parsed and decrypted locally on device without sending a single byte to any server.
 - **Discreet reminders**: before your period, to log your day, or daily for contraception or medication, always neutral on the lock screen ("Lunaison").
 - **Share with a partner, by message or offline QR Code** (18 and over): ready-to-send messages, concrete support tips for your partner, and serverless estimate sharing via **QR Code** (displayed and scanned right inside the app) or Android's native share menu (SMS, Signal, WhatsApp…).
+
+- **Several profiles on one phone** (up to 6, e.g. a parent and their teens): each person has their own local database, baselines and history, with a discreet switcher on the home screen. PIN, theme, reminders and backup stay shared; the `.pilmil` backup contains all profiles.
 - **Customization, PIN lock and home screen widget**: 4 color palettes (light and dark), optional 4-digit PIN lock (hiding the preview in recent apps), and a discreet home screen widget.
 
 Lunaison is **neither a medical device nor a method of contraception**.
