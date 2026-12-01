@@ -47,7 +47,7 @@ L'accueil se déroule en **5 étapes** :
 
 ## 3. Écrans spécialisés
 
-- **Saisie « Ma journée » (`LogScreen`)** : flux (*Traces* à *Abondant*), douleur évaluée par son impact fonctionnel, symptômes courants et spécifiques endométriose/périménopause, humeurs, statut pilule, vie intime/libido, médicaments, poids, glaire cervicale, température basale et note libre (500 car.).
+- **Saisie « Ma journée » (`LogScreen`)** : flux (*Traces* à *Abondant*), douleur évaluée par son impact fonctionnel, symptômes courants et spécifiques endométriose/périménopause, humeurs, statut pilule, vie intime/libido, médicaments, glaires / pertes (visibles directement dans la saisie du jour, avec l'option « Inhabituelles »), poids, température basale et note libre (500 car.).
 - **Bilan de santé pour un soignant (`HealthReportScreen`)** : synthèse 1 page exportable en **PDF** avec cases à cocher pour choisir exactement les rubriques partagées en consultation.
 - **Respirer et relâcher (`BreathingScreen`)** : respiration guidée 4 s / 6 s pour la détente pelvienne.
 - **Partager (`ShareScreen`)** : messages types ou synchronisation P2P hors-ligne par **QR Code / SMS** (`LUNA1:...`, jusqu'à 6 cycles sans aucune note intime).
