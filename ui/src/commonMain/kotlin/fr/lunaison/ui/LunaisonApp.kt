@@ -1,6 +1,13 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -394,7 +401,16 @@ private fun MainScaffold(
             }
         },
     ) { padding ->
-        NavHost(navController, startDestination = Tab.HOME.route, modifier = Modifier.padding(padding)) {
+        // Bord à bord : le Scaffold gère barres système ; imePadding ne retient que la part du clavier non déjà couverte.
+        NavHost(
+            navController,
+            startDestination = Tab.HOME.route,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+            enterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+            exitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
+            popEnterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
+            popExitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+        ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
                     state = state,
@@ -478,6 +494,12 @@ private fun MainScaffold(
         }
     }
 }
+
+/** Transitions de navigation : fondu et glissement léger (un huitième de la largeur). */
+private const val ENTER_MS = 300
+private const val EXIT_MS = 150
+private const val FADE_DELAY_MS = 60
+private const val SLIDE_FRACTION = 8
 
 private fun NavHostController.openTab(route: String) {
     navigate(route) {

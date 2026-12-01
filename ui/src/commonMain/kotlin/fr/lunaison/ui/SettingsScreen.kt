@@ -42,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +58,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.dynamicColorsSupported
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.ThemePalette
 import kotlinx.coroutines.launch
@@ -63,12 +66,13 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.plusHours
 import fr.lunaison.core.model.minusHours
 
-private val ThemePalette.swatchColor: Color
+private val ThemePalette.swatch: Brush
     get() = when (this) {
-        ThemePalette.PLUM -> Color(0xFF4A2C4F)
-        ThemePalette.SAGE -> Color(0xFF2E5443)
-        ThemePalette.OCEAN -> Color(0xFF234A63)
-        ThemePalette.TERRACOTTA -> Color(0xFF6E3828)
+        ThemePalette.PLUM -> SolidColor(Color(0xFF4A2C4F))
+        ThemePalette.SAGE -> SolidColor(Color(0xFF2E5443))
+        ThemePalette.OCEAN -> SolidColor(Color(0xFF234A63))
+        ThemePalette.TERRACOTTA -> SolidColor(Color(0xFF6E3828))
+        ThemePalette.DYNAMIC -> Brush.sweepGradient(listOf(Color(0xFF3D6FA8), Color(0xFF3F8A6A), Color(0xFFC08A3E), Color(0xFFB0506E), Color(0xFF3D6FA8)))
     }
 
 @Composable
@@ -248,7 +252,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ThemePalette.entries.forEach { palette ->
+                ThemePalette.entries.filter { it != ThemePalette.DYNAMIC || dynamicColorsSupported }.forEach { palette ->
                     val selected = palette == settings.themePalette
                     FilterChip(
                         selected = selected,
@@ -264,7 +268,7 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .size(18.dp)
-                                    .background(palette.swatchColor, CircleShape),
+                                    .background(palette.swatch, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (selected) {
