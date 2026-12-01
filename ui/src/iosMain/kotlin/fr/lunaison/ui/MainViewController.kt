@@ -22,6 +22,7 @@ fun MainViewController(appVersion: String = "1.5.0"): UIViewController {
         LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
             LunaisonApp(
                 repository = repo,
+                settings = settings,
                 versionName = appVersion,
                 link = requestedLink,
                 onLinkHandled = { requestedLink = null },

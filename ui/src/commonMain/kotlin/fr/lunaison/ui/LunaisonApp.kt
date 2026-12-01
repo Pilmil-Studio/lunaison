@@ -1,5 +1,9 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +52,7 @@ import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
 import fr.lunaison.core.data.ImportSummary
 import fr.lunaison.core.data.LunaisonRepository
+import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
@@ -98,13 +104,48 @@ private fun TabLabel(text: String) {
 @Composable
 fun LunaisonApp(
     repository: LunaisonRepository,
+    /**
+     * Réglages lus par l'hôte, `null` tant qu'ils ne sont pas connus. La même valeur sert au thème et à la décision
+     * de verrouillage : l'écran ne peut pas s'afficher avant sa palette.
+     */
+    settings: AppSettings?,
     versionName: String,
     /** « log » : ouvrir la saisie du jour (rappel du soir), une fois l'appli déverrouillée. */
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
     val logs by repository.logs.collectAsStateWithLifecycle(initialValue = null)
-    val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
+    // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
+    Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+        LunaisonScreens(repository, logs, settings, versionName, link, onLinkHandled)
+        StartupVeil(ready = logs != null && settings != null)
+    }
+}
+
+/**
+ * Voile uni, de la couleur du fond de fenêtre, tant que les données ne sont pas lues ; il s'efface ensuite en fondu.
+ * Il ne fait que recouvrir l'écran déjà choisi (code PIN, accueil ou onglets) : au verrouillage, le changement
+ * d'écran reste immédiat et rien de l'écran précédent n'est conservé.
+ */
+@Composable
+private fun StartupVeil(ready: Boolean) {
+    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    if (veilAlpha > 0f) {
+        val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
+    }
+}
+
+/** L'écran à afficher : rien tant que les données manquent, puis code PIN, accueil ou onglets. */
+@Composable
+private fun LunaisonScreens(
+    repository: LunaisonRepository,
+    logs: List<DayLog>?,
+    settings: AppSettings?,
+    versionName: String,
+    link: String?,
+    onLinkHandled: () -> Unit,
+) {
     // La date change à minuit sans redémarrer l'appli.
     val today by produceState(LocalDate.now()) {
         while (true) {
@@ -134,10 +175,7 @@ fun LunaisonApp(
     val platformContext = rememberPlatformContext()
     val currentLogs = logs
     val currentSettings = settings
-    if (currentLogs == null || currentSettings == null) {
-        Box(Modifier.fillMaxSize())
-        return
-    }
+    if (currentLogs == null || currentSettings == null) return
     // Une fois l'accueil passé (restauration faite ou « Commencer »), le message sur une base mise de côté n'a plus lieu d'être.
     LaunchedEffect(currentSettings.onboarded) {
         if (currentSettings.onboarded) acknowledgeRestoreOffer(platformContext)
