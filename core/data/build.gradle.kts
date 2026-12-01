@@ -61,3 +61,9 @@ dependencies {
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
     add("kspIosX64", libs.androidx.room.compiler)
 }
+
+// Le test de migration lit le schéma Room exporté (schemas/.../10.json) : il faut l'avoir copié avant de lancer
+// les tests, quel que soit l'ordre dans lequel Gradle exécute les variantes (debug et release).
+tasks.withType<Test>().configureEach {
+    dependsOn("copyRoomSchemas")
+}
