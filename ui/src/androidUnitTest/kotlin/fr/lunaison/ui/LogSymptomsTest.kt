@@ -26,3 +26,37 @@ class LogSymptomsTest {
         assertNull(parseDecimalInRange("", 30f, 250f))
     }
 }
+
+class LogSummaryTest {
+    private val day = kotlinx.datetime.LocalDate(2026, 3, 10)
+
+    @Test
+    fun emptyDayReadsNothingLogged() {
+        val empty = fr.lunaison.core.model.DayLog(day)
+        assertEquals(nothingLogged(), symptomsSummary(empty))
+        assertEquals(nothingLogged(), measuresSummary(empty))
+        assertFalse(hasMeasures(empty))
+    }
+
+    @Test
+    fun summaryListsChosenValuesInOrder() {
+        val log = fr.lunaison.core.model.DayLog(
+            day,
+            symptoms = setOf(fr.lunaison.core.model.Symptom.FATIGUE, fr.lunaison.core.model.Symptom.BLOATING),
+            weight = 60f,
+        )
+        val summary = symptomsSummary(log)
+        assertTrue(summary.startsWith(fr.lunaison.core.model.Symptom.BLOATING.label))
+        assertTrue(summary.contains(", "))
+        assertTrue(hasMeasures(log))
+    }
+
+    @Test
+    fun flowDropsFillUpAndGaugeCountsBars() {
+        val fills = fr.lunaison.core.model.Flow.entries.map { it.dropFill() }
+        assertEquals(fills.sorted(), fills)
+        assertEquals(1f, fills.last())
+        assertEquals(0, Pain.NONE.gaugeLevel())
+        assertEquals(3, Pain.SEVERE.gaugeLevel())
+    }
+}

@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -36,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
-import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.CollapsibleSection
+import fr.lunaison.core.designsystem.SegmentedChoice
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
@@ -85,11 +94,19 @@ fun LogScreen(
     }
     BackHandler { leave(onBack) }
 
+    val haptics = rememberHaptics()
+    // Chaque « Reprendre comme hier » rouvre les sections qui reçoivent des données.
+    var copyCount by remember(date) { mutableIntStateOf(0) }
+    val dayKey = date.toString()
+
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)) {
     Page {
         PageTitle(tr("Ma journée", "My day", pl = "Mój dzień", uk = "Мій день", es = "Mi día", de = "Mein Tag"), onBack = { leave(onBack) })
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = { leave { date = date.minusDays(1) } }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Jour précédent", "Previous day", pl = "Poprzedni dzień", uk = "Попередній день", es = "Día anterior", de = "Vorheriger Tag"))
             }
@@ -108,34 +125,51 @@ fun LogScreen(
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
             LunaButton(
                 tr("Reprendre comme hier", "Same as yesterday", pl = "Tak jak wczoraj", uk = "Так само, як учора", es = "Igual que ayer", de = "Wie gestern"),
-                onClick = { draft = copyFromYesterday(draft = draft, yesterdayLog = yesterdayLog) },
+                onClick = {
+                    draft = copyFromYesterday(draft = draft, yesterdayLog = yesterdayLog)
+                    copyCount++
+                },
                 style = LunaButtonStyle.Outlined,
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Règles", "Period", pl = "Miesiączka", uk = "Місячні", es = "Regla", de = "Periode"))
-            ChoiceChips(
+        // Règles et douleur sont toujours dépliées ; les autres s'ouvrent seulement si une donnée est déjà notée ce jour-là.
+        @Composable
+        fun Section(
+            id: String,
+            title: String,
+            summary: String,
+            hasData: Boolean,
+            alwaysOpen: Boolean = false,
+            content: @Composable ColumnScope.() -> Unit,
+        ) {
+            var expanded by rememberSaveable(dayKey, id, copyCount) { mutableStateOf(alwaysOpen || hasData) }
+            CollapsibleSection(title, summary, expanded, { expanded = it }, content = content)
+        }
+
+        Section("flow", tr("Règles", "Period", pl = "Miesiączka", uk = "Місячні", es = "Regla", de = "Periode"), flowSummary(draft), draft.flow != null, alwaysOpen = true) {
+            SegmentedChoice(
                 options = Flow.entries,
+                selected = draft.flow,
+                onSelect = { draft = draft.copy(flow = it) },
                 label = { it.label },
-                isSelected = { draft.flow == it },
-                onToggle = { draft = draft.copy(flow = if (draft.flow == it) null else it) },
+                leading = { FlowDrop(it.dropFill()) },
             )
             Muted(tr("De simples traces ne marquent pas le début des règles.", "Spotting alone does not mark the start of a period.", pl = "Samo plamienie nie oznacza początku miesiączki.", uk = "Лише мажучі виділення не означають початку місячних.", es = "Un simple manchado no marca el inicio de la regla.", de = "Schmierblutung allein markiert nicht den Beginn der Periode."))
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Douleur", "Pain", pl = "Ból", uk = "Біль", es = "Dolor", de = "Schmerz"))
-            ChoiceChips(
+        Section("pain", tr("Douleur", "Pain", pl = "Ból", uk = "Біль", es = "Dolor", de = "Schmerz"), painSummary(draft), draft.pain != null, alwaysOpen = true) {
+            SegmentedChoice(
                 options = Pain.entries,
+                selected = draft.pain,
+                onSelect = { draft = draft.copy(pain = it) },
                 label = { it.label },
-                isSelected = { draft.pain == it },
-                onToggle = { draft = draft.copy(pain = if (draft.pain == it) null else it) },
+                leading = { PainGauge(it.gaugeLevel()) },
             )
             draft.pain?.let { Muted(it.description) }
         }
 
-        var showAllSymptoms by remember { mutableStateOf(false) }
+        var showAllSymptoms by remember(date) { mutableStateOf(false) }
         val extraSymptoms = setOf(
             Symptom.PELVIC_PAIN,
             Symptom.HOT_FLASHES,
@@ -152,11 +186,11 @@ fun LogScreen(
             Symptom.entries.filterNot { it in extraSymptoms }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Symptômes", "Symptoms", pl = "Objawy", uk = "Симптоми", es = "Síntomas", de = "Symptome"))
-            ChoiceChips(
+        Section("symptoms", tr("Symptômes", "Symptoms", pl = "Objawy", uk = "Симптоми", es = "Síntomas", de = "Symptome"), symptomsSummary(draft), draft.symptoms.isNotEmpty()) {
+            IconChoiceChips(
                 options = visibleSymptoms,
                 label = { it.label },
+                icon = { it.glyph() },
                 isSelected = { it in draft.symptoms },
                 onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
             )
@@ -169,18 +203,7 @@ fun LogScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Glaires / pertes", "Discharge / mucus", pl = "Śluz / upławy", uk = "Виділення / слиз", es = "Flujo / moco", de = "Ausfluss / Schleim"))
-            ChoiceChips(
-                options = CervicalMucus.entries,
-                label = { it.label },
-                isSelected = { draft.mucus == it },
-                onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
-            )
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Humeur", "Mood", pl = "Nastrój", uk = "Настрій", es = "Estado de ánimo", de = "Stimmung"))
+        Section("mood", tr("Humeur", "Mood", pl = "Nastrój", uk = "Настрій", es = "Estado de ánimo", de = "Stimmung"), moodsSummary(draft), draft.moods.isNotEmpty()) {
             ChoiceChips(
                 options = Mood.entries,
                 label = { it.label },
@@ -189,14 +212,18 @@ fun LogScreen(
             )
         }
 
-        var showMeasurements by remember(date) {
-            mutableStateOf(draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null)
+        Section("mucus", tr("Glaires / pertes", "Discharge / mucus", pl = "Śluz / upławy", uk = "Виділення / слиз", es = "Flujo / moco", de = "Ausfluss / Schleim"), mucusSummary(draft), draft.mucus != null) {
+            ChoiceChips(
+                options = CervicalMucus.entries,
+                label = { it.label },
+                isSelected = { draft.mucus == it },
+                onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
+            )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val medName = state.settings.reminders.medicationLabel.trim()
-            val title = if (medName.isNotEmpty()) tr("Pilule & contraception ($medName)", "Pill & contraception ($medName)", pl = "Tabletka i antykoncepcja ($medName)", uk = "Таблетка й контрацепція ($medName)", es = "Píldora y anticoncepción ($medName)", de = "Pille & Verhütung ($medName)") else tr("Pilule & contraception", "Pill & contraception", pl = "Tabletka i antykoncepcja", uk = "Таблетка й контрацепція", es = "Píldora y anticoncepción", de = "Pille & Verhütung")
-            SectionTitle(title)
+        val medName = state.settings.reminders.medicationLabel.trim()
+        val pillTitle = if (medName.isNotEmpty()) tr("Pilule & contraception ($medName)", "Pill & contraception ($medName)", pl = "Tabletka i antykoncepcja ($medName)", uk = "Таблетка й контрацепція ($medName)", es = "Píldora y anticoncepción ($medName)", de = "Pille & Verhütung ($medName)") else tr("Pilule & contraception", "Pill & contraception", pl = "Tabletka i antykoncepcja", uk = "Таблетка й контрацепція", es = "Píldora y anticoncepción", de = "Pille & Verhütung")
+        Section("pill", pillTitle, pillSummary(draft), draft.pillStatus != null) {
             ChoiceChips(
                 options = PillStatus.entries,
                 label = { it.label },
@@ -211,8 +238,7 @@ fun LogScreen(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(tr("Vie intime & désir", "Intimacy & desire", pl = "Intymność i pożądanie", uk = "Інтимність і бажання", es = "Intimidad y deseo", de = "Intimität & Lust"))
+        Section("intimacy", tr("Vie intime & désir", "Intimacy & desire", pl = "Intymność i pożądanie", uk = "Інтимність і бажання", es = "Intimidad y deseo", de = "Intimität & Lust"), intimacySummary(draft), draft.intimacy.isNotEmpty() || draft.libido != null) {
             ChoiceChips(
                 options = IntimacyKind.entries,
                 label = { it.label },
@@ -227,22 +253,9 @@ fun LogScreen(
             )
         }
 
-        val hasMeasurements = draft.weight != null || draft.medications.isNotEmpty() || draft.basalTemperature != null
-        val toggleLabel = if (showMeasurements) {
-            tr("Masquer les options secondaires", "Hide secondary options", pl = "Ukryj dodatkowe opcje", uk = "Сховати додаткові параметри", es = "Ocultar opciones secundarias", de = "Weitere Optionen ausblenden")
-        } else {
-            val badge = if (hasMeasurements) tr(" (notées)", " (logged)", pl = " (zanotowane)", uk = " (записано)", es = " (anotado)", de = " (eingetragen)") else ""
-            tr("Plus d'options : poids, température basale, traitements…$badge", "More options: weight, basal temperature, medications…$badge", pl = "Więcej opcji: waga, temperatura podstawowa, leki…$badge", uk = "Більше параметрів: вага, базальна температура, ліки…$badge", es = "Más opciones: peso, temperatura basal, medicamentos…$badge", de = "Mehr Optionen: Gewicht, Basaltemperatur, Medikamente…$badge")
-        }
-        LunaButton(
-            toggleLabel,
-            onClick = { showMeasurements = !showMeasurements },
-            style = LunaButtonStyle.Quiet,
-        )
-
-        if (showMeasurements) {
+        Section("measures", tr("Mesures et traitements", "Measures and treatments", pl = "Pomiary i leczenie", uk = "Вимірювання та лікування", es = "Medidas y tratamientos", de = "Messwerte und Behandlungen"), measuresSummary(draft), hasMeasures(draft)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(tr("Médicaments pris", "Medications taken", pl = "Przyjęte leki", uk = "Прийняті ліки", es = "Medicamentos tomados", de = "Eingenommene Medikamente"))
+                GroupTitle(tr("Médicaments pris", "Medications taken", pl = "Przyjęte leki", uk = "Прийняті ліки", es = "Medicamentos tomados", de = "Eingenommene Medikamente"))
                 ChoiceChips(
                     options = MedicationKind.entries,
                     label = { it.label },
@@ -252,7 +265,7 @@ fun LogScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(tr("Poids du jour", "Today's weight", pl = "Dzisiejsza waga", uk = "Вага сьогодні", es = "Peso de hoy", de = "Heutiges Gewicht"))
+                GroupTitle(tr("Poids du jour", "Today's weight", pl = "Dzisiejsza waga", uk = "Вага сьогодні", es = "Peso de hoy", de = "Heutiges Gewicht"))
                 val w = draft.weight
                 if (w == null) {
                     LunaButton(
@@ -289,7 +302,7 @@ fun LogScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(tr("Température basale", "Basal temperature", pl = "Podstawowa temperatura ciała", uk = "Базальна температура", es = "Temperatura basal", de = "Basaltemperatur"))
+                GroupTitle(tr("Température basale", "Basal temperature", pl = "Podstawowa temperatura ciała", uk = "Базальна температура", es = "Temperatura basal", de = "Basaltemperatur"))
                 val temp = draft.basalTemperature
                 if (temp == null) {
                     LunaButton(
@@ -326,13 +339,15 @@ fun LogScreen(
             }
         }
 
-        OutlinedTextField(
-            value = draft.note,
-            onValueChange = { draft = draft.copy(note = it.take(500)) },
-            label = { Text(tr("Note personnelle (facultatif)", "Personal note (optional)", pl = "Notatka osobista (opcjonalnie)", uk = "Особиста нотатка (необов’язково)", es = "Nota personal (opcional)", de = "Persönliche Notiz (optional)")) },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-        )
+        Section("note", tr("Note personnelle", "Personal note", pl = "Notatka osobista", uk = "Особиста нотатка", es = "Nota personal", de = "Persönliche Notiz"), noteSummary(draft), draft.note.isNotBlank()) {
+            OutlinedTextField(
+                value = draft.note,
+                onValueChange = { draft = draft.copy(note = it.take(500)) },
+                label = { Text(tr("Note personnelle (facultatif)", "Personal note (optional)", pl = "Notatka osobista (opcjonalnie)", uk = "Особиста нотатка (необов’язково)", es = "Nota personal (opcional)", de = "Persönliche Notiz (optional)")) },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+            )
+        }
 
         if (!savedLog.isEmpty) {
             LunaButton(
@@ -352,10 +367,13 @@ fun LogScreen(
     }
     }
     // Bouton fixe : enregistrer sans avoir à descendre en bas d'un long formulaire.
-    Surface(color = MaterialTheme.colorScheme.background, shadowElevation = 6.dp) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 2.dp) {
         LunaButton(
             tr("Enregistrer", "Save", pl = "Zapisz", uk = "Зберегти", es = "Guardar", de = "Speichern"),
-            onClick = { onSave(draft) },
+            onClick = {
+                haptics.confirm()
+                onSave(draft)
+            },
             icon = Icons.Filled.Check,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
@@ -431,6 +449,12 @@ fun LogScreen(
             },
         )
     }
+}
+
+/** Sous-titre d'un groupe à l'intérieur d'une section. */
+@Composable
+private fun GroupTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
 }
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
