@@ -33,6 +33,7 @@ import fr.lunaison.ui.AppState
 import fr.lunaison.ui.ArticleScreen
 import fr.lunaison.ui.CalendarScreen
 import fr.lunaison.ui.HomeScreen
+import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.HormoneCurvesDiagram
 import fr.lunaison.ui.InteractiveUterusDiagram
 import fr.lunaison.ui.UterusPart
@@ -123,7 +124,7 @@ abstract class LocalizedScreens(private val locale: Locale) {
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
         paparazzi.snapshot(name) {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
                 LunaisonTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
                 }
