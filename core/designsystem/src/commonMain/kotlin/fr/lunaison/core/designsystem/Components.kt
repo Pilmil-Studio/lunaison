@@ -6,9 +6,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -298,16 +299,25 @@ fun <T> SegmentedChoice(
 @Composable
 private fun SingleLineLabel(text: String) {
     val base = MaterialTheme.typography.labelMedium
-    var scale by remember(text) { mutableStateOf(1f) }
-    Text(
-        text,
-        style = base.copy(fontSize = base.fontSize * scale),
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (it.didOverflowWidth && scale > MIN_LABEL_SCALE) scale = (scale * 0.92f).coerceAtLeast(MIN_LABEL_SCALE) },
-    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val available = constraints.maxWidth
+        // Mesure à la composition (et non après coup) pour que la taille soit juste dès la première image.
+        var scale = 1f
+        while (scale > MIN_LABEL_SCALE) {
+            val width = measurer.measure(text, base.copy(fontSize = base.fontSize * scale), maxLines = 1, softWrap = false).size.width
+            if (width <= available) break
+            scale -= 0.04f
+        }
+        Text(
+            text,
+            style = base.copy(fontSize = base.fontSize * scale),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 private const val MIN_LABEL_SCALE = 0.75f
