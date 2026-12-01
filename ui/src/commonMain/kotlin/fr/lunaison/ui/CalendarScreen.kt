@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -288,7 +289,13 @@ private fun Modifier.predictedBand(color: Color, shape: Shape, column: Int, join
     val spacing = 7.dp.toPx()
     // Le décalage garde les hachures alignées d'une case à l'autre sur la même ligne.
     val phase = (column * size.width) % spacing
-    val clip = Path().apply { addOutline(shape.createOutline(size, LayoutDirection.Ltr, this@drawBehind)) }
+    val clip = Path().apply {
+        when (val outline = shape.createOutline(size, LayoutDirection.Ltr, this@drawBehind)) {
+            is Outline.Rounded -> addRoundRect(outline.roundRect)
+            is Outline.Rectangle -> addRect(outline.rect)
+            is Outline.Generic -> addPath(outline.path)
+        }
+    }
     drawRect(color.copy(alpha = 0.10f))
     clipPath(clip) {
         var x = -size.height - phase
