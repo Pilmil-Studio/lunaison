@@ -3,6 +3,7 @@ package fr.lunaison.core.data
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -59,15 +60,63 @@ private fun applyBackupPolicy(directory: String) {
     )
 }
 
-fun LunaisonDatabase.Companion.create(): LunaisonDatabase {
-    val directory = databaseDirectory()
-    applyBackupPolicy(directory)
-    return Room.databaseBuilder<LunaisonDatabase>(name = "$directory/lunaison.db")
+/** Un seul constructeur de base pour tous les profils : même moteur pour la base principale et les bases secondaires. */
+private fun buildDatabase(directory: String, fileName: String): LunaisonDatabase =
+    Room.databaseBuilder<LunaisonDatabase>(name = "$directory/$fileName")
         .withMigrations()
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.Default)
         .build()
+
+fun LunaisonDatabase.Companion.create(): LunaisonDatabase {
+    val directory = databaseDirectory()
+    applyBackupPolicy(directory)
+    return buildDatabase(directory, "lunaison.db")
 }
 
 fun LunaisonRepository.Companion.create(): LunaisonRepository =
     LunaisonRepository(LunaisonDatabase.create().dao())
+
+/** Bases des profils supplémentaires : `lunaison-<id>.db` dans le même dossier (donc même politique de sauvegarde iCloud). */
+@OptIn(ExperimentalForeignApi::class)
+private class IosSecondaryStoreFactory : SecondaryStoreFactory {
+    private val directory = databaseDirectory()
+
+    override fun open(id: String): SecondaryStore {
+        require(Profile.isValidSecondaryId(id)) { "Identifiant de profil invalide" }
+        val database = buildDatabase(directory, "lunaison-$id.db")
+        return object : SecondaryStore {
+            override val dao: LunaisonDao get() = database.dao()
+            override fun close() = database.close()
+        }
+    }
+
+    override fun delete(id: String) {
+        require(Profile.isValidSecondaryId(id)) { "Identifiant de profil invalide" }
+        removeFiles("lunaison-$id.db")
+    }
+
+    override fun deleteAll() {
+        val names = NSFileManager.defaultManager.contentsOfDirectoryAtPath(directory, error = null)
+            ?.filterIsInstance<String>()
+            .orEmpty()
+        names.filter { it.startsWith("lunaison-") && it.endsWith(".db") }.forEach { removeFiles(it) }
+    }
+
+    private fun removeFiles(baseName: String) {
+        for (suffix in listOf("", "-wal", "-shm", "-journal")) {
+            NSFileManager.defaultManager.removeItemAtPath("$directory/$baseName$suffix", error = null)
+        }
+    }
+}
+
+/** Base principale + registre + gestion des profils supplémentaires. Le profil actif au démarrage est le principal. */
+fun ProfileManager.Companion.create(scope: CoroutineScope): ProfileManager {
+    val database = LunaisonDatabase.create()
+    return ProfileManager(
+        main = LunaisonRepository(database.dao()),
+        registry = database.profileDao(),
+        factory = IosSecondaryStoreFactory(),
+        scope = scope,
+    )
+}

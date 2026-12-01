@@ -117,6 +117,7 @@ fun HomeScreen(
     var showSetupOwnCycle by rememberSaveable { mutableStateOf(false) }
 
     Page {
+        ProfileSwitcher(state, actions)
         PageTitle(Format.weekday(state.today))
 
         if (!paused && cycle is CycleState.Unknown && followed != null && followedCycle != null && todayLog.isEmpty) {

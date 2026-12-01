@@ -8,6 +8,7 @@ import fr.lunaison.core.cycle.CycleInsights
 import fr.lunaison.core.cycle.CycleRecap
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.Profile
 import fr.lunaison.core.model.DayLog
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.isAfter
@@ -27,11 +28,28 @@ data class AppState(
     val anticipation: Anticipation? = null,
     /** État estimé du cycle d'un ou d'une partenaire suivi(e) par QR Code ou SMS. */
     val followedPartnerCycle: CycleState.Known? = null,
+    /** Tous les profils de ce téléphone (le principal en tête). Un seul élément : pas de sélecteur. */
+    val profiles: List<Profile> = emptyList(),
+    val activeProfileId: String = Profile.MAIN_ID,
 ) {
+    val activeProfile: Profile? get() = profiles.firstOrNull { it.id == activeProfileId }
+
+    /** Le sélecteur de profil n'apparaît que s'il y a au moins deux profils. */
+    val hasSeveralProfiles: Boolean get() = profiles.size >= 2
+
+    /** Prénom du profil actif à mentionner dans un export, seulement s'il y a plusieurs profils. */
+    val exportProfileName: String? get() = if (hasSeveralProfiles) activeProfile?.name else null
+
     fun logFor(date: LocalDate): DayLog = logs.firstOrNull { it.date == date } ?: DayLog(date)
 
     companion object {
-        fun compute(logs: List<DayLog>, settings: AppSettings, today: LocalDate): AppState {
+        fun compute(
+            logs: List<DayLog>,
+            settings: AppSettings,
+            today: LocalDate,
+            profiles: List<Profile> = emptyList(),
+            activeProfileId: String = Profile.MAIN_ID,
+        ): AppState {
             val cycle = CycleAnalyzer.analyze(logs, settings.baseline, today)
             val known = cycle as? CycleState.Known
             val alerts = if (settings.pausePredictions) {
@@ -61,7 +79,7 @@ data class AppState(
                         }
                 }.getOrNull()
             }
-            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycle)
+            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycle, profiles, activeProfileId)
         }
     }
 }
