@@ -1,20 +1,13 @@
 package fr.lunaison.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +17,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -38,14 +30,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
@@ -54,18 +38,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -86,7 +65,10 @@ import fr.lunaison.core.cycle.PhasePatterns
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
+import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.designsystem.SegmentedTabs
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
@@ -183,267 +165,252 @@ fun HomeScreen(
             return@Page
         }
 
-        RecentDaysStrip(
-            today = state.today,
-            state = state,
-            onDayClick = { date -> onLog(date, false) },
-        )
-
-        val lastLoggedDate = remember(state.logs, state.today) {
-            state.logs.filter { !it.isEmpty && !it.date.isAfter(state.today) }.maxOfOrNull { it.date }
-        }
-        val daysSinceLastLog = lastLoggedDate?.daysTo(state.today)
-        if (shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = daysSinceLastLog)) {
-            LunaCard {
-                Text(
-                    tr("Ravie de vous revoir", "Good to see you again", pl = "Miło Cię znowu widzieć", uk = "Раді знову вас бачити", es = "Me alegra verte de nuevo", de = "Schön, dich wiederzusehen"),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    tr(
-                        "Aucune saisie depuis quelques jours — c'est tout à fait normal. Notez simplement vos dernières règles si vous souhaitez recalibrer vos repères.",
-                        "No entries for a few days — that's completely fine. Just log your last period if you'd like to recalibrate your estimates.",
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onCalendar) {
-                        Text(tr("Mettre à jour au calendrier", "Update in calendar"))
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            // Le cycle d'abord : l'anneau, puis une seule action principale, les autres en tonal.
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when {
+                    paused -> LunaCard(featured = true) {
+                        EmptyCycleRing(
+                            tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),
+                            Modifier.align(Alignment.CenterHorizontally),
+                        )
+                        Text(
+                            tr("Prévisions en pause", "Predictions paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Text(
+                            tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false) } }) {
+                            Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+                        }
                     }
+                    cycle is CycleState.Unknown -> LunaCard(featured = true) {
+                        EmptyCycleRing(
+                            tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
+                            Modifier.align(Alignment.CenterHorizontally),
+                        )
+                        Text(tr("Notez vos dernières règles pour commencer", "Log your last period to get started", pl = "Zanotuj ostatnią miesiączkę, aby zacząć", uk = "Запишіть останні місячні, щоб почати", es = "Anota tu última regla para empezar", de = "Trag deine letzte Periode ein, um zu beginnen"), style = MaterialTheme.typography.titleLarge)
+                        Text(tr("Dès que Lunaison connaît le début de vos dernières règles, il estime les suivantes.", "As soon as Lunaison knows when your last period started, it estimates the next ones.", pl = "Gdy tylko Lunaison pozna początek ostatniej miesiączki, oszacuje kolejne.", uk = "Щойно Lunaison дізнається, коли почалися останні місячні, він оцінить наступні.", es = "En cuanto Lunaison sepa cuándo empezó tu última regla, estimará las siguientes.", de = "Sobald Lunaison weiß, wann deine letzte Periode begann, schätzt es die nächsten."), style = MaterialTheme.typography.bodyMedium)
+                        LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
+                    }
+                    cycle is CycleState.Known -> CycleCard(
+                        cycle,
+                        // Fenêtre fertile estimée : adultes seulement, et seulement si la personne l'a activée.
+                        showFertility = state.settings.showFertility && state.settings.isAdult,
+                        irregular = state.settings.irregularCyclesMode,
+                        onArticle = onArticle,
+                    )
                 }
-            }
-        }
 
-        when {
-            paused -> LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
-                Text(
-                    tr("Prévisions en pause", "Predictions paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Text(
-                    tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false) } }) {
-                    Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-            cycle is CycleState.Unknown -> LunaCard {
-                Text(tr("Notez vos dernières règles pour commencer", "Log your last period to get started", pl = "Zanotuj ostatnią miesiączkę, aby zacząć", uk = "Запишіть останні місячні, щоб почати", es = "Anota tu última regla para empezar", de = "Trag deine letzte Periode ein, um zu beginnen"), style = MaterialTheme.typography.titleLarge)
-                Text(tr("Dès que Lunaison connaît le début de vos dernières règles, il estime les suivantes.", "As soon as Lunaison knows when your last period started, it estimates the next ones.", pl = "Gdy tylko Lunaison pozna początek ostatniej miesiączki, oszacuje kolejne.", uk = "Щойно Lunaison дізнається, коли почалися останні місячні, він оцінить наступні.", es = "En cuanto Lunaison sepa cuándo empezó tu última regla, estimará las siguientes.", de = "Sobald Lunaison weiß, wann deine letzte Periode begann, schätzt es die nächsten."), style = MaterialTheme.typography.bodyMedium)
-                LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
-            }
-            cycle is CycleState.Known -> CycleCard(
-                cycle,
-                // Fenêtre fertile estimée : adultes seulement, et seulement si la personne l'a activée.
-                showFertility = state.settings.showFertility && state.settings.isAdult,
-                onArticle = onArticle,
-            )
-        }
-
-        // Actions du jour.
-        val inPeriod = (cycle as? CycleState.Known)?.inPeriod == true
-        if (!paused && !inPeriod && todayLog.flow?.isBleeding != true) {
-            LunaButton(
-                tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen"),
-                onClick = {
+                // Une seule action principale selon le moment : les règles dans la plage probable ou en retard, sinon la journée.
+                val known = cycle as? CycleState.Known
+                val inPeriod = known?.inPeriod == true
+                val canStartPeriod = !paused && !inPeriod && todayLog.flow?.isBleeding != true
+                val periodIsMain = canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
+                val haptics = rememberHaptics()
+                val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
+                val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
+                val startPeriod = {
+                    haptics.confirm()
                     actions.startPeriod(todayLog)
                     onLog(state.today, true)
-                },
-                style = LunaButtonStyle.Accent,
-                icon = Icons.Filled.Add,
-            )
-        }
-        LunaButton(
-            if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten"),
-            onClick = { onLog(state.today, false) },
-            style = LunaButtonStyle.Primary,
-            icon = Icons.Filled.Edit,
-        )
-        if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
-        if (shouldShowDifficultDayCard(todayLog)) {
-            LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(
-                    tr("Journée difficile", "Tough day", pl = "Trudny dzień", uk = "Важкий день", es = "Día difícil", de = "Schwieriger Tag"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                Text(
-                    tr(
-                        "Prenez soin de vous aujourd'hui. Vous pouvez souffler un instant ou prévenir un proche.",
-                        "Take care of yourself today. You can take a breathing break or let someone close know.",
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                }
+                if (periodIsMain) {
+                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Primary, icon = Icons.Filled.Add)
+                    TonalAction(logLabel, onClick = { onLog(state.today, false) }, icon = Icons.Filled.Edit)
+                } else {
+                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Primary, icon = Icons.Filled.Edit)
+                    if (canStartPeriod) TonalAction(periodLabel, onClick = startPeriod, icon = Icons.Filled.Add)
+                }
+                if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
             }
-        }
 
-        // Ce qui demande une attention (retard, alerte, récap) passe avant le partage et le contenu éducatif.
-        if (!paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true) {
-            LunaCard {
-                Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. En cas de rapport susceptible d'entraîner une grossesse, un test urinaire est fiable dès le premier jour de retard présumé (ou 3 semaines après le rapport).", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
-                    style = MaterialTheme.typography.bodyMedium,
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                RecentDaysStrip(
+                    today = state.today,
+                    state = state,
+                    onDayClick = { date -> onLog(date, false) },
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = true) } }) {
-                        Text(tr("Mettre les prévisions en pause", "Pause predictions", pl = "Wstrzymaj prognozy", uk = "Призупинити прогнози", es = "Pausar previsiones", de = "Vorhersagen pausieren"))
-                    }
-                    TextButton(onClick = { onArticle("consulter") }) {
-                        Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren"))
+            val lastLoggedDate = remember(state.logs, state.today) {
+                state.logs.filter { !it.isEmpty && !it.date.isAfter(state.today) }.maxOfOrNull { it.date }
+            }
+            val daysSinceLastLog = lastLoggedDate?.daysTo(state.today)
+            if (shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = daysSinceLastLog)) {
+                LunaCard {
+                    Text(
+                        tr("Ravie de vous revoir", "Good to see you again", pl = "Miło Cię znowu widzieć", uk = "Раді знову вас бачити", es = "Me alegra verte de nuevo", de = "Schön, dich wiederzusehen"),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        tr(
+                            "Aucune saisie depuis quelques jours : c'est tout à fait normal. Notez simplement vos dernières règles si vous souhaitez recalibrer vos repères.",
+                            "No entries for a few days: that's completely fine. Just log your last period if you'd like to recalibrate your estimates.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onCalendar) {
+                            Text(tr("Mettre à jour au calendrier", "Update in calendar"))
+                        }
                     }
                 }
             }
-        }
 
-        state.alerts.forEach { alert ->
-            AlertCard(
-                alert = alert,
-                onRead = { onArticle(alert.articleId) },
-                onDismiss = {
-                    actions.updateSettings { it.copy(dismissedAlerts = it.dismissedAlerts + (alert to state.today)) }
-                },
-            )
-        }
+            }
 
-        state.recap?.let { recap ->
-            RecapCard(
-                recap = recap,
-                onInsights = onInsights,
-                onDismiss = { actions.updateSettings { it.copy(recapSeen = recap.record.start) } },
-            )
-        }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (shouldShowDifficultDayCard(todayLog)) {
+                LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+                    Text(
+                        tr("Journée difficile", "Tough day", pl = "Trudny dzień", uk = "Важкий день", es = "Día difícil", de = "Schwieriger Tag"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Text(
+                        tr(
+                            "Prenez soin de vous aujourd'hui. Vous pouvez souffler un instant ou prévenir un proche.",
+                            "Take care of yourself today. You can take a breathing break or let someone close know.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
 
-        if (state.settings.isAdult) {
-            val partner = state.settings.partner
-            val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Ce qui demande une attention (retard, alerte, récap) passe avant le partage et le contenu éducatif.
+            if (!paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true) {
+                LunaCard {
+                    Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. En cas de rapport susceptible d'entraîner une grossesse, un test urinaire est fiable dès le premier jour de retard présumé (ou 3 semaines après le rapport).", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = true) } }) {
+                            Text(tr("Mettre les prévisions en pause", "Pause predictions", pl = "Wstrzymaj prognozy", uk = "Призупинити прогнози", es = "Pausar previsiones", de = "Vorhersagen pausieren"))
+                        }
+                        TextButton(onClick = { onArticle("consulter") }) {
+                            Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren"))
+                        }
+                    }
+                }
+            }
+
+            state.alerts.forEach { alert ->
+                AlertCard(
+                    alert = alert,
+                    onRead = { onArticle(alert.articleId) },
+                    onDismiss = {
+                        actions.updateSettings { it.copy(dismissedAlerts = it.dismissedAlerts + (alert to state.today)) }
+                    },
+                )
+            }
+
+            state.recap?.let { recap ->
+                RecapCard(
+                    recap = recap,
+                    onInsights = onInsights,
+                    onDismiss = { actions.updateSettings { it.copy(recapSeen = recap.record.start) } },
+                )
+            }
+
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (state.settings.isAdult) {
+                val partner = state.settings.partner
+                val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LunaButton(
+                        tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
+                        onClick = onBreathe,
+                        style = LunaButtonStyle.Outlined,
+                        modifier = Modifier.weight(1f),
+                    )
+                    LunaButton(
+                        shareLabel,
+                        onClick = onShare,
+                        style = LunaButtonStyle.Outlined,
+                        icon = Icons.Filled.Share,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (followed != null && followedCycle != null) {
+                    PartnerSnapshotCard(
+                        snapshot = followed,
+                        cycle = followedCycle,
+                        onRescan = { showPartnerScanner = true },
+                        onRemove = { actions.updateSettings { it.copy(followedPartner = null) } },
+                        showFertilityWindow = state.settings.isAdult,
+                    )
+                } else {
+                    LunaButton(
+                        tr("Suivre un cycle partenaire", "Follow a partner's cycle", pl = "Śledź cykl partnerki", uk = "Стежити за циклом партнерки", es = "Seguir el ciclo de tu pareja", de = "Zyklus der Partnerin verfolgen"),
+                        onClick = { showPartnerScanner = true },
+                        style = LunaButtonStyle.Quiet,
+                        icon = Icons.Filled.Favorite,
+                    )
+                }
+                if (showPartnerScanner) {
+                    QrScannerDialog(
+                        existingPartner = followed,
+                        onScanned = { scanned ->
+                            showPartnerScanner = false
+                            actions.updateSettings { it.copy(followedPartner = scanned) }
+                        },
+                        onDismiss = { showPartnerScanner = false },
+                    )
+                }
+            } else {
                 LunaButton(
                     tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
                     onClick = onBreathe,
                     style = LunaButtonStyle.Outlined,
-                    modifier = Modifier.weight(1f),
-                )
-                LunaButton(
-                    shareLabel,
-                    onClick = onShare,
-                    style = LunaButtonStyle.Outlined,
-                    icon = Icons.Filled.Share,
-                    modifier = Modifier.weight(1f),
                 )
             }
-            if (followed != null && followedCycle != null) {
-                PartnerSnapshotCard(
-                    snapshot = followed,
-                    cycle = followedCycle,
-                    onRescan = { showPartnerScanner = true },
-                    onRemove = { actions.updateSettings { it.copy(followedPartner = null) } },
-                    showFertilityWindow = state.settings.isAdult,
-                )
-            } else {
-                LunaButton(
-                    tr("Suivre un cycle partenaire", "Follow a partner's cycle", pl = "Śledź cykl partnerki", uk = "Стежити за циклом партнерки", es = "Seguir el ciclo de tu pareja", de = "Zyklus der Partnerin verfolgen"),
-                    onClick = { showPartnerScanner = true },
-                    style = LunaButtonStyle.Quiet,
-                    icon = Icons.Filled.Favorite,
-                )
-            }
-            if (showPartnerScanner) {
-                QrScannerDialog(
-                    existingPartner = followed,
-                    onScanned = { scanned ->
-                        showPartnerScanner = false
-                        actions.updateSettings { it.copy(followedPartner = scanned) }
-                    },
-                    onDismiss = { showPartnerScanner = false },
-                )
-            }
-        } else {
-            LunaButton(
-                tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
-                onClick = onBreathe,
-                style = LunaButtonStyle.Outlined,
-            )
-        }
 
-        if (!paused && cycle is CycleState.Known) {
-            val pages = listOf(
-                tr("Aujourd'hui", "Today", pl = "Dziś", uk = "Сьогодні", es = "Hoy", de = "Heute"),
-                tr("7 prochains jours", "Next 7 days", pl = "Kolejne 7 dni", uk = "Наступні 7 днів", es = "Próximos 7 días", de = "Nächste 7 Tage"),
-                tr("Hormones", "Hormones", pl = "Hormony", uk = "Гормони", es = "Hormonas", de = "Hormone"),
-            )
-            val pagerState = rememberPagerState(pageCount = { pages.size })
-            val scope = rememberCoroutineScope()
+            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
-                    pages.forEachIndexed { idx, label ->
-                        val selected = pagerState.currentPage == idx
-                        // Rôle Tab et cible de 48 dp : un lecteur d'écran annonce « onglet, sélectionné ».
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .selectable(selected = selected, role = Role.Tab) { scope.launch { pagerState.animateScrollToPage(idx) } },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                )
-                            }
+            if (!paused && cycle is CycleState.Known) {
+                val pages = listOf(
+                    tr("Aujourd'hui", "Today", pl = "Dziś", uk = "Сьогодні", es = "Hoy", de = "Heute"),
+                    tr("7 prochains jours", "Next 7 days", pl = "Kolejne 7 dni", uk = "Наступні 7 днів", es = "Próximos 7 días", de = "Nächste 7 Tage"),
+                    tr("Hormones", "Hormones", pl = "Hormony", uk = "Гормони", es = "Hormonas", de = "Hormone"),
+                )
+                val pagerState = rememberPagerState(pageCount = { pages.size })
+                val scope = rememberCoroutineScope()
+
+                SegmentedTabs(
+                    tabs = pages,
+                    selected = pages[pagerState.currentPage],
+                    onSelect = { label -> scope.launch { pagerState.animateScrollToPage(pages.indexOf(label)) } },
+                    label = { it },
+                )
+
+                HorizontalPager(
+                    state = pagerState,
+                    pageSpacing = 12.dp,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { page ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        when (page) {
+                            0 -> PhaseCard(state, cycle, onArticle)
+                            1 -> UpcomingForecastCard(cycle)
+                            else -> PhaseHormonesCard(cycle.phase, onArticle)
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    pages.indices.forEach { idx ->
-                        val selected = pagerState.currentPage == idx
-                        Box(
-                            modifier = Modifier
-                                .height(6.dp)
-                                .width(if (selected) 16.dp else 6.dp)
-                                .background(
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                    shape = CircleShape,
-                                ),
-                        )
-                    }
+                if (cycle.stats.completedCycles >= CycleConfig.MIN_CYCLES_FOR_STATS) {
+                    LunaButton(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onClick = onInsights, style = LunaButtonStyle.Quiet, icon = Icons.Filled.DateRange)
                 }
             }
 
-            HorizontalPager(
-                state = pagerState,
-                pageSpacing = 12.dp,
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth(),
-            ) { page ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    when (page) {
-                        0 -> PhaseCard(state, cycle, onArticle)
-                        1 -> UpcomingForecastCard(cycle)
-                        else -> PhaseHormonesCard(cycle.phase, onArticle)
-                    }
-                }
-            }
-            if (cycle.stats.completedCycles >= CycleConfig.MIN_CYCLES_FOR_STATS) {
-                LunaButton(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onClick = onInsights, style = LunaButtonStyle.Quiet, icon = Icons.Filled.DateRange)
-            }
+
+            DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
         }
-
-        DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
     }
 }
 
@@ -558,49 +525,44 @@ private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -
 }
 
 @Composable
-private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, onArticle: (String) -> Unit) {
-    val phaseName = Format.phaseName(cycle.phase)
-    LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.defaultMinSize(minWidth = 84.dp, minHeight = 84.dp)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(8.dp).clearAndSetSemantics { contentDescription = tr("Jour ${cycle.dayOfCycle} du cycle", "Cycle day ${cycle.dayOfCycle}", pl = "Dzień cyklu ${cycle.dayOfCycle}", uk = "День циклу ${cycle.dayOfCycle}", es = "Día ${cycle.dayOfCycle} del ciclo", de = "Zyklustag ${cycle.dayOfCycle}") },
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary)
-                        Text("${cycle.dayOfCycle}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary)
-                    }
-                }
-            }
-            Column {
-                Text(phaseName, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                if (!cycle.inPeriod && cycle.stats.completedCycles < 2) {
-                    Text(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-        }
-        Text(Format.nextPeriod(cycle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        if (!cycle.inPeriod && cycle.daysLate == 0) {
-            Text(Format.range(cycle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            if (showFertility) {
-                Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
-
-        // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
-        if (showFertility) {
+private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
+    val predicting = !cycle.inPeriod && cycle.daysLate == 0
+    LunaCard(featured = true) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CycleRing(cycle, showFertility = showFertility, irregular = irregular)
+            // Une seule phrase : la plage probable, jamais une date unique.
             Text(
-                tr("Repère de calendrier : ne remplace pas une contraception.", "Calendar estimate: does not replace contraception.", pl = "Szacunek kalendarzowy: nie zastępuje antykoncepcji.", uk = "Календарна оцінка: не замінює контрацепцію.", es = "Estimación de calendario: no sustituye a un anticonceptivo.", de = "Kalenderschätzung: ersetzt keine Verhütung."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                if (predicting) "${rangeSentence(cycle)}." else Format.nextPeriod(cycle),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
             )
-        }
-        Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        if (!cycle.inPeriod && cycle.daysLate == 0) {
-            TextButton(onClick = { onArticle("previsions") }) {
-                Text(tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"), color = MaterialTheme.colorScheme.onPrimaryContainer)
+            if (!cycle.inPeriod && cycle.stats.completedCycles < 2) {
+                InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
             }
+            if (irregular) {
+                InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
+            }
+            if (predicting) {
+                TextButton(onClick = { onArticle("previsions") }) {
+                    Text(tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"))
+                }
+                if (showFertility) {
+                    Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            }
+            // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
+            if (showFertility) {
+                Text(
+                    tr("Repère de calendrier : ne remplace pas une contraception.", "Calendar estimate: does not replace contraception.", pl = "Szacunek kalendarzowy: nie zastępuje antykoncepcji.", uk = "Календарна оцінка: не замінює контрацепцію.", es = "Estimación de calendario: no sustituye a un anticonceptivo.", de = "Kalenderschätzung: ersetzt keine Verhütung."),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
     }
 }
@@ -696,34 +658,6 @@ private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
                 Text(tr("Courbe des hormones", "Hormone curve", pl = "Krzywa hormonów", uk = "Крива гормонів", es = "Curva de hormonas", de = "Hormonkurve"))
             }
         }
-    }
-}
-
-@Composable
-private fun TodaySummary(log: DayLog, medicationLabel: String = "") {
-    val parts = buildList {
-        log.flow?.let { add(tr("Flux : ${it.label.lowercase()}", "Flow: ${it.label.lowercase()}", pl = "Krwawienie: ${it.label.lowercase()}", uk = "Виділення: ${it.label.lowercase()}", es = "Flujo: ${it.label.lowercase()}", de = "Blutung: ${it.label.lowercase()}")) }
-        log.pain?.let { add(tr("Douleur : ${it.label.lowercase()}", "Pain: ${it.label.lowercase()}", pl = "Ból: ${it.label.lowercase()}", uk = "Біль: ${it.label.lowercase()}", es = "Dolor: ${it.label.lowercase()}", de = "Schmerz: ${it.label.lowercase()}")) }
-        if (log.symptoms.isNotEmpty()) add(log.symptoms.joinToString(", ") { it.label.lowercase() })
-        if (log.moods.isNotEmpty()) add(tr("Humeur : ", "Mood: ", pl = "Nastrój: ", uk = "Настрій: ", es = "Estado de ánimo: ", de = "Stimmung: ") + log.moods.joinToString(", ") { it.label.lowercase() })
-        val pill = log.pillStatus
-        if (pill != null) {
-            add(tr("Pilule : ${pill.label.lowercase()}", "Pill: ${pill.label.lowercase()}", pl = "Tabletka: ${pill.label.lowercase()}", uk = "Таблетка: ${pill.label.lowercase()}", es = "Píldora: ${pill.label.lowercase()}", de = "Pille: ${pill.label.lowercase()}"))
-        } else if (log.medicationTaken) {
-            val label = medicationLabel.trim().ifBlank { tr("contraception ou traitement", "contraception or medication", pl = "antykoncepcja lub lek", uk = "контрацепція або ліки", es = "anticonceptivo o tratamiento", de = "Verhütung oder Medikament") }
-            add(tr("Pris aujourd'hui : $label", "Taken today: $label", pl = "Przyjęte dziś: $label", uk = "Прийнято сьогодні: $label", es = "Tomado hoy: $label", de = "Heute genommen: $label"))
-        }
-        if (log.medications.isNotEmpty()) add(tr("Médicaments : ", "Medications: ", pl = "Leki: ", uk = "Ліки: ", es = "Medicamentos: ", de = "Medikamente: ") + log.medications.joinToString(", ") { it.label.lowercase() })
-        log.weight?.let { add(tr("Poids : ${ReportText.decimal(it.toDouble())} kg", "Weight: ${ReportText.decimal(it.toDouble())} kg", pl = "Waga: ${ReportText.decimal(it.toDouble())} kg", uk = "Вага: ${ReportText.decimal(it.toDouble())} кг", es = "Peso: ${ReportText.decimal(it.toDouble())} kg", de = "Gewicht: ${ReportText.decimal(it.toDouble())} kg")) }
-        if (log.intimacy.isNotEmpty()) add(tr("Intimité : ", "Intimacy: ", pl = "Intymność: ", uk = "Інтимність: ", es = "Intimidad: ", de = "Intimität: ") + log.intimacy.joinToString(", ") { it.label.lowercase() })
-        log.libido?.let { add(tr("Désir : ${it.label.lowercase()}", "Desire: ${it.label.lowercase()}", pl = "Pożądanie: ${it.label.lowercase()}", uk = "Бажання: ${it.label.lowercase()}", es = "Deseo: ${it.label.lowercase()}", de = "Lust: ${it.label.lowercase()}")) }
-        log.mucus?.let { add(tr("Glaire : ${it.label.lowercase()}", "Mucus: ${it.label.lowercase()}", pl = "Śluz: ${it.label.lowercase()}", uk = "Слиз: ${it.label.lowercase()}", es = "Flujo cervical: ${it.label.lowercase()}", de = "Zervixschleim: ${it.label.lowercase()}")) }
-        log.basalTemperature?.let { add(tr("Température : ${ReportText.decimal(it.toDouble())} °C", "Temperature: ${ReportText.decimal(it.toDouble())} °C", pl = "Temperatura: ${ReportText.decimal(it.toDouble())} °C", uk = "Температура: ${ReportText.decimal(it.toDouble())} °C", es = "Temperatura: ${ReportText.decimal(it.toDouble())} °C", de = "Temperatur: ${ReportText.decimal(it.toDouble())} °C")) }
-    }
-    LunaCard {
-        Text(tr("Noté aujourd'hui", "Logged today", pl = "Zanotowane dziś", uk = "Записано сьогодні", es = "Anotado hoy", de = "Heute eingetragen"), style = MaterialTheme.typography.titleMedium)
-        parts.forEach { Bullet(it.replaceFirstChar { c -> c.uppercase() }) }
-        if (log.note.isNotBlank()) Muted(log.note)
     }
 }
 
@@ -931,159 +865,6 @@ private fun SetupOwnCycleDialog(
             },
         ) {
             DatePicker(state = datePickerState)
-        }
-    }
-}
-
-/** Ruban des jours récents sur l'accueil permettant de visualiser et noter les jours en 1 tap avec swipe par semaine. */
-@Composable
-private fun RecentDaysStrip(
-    today: LocalDate,
-    state: AppState,
-    onDayClick: (LocalDate) -> Unit,
-) {
-    var weekOffset by rememberSaveable { mutableIntStateOf(0) }
-    var totalDrag by remember { mutableFloatStateOf(0f) }
-    val startOffset = 6 + weekOffset * 7
-    val endOffset = weekOffset * 7
-    val days = remember(today, weekOffset) { (startOffset downTo endOffset).map { today.minusDays(it.toLong()) } }
-    val colors = MaterialTheme.colorScheme
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(weekOffset) {
-                detectHorizontalDragGestures(
-                    onDragStart = { totalDrag = 0f },
-                    onDragEnd = {
-                        if (totalDrag < -50f && weekOffset > 0) {
-                            weekOffset--
-                        } else if (totalDrag > 50f && weekOffset < 8) {
-                            weekOffset++
-                        }
-                    },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        totalDrag += dragAmount
-                    }
-                )
-            }
-            .padding(vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Les boutons doublent le balayage, qui n'est pas possible à tous les doigts ni avec un lecteur d'écran.
-            IconButton(onClick = { if (weekOffset < 8) weekOffset++ }, enabled = weekOffset < 8) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = tr("Semaine précédente", "Previous week", pl = "Poprzedni tydzień", uk = "Попередній тиждень", es = "Semana anterior", de = "Vorherige Woche"),
-                )
-            }
-            Text(
-                if (weekOffset == 0) {
-                    tr("7 derniers jours", "Last 7 days", pl = "Ostatnie 7 dni", uk = "Останні 7 днів", es = "Últimos 7 días", de = "Letzte 7 Tage")
-                } else {
-                    "${Format.dayMonth(days.first())} – ${Format.dayMonth(days.last())}"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.primary,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                textAlign = TextAlign.Center,
-            )
-            if (weekOffset > 0) {
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .widthIn(min = 48.dp)
-                        .clickable(role = Role.Button) { weekOffset = 0 },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute"),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.secondary,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                }
-            }
-            IconButton(onClick = { if (weekOffset > 0) weekOffset-- }, enabled = weekOffset > 0) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = tr("Semaine suivante", "Next week", pl = "Następny tydzień", uk = "Наступний тиждень", es = "Semana siguiente", de = "Nächste Woche"),
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            days.forEach { date ->
-                val isToday = date == today
-                val log = state.logFor(date)
-                val hasBleeding = log.flow?.isBleeding == true
-                val hasOtherLog = !log.isEmpty && !hasBleeding
-
-                val shortWeekday = Format.narrowWeekday(date)
-
-                val containerColor = when {
-                    isToday -> colors.primaryContainer
-                    hasBleeding -> colors.secondaryContainer.copy(alpha = 0.7f)
-                    hasOtherLog -> colors.surfaceVariant.copy(alpha = 0.7f)
-                    else -> colors.surfaceVariant.copy(alpha = 0.35f)
-                }
-                val contentColor = when {
-                    isToday -> colors.onPrimaryContainer
-                    hasBleeding -> colors.onSecondaryContainer
-                    else -> colors.onSurfaceVariant
-                }
-
-                Surface(
-                    onClick = { onDayClick(date) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = containerColor,
-                    border = if (isToday) BorderStroke(1.5.dp, colors.primary) else null,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 52.dp)
-                        .minimumInteractiveComponentSize()
-                        .semantics { contentDescription = dayDescription(date, hasBleeding, !log.isEmpty) },
-                ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            shortWeekday,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor.copy(alpha = 0.75f),
-                        )
-                        Text(
-                            date.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = contentColor,
-                        )
-                        // Deux formes, pas seulement deux couleurs : disque = règles, carré = journée notée.
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .background(
-                                    color = when {
-                                        hasBleeding -> colors.secondary
-                                        hasOtherLog -> colors.primary
-                                        else -> Color.Transparent
-                                    },
-                                    shape = if (hasBleeding) CircleShape else RoundedCornerShape(1.dp),
-                                ),
-                        )
-                    }
-                }
-            }
         }
     }
 }
