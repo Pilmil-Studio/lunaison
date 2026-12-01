@@ -18,6 +18,8 @@ data class PartnerSnapshot(
     val periods: List<PartnerPeriod>,
     val usualCycleLength: Int = 28,
     val showFertility: Boolean = false,
+    /** Tendance de douleur, partagée seulement si la personne l'a choisi (jamais une date précise). */
+    val pain: PartnerPain? = null,
 ) {
     /**
      * Reconstruit une liste minimale de journées de règles pour alimenter [CycleAnalyzer].
@@ -55,6 +57,7 @@ data class PartnerSnapshot(
         return update.copy(
             partnerName = update.partnerName.ifBlank { partnerName },
             periods = sorted,
+            pain = update.pain,
         )
     }
 
@@ -70,20 +73,23 @@ data class PartnerSnapshot(
     /**
      * Encode l'empreinte sous la forme d'une chaîne courte `LUNA1:...` compatible QR Code et SMS.
      * La charge utile est en version `v2` : un contrôle d'intégrité (CRC32 tronqué sur 4 caractères hexadécimaux)
-     * permet de refuser un code tronqué ou altéré.
+     * permet de refuser un code tronqué ou altéré. Si la tendance de douleur est partagée, la charge est en `v3`
+     * (v2 plus un champ douleur avant le contrôle d'intégrité) ; sinon le format `v2` reste exactement inchangé,
+     * pour que les anciennes versions de l'appli chez le ou la partenaire continuent de lire le code.
      */
     fun encode(): String {
         val periodsPart = periods
             .takeLast(MAX_PERIODS)
             .joinToString(",") { "${it.start.toEpochDay()}:${it.length.coerceIn(1, 15)}" }
-        val body = listOf(
-            "v2",
+        val fields = listOf(
+            if (pain == null) "v2" else "v3",
             sanitizeName(partnerName),
             sharedAt.toEpochDay().toString(),
             usualCycleLength.coerceIn(21, 45).toString(),
             if (showFertility) "1" else "0",
             periodsPart,
-        ).joinToString("|")
+        )
+        val body = (if (pain == null) fields else fields + pain.encodeField()).joinToString("|")
         val payload = "$body|${checksum(body)}"
         val b64 = Base64Url.encode(payload.encodeToByteArray())
         return "$PREFIX$b64"
@@ -140,6 +146,7 @@ data class PartnerSnapshot(
             val b64 = match.removePrefix(PREFIX)
             val decoded = decodeUtf8Strict(Base64Url.decode(b64))
             val parts = decoded.split("|")
+            var pain: PartnerPain? = null
             when (parts.firstOrNull()) {
                 // Un code v1 n'a pas de contrôle d'intégrité : on exige au moins une période, ce qui écarte
                 // un code coupé juste avant le champ des périodes (le partage n'en émet jamais sans période).
@@ -148,6 +155,12 @@ data class PartnerSnapshot(
                     if (parts.size != 7) return null
                     val body = decoded.substring(0, decoded.lastIndexOf('|'))
                     if (parts[6] != checksum(body)) return null
+                }
+                "v3" -> {
+                    if (parts.size != 8) return null
+                    val body = decoded.substring(0, decoded.lastIndexOf('|'))
+                    if (parts[7] != checksum(body)) return null
+                    pain = PartnerPain.decodeField(parts[6]) ?: return null
                 }
                 else -> return null
             }
@@ -186,6 +199,7 @@ data class PartnerSnapshot(
                 periods = periods,
                 usualCycleLength = usualLength,
                 showFertility = showFertility,
+                pain = pain,
             )
         }.getOrNull()
     }
