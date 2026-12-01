@@ -285,8 +285,9 @@ actual suspend fun shareHealthReportPdf(
     medicationLabel: String,
     logs: List<DayLog>,
     sections: Set<ReportSection>,
+    profileName: String?,
 ) {
-    val document = buildReportDocument(report, medicationLabel, logs, sections)
+    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName)
     val pdfData = HealthReportPdfIos.render(document)
     val path = NSTemporaryDirectory() + "bilan-lunaison.pdf"
     NSFileManager.defaultManager.createFileAtPath(path, contents = pdfData, attributes = null)
@@ -297,7 +298,7 @@ actual suspend fun shareHealthReportPdf(
 @Composable
 actual fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>) -> Unit)? = null
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? = null
 
 actual val importAvailable: Boolean = true
 

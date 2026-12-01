@@ -108,6 +108,8 @@ fun buildReportDocument(
     medicationLabel: String,
     logsLast90Days: List<DayLog>,
     sections: Set<ReportSection>,
+    /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
+    profileName: String? = null,
 ): ReportDocument {
     val overview = report.overview
     val period = ReportText.last90Days()
@@ -216,7 +218,7 @@ fun buildReportDocument(
             uk = "Звіт про цикл",
             es = "Informe del ciclo",
             de = "Zyklusbericht",
-        ),
+        ) + profileName?.let { " · $it" }.orEmpty(),
         subtitle = ReportText.subtitle(),
         generatedLabel = tr(
             fr = "Généré le ${formatReportFullDate(report.generatedOn)}",

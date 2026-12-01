@@ -531,7 +531,7 @@ fun HealthReportScreen(
                             val medicationLabel = state.settings.reminders.medicationLabel
                             scope.launch {
                                 try {
-                                    shareHealthReportPdf(context, report, medicationLabel, logsLast90Days, sections)
+                                    shareHealthReportPdf(context, report, medicationLabel, logsLast90Days, sections, state.exportProfileName)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
@@ -557,7 +557,7 @@ fun HealthReportScreen(
                         tr(fr = "Télécharger le PDF", en = "Download the PDF", pl = "Pobierz PDF", uk = "Завантажити PDF", es = "Descargar el PDF", de = "PDF herunterladen"),
                         onClick = {
                             exportError = null
-                            savePdf(report, state.settings.reminders.medicationLabel, logsLast90Days, selectedSections)
+                            savePdf(report, state.settings.reminders.medicationLabel, logsLast90Days, selectedSections, state.exportProfileName)
                         },
                         style = LunaButtonStyle.Outlined,
                         enabled = !exporting,

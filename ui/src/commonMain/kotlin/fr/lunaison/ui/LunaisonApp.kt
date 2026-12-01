@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -43,10 +44,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
 import fr.lunaison.core.data.ImportSummary
 import fr.lunaison.core.data.LunaisonRepository
+import fr.lunaison.core.data.ProfileManager
+import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
@@ -96,25 +100,20 @@ private fun TabLabel(text: String) {
 
 @Composable
 fun LunaisonApp(
-    repository: LunaisonRepository,
+    profiles: ProfileManager,
     versionName: String,
     /** « log » : ouvrir la saisie du jour (rappel du soir), une fois l'appli déverrouillée. */
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
-    val logs by repository.logs.collectAsStateWithLifecycle(initialValue = null)
-    val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
-    // La date change à minuit sans redémarrer l'appli.
-    val today by produceState(LocalDate.now()) {
-        while (true) {
-            delay(60_000)
-            value = LocalDate.now()
-        }
-    }
+    // Code PIN, thème et rappels sont des réglages globaux : ils vivent dans la base du profil principal.
+    val mainSettings by profiles.main.settings.collectAsStateWithLifecycle(initialValue = null)
+    val active by profiles.active.collectAsStateWithLifecycle()
+    // Ce scope survit au changement de profil : supprimer le profil affiché ne doit pas interrompre sa propre suppression.
     val scope = rememberCoroutineScope()
     var unlocked by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val pinActive = settings?.pinHash != null
+    val pinActive = mainSettings?.pinHash != null
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
@@ -125,19 +124,14 @@ fun LunaisonApp(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // Fin d'onboarding avec « Noter ma journée maintenant » : même chemin qu'un lien de notification.
-    var localLink by rememberSaveable { mutableStateOf<String?>(null) }
-    // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
-    var replayWelcome by rememberSaveable { mutableStateOf(false) }
 
-    val currentLogs = logs
-    val currentSettings = settings
-    if (currentLogs == null || currentSettings == null) {
+    val currentMainSettings = mainSettings
+    if (currentMainSettings == null) {
         Box(Modifier.fillMaxSize())
         return
     }
 
-    val expectedPinHash = currentSettings.pinHash
+    val expectedPinHash = currentMainSettings.pinHash
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
@@ -146,15 +140,62 @@ fun LunaisonApp(
         return
     }
 
-    if (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome) {
+    // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
+    key(active.id) {
+        ProfileContent(
+            profiles = profiles,
+            active = active,
+            scope = scope,
+            versionName = versionName,
+            link = link,
+            onLinkHandled = onLinkHandled,
+            onUnlocked = { unlocked = true },
+        )
+    }
+}
+
+/** Les écrans du profil actif : accueil de bienvenue (profil principal seulement) ou application. */
+@Composable
+private fun ProfileContent(
+    profiles: ProfileManager,
+    active: ActiveProfile,
+    scope: kotlinx.coroutines.CoroutineScope,
+    versionName: String,
+    link: String?,
+    onLinkHandled: () -> Unit,
+    onUnlocked: () -> Unit,
+) {
+    val repository = active.repository
+    val logs by repository.logs.collectAsStateWithLifecycle(initialValue = null)
+    val settings by remember(active.id) { profiles.settingsOf(active) }.collectAsStateWithLifecycle(initialValue = null)
+    val profileList by profiles.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
+    // La date change à minuit sans redémarrer l'appli.
+    val today by produceState(LocalDate.now()) {
+        while (true) {
+            delay(60_000)
+            value = LocalDate.now()
+        }
+    }
+    // Fin d'onboarding avec « Noter ma journée maintenant » : même chemin qu'un lien de notification.
+    var localLink by rememberSaveable { mutableStateOf<String?>(null) }
+    // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
+    var replayWelcome by rememberSaveable { mutableStateOf(false) }
+    val actions = remember(profiles, active.id) { RepositoryActions(profiles, active, scope) }
+
+    val currentLogs = logs
+    val currentSettings = settings
+    if (currentLogs == null || currentSettings == null) {
+        Box(Modifier.fillMaxSize())
+        return
+    }
+
+    // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
+    if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
-        val onboardingActions = remember(repository) { RepositoryActions(repository, scope) }
         fun finish(baseline: Baseline, log: Boolean) {
             if (log) localLink = LINK_LOG
             replayWelcome = false
-            scope.launch {
-                repository.updateSettings { it.copy(onboarded = true, baseline = baseline) }
-            }
+            actions.updateSettings { it.copy(onboarded = true, baseline = baseline) }
         }
         OnboardingScreen(
             today = today,
@@ -162,13 +203,11 @@ fun LunaisonApp(
             onFinishAndLog = { baseline -> finish(baseline, log = true) },
             onFinishAsPartner = { snapshot ->
                 replayWelcome = false
-                scope.launch {
-                    repository.updateSettings {
-                        it.copy(
-                            onboarded = true,
-                            followedPartner = snapshot,
-                        )
-                    }
+                actions.updateSettings {
+                    it.copy(
+                        onboarded = true,
+                        followedPartner = snapshot,
+                    )
                 }
             },
             current = if (firstLaunch) null else currentSettings.baseline,
@@ -176,21 +215,25 @@ fun LunaisonApp(
             pinEnabled = currentSettings.pinHash != null,
             // Le code choisi pendant l'accueil ne doit pas redemander le déverrouillage tout de suite.
             onPinChosen = { pin ->
-                unlocked = true
-                scope.launch { repository.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) } }
+                onUnlocked()
+                actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
-            actions = onboardingActions,
+            actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
         )
         return
     }
 
-    val state = remember(currentLogs, currentSettings, today) { AppState.compute(currentLogs, currentSettings, today) }
-    val nextPrediction = (state.cycle as? CycleState.Known)?.next
-    LaunchedEffect(currentSettings.reminders, nextPrediction?.start) {
-        syncReminders(currentSettings, nextPrediction)
+    val state = remember(currentLogs, currentSettings, today, profileList, active.id) {
+        AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
     }
-    val actions = remember(repository) { RepositoryActions(repository, scope) }
+    val nextPrediction = (state.cycle as? CycleState.Known)?.next
+    // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais.
+    if (active.isMain) {
+        LaunchedEffect(currentSettings.reminders, nextPrediction?.start) {
+            syncReminders(currentSettings, nextPrediction)
+        }
+    }
     MainScaffold(
         state,
         actions,
@@ -226,28 +269,69 @@ interface Actions {
     suspend fun restoreBackup(json: String): BackupRestoreSummary = BackupRestoreSummary(0, false)
     suspend fun importCsv(content: String): Int = 0
     suspend fun importAuto(bytes: ByteArray, password: String? = null): ImportSummary = ImportSummary(0, 0)
+
+    /** Passe au profil [id] : l'écran repart du profil choisi. */
+    fun switchProfile(id: String) {}
+
+    /** Ajoute un profil puis l'ouvre. [onRefused] est appelé si la limite est atteinte ou si le prénom est vide. */
+    fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit = {}) {}
+    fun renameProfile(id: String, name: String) {}
+
+    /** Supprime le profil et son fichier de base. Sans effet sur le profil principal. */
+    fun deleteProfile(id: String) {}
 }
 
-/** Les actions réelles, toutes enregistrées localement. */
-class RepositoryActions(private val repository: LunaisonRepository, private val scope: kotlinx.coroutines.CoroutineScope) : Actions {
+/**
+ * Les actions réelles, toutes enregistrées localement, liées au profil [active].
+ * Les réglages globaux (code PIN, thème, rappels) sont écrits dans la base principale, le reste dans celle du profil.
+ */
+class RepositoryActions(
+    private val profiles: ProfileManager,
+    private val active: ActiveProfile,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+) : Actions {
+    private val repository: LunaisonRepository get() = active.repository
+
     override fun save(log: DayLog) {
         scope.launch { repository.save(log) }
     }
 
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        scope.launch { repository.updateSettings(transform) }
+        scope.launch { profiles.updateSettings(active, transform) }
     }
 
+    /** Efface tout, tous profils compris. */
     override fun eraseAll() {
-        scope.launch { repository.eraseAll() }
+        scope.launch { profiles.eraseEverything() }
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
-    override suspend fun exportBackup(): String = repository.exportBackupJson()
-    override suspend fun restoreBackup(json: String): BackupRestoreSummary = repository.restoreBackupJson(json)
+
+    /** La sauvegarde contient tous les profils. */
+    override suspend fun exportBackup(): String = profiles.exportBackupJson()
+    override suspend fun restoreBackup(json: String): BackupRestoreSummary = profiles.restoreBackupJson(json)
     override suspend fun importCsv(content: String): Int = repository.importCsv(content)
     override suspend fun importAuto(bytes: ByteArray, password: String?): ImportSummary =
         repository.importAuto(bytes, password)
+
+    override fun switchProfile(id: String) {
+        scope.launch { profiles.switchTo(id) }
+    }
+
+    override fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit) {
+        scope.launch {
+            val id = profiles.addProfile(name, ageGroup, lastPeriodStart)
+            if (id == null) onRefused() else profiles.switchTo(id)
+        }
+    }
+
+    override fun renameProfile(id: String, name: String) {
+        scope.launch { profiles.renameProfile(id, name) }
+    }
+
+    override fun deleteProfile(id: String) {
+        scope.launch { profiles.deleteProfile(id) }
+    }
 }
 
 @Composable
