@@ -80,6 +80,7 @@ expect suspend fun shareHealthReportPdf(
     medicationLabel: String,
     logs: List<DayLog>,
     sections: Set<ReportSection>,
+    profileName: String? = null,
 )
 
 /**
@@ -90,7 +91,7 @@ expect suspend fun shareHealthReportPdf(
 @Composable
 expect fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>) -> Unit)?
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)?
 
 /** L'import depuis une autre appli de suivi est proposé (Android seulement). */
 expect val importAvailable: Boolean
