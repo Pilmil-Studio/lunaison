@@ -4,7 +4,16 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,11 +103,62 @@ internal fun ringGeometry(cycle: CycleState.Known, showFertility: Boolean): Ring
     return RingGeometry(arcs, today, rangeStart, (rangeEnd - rangeStart).coerceAtLeast(1f / length))
 }
 
-private fun phaseColor(phase: Phase, colors: ColorScheme): Color = when (phase) {
+internal fun phaseColor(phase: Phase, colors: ColorScheme): Color = when (phase) {
     Phase.MENSTRUAL, Phase.LATE -> colors.secondary
-    Phase.FOLLICULAR -> colors.primary.copy(alpha = 0.5f)
-    Phase.OVULATION -> lerp(colors.primary, colors.secondary, 0.5f)
+    // Teinte claire de la couleur principale, nettement plus pâle que la phase lutéale (primary pleine).
+    Phase.FOLLICULAR -> lerp(colors.primary, colors.primaryContainer, 0.55f)
+    // Ambre vif tiré de la couleur des règles par rotation de teinte : le thème n'a pas de couleur tertiaire propre.
+    Phase.OVULATION -> rotateHue(colors.secondary, 42f, minSaturation = 0.6f, minValue = 0.85f)
     Phase.LUTEAL -> colors.primary
+}
+
+private fun rotateHue(color: Color, degrees: Float, minSaturation: Float, minValue: Float): Color {
+    val r = color.red
+    val g = color.green
+    val b = color.blue
+    val max = maxOf(r, g, b)
+    val delta = max - minOf(r, g, b)
+    val hue = when {
+        delta == 0f -> 0f
+        max == r -> 60f * (((g - b) / delta) % 6f)
+        max == g -> 60f * ((b - r) / delta + 2f)
+        else -> 60f * ((r - g) / delta + 4f)
+    }
+    val saturation = if (max == 0f) 0f else delta / max
+    return Color.hsv(
+        hue = ((hue + degrees) % 360f + 360f) % 360f,
+        saturation = maxOf(saturation, minSaturation),
+        value = maxOf(max, minValue),
+    )
+}
+
+/** Légende compacte de l'anneau : une pastille de couleur et le nom de chaque phase, la phase en cours en gras. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CycleRingLegend(current: Phase, showFertility: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val phases = if (showFertility) {
+        listOf(Phase.MENSTRUAL, Phase.FOLLICULAR, Phase.OVULATION, Phase.LUTEAL)
+    } else {
+        listOf(Phase.MENSTRUAL, Phase.FOLLICULAR, Phase.LUTEAL)
+    }
+    // Les arcs sont décrits par la description de l'anneau : la légende est redondante pour un lecteur d'écran.
+    FlowRow(
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        phases.forEach { phase ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(phaseColor(phase, colors)))
+                val style = MaterialTheme.typography.labelSmall
+                Text(
+                    Format.phaseName(phase),
+                    style = if (phase == current) style.copy(fontWeight = FontWeight.ExtraBold) else style,
+                )
+            }
+        }
+    }
 }
 
 /** « Prochaines règles probablement entre le 3 mars et le 7 mars » : la plage, jamais une date unique et sûre. */
@@ -197,7 +257,7 @@ fun CycleRing(
                 drawBand(geometry, band, 0.12f * a, stroke * 2.6f, topLeft, arcSize)
                 drawBand(geometry, band, 0.18f * a, stroke * 1.9f, topLeft, arcSize)
             }
-            drawPhaseArcs(geometry, colors, arcAlpha, progress, stroke, radius, topLeft, arcSize)
+            drawPhaseArcs(geometry, colors, cycle.phase, arcAlpha, progress, stroke, radius, topLeft, arcSize)
             if (bandAlpha > 0f) drawBand(geometry, colors.secondary, 0.38f * progress * bandAlpha, stroke, topLeft, arcSize)
             drawTodayMarker(geometry.today, progress, content, container, stroke, radius)
         }
@@ -268,6 +328,7 @@ private fun rememberRingProgress(): Float {
 private fun DrawScope.drawPhaseArcs(
     geometry: RingGeometry,
     colors: ColorScheme,
+    current: Phase,
     alpha: Float,
     progress: Float,
     stroke: Float,
@@ -294,7 +355,7 @@ private fun DrawScope.drawPhaseArcs(
             useCenter = false,
             topLeft = topLeft,
             size = arcSize,
-            style = Stroke(stroke, cap = StrokeCap.Round),
+            style = Stroke(if (arc.phase == current) stroke * 1.3f else stroke, cap = StrokeCap.Round),
         )
     }
 }

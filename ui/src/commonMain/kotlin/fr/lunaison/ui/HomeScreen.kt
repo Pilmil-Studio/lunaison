@@ -534,6 +534,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CycleRing(cycle, showFertility = showFertility, irregular = irregular)
+            CycleRingLegend(cycle.phase, showFertility)
             // Une seule phrase : la plage probable, jamais une date unique.
             Text(
                 if (predicting) "${rangeSentence(cycle)}." else Format.nextPeriod(cycle),
