@@ -153,6 +153,9 @@ class CycleAlertsTest {
     private fun alerts(logs: List<DayLog>, today: LocalDate, ageGroup: AgeGroup = AgeGroup.ADULT) =
         CycleAlerts.evaluate(known(CycleAnalyzer.analyze(logs, null, today)), ageGroup)
 
+    private fun alertsWithLogs(logs: List<DayLog>, today: LocalDate) =
+        CycleAlerts.evaluate(known(CycleAnalyzer.analyze(logs, null, today)), AgeGroup.ADULT, logs)
+
     @Test
     fun `un historique regulier ne declenche rien`() {
         assertEquals(emptyList(), alerts(history(28, 29, 27, 28), D0.plusDays(120)))
@@ -187,6 +190,51 @@ class CycleAlertsTest {
     @Test
     fun `plus de quatre-vingt-dix jours sans regles`() {
         assertTrue(AlertKind.NO_PERIOD in alerts(period(0), D0.plusDays(95)))
+    }
+
+    /** Cinq règles tous les 28 jours, avec une humeur dans les 10 jours avant les trois premières règles suivantes. */
+    private fun distressLogs(cyclesWithMood: Set<Int>, outsideMood: Boolean = false): List<DayLog> {
+        val moods = mutableListOf<DayLog>()
+        (0 until 4).forEach { cycle ->
+            if (cycle in cyclesWithMood) {
+                (0 until 4).forEach { moods += DayLog(D0.plusDays((cycle * 28 + 20 + it).toLong()), moods = setOf(Mood.SAD)) }
+                moods += DayLog(D0.plusDays((cycle * 28 + 25).toLong()), moods = setOf(Mood.ANXIOUS, Mood.CALM))
+            }
+            if (outsideMood) {
+                (0 until 6).forEach { moods += DayLog(D0.plusDays((cycle * 28 + 8 + it).toLong()), moods = setOf(Mood.IRRITABLE)) }
+            }
+        }
+        return history(28, 28, 28, 28) + moods
+    }
+
+    @Test
+    fun `mal-etre avant les regles sur trois des quatre derniers cycles`() {
+        val today = D0.plusDays(120)
+        assertTrue(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 1, 3)), today))
+        assertTrue(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 1, 2, 3)), today))
+    }
+
+    @Test
+    fun `pas d'alerte de mal-etre avec seulement deux cycles ou une humeur presente tout le mois`() {
+        val today = D0.plusDays(120)
+        assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 2)), today))
+        assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 1, 2, 3), outsideMood = true), today))
+        assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(history(28, 28, 28, 28), today))
+    }
+
+    @Test
+    fun `les humeurs positives ou neutres ne declenchent pas l'alerte de mal-etre`() {
+        val calm = (0 until 4).flatMap { cycle ->
+            (0 until 5).map { DayLog(D0.plusDays((cycle * 28 + 20 + it).toLong()), moods = setOf(Mood.CALM, Mood.STRESSED)) }
+        }
+        assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(history(28, 28, 28, 28) + calm, D0.plusDays(120)))
+    }
+
+    @Test
+    fun `l'alerte de mal-etre ne nomme aucune maladie dans son titre et invite a consulter`() {
+        val title = AlertKind.CYCLIC_DISTRESS.title
+        assertFalse(title.contains("TDPM") || title.contains("PMDD"))
+        assertEquals("consulter", AlertKind.CYCLIC_DISTRESS.articleId)
     }
 
     @Test

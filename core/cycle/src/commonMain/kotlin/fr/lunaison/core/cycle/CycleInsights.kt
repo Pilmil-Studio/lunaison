@@ -185,7 +185,7 @@ object CycleInsights {
     /** Construit le bilan de santé synthétique à montrer ou partager en consultation. */
     fun healthReport(logs: List<DayLog>, state: CycleState.Known, ageGroup: AgeGroup): HealthReport {
         val overview = overview(logs, state, ageGroup)
-        val alerts = CycleAlerts.evaluate(state, ageGroup)
+        val alerts = CycleAlerts.evaluate(state, ageGroup, logs)
         val cutoff90 = state.today.minusDays(90)
         val cutoff30 = state.today.minusDays(30)
         return HealthReport(
