@@ -24,6 +24,8 @@ Lunaison est une appli gratuite et libre (MPL-2.0, Android et iOS), sans publici
 - **Migration et import de données sans serveur** : import direct des sauvegardes de l'application *Calendrier des règles* (archives ZIP protégées par mot de passe ou JSON) et fichiers CSV Lunaison, analysés et reconstitués en local sans envoyer le moindre octet sur Internet.
 - **Rappels discrets** : avant les règles, pour noter sa journée, ou chaque jour pour sa contraception ou son traitement, toujours neutres sur l'écran verrouillé (« Lunaison »).
 - **Partager avec un ou une partenaire, par message ou par QR Code** (18 ans et plus) : préparation de messages dans la messagerie choisie, conseils de soutien concrets pour le ou la partenaire, et partage direct des estimations par **QR Code** (affiché et scanné dans l'appli) ou par le menu de partage d'Android (SMS, Signal, WhatsApp…), d'un téléphone à l'autre sans passer par un serveur.
+
+- **Plusieurs profils sur un même téléphone** (jusqu'à 6, par exemple un parent et ses ados) : chaque personne a sa propre base de données locale, ses repères et son historique, avec un sélecteur discret sur l'accueil. Code PIN, thème, rappels et sauvegarde restent communs ; la sauvegarde `.pilmil` contient tous les profils.
 - **Personnalisation, code PIN et widget d'accueil** : 4 palettes de couleurs (clair et sombre), verrouillage facultatif par code à 4 chiffres (avec masquage dans les applications récentes) et widget d'accueil discret.
 
 Lunaison n'est **ni un dispositif médical ni une méthode de contraception**.
