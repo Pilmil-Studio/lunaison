@@ -475,7 +475,8 @@ fun HealthReportScreen(
 
         if (ReportSection.NOTES in selectedSections) {
             val recentNotes = logsLast90Days.filter { it.note.isNotBlank() }.sortedByDescending { it.date }.take(5)
-            if (recentNotes.isNotEmpty()) {
+            val tagCounts = dayTagCounts(logsLast90Days)
+            if (recentNotes.isNotEmpty() || tagCounts.isNotEmpty()) {
                 SectionTitle(
                     tr(
                         fr = "Notes personnelles récentes",
@@ -489,6 +490,9 @@ fun HealthReportScreen(
                 LunaCard {
                     recentNotes.forEach { log ->
                         Bullet("${Format.dayMonth(log.date)} : ${log.note}")
+                    }
+                    tagCounts.forEach { (tag, count) ->
+                        Bullet(ReportText.labelValue(tag.label, Format.days(count)))
                     }
                 }
             }

@@ -32,6 +32,8 @@ data class DayLogEntity(
     val weight: Float? = null,
     val intimacy: String = "",
     val libido: String? = null,
+    /** Étiquettes du jour ([fr.lunaison.core.model.DayTag]), séparées par des virgules. */
+    val tags: String = "",
 )
 
 /** Réglages : une seule ligne. */
@@ -76,6 +78,13 @@ data class SettingsEntity(
     val discreetNotifications: Boolean = false,
     /** Pays des fiches de droits : vide pour suivre le téléphone, « OTHER » pour aucun, sinon un code ISO. */
     val country: String = "",
+    /** Rappel de changement de protection (désactivé par défaut) et durées par type, en heures. */
+    val protectionReminder: Boolean = false,
+    val tamponHours: Int = 6,
+    val cupHours: Int = 8,
+    val padHours: Int = 6,
+    /** Date de fin de grossesse déclarée, tant que le retour des règles n'est pas noté (format ISO). */
+    val postpartumSince: String? = null,
 )
 
 /**
@@ -148,7 +157,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 12, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 13, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -156,7 +165,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 12, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 13, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -236,6 +245,16 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE settings ADD COLUMN biometricUnlock INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE settings ADD COLUMN discreetNotifications INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE settings ADD COLUMN country TEXT NOT NULL DEFAULT ''",
+            ),
+            // Version 13 : étiquettes du jour, rappel de changement de protection et post-partum.
+            SqlMigration(
+                12, 13,
+                "ALTER TABLE day_logs ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE settings ADD COLUMN protectionReminder INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN tamponHours INTEGER NOT NULL DEFAULT 6",
+                "ALTER TABLE settings ADD COLUMN cupHours INTEGER NOT NULL DEFAULT 8",
+                "ALTER TABLE settings ADD COLUMN padHours INTEGER NOT NULL DEFAULT 6",
+                "ALTER TABLE settings ADD COLUMN postpartumSince TEXT",
             ),
         )
     }
