@@ -101,7 +101,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     Composer(state, partner, onEdit = { editing = true }, onRemove = { actions.updateSettings { it.copy(partner = null) } })
                 }
 
-                val knownCycle = state.cycle as? CycleState.Known
+                val knownCycle = state.predictedKnown
                 if (knownCycle != null) {
                     val guide = remember(knownCycle.phase) { ShareMessages.partnerGuide(knownCycle.phase) }
                     var showGuide by rememberSaveable { mutableStateOf(false) }
@@ -223,9 +223,9 @@ private fun PartnerForm(initial: Partner?, onSave: (Partner) -> Unit, onCancel: 
 @Composable
 private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRemove: () -> Unit) {
     val context = rememberPlatformContext()
-    val suggestions = remember(state.cycle) { ShareMessages.suggestions(state.cycle) }
+    val suggestions = remember(state.predictedCycle) { ShareMessages.suggestions(state.predictedCycle) }
     var kind by rememberSaveable { mutableStateOf(suggestions.first()) }
-    var text by rememberSaveable(kind) { mutableStateOf(ShareMessages.text(kind, state.cycle)) }
+    var text by rememberSaveable(kind) { mutableStateOf(ShareMessages.text(kind, state.predictedCycle)) }
     // Tendance seulement, jamais un jour précis : la phrase est générique et facultative (décochée par défaut).
     val painTendency = remember(state.logs, state.cycle, state.today) {
         (state.cycle as? CycleState.Known)?.let { PainTendency.compute(state.logs, it.periods, state.today) }

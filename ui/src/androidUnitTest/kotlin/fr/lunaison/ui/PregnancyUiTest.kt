@@ -7,6 +7,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
+import fr.lunaison.core.model.plusDays
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,6 +76,49 @@ class PregnancyUiTest {
         // « Pas encore » : la date de référence avance, l'offre ne revient qu'avec un nouveau saignement.
         val later = settings.postponePostpartumReturn(today.minusDays(4))
         assertNull(postpartumReturnCandidate(later, logs))
+    }
+
+    @Test
+    fun `pendant la pause rien n'est projete depuis l'avant-grossesse`() {
+        val logs = (0 until 3).flatMap { c -> (0 until 5).map { DayLog(today.minusDays(150L - 28 * c + it), flow = Flow.MEDIUM) } }
+        val active = AppState.compute(logs, AppSettings(onboarded = true), today)
+        assertTrue(active.predictedKnown != null)
+        val paused = AppState.compute(logs, AppSettings(onboarded = true).startPregnancy(lmp).endPregnancy().keepPostpartumPause(today), today)
+        assertNull(paused.predictedKnown)
+        assertEquals(emptyList(), paused.alerts)
+        assertNull(paused.anticipation)
+        assertNull(paused.recap)
+    }
+
+    @Test
+    fun `garder la pause note la date de fin choisie, pas celle du jour`() {
+        val endedOn = today.minusDays(3)
+        val settings = AppSettings(onboarded = true).startPregnancy(lmp).endPregnancy().keepPostpartumPause(endedOn)
+        assertEquals(endedOn, settings.postpartumSince)
+        // Correction ulterieure de la date : meme reglage, sans toucher au reste.
+        assertEquals(today.minusDays(5), settings.keepPostpartumPause(today.minusDays(5)).postpartumSince)
+    }
+
+    @Test
+    fun `la date de fin est refusee si elle est future ou anterieure a la DDR`() {
+        assertNull(pregnancyEndDateIssue(today, today, lmp))
+        assertNull(pregnancyEndDateIssue(lmp, today, lmp))
+        assertNull(pregnancyEndDateIssue(today.minusDays(10), today, lmp))
+        assertEquals(EndDateIssue.FUTURE, pregnancyEndDateIssue(today.plusDays(1), today, lmp))
+        assertEquals(EndDateIssue.BEFORE_LMP, pregnancyEndDateIssue(lmp.minusDays(1), today, lmp))
+        // DDR deja effacee (correction apres coup) : pas de borne basse, mais toujours pas de futur.
+        assertNull(pregnancyEndDateIssue(today.minusDays(400), today, null))
+        assertEquals(EndDateIssue.FUTURE, pregnancyEndDateIssue(today.plusDays(1), today, null))
+    }
+
+    @Test
+    fun `le saignement du jour de la date de fin ne propose pas la reprise, celui du lendemain oui`() {
+        val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = today)
+        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(today, flow = Flow.HEAVY))))
+        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(today.minusDays(1), flow = Flow.HEAVY))))
+        assertEquals(today.plusDays(1), postpartumReturnCandidate(settings, listOf(DayLog(today.plusDays(1), flow = Flow.MEDIUM))))
+        // Jamais pendant le mode grossesse.
+        assertNull(postpartumReturnCandidate(settings.copy(pregnancyMode = true), listOf(DayLog(today.plusDays(1), flow = Flow.MEDIUM))))
     }
 
     @Test

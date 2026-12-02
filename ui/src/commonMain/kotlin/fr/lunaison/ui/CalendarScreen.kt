@@ -123,13 +123,15 @@ fun CalendarScreen(
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(state.today).toString()) }
     val month = YearMonth.parse(monthText)
     val known = state.cycle as? CycleState.Known
-    val predictions = remember(known) { known?.upcoming(3).orEmpty() }
+    // Pause des prévisions (grossesse, attente du retour des règles) : ni règles prévues ni fenêtre fertile.
+    val projected = state.predictedKnown
+    val predictions = remember(projected) { projected?.upcoming(3).orEmpty() }
     val predicted = remember(predictions) { predictions.flatMap { it.likelyDays() }.toSet() }
     val showFertility = state.settings.showFertility && state.settings.isAdult
     // Même condition que l'accueil : pas de fenêtre tant que l'estimation n'est pas disponible, ni en cycles irréguliers.
-    val showWindow = known != null && Format.showsFertileWindow(known, showFertility, state.settings.irregularCyclesMode)
-    val fertile = remember(predictions, showWindow, known?.lutealDays) {
-        if (showWindow) predictions.flatMap { fertileDays(it.start, known?.lutealDays ?: CycleConfig.LUTEAL_DAYS) }.toSet() else emptySet()
+    val showWindow = projected != null && Format.showsFertileWindow(projected, showFertility, state.settings.irregularCyclesMode)
+    val fertile = remember(predictions, showWindow, projected?.lutealDays) {
+        if (showWindow) predictions.flatMap { fertileDays(it.start, projected?.lutealDays ?: CycleConfig.LUTEAL_DAYS) }.toSet() else emptySet()
     }
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 

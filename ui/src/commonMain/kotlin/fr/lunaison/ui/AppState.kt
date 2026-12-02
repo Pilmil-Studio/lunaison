@@ -35,6 +35,13 @@ data class AppState(
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: String = Profile.MAIN_ID,
 ) {
+    /**
+     * Le cycle à projeter (phase, prévisions, fenêtre fertile) : rien pendant la pause des prévisions, qui couvre
+     * la grossesse et l'attente du retour des règles. [cycle] garde l'historique, sans projection.
+     */
+    val predictedCycle: CycleState get() = if (settings.pausePredictions) CycleState.Unknown else cycle
+    val predictedKnown: CycleState.Known? get() = predictedCycle as? CycleState.Known
+
     val followedPartnerCycle: CycleState.Known? get() = followedPartnerCycles.firstOrNull()?.second
 
     val activeProfile: Profile? get() = profiles.firstOrNull { it.id == activeProfileId }

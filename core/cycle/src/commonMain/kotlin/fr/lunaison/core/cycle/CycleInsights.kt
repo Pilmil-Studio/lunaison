@@ -71,6 +71,8 @@ data class HealthReport(
     val medicationDaysLast30Days: Int,
     /** Statut de grossesse du jour quand le mode grossesse est actif (sinon null). */
     val pregnancy: PregnancyStatus? = null,
+    /** Prévisions en pause (grossesse, attente du retour des règles) : le jour du cycle n'est pas présenté. */
+    val predictionsPaused: Boolean = false,
 )
 
 /**

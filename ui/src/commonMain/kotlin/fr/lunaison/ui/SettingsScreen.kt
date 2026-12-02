@@ -68,6 +68,9 @@ import fr.lunaison.core.model.Country
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.plusHours
 import fr.lunaison.core.model.minusHours
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
+import kotlinx.datetime.LocalDate
 
 private val ThemePalette.swatch: Brush
     get() = when (this) {
@@ -99,6 +102,8 @@ fun SettingsScreen(
     var showWipeExplain by rememberSaveable { mutableStateOf(false) }
     var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
     var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyEndDate by rememberSaveable { mutableStateOf(false) }
+    var pregnancyEndedOnDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -312,21 +317,25 @@ fun SettingsScreen(
                 onChange = { on -> actions.updateSettings { it.copy(irregularCyclesMode = on) } },
             )
             Muted(tr("Élargit les plages prévisionnelles sans alertes de retard anxiogènes (syndrome des ovaires polykystiques, arrêt de pilule, périménopause).", "Widens predicted ranges without alarming alerts (polycystic ovary syndrome, post-pill, perimenopause).", pl = "Poszerza przedziały prognoz bez niepokojących alertów o opóźnieniu (zespół policystycznych jajników, odstawienie tabletek, perimenopauza).", uk = "Розширює діапазони прогнозів без тривожних сповіщень про затримку (синдром полікістозних яєчників, припинення прийому таблеток, перименопауза).", es = "Amplía los intervalos de previsión sin alertas de retraso que generen ansiedad (síndrome de ovario poliquístico, abandono de la píldora, perimenopausia).", de = "Erweitert die Vorhersagebereiche ohne beunruhigende Verspätungswarnungen (polyzystisches Ovarialsyndrom, nach dem Absetzen der Pille, Perimenopause)."))
-            SwitchRow(
-                tr("Mettre les prévisions en pause (grossesse, allaitement, contraception)", "Pause predictions (pregnancy, breastfeeding, contraception)", pl = "Wstrzymaj prognozy (ciąża, karmienie piersią, antykoncepcja)", uk = "Призупинити прогнози (вагітність, годування груддю, контрацепція)", es = "Pausar las previsiones (embarazo, lactancia, anticoncepción)", de = "Vorhersagen pausieren (Schwangerschaft, Stillzeit, Verhütung)"),
-                checked = settings.pausePredictions,
-                onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on) } },
-            )
+            // Pendant le mode grossesse la pause ne se lève pas : l'interrupteur est remplacé par une phrase.
+            if (settings.pregnancyMode) {
+                Muted(tr("Les prévisions restent en pause tant que le mode grossesse est actif.", "Predictions stay paused while pregnancy mode is on.", pl = "Prognozy pozostają wstrzymane, dopóki tryb ciąży jest włączony.", uk = "Прогнози залишаються призупиненими, поки ввімкнено режим вагітності.", es = "Las previsiones siguen en pausa mientras el modo embarazo esté activo.", de = "Die Vorhersagen bleiben pausiert, solange der Schwangerschaftsmodus aktiv ist."))
+            } else {
+                SwitchRow(
+                    tr("Mettre les prévisions en pause (grossesse, allaitement, contraception)", "Pause predictions (pregnancy, breastfeeding, contraception)", pl = "Wstrzymaj prognozy (ciąża, karmienie piersią, antykoncepcja)", uk = "Призупинити прогнози (вагітність, годування груддю, контрацепція)", es = "Pausar las previsiones (embarazo, lactancia, anticoncepción)", de = "Vorhersagen pausieren (Schwangerschaft, Stillzeit, Verhütung)"),
+                    checked = settings.pausePredictions,
+                    onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on, postpartumSince = if (on) it.postpartumSince else null) } },
+                )
+            }
             SwitchRow(
                 tr("Mode grossesse (suivi SA / SG)", "Pregnancy mode (GA / weeks tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
                 checked = settings.pregnancyMode,
                 onChange = { on ->
-                    // L'activation passe par la saisie d'une date ; la désactivation met fin au suivi sans rien demander.
+                    // L'activation passe par la saisie d'une date de départ ; la désactivation, par la date de fin.
                     if (on) {
                         showPregnancyDate = true
                     } else {
-                        actions.updateSettings { it.endPregnancy() }
-                        showPostpartumOffer = true
+                        showPregnancyEndDate = true
                     }
                 },
             )
@@ -900,15 +909,34 @@ fun SettingsScreen(
             onConfirm = { lmp ->
                 showPregnancyDate = false
                 actions.updateSettings { it.startPregnancy(lmp) }
+                // Un rappel de protection déjà posé ne doit pas arriver pendant la grossesse.
+                scheduleProtectionReminder(context, null)
             },
             onDismiss = { showPregnancyDate = false },
         )
     }
+    if (showPregnancyEndDate) {
+        PregnancyEndDateDialog(
+            today = state.today,
+            lmp = settings.pregnancyLmpDate,
+            initial = state.today,
+            onConfirm = { endedOn ->
+                showPregnancyEndDate = false
+                pregnancyEndedOnDay = endedOn.toEpochDay()
+                actions.updateSettings { it.endPregnancy() }
+                scheduleProtectionReminder(context, null)
+                showPostpartumOffer = true
+            },
+            onDismiss = { showPregnancyEndDate = false },
+        )
+    }
     if (showPostpartumOffer) {
         PostpartumOfferDialog(
+            afterBirth = false,
             onKeepPaused = {
                 showPostpartumOffer = false
-                actions.updateSettings { it.keepPostpartumPause(state.today) }
+                val endedOn = pregnancyEndedOnDay?.let { LocalDate.ofEpochDay(it) } ?: state.today
+                actions.updateSettings { it.keepPostpartumPause(endedOn) }
             },
             onDismiss = { showPostpartumOffer = false },
         )

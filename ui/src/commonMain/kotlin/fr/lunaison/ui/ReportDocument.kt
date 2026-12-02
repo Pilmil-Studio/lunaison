@@ -118,19 +118,21 @@ fun buildReportDocument(
     val period = ReportText.last90Days()
 
     val tiles = buildList {
-        add(
-            ReportTile(
-                report.dayOfCycle.toString(),
-                tr(
-                    fr = "Jour du cycle",
-                    en = "Cycle day",
-                    pl = "Dzień cyklu",
-                    uk = "День циклу",
-                    es = "Día del ciclo",
-                    de = "Zyklustag",
+        if (!report.predictionsPaused) {
+            add(
+                ReportTile(
+                    report.dayOfCycle.toString(),
+                    tr(
+                        fr = "Jour du cycle",
+                        en = "Cycle day",
+                        pl = "Dzień cyklu",
+                        uk = "День циклу",
+                        es = "Día del ciclo",
+                        de = "Zyklustag",
+                    ),
                 ),
-            ),
-        )
+            )
+        }
         add(ReportTile(Format.dayMonth(report.lastPeriodStart), ReportText.lastPeriodStart()))
         if (ReportSection.OVERVIEW in sections && overview != null) {
             add(

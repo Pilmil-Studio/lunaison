@@ -297,8 +297,9 @@ class ProtectionReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Réglage coupé entre-temps : rien à envoyer.
-                if (repository.settingsOnce().protectionReminder) notify(context.applicationContext)
+                // Réglage coupé ou grossesse en cours entre-temps : rien à envoyer.
+                val settings = repository.settingsOnce()
+                if (settings.protectionReminder && !settings.pregnancyMode) notify(context.applicationContext)
             } finally {
                 pending.finish()
             }
