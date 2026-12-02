@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.ShareMessages
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.PartnerMode
 import fr.lunaison.core.model.PartnerPain
 import fr.lunaison.core.model.PartnerSnapshot
@@ -271,7 +272,9 @@ fun PartnerSnapshotCard(
     val guide = remember(cycle?.phase) { cycle?.let { ShareMessages.partnerGuide(it.phase) } }
     val ink = MaterialTheme.colorScheme.onSecondaryContainer
     val showsDates = snapshot.mode == PartnerMode.CYCLE || snapshot.mode == PartnerMode.RANGE_ONLY
-    val stale = showsDates && snapshot.sharedAt.daysTo(today) > snapshot.usualCycleLength
+    // Plage seule : une fois la plage dépassée, il n'y a plus rien à montrer sans nouveau code.
+    val rangePassed = snapshot.mode == PartnerMode.RANGE_ONLY && snapshot.rangeLatest?.let { today.isAfter(it) } == true
+    val stale = rangePassed || (showsDates && snapshot.sharedAt.daysTo(today) > snapshot.usualCycleLength)
     val dateInk = if (stale) ink.copy(alpha = 0.6f) else ink
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
@@ -288,7 +291,20 @@ fun PartnerSnapshotCard(
             style = MaterialTheme.typography.bodySmall,
             color = ink,
         )
-        if (stale) {
+        if (rangePassed) {
+            Text(
+                tr(
+                    "Cette plage est passée : demandez un nouveau code.",
+                    "This range has passed: ask for a new code.",
+                    pl = "Ten przedział już minął: poproś o nowy kod.",
+                    uk = "Цей проміжок уже минув: попросіть новий код.",
+                    es = "Este intervalo ya ha pasado: pide un nuevo código.",
+                    de = "Dieser Zeitraum ist vorbei: Bitte um einen neuen Code.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = ink,
+            )
+        } else if (stale) {
             Text(
                 tr(
                     "Ces estimations datent d'avant les dernières règles probables : demandez un nouveau QR code.",
