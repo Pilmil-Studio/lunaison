@@ -70,6 +70,12 @@ data class SettingsEntity(
     val pregnancyLmpDate: String? = null,
     val decoyPinHash: String? = null,
     val wipePinHash: String? = null,
+    /** Déverrouillage par empreinte ou visage, propre à ce téléphone ; jamais sauvegardé. */
+    val biometricUnlock: Boolean = false,
+    /** Notifications sans aucun mot sur le cycle, même téléphone déverrouillé. */
+    val discreetNotifications: Boolean = false,
+    /** Pays des fiches de droits : vide pour suivre le téléphone, « OTHER » pour aucun, sinon un code ISO. */
+    val country: String = "",
 )
 
 /**
@@ -142,7 +148,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 11, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 12, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -150,7 +156,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 11, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 12, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -223,6 +229,13 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE settings ADD COLUMN pregnancyLmpDate TEXT",
                 "ALTER TABLE settings ADD COLUMN decoyPinHash TEXT",
                 "ALTER TABLE settings ADD COLUMN wipePinHash TEXT",
+            ),
+            // Version 12 : déverrouillage biométrique, notifications neutres et pays des fiches de droits.
+            SqlMigration(
+                11, 12,
+                "ALTER TABLE settings ADD COLUMN biometricUnlock INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN discreetNotifications INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN country TEXT NOT NULL DEFAULT ''",
             ),
         )
     }

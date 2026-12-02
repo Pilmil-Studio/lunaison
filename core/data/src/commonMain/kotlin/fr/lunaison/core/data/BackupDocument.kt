@@ -59,7 +59,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 11
+    const val SCHEMA_VERSION = 12
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -112,6 +112,8 @@ object LunaisonBackup {
                 "articleLastShown" to s.articleLastShown,
                 "pregnancyMode" to s.pregnancyMode,
                 "pregnancyLmpDate" to s.pregnancyLmpDate,
+                "discreetNotifications" to s.discreetNotifications,
+                "country" to s.country,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -281,6 +283,10 @@ object LunaisonBackup {
                 articleLastShown = stringOrNull("articleLastShown") ?: "",
                 pregnancyMode = boolOr("pregnancyMode", false),
                 pregnancyLmpDate = dateOrNull("pregnancyLmpDate"),
+                biometricUnlock = false,
+                // Absent des sauvegardes écrites avant la version 10 du schéma.
+                discreetNotifications = map["discreetNotifications"] as? Boolean ?: false,
+                country = stringOrNull("country") ?: "",
             )
         }
 

@@ -1,0 +1,5 @@
+• Decoy code, fingerprint or face unlock, discreet notifications and widget.
+• Shortcuts "Log my day" and "My period started".
+• Imports with a preview, Health Connect and Clue exports: days you already logged are never overwritten.
+• Rights and support by country, "My data" settings sorted by need.
+• Alpha version: your feedback is precious.

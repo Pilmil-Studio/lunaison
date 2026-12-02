@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +61,6 @@ import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
 import fr.lunaison.core.data.DecoySession
-import fr.lunaison.core.data.ImportSummary
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.ProfileManager
@@ -72,12 +72,21 @@ import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.now
-import fr.lunaison.core.data.importAuto
+import fr.lunaison.core.data.ImportMerger
+import fr.lunaison.core.data.ImportPlan
+import fr.lunaison.core.data.ImportPreview
+import fr.lunaison.core.data.UnreadableImportException
+import fr.lunaison.core.data.applyImport
+import fr.lunaison.core.data.previewAuto
+import fr.lunaison.core.data.planImport
+import fr.lunaison.core.data.previewClueFile
 
 private enum class Tab(
     val route: String,
@@ -128,11 +137,16 @@ fun LunaisonApp(
     /** « log » : ouvrir la saisie du jour (rappel du soir), une fois l'appli déverrouillée. */
     link: String? = null,
     onLinkHandled: () -> Unit = {},
+    /** Déverrouillage par empreinte ou visage ; null si la plateforme ne le propose pas. */
+    biometric: BiometricUnlock? = null,
 ) {
-    // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
-    Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
-        LunaisonScreens(profiles, settings, versionName, link, onLinkHandled)
-        StartupVeil(ready = settings != null)
+    val discretion = remember(biometric) { DiscretionSupport(biometric = biometric) }
+    CompositionLocalProvider(LocalDiscretion provides discretion) {
+        // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
+        Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+            LunaisonScreens(profiles, settings, versionName, link, onLinkHandled, biometric)
+            StartupVeil(ready = settings != null)
+        }
     }
 }
 
@@ -188,6 +202,7 @@ private fun LunaisonScreens(
     versionName: String,
     link: String?,
     onLinkHandled: () -> Unit,
+    biometric: BiometricUnlock?,
 ) {
     val active by profiles.active.collectAsStateWithLifecycle()
     // Ce scope survit au changement de profil : supprimer le profil affiché ne doit pas interrompre sa propre suppression.
@@ -224,6 +239,7 @@ private fun LunaisonScreens(
             expectedHash = expectedPinHash,
             decoyHash = currentMainSettings.decoyPinHash,
             wipeHash = currentMainSettings.wipePinHash,
+            biometric = biometric?.takeIf { currentMainSettings.biometricUnlock && it.available },
             onResult = { result ->
                 when (result) {
                     AppSettings.PinMatchResult.PRIMARY -> {
@@ -381,6 +397,9 @@ private fun ProfileContent(
 
 const val LINK_LOG = "log"
 
+/** Raccourci « Mes règles ont commencé » : ouvre la journée du jour avec le début des règles déjà coché. */
+const val LINK_PERIOD = "regles"
+
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
     fun save(log: DayLog)
@@ -402,8 +421,6 @@ interface Actions {
 
     /** Remplace toutes les données par celles du document ; lève [fr.lunaison.core.data.BackupFormatException] sans rien modifier s'il est refusé. */
     suspend fun restoreBackup(json: String): BackupRestoreSummary = BackupRestoreSummary(0, false)
-    suspend fun importCsv(content: String): Int = 0
-    suspend fun importAuto(bytes: ByteArray, password: String? = null): ImportSummary = ImportSummary(0, 0)
 
     /** Passe au profil [id] : l'écran repart du profil choisi. */
     fun switchProfile(id: String) {}
@@ -414,6 +431,23 @@ interface Actions {
 
     /** Supprime le profil et son fichier de base. Sans effet sur le profil principal. */
     fun deleteProfile(id: String) {}
+
+    /**
+     * Lit un fichier d'import (Calendrier des règles Zip ou JSON, CSV Lunaison) en mémoire sans rien écrire.
+     * Il n'existe aucune action qui écrive un import sans passer par [planImport] puis [applyImport].
+     */
+    suspend fun previewFile(bytes: ByteArray, password: String? = null): ImportPreview =
+        throw UnreadableImportException()
+
+    /** Lit un export Clue en mémoire sans rien écrire (expérimental). */
+    suspend fun previewClue(bytes: ByteArray, password: String? = null): ImportPreview =
+        throw UnreadableImportException()
+
+    /** Fusion prévue d'un aperçu avec les journées existantes, sans rien écrire. */
+    suspend fun planImport(preview: ImportPreview): ImportPlan = ImportMerger.plan(preview, emptyList())
+
+    /** Écrit la fusion confirmée (les journées déjà saisies sont conservées). Renvoie le nombre de journées écrites. */
+    suspend fun applyImport(plan: ImportPlan): Int = 0
 }
 
 /**
@@ -445,9 +479,6 @@ class RepositoryActions(
     /** La sauvegarde contient tous les profils. */
     override suspend fun exportBackup(): String = profiles.exportBackupJson()
     override suspend fun restoreBackup(json: String): BackupRestoreSummary = profiles.restoreBackupJson(json)
-    override suspend fun importCsv(content: String): Int = repository.importCsv(content)
-    override suspend fun importAuto(bytes: ByteArray, password: String?): ImportSummary =
-        repository.importAuto(bytes, password)
 
     override fun switchProfile(id: String) {
         scope.launch { profiles.switchTo(id) }
@@ -455,7 +486,7 @@ class RepositoryActions(
 
     override fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit) {
         scope.launch {
-            val id = profiles.addProfile(name, ageGroup, lastPeriodStart)
+            val id = runCatching { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
             if (id == null) onRefused() else profiles.switchTo(id)
         }
     }
@@ -495,9 +526,11 @@ private class DecoyActions(
     override suspend fun exportCsv(): String = repository.exportCsv()
     override suspend fun exportBackup(): String = repository.exportBackupJson()
     override suspend fun restoreBackup(json: String): BackupRestoreSummary = repository.restoreBackupJson(json)
-    override suspend fun importCsv(content: String): Int = repository.importCsv(content)
-    override suspend fun importAuto(bytes: ByteArray, password: String?): ImportSummary =
-        repository.importAuto(bytes, password)
+    override suspend fun previewFile(bytes: ByteArray, password: String?): ImportPreview =
+        withContext(Dispatchers.Default) { previewAuto(bytes, password) }
+    override suspend fun previewClue(bytes: ByteArray, password: String?): ImportPreview = previewClueFile(bytes, password)
+    override suspend fun planImport(preview: ImportPreview): ImportPlan = repository.planImport(preview)
+    override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 }
 
 @Composable
@@ -518,7 +551,10 @@ private fun MainScaffold(
     // Lien de notification : la navigation n'est prête qu'une fois la première destination affichée.
     LaunchedEffect(link, route == null) {
         if (link == null || route == null) return@LaunchedEffect
-        if (link == LINK_LOG) navController.navigate("jour/${state.today}") { launchSingleTop = true }
+        when (link) {
+            LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
+            LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+        }
         onLinkHandled()
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")

@@ -37,8 +37,9 @@ class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileMa
         scope.launch {
             combine(repository.logs, repository.settings) { logs, settings -> logs to settings }
                 .distinctUntilChanged()
-                .collect {
+                .collect { (_, settings) ->
                     ReminderScheduler.reschedule(this@LunaisonApplication, repository)
+                    AppShortcuts.update(this@LunaisonApplication, settings)
                     LunaisonWidget.updateAll(this@LunaisonApplication, repository)
                 }
         }
