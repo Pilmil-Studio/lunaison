@@ -1,12 +1,17 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -20,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,6 +49,11 @@ import fr.lunaison.core.model.toEpochDay
  * Partage avec un ou une partenaire. L'appli prépare un message et ouvre la messagerie choisie ;
  * c'est la personne qui appuie sur Envoyer. Réservé aux adultes.
  */
+private enum class ShareTab {
+    MESSAGE,
+    SYNC,
+}
+
 @Composable
 fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle: (String) -> Unit) {
     Page {
@@ -52,38 +63,95 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             return@Page
         }
         val partner = state.settings.partner
-        var editing by rememberSaveable { mutableStateOf(partner == null) }
-        if (partner == null || editing) {
-            PartnerForm(
-                initial = partner,
-                onSave = {
-                    actions.updateSettings { settings -> settings.copy(partner = it) }
-                    editing = false
-                },
-                onCancel = if (partner != null) ({ editing = false }) else null,
-            )
-        } else {
-            Composer(state, partner, onEdit = { editing = true }, onRemove = { actions.updateSettings { it.copy(partner = null) } })
-        }
-        val knownCycle = state.cycle as? CycleState.Known
-        if (knownCycle != null) {
-            val guide = remember(knownCycle.phase) { ShareMessages.partnerGuide(knownCycle.phase) }
-            SectionTitle(tr("Repères pour votre partenaire", "Guide for your partner", pl = "Wskazówki dla partnera", uk = "Орієнтири для вашого партнера", es = "Guía para tu pareja", de = "Hinweise für deinen Partner"))
-            LunaCard {
-                Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
-                Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
-                Text(tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Jak konkretnie wesprzeć:", uk = "Як підтримати конкретно:", es = "Cómo apoyar de forma concreta:", de = "So kann man konkret unterstützen:"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                guide.supportTips.forEach { Bullet(it) }
+        var activeTab by rememberSaveable { mutableStateOf(ShareTab.MESSAGE) }
+        ChoiceChips(
+            options = ShareTab.entries,
+            label = { tab ->
+                when (tab) {
+                    ShareTab.MESSAGE -> tr("Message", "Message", pl = "Wiadomość", uk = "Повідомлення", es = "Mensaje", de = "Nachricht")
+                    ShareTab.SYNC -> tr("QR Code / Synchro", "QR Code / Sync", pl = "QR Code / Synchro", uk = "QR-код / Синхро", es = "QR / Sincronizar", de = "QR-Code / Sync")
+                }
+            },
+            isSelected = { it == activeTab },
+            onToggle = { activeTab = it },
+        )
+
+        when (activeTab) {
+            ShareTab.MESSAGE -> {
+                var editing by rememberSaveable { mutableStateOf(partner == null) }
+                if (partner == null || editing) {
+                    PartnerForm(
+                        initial = partner,
+                        onSave = {
+                            actions.updateSettings { settings -> settings.copy(partner = it) }
+                            editing = false
+                        },
+                        onCancel = if (partner != null) ({ editing = false }) else null,
+                    )
+                } else {
+                    Composer(state, partner, onEdit = { editing = true }, onRemove = { actions.updateSettings { it.copy(partner = null) } })
+                }
+
+                val knownCycle = state.cycle as? CycleState.Known
+                if (knownCycle != null) {
+                    val guide = remember(knownCycle.phase) { ShareMessages.partnerGuide(knownCycle.phase) }
+                    var showGuide by rememberSaveable { mutableStateOf(false) }
+                    LunaCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { showGuide = !showGuide },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                tr("Repères pour votre partenaire", "Guide for your partner", pl = "Wskazówki dla partnera", uk = "Орієнтири для вашого партнера", es = "Guía para tu pareja", de = "Hinweise für deinen Partner"),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = if (showGuide) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                contentDescription = null,
+                            )
+                        }
+                        AnimatedVisibility(visible = showGuide) {
+                            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(guide.phaseTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                                Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
+                                Text(tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Jak konkretnie wesprzeć:", uk = "Як підтримати конкретно:", es = "Cómo apoyar de forma concreta:", de = "So kann man konkret unterstützen:"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                                guide.supportTips.forEach { Bullet(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            ShareTab.SYNC -> {
+                QrSyncSection(state = state, actions = actions, partner = partner)
             }
         }
 
-        QrSyncSection(state = state, actions = actions, partner = partner)
-
+        var showPrivacy by rememberSaveable { mutableStateOf(false) }
         LunaCard {
-            Text(tr("Ce qui est partagé", "What is shared", pl = "Co jest udostępniane", uk = "Що передається", es = "Qué se comparte", de = "Was geteilt wird"), style = MaterialTheme.typography.titleMedium)
-            Bullet(tr("Seulement le message que vous voyez, quand vous l'envoyez.", "Only the message you see, when you send it.", pl = "Tylko wiadomość, którą widzisz, w chwili jej wysłania.", uk = "Лише повідомлення, яке ви бачите, у момент надсилання.", es = "Solo el mensaje que ves, cuando lo envías.", de = "Nur die Nachricht, die du siehst, wenn du sie sendest."))
-            Bullet(tr("Rien n'est envoyé automatiquement, et Lunaison ne garde aucune trace de l'envoi.", "Nothing is sent automatically, and Lunaison keeps no record of what you send.", pl = "Nic nie jest wysyłane automatycznie, a Lunaison nie zachowuje żadnego śladu wysyłki.", uk = "Нічого не надсилається автоматично, а Lunaison не зберігає жодного сліду надсилання.", es = "No se envía nada automáticamente y Lunaison no guarda ningún registro del envío.", de = "Nichts wird automatisch gesendet, und Lunaison speichert keinerlei Spur des Versands."))
-            Bullet(tr("Le message reste dans l'historique de votre messagerie, comme tout autre message.", "The message stays in your messaging history, like any other message.", pl = "Wiadomość pozostaje w historii Twojego komunikatora, jak każda inna wiadomość.", uk = "Повідомлення залишається в історії вашого месенджера, як і будь-яке інше.", es = "El mensaje queda en el historial de tu mensajería, como cualquier otro mensaje.", de = "Die Nachricht bleibt im Verlauf deines Messengers erhalten, wie jede andere Nachricht."))
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    tr("Ce qui est partagé", "What is shared", pl = "Co jest udostępniane", uk = "Що передається", es = "Qué se comparte", de = "Was geteilt wird"),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (showPrivacy) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            }
+            AnimatedVisibility(visible = showPrivacy) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Bullet(tr("Seulement le message que vous voyez, quand vous l'envoyez.", "Only the message you see, when you send it.", pl = "Tylko wiadomość, którą widzisz, w chwili jej wysłania.", uk = "Лише повідомлення, яке ви бачите, у момент надсилання.", es = "Solo el mensaje que ves, cuando lo envías.", de = "Nur die Nachricht, die du siehst, wenn du sie sendest."))
+                    Bullet(tr("Rien n'est envoyé automatiquement, et Lunaison ne garde aucune trace de l'envoi.", "Nothing is sent automatically, and Lunaison keeps no record of what you send.", pl = "Nic nie jest wysyłane automatycznie, a Lunaison nie zachowuje żadnego śladu wysyłki.", uk = "Нічого не надсилається автоматично, а Lunaison не зберігає жодного сліду надсилання.", es = "No se envía nada automáticamente y Lunaison no guarda ningún registro del envío.", de = "Nichts wird automatisch gesendet, und Lunaison speichert keinerlei Spur des Versands."))
+                    Bullet(tr("Le message reste dans l'historique de votre messagerie, comme tout autre message.", "The message stays in your messaging history, like any other message.", pl = "Wiadomość pozostaje w historii Twojego komunikatora, jak każda inna wiadomość.", uk = "Повідомлення залишається в історії вашого месенджера, як і будь-яке інше.", es = "El mensaje queda en el historial de tu mensajería, como cualquier otro mensaje.", de = "Die Nachricht bleibt im Verlauf deines Messengers erhalten, wie jede andere Nachricht."))
+                }
+            }
         }
         TextButton(onClick = { onArticle("entourage") }) { Text(tr("Une fiche à faire lire à votre entourage", "A guide for the people around you", pl = "Artykuł do przeczytania dla Twoich bliskich", uk = "Стаття, яку варто дати прочитати вашим близьким", es = "Una ficha para que la lean tus allegados", de = "Ein Artikel zum Weitergeben an dein Umfeld")) }
     }
@@ -326,7 +394,7 @@ private fun QrSyncSection(
             snapshot = followed,
             cycle = followedCycle,
             onRescan = { showScanner = true },
-            onRemove = { actions.updateSettings { it.copy(followedPartner = null) } },
+            onRemove = { actions.updateSettings { s -> s.copy(followedPartners = s.followedPartners.drop(1)) } },
             showFertilityWindow = state.settings.isAdult,
         )
     } else {
@@ -366,7 +434,11 @@ private fun QrSyncSection(
             existingPartner = followed,
             onScanned = { scanned ->
                 showScanner = false
-                actions.updateSettings { it.copy(followedPartner = scanned) }
+                actions.updateSettings { s ->
+                    val updated = s.followedPartners.toMutableList()
+                    if (updated.isEmpty()) updated.add(scanned) else updated[0] = scanned
+                    s.copy(followedPartners = updated)
+                }
             },
             onDismiss = { showScanner = false },
         )

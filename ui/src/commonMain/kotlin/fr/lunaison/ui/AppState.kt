@@ -25,9 +25,10 @@ data class AppState(
     val recap: CycleRecap? = null,
     /** Ce qui revient d'habitude dans la phase qui commence bientôt. */
     val anticipation: Anticipation? = null,
-    /** État estimé du cycle d'un ou d'une partenaire suivi(e) par QR Code ou SMS. */
-    val followedPartnerCycle: CycleState.Known? = null,
+    /** États estimés des cycles des partenaires suivi(e)s par QR Code ou SMS. */
+    val followedPartnerCycles: List<Pair<fr.lunaison.core.model.PartnerSnapshot, CycleState.Known>> = emptyList(),
 ) {
+    val followedPartnerCycle: CycleState.Known? get() = followedPartnerCycles.firstOrNull()?.second
     fun logFor(date: LocalDate): DayLog = logs.firstOrNull { it.date == date } ?: DayLog(date)
 
     companion object {
@@ -52,16 +53,17 @@ data class AppState(
             }
             val anticipation = if (settings.pausePredictions) null else known?.let { CycleInsights.anticipation(logs, it) }
             // Un snapshot persisté illisible ne doit jamais provoquer une boucle de plantage au démarrage.
-            val followedPartnerCycle = settings.followedPartner?.let { snap ->
+            val followedPartnerCycles = settings.followedPartners.mapNotNull { snap ->
                 runCatching {
                     if (!snap.isPlausible(today)) return@runCatching null
-                    (CycleAnalyzer.analyze(snap.toDayLogs(), snap.toBaseline(), today) as? CycleState.Known)
+                    val partnerCycle = (CycleAnalyzer.analyze(snap.toDayLogs(), snap.toBaseline(), today) as? CycleState.Known)
                         ?.takeIf { known ->
                             known.dayOfCycle in 1..365 && !known.lastStart.isBefore(today.minusYears(3)) && !known.lastStart.isAfter(today)
                         }
+                    partnerCycle?.let { snap to it }
                 }.getOrNull()
             }
-            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycle)
+            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles)
         }
     }
 }
