@@ -4,7 +4,10 @@ name: Captures d'écran
 # et publie les images (documentation, fiche Play, relecture).
 on:
   workflow_dispatch:
+  # main exige la CI (règle « CI obligatoire sur main ») : le jeton de la CI ne peut pas y pousser.
+  # Les captures sont régénérées sur la branche de chaque PR, avant la fusion.
   push:
+    branches-ignore: [main]
     paths:
       - "core/**"
       - "ui/**"
@@ -88,7 +91,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add docs/captures fastlane/metadata/android/fr-FR/images/phoneScreenshots fastlane/metadata/android/en-US/images/phoneScreenshots
-          if git diff --cached --quiet; then
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "main est protégée : régénérez les captures depuis une branche de PR."
+          elif git diff --cached --quiet; then
             echo "Captures inchangées."
           else
             git commit -m "Captures d'écran à jour"
