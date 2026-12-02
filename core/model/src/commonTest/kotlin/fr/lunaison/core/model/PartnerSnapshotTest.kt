@@ -307,7 +307,9 @@ class PartnerSnapshotTest {
     fun `decode refuse un code v4 altere ou tronque`() {
         listOf(rangeSnapshot(), pausedSnapshot(), pregnancySnapshot()).forEach { original ->
             val code = original.encode()
-            val tampered = code.dropLast(1) + if (code.last() == 'A') 'B' else 'A'
+            // Caractère du milieu : le dernier caractère base64 peut ne porter que des bits de remplissage.
+            val i = PartnerSnapshot.PREFIX.length + (code.length - PartnerSnapshot.PREFIX.length) / 2
+            val tampered = code.substring(0, i) + (if (code[i] == 'A') 'B' else 'A') + code.substring(i + 1)
             assertNull(PartnerSnapshot.decode(tampered, today = today))
             assertNull(PartnerSnapshot.decode(code.dropLast(4), today = today))
             // Mode modifié sans recalculer le contrôle d'intégrité.
