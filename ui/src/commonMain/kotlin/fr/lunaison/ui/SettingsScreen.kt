@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.LogReminderMode
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.designsystem.ChoiceChips
@@ -90,6 +91,10 @@ fun SettingsScreen(
     var confirmErase by rememberSaveable { mutableStateOf(false) }
     var confirmFertility by rememberSaveable { mutableStateOf(false) }
     var showPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showDecoyPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showWipePinSetup by rememberSaveable { mutableStateOf(false) }
+    var showWipeExplain by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -255,6 +260,15 @@ fun SettingsScreen(
                 checked = settings.pausePredictions,
                 onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on) } },
             )
+            SwitchRow(
+                tr("Mode grossesse (suivi SA / SG)", "Pregnancy mode (GA / weeks tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
+                checked = settings.pregnancyMode,
+                onChange = { on ->
+                    // L'activation passe par la saisie d'une date ; la désactivation met fin au suivi sans rien demander.
+                    if (on) showPregnancyDate = true else actions.updateSettings { it.endPregnancy() }
+                },
+            )
+            Muted(tr("Pendant la grossesse, les prévisions de règles et la fenêtre fertile sont en pause.", "During pregnancy, period predictions and the fertile window are paused.", pl = "W czasie ciąży prognozy miesiączki i dni płodne są wstrzymane.", uk = "Під час вагітності прогнози місячних і фертильне вікно призупинено.", es = "Durante el embarazo, las previsiones de la regla y la ventana fértil están en pausa.", de = "In der Schwangerschaft sind die Periodenvorhersagen und das fruchtbare Fenster pausiert."))
         }
 
         SectionTitle(tr("Apparence et sécurité", "Appearance and security", pl = "Wygląd i bezpieczeństwo", uk = "Вигляд і безпека", es = "Apariencia y seguridad", de = "Erscheinungsbild und Sicherheit"))
@@ -309,11 +323,31 @@ fun SettingsScreen(
                     if (on) {
                         showPinSetup = true
                     } else {
-                        actions.updateSettings { it.copy(pinHash = null) }
+                        // Sans code principal, le leurre et l'effacement n'ont plus de sens : les trois sont coupés.
+                        actions.updateSettings { it.copy(pinHash = null, decoyPinHash = null, wipePinHash = null) }
                     }
                 },
             )
             Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
+            // Avec le leurre, ces deux réglages restent invisibles : ils n'existent pas pour la personne qui les voit.
+            if (settings.pinHash != null && !actions.isDecoy) {
+                SwitchRow(
+                    tr("Code PIN leurre (ouvre un journal factice)", "Decoy PIN (opens dummy data)", pl = "Zastępczy kod PIN (otwiera fikcyjne dane)", uk = "Фальшивий PIN-код (відкриває фіктивні дані)", es = "PIN señuelo (abre datos ficticios)", de = "Tarn-PIN (öffnet Beispieldaten)"),
+                    checked = settings.decoyPinHash != null,
+                    onChange = { on ->
+                        if (on) showDecoyPinSetup = true
+                        else actions.updateSettings { it.copy(decoyPinHash = null) }
+                    },
+                )
+                SwitchRow(
+                    tr("Code PIN d'effacement rapide", "Quick-wipe PIN", pl = "Kod PIN szybkiego usuwania", uk = "PIN-код швидкого видалення", es = "PIN de borrado rápido", de = "Schnelllösch-PIN"),
+                    checked = settings.wipePinHash != null,
+                    onChange = { on ->
+                        if (on) showWipeExplain = true
+                        else actions.updateSettings { it.copy(wipePinHash = null) }
+                    },
+                )
+            }
         }
 
         SectionTitle(tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"))
@@ -417,7 +451,7 @@ fun SettingsScreen(
             LunaButton(tr("Tout effacer", "Erase everything", pl = "Usuń wszystko", uk = "Стерти все", es = "Borrar todo", de = "Alles löschen"), onClick = { confirmErase = true }, style = LunaButtonStyle.Quiet, icon = Icons.Filled.Delete)
         }
 
-        if (autoBackupAvailable) {
+        if (autoBackupAvailable && !actions.isDecoy) {
             SectionTitle(
                 tr(
                     "Sauvegarde automatique",
@@ -558,13 +592,107 @@ fun SettingsScreen(
         }
     }
 
+    // Un code ne peut servir qu'à un seul verrouillage : principal, leurre et effacement sont tous différents.
+    val pinTakenMessage = tr(
+        "Ce code est déjà utilisé pour un autre verrouillage. Choisissez-en un différent.",
+        "This code is already used for another lock. Choose a different one.",
+        pl = "Ten kod jest już używany do innego zabezpieczenia. Wybierz inny.",
+        uk = "Цей код уже використовується для іншого блокування. Оберіть інший.",
+        es = "Este código ya se usa para otro bloqueo. Elige uno distinto.",
+        de = "Dieser Code wird bereits für eine andere Sperre verwendet. Wähle einen anderen.",
+    )
     if (showPinSetup) {
+        val decoyHash = settings.decoyPinHash
+        val wipeHash = settings.wipePinHash
         PinSetupDialog(
             onSavePin = { pin ->
                 showPinSetup = false
                 actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showPinSetup = false },
+            isRejected = { pin -> pinMatchesAny(pin, decoyHash, wipeHash) },
+            rejectedMessage = pinTakenMessage,
+        )
+    }
+    if (showDecoyPinSetup) {
+        val mainHash = settings.pinHash
+        val wipeHash = settings.wipePinHash
+        PinSetupDialog(
+            onSavePin = { pin ->
+                showDecoyPinSetup = false
+                actions.updateSettings { it.copy(decoyPinHash = AppSettings.hashPin(pin)) }
+            },
+            onDismiss = { showDecoyPinSetup = false },
+            title = tr("Code PIN leurre", "Decoy PIN", pl = "Zastępczy kod PIN", uk = "Фальшивий PIN-код", es = "PIN señuelo", de = "Tarn-PIN"),
+            description = tr(
+                "Ce code ouvre Lunaison sur un journal factice, créé en mémoire et effacé au verrouillage : vos vraies données restent cachées. Choisissez un code différent de votre code de verrouillage.",
+                "This code opens Lunaison on a dummy log, created in memory and erased when the app locks: your real data stays hidden. Choose a code different from your lock code.",
+                pl = "Ten kod otwiera Lunaison na fikcyjnym dzienniku, tworzonym w pamięci i usuwanym przy blokadzie: Twoje prawdziwe dane pozostają ukryte. Wybierz kod inny niż kod blokady.",
+                uk = "Цей код відкриває Lunaison на фіктивному щоденнику, створеному в пам'яті й стертому під час блокування: ваші справжні дані залишаються прихованими. Оберіть код, відмінний від коду блокування.",
+                es = "Este código abre Lunaison en un diario ficticio, creado en memoria y borrado al bloquear: tus datos reales siguen ocultos. Elige un código distinto del código de bloqueo.",
+                de = "Dieser Code öffnet Lunaison mit einem Beispieltagebuch, das im Speicher erzeugt und beim Sperren gelöscht wird: Deine echten Daten bleiben verborgen. Wähle einen Code, der sich vom Sperrcode unterscheidet.",
+            ),
+            isRejected = { pin -> pinMatchesAny(pin, mainHash, wipeHash) },
+            rejectedMessage = pinTakenMessage,
+        )
+    }
+    if (showWipeExplain) {
+        AlertDialog(
+            onDismissRequest = { showWipeExplain = false },
+            title = { Text(tr("Activer l'effacement rapide ?", "Turn on quick wipe?", pl = "Włączyć szybkie usuwanie?", uk = "Увімкнути швидке видалення?", es = "¿Activar el borrado rápido?", de = "Schnelllöschung aktivieren?")) },
+            text = {
+                Text(
+                    tr(
+                        "Saisir ce code sur l'écran de verrouillage efface immédiatement et définitivement toutes les données de tous les profils de ce téléphone, sans demander de confirmation. Les fichiers de sauvegarde déjà écrits hors de l'appli (dossier de sauvegarde automatique, exports) ne sont pas effacés.",
+                        "Entering this code on the lock screen immediately and permanently erases all the data of every profile on this phone, with no confirmation. Backup files already written outside the app (automatic backup folder, exports) are not erased.",
+                        pl = "Wpisanie tego kodu na ekranie blokady natychmiast i bezpowrotnie usuwa wszystkie dane wszystkich profili na tym telefonie, bez potwierdzenia. Pliki kopii zapisane już poza aplikacją (folder automatycznej kopii, eksporty) nie są usuwane.",
+                        uk = "Введення цього коду на екрані блокування негайно й назавжди стирає всі дані всіх профілів на цьому телефоні, без підтвердження. Файли копій, уже записані поза застосунком (тека автоматичної копії, експорти), не видаляються.",
+                        es = "Introducir este código en la pantalla de bloqueo borra al instante y de forma definitiva todos los datos de todos los perfiles de este teléfono, sin pedir confirmación. Los archivos de copia ya escritos fuera de la app (carpeta de copia automática, exportaciones) no se borran.",
+                        de = "Gibst du diesen Code auf dem Sperrbildschirm ein, werden sofort und endgültig alle Daten aller Profile auf diesem Telefon gelöscht, ohne Rückfrage. Bereits außerhalb der App geschriebene Sicherungsdateien (Ordner der automatischen Sicherung, Exporte) werden nicht gelöscht.",
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showWipeExplain = false
+                    showWipePinSetup = true
+                }) { Text(tr("Continuer", "Continue", pl = "Kontynuuj", uk = "Продовжити", es = "Continuar", de = "Weiter")) }
+            },
+            dismissButton = { TextButton(onClick = { showWipeExplain = false }) { Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen")) } },
+        )
+    }
+    if (showWipePinSetup) {
+        val mainHash = settings.pinHash
+        val decoyHash = settings.decoyPinHash
+        PinSetupDialog(
+            onSavePin = { pin ->
+                showWipePinSetup = false
+                actions.updateSettings { it.copy(wipePinHash = AppSettings.hashPin(pin)) }
+            },
+            onDismiss = { showWipePinSetup = false },
+            title = tr("Code d'effacement rapide", "Quick-wipe code", pl = "Kod szybkiego usuwania", uk = "Код швидкого видалення", es = "Código de borrado rápido", de = "Schnelllöschcode"),
+            description = tr(
+                "Choisissez un code à 4 chiffres, différent de votre code de verrouillage et du code leurre. Le saisir sur l'écran de verrouillage efface tout, sans confirmation.",
+                "Choose a 4-digit code, different from your lock code and the decoy code. Entering it on the lock screen erases everything, with no confirmation.",
+                pl = "Wybierz 4-cyfrowy kod, inny niż kod blokady i kod zastępczy. Wpisanie go na ekranie blokady usuwa wszystko, bez potwierdzenia.",
+                uk = "Оберіть 4-значний код, відмінний від коду блокування та фальшивого коду. Введення його на екрані блокування стирає все, без підтвердження.",
+                es = "Elige un código de 4 dígitos, distinto del código de bloqueo y del código señuelo. Introducirlo en la pantalla de bloqueo lo borra todo, sin confirmación.",
+                de = "Wähle einen 4-stelligen Code, der sich vom Sperrcode und vom Tarncode unterscheidet. Gibst du ihn auf dem Sperrbildschirm ein, wird alles ohne Rückfrage gelöscht.",
+            ),
+            isRejected = { pin -> pinMatchesAny(pin, mainHash, decoyHash) },
+            rejectedMessage = pinTakenMessage,
+        )
+    }
+    if (showPregnancyDate) {
+        PregnancyDateDialog(
+            today = state.today,
+            convention = TermConvention.forCurrentLanguage(),
+            current = null,
+            onConfirm = { lmp ->
+                showPregnancyDate = false
+                actions.updateSettings { it.startPregnancy(lmp) }
+            },
+            onDismiss = { showPregnancyDate = false },
         )
     }
 
@@ -599,13 +727,18 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmErase = false
                     actions.eraseAll()
-                    onAllDataErased(context)
+                    // Avec le leurre, seules les données factices sont effacées : la vraie sauvegarde automatique n'est pas touchée.
+                    if (!actions.isDecoy) onAllDataErased(context)
                 }) { Text(tr("Effacer", "Erase", pl = "Usuń", uk = "Стерти", es = "Borrar", de = "Löschen")) }
             },
             dismissButton = { TextButton(onClick = { confirmErase = false }) { Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen")) } },
         )
     }
 }
+
+/** Vrai si [pin] correspond à l'un des codes déjà enregistrés (les absents sont ignorés). */
+private fun pinMatchesAny(pin: String, vararg hashes: String?): Boolean =
+    hashes.any { it != null && AppSettings.verifyPin(pin, it) }
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {

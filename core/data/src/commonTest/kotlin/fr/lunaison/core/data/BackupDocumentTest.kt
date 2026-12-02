@@ -64,7 +64,14 @@ class BackupDocumentTest {
         irregularCyclesMode = true,
         reviewPromptDismissed = true,
         articleLastShown = "spm@2026-02-01,cycle@2026-01-20",
+        pregnancyMode = true,
+        pregnancyLmpDate = "2026-01-20",
+        decoyPinHash = "pbkdf2\$cc\$dd",
+        wipePinHash = "pbkdf2\$ee\$ff",
     )
+
+    /** Ce que la sauvegarde ne contient jamais : les trois empreintes de codes PIN. */
+    private fun SettingsEntity.withoutPins() = copy(pinHash = null, decoyPinHash = null, wipePinHash = null)
 
     @Test
     fun `aller-retour retrouve toutes les tables, sans le code PIN`() {
@@ -72,11 +79,13 @@ class BackupDocumentTest {
         assertTrue(json.contains("\"format\":\"lunaison-backup\""))
         assertTrue(json.contains("\"version\":1"))
         assertFalse(json.contains("pinHash"))
+        assertFalse(json.contains("decoyPinHash"))
+        assertFalse(json.contains("wipePinHash"))
         assertFalse(json.contains("pbkdf2"))
 
         val back = LunaisonBackup.decode(json)
         assertEquals(logs, back.logs)
-        assertEquals(settings.copy(pinHash = null), back.settings)
+        assertEquals(settings.withoutPins(), back.settings)
     }
 
     @Test
@@ -101,6 +110,21 @@ class BackupDocumentTest {
             .replace(",\"articleLastShown\":\"spm@2026-02-01,cycle@2026-01-20\"", "")
         val back = LunaisonBackup.decode(v7Json)
         assertEquals("", back.settings?.articleLastShown)
+    }
+
+    @Test
+    fun `le mode grossesse est sauvegarde et une ancienne sauvegarde le lit desactive`() {
+        val json = LunaisonBackup.encode(BackupContent(logs, settings))
+        val back = LunaisonBackup.decode(json).settings
+        assertEquals(true, back?.pregnancyMode)
+        assertEquals("2026-01-20", back?.pregnancyLmpDate)
+
+        val old = json
+            .replace(",\"pregnancyMode\":true", "")
+            .replace(",\"pregnancyLmpDate\":\"2026-01-20\"", "")
+        val oldBack = LunaisonBackup.decode(old).settings
+        assertEquals(false, oldBack?.pregnancyMode)
+        assertNull(oldBack?.pregnancyLmpDate)
     }
 
     @Test
@@ -176,8 +200,8 @@ class BackupDocumentTest {
 
         val back = LunaisonBackup.decode(json)
         assertEquals(logs, back.logs)
-        assertEquals(settings.copy(pinHash = null), back.settings)
-        assertEquals(listOf(secondProfile.copy(settings = secondProfile.settings?.copy(pinHash = null)), other), back.profiles)
+        assertEquals(settings.withoutPins(), back.settings)
+        assertEquals(listOf(secondProfile.copy(settings = secondProfile.settings?.withoutPins()), other), back.profiles)
     }
 
     @Test

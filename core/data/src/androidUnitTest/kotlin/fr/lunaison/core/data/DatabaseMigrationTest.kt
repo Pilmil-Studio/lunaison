@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v10) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v11) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../10.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../11.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 10.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 11.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "10.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "11.json" }
     }
 
     @Test
-    fun `migration de v1 a v10 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v11 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -94,7 +94,31 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v10`() {
+    fun `la migration 10 vers 11 ajoute le mode grossesse et les codes PIN sans toucher aux reglages`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 10 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts) VALUES (0, 1, 'ADULT', NULL, NULL, NULL, 1, 2, 'EVENING', " +
+                "'20:30', NULL, NULL, NULL, '')",
+        )
+
+        val step = LunaisonDatabase.MIGRATIONS.single { it.startVersion == 10 && it.endVersion == 11 }
+        step.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals("ADULT", rs.getString("ageGroup"))
+            assertEquals(0, rs.getInt("pregnancyMode"))
+            assertNull(rs.getString("pregnancyLmpDate"))
+            assertNull(rs.getString("decoyPinHash"))
+            assertNull(rs.getString("wipePinHash"))
+        }
+    }
+
+    @Test
+    fun `la base migree correspond exactement au schema Room v11`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -110,8 +134,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..9).toList(), steps.map { it.startVersion })
-        assertEquals((2..10).toList(), steps.map { it.endVersion })
+        assertEquals((1..10).toList(), steps.map { it.startVersion })
+        assertEquals((2..11).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 

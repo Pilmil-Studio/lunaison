@@ -24,7 +24,7 @@ Ce qu'il ne protège pas :
 - un téléphone allumé et déverrouillé, ou une appli malveillante disposant des droits root : la clé est utilisable par l'appli à tout moment ;
 - ce que l'appli affiche ou exporte (bilan PDF, CSV, partage, sauvegarde `.pilmil` protégée par son propre mot de passe) ;
 - les fichiers `.pilmil` sortis du téléphone (dossier choisi, copie Google, exports) : ils ne valent que ce que vaut leur phrase, un fichier copié peut être attaqué hors ligne (PBKDF2, 600 000 itérations) ; d'où la longueur minimale et l'indicateur de la phrase ;
-- l'accès à l'appli elle-même : c'est le rôle du code PIN (`PinThrottle`), indépendant de la clé de base ;
+- l'accès à l'appli elle-même : c'est le rôle du code PIN (`PinThrottle`), indépendant de la clé de base. Le code leurre ouvre une base Room en mémoire, sans fichier ni chiffrement, qui ne contient que des données factices ; le code d'effacement rapide efface les bases comme « Tout effacer » ;
 - la base en clair restée sur la mémoire flash avant la conversion : l'ancienne base est écrasée par des zéros avant suppression, mais la mémoire flash peut garder d'anciens blocs. Le chiffrement de fichiers d'Android (obligatoire depuis Android 10) limite ce risque.
 
 La clé n'est pas liée au déverrouillage de l'écran : les rappels et le widget doivent lire la base téléphone verrouillé.

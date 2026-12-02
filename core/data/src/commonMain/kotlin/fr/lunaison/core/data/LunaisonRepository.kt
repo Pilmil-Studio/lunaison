@@ -82,12 +82,26 @@ data class AppSettings(
     val reviewPromptDismissed: Boolean = false,
     /** Date de dernier affichage ou lecture de chaque fiche (identifiant -> date ISO). */
     val articleLastShown: Map<String, LocalDate> = emptyMap(),
+    /** Mode grossesse actif (suivi par SA/SG et trimestres). */
+    val pregnancyMode: Boolean = false,
+    /** Date des dernières règles (DDR) pour le calcul de grossesse. */
+    val pregnancyLmpDate: LocalDate? = null,
+    /** Empreinte salée du PIN leurre (ouvre un jeu de données factices isolé). */
+    val decoyPinHash: String? = null,
+    /** Empreinte salée du PIN d'effacement rapide (purge immédiate des données). */
+    val wipePinHash: String? = null,
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
 
     fun isDismissed(alert: AlertKind, today: LocalDate): Boolean =
-        dismissedAlerts[alert]?.let { !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS)) } == true
+        dismissedAlerts[alert]?.let {
+            if (alert.permanentDismiss) true
+            else !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS))
+        } == true
+
+    /** Résultat de la vérification d'un code PIN saisi. */
+    enum class PinMatchResult { PRIMARY, DECOY, WIPE, INVALID }
 
     companion object {
         const val ALERT_SNOOZE_DAYS = 60L
@@ -102,6 +116,20 @@ data class AppSettings(
             val salt = randomPinSalt(PBKDF2_SALT_BYTES)
             val derived = pbkdf2HmacSha256(pin, salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BYTES)
             return "$PBKDF2_PREFIX${salt.toHex()}$${derived.toHex()}"
+        }
+
+        /** Vérifie un code PIN contre le PIN principal, le PIN leurre et le PIN d'effacement. */
+        fun matchPin(pin: String, settings: AppSettings): PinMatchResult {
+            if (settings.wipePinHash != null && verifyPin(pin, settings.wipePinHash)) {
+                return PinMatchResult.WIPE
+            }
+            if (settings.decoyPinHash != null && verifyPin(pin, settings.decoyPinHash)) {
+                return PinMatchResult.DECOY
+            }
+            if (settings.pinHash != null && verifyPin(pin, settings.pinHash)) {
+                return PinMatchResult.PRIMARY
+            }
+            return PinMatchResult.INVALID
         }
 
         fun verifyPin(pin: String, storedHash: String): Boolean {
@@ -173,7 +201,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     }
 
     /**
-     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans le code PIN.
+     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans les codes PIN.
      * C'est le contenu qu'on chiffre dans un fichier .pilmil.
      */
     suspend fun exportBackupJson(): String = LunaisonBackup.encode(backupContent())
@@ -183,7 +211,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     /**
      * Remplace toutes les données actuelles par celles d'une sauvegarde. Le document est lu et vérifié en entier
      * avant tout changement ; en cas d'échec ([BackupFormatException]) rien n'est modifié.
-     * Le code PIN de ce téléphone est conservé : il n'est pas dans la sauvegarde.
+     * Les codes PIN de ce téléphone (principal, leurre, effacement) sont conservés : ils ne sont pas dans la sauvegarde.
      * Seul ce profil est restauré ; la restauration de tous les profils passe par [ProfileManager.restoreBackupJson].
      */
     suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
@@ -191,8 +219,12 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
-            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout son code PIN.
-            val settings = content.settings?.copy(pinHash = current?.pinHash) ?: current
+            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout ses codes PIN.
+            val settings = content.settings?.copy(
+                pinHash = current?.pinHash,
+                decoyPinHash = current?.decoyPinHash,
+                wipePinHash = current?.wipePinHash,
+            ) ?: current
             dao.replaceAll(content.logs, settings)
         }
         return BackupRestoreSummary(daysCount = content.logs.size, settingsRestored = content.settings != null)
@@ -427,6 +459,10 @@ internal fun SettingsEntity.toModel() = AppSettings(
         val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (id != null && date != null) id to date else null
     }.toMap(),
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -457,6 +493,10 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     irregularCyclesMode = irregularCyclesMode,
     reviewPromptDismissed = reviewPromptDismissed,
     articleLastShown = articleLastShown.entries.joinToString(",") { "${it.key}@${it.value}" },
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.toString(),
+    decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
 )
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */
