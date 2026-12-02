@@ -70,8 +70,8 @@ data class AppSettings(
     val themePalette: ThemePalette = ThemePalette.PLUM,
     /** Empreinte salée du code PIN à 4 chiffres (PBKDF2-HMAC-SHA256 ; les anciens hash SHA-256 restent lisibles), ou null si aucun verrouillage n'est actif. */
     val pinHash: String? = null,
-    /** Empreinte du cycle d'un ou d'une partenaire importée par QR Code ou SMS. */
-    val followedPartner: PartnerSnapshot? = null,
+    /** Liste des profils de partenaires suivis (importés par QR Code ou SMS). */
+    val followedPartners: List<PartnerSnapshot> = emptyList(),
     /** Prénom affiché dans le QR Code ou le SMS généré pour son ou sa partenaire. */
     val myShareName: String = "",
     /** Active le suivi facultatif des signes d'ovulation (glaire cervicale et température basale). */
@@ -84,6 +84,7 @@ data class AppSettings(
     val articleLastShown: Map<String, LocalDate> = emptyMap(),
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
+    val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
 
     fun isDismissed(alert: AlertKind, today: LocalDate): Boolean =
         dismissedAlerts[alert]?.let { !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS)) } == true
@@ -412,7 +413,10 @@ internal fun SettingsEntity.toModel() = AppSettings(
     showFertility = showFertility,
     themePalette = themePalette.toEnumOrNull<ThemePalette>() ?: ThemePalette.PLUM,
     pinHash = pinHash,
-    followedPartner = followedPartnerSnapshot?.let(PartnerSnapshot::decode),
+    followedPartners = followedPartnerSnapshot
+        ?.split('\n')
+        ?.mapNotNull { line -> line.trim().takeIf { it.isNotEmpty() }?.let(PartnerSnapshot::decode) }
+        .orEmpty(),
     myShareName = myShareName,
     trackOvulationSigns = trackOvulationSigns,
     irregularCyclesMode = irregularCyclesMode,
@@ -447,7 +451,7 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     showFertility = showFertility,
     themePalette = themePalette.name,
     pinHash = pinHash,
-    followedPartnerSnapshot = followedPartner?.encode(),
+    followedPartnerSnapshot = followedPartners.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.encode() },
     myShareName = myShareName,
     trackOvulationSigns = trackOvulationSigns,
     irregularCyclesMode = irregularCyclesMode,

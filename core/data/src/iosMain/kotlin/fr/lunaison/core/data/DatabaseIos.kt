@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileProtectionComplete
+import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
@@ -60,6 +62,22 @@ private fun applyBackupPolicy(directory: String) {
     )
 }
 
+/**
+ * Protection des données d'iOS : les fichiers de la base ne sont lisibles que lorsque l'iPhone est
+ * déverrouillé (classe « Complete », chiffrée avec une clé dérivée du code de l'appareil). Appliquée au
+ * dossier (les fichiers -wal et -shm créés ensuite en héritent) et aux fichiers déjà présents.
+ * Ce n'est pas un chiffrement propre à l'appli comme SQLCipher sur Android : voir documentation/chiffrement.md.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun applyFileProtection(directory: String) {
+    val manager = NSFileManager.defaultManager
+    val attributes = mapOf<Any?, Any?>(NSFileProtectionKey to NSFileProtectionComplete)
+    manager.setAttributes(attributes, ofItemAtPath = directory, error = null)
+    manager.contentsOfDirectoryAtPath(directory, error = null)?.forEach { name ->
+        manager.setAttributes(attributes, ofItemAtPath = "$directory/$name", error = null)
+    }
+}
+
 /** Un seul constructeur de base pour tous les profils : même moteur pour la base principale et les bases secondaires. */
 private fun buildDatabase(directory: String, fileName: String): LunaisonDatabase =
     Room.databaseBuilder<LunaisonDatabase>(name = "$directory/$fileName")
@@ -71,6 +89,8 @@ private fun buildDatabase(directory: String, fileName: String): LunaisonDatabase
 fun LunaisonDatabase.Companion.create(): LunaisonDatabase {
     val directory = databaseDirectory()
     applyBackupPolicy(directory)
+    // Appliquée à tout le dossier : les bases de profils créées ensuite héritent de la même protection.
+    applyFileProtection(directory)
     return buildDatabase(directory, "lunaison.db")
 }
 

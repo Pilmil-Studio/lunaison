@@ -1,31 +1,70 @@
 package fr.lunaison.core.data
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /** Nom du fichier de la base du profil principal : inchangé, pour que les données des utilisateurs actuels restent lisibles. */
-private const val MAIN_DB_NAME = "lunaison.db"
+internal const val DATABASE_NAME = "lunaison.db"
+private const val LOG_TAG = "Lunaison"
 
 /** Nom du fichier de la base d'un profil supplémentaire. */
 internal fun secondaryDatabaseName(id: String) = "lunaison-$id.db"
 
 /**
- * Un seul constructeur de base pour tous les profils : le moteur (et un éventuel chiffrement futur) est
- * identique pour la base principale et les bases secondaires.
+ * Un seul constructeur de base pour tous les profils : même moteur et même chiffrement (SQLCipher, une seule clé
+ * protégée par le Keystore) pour la base principale et les bases secondaires. Une base en clair laissée par une
+ * version précédente (base principale avant la 1.9, base de profil créée par la 1.8) est convertie à l'ouverture.
  */
-private fun buildDatabase(appContext: Context, fileName: String): LunaisonDatabase =
-    Room.databaseBuilder<LunaisonDatabase>(
+private fun buildDatabase(appContext: Context, fileName: String): LunaisonDatabase {
+    val file = appContext.getDatabasePath(fileName)
+    file.parentFile?.mkdirs()
+    val builder = Room.databaseBuilder<LunaisonDatabase>(
         context = appContext,
-        name = appContext.getDatabasePath(fileName).absolutePath,
-    ).withMigrations().build()
+        name = file.absolutePath,
+    ).withMigrations()
+    when (val prepared = prepareEncryption(appContext, file)) {
+        is PreparedDatabase.Encrypted -> {
+            val passphrase = sqlCipherRawKey(prepared.key)
+            prepared.key.fill(0)
+            builder.openHelperFactory(SupportOpenHelperFactory(passphrase))
+        }
+        PreparedDatabase.Plaintext -> Unit
+    }
+    return builder.build()
+}
+
+private fun prepareEncryption(context: Context, file: File): PreparedDatabase {
+    val files = DatabaseFiles(file)
+    if (!SqlCipherEngine.loadNativeLibrary()) {
+        Log.w(LOG_TAG, "Moteur de chiffrement indisponible : base laissée en clair")
+        val state = files.observe()
+        if ((state.main == DatabaseFileKind.ABSENT || state.main == DatabaseFileKind.EMPTY) && state.previousExists) {
+            files.restorePrevious()
+        }
+        check(files.observe().main != DatabaseFileKind.ENCRYPTED) { "Base chiffrée mais moteur de chiffrement indisponible" }
+        return PreparedDatabase.Plaintext
+    }
+    val encryptor = DatabaseEncryptor(
+        files = files,
+        keys = androidDatabaseKeyManager(context),
+        engine = SqlCipherEngine(),
+        log = { message -> Log.i(LOG_TAG, message) },
+    )
+    return encryptor.prepare()
+}
 
 /**
- * Base Android : même fichier (`lunaison.db`) et même moteur SQLite du système qu'avant le passage
- * en multiplateforme, donc les données des utilisateurs actuels restent lisibles telles quelles.
+ * Base Android : même fichier (`lunaison.db`) qu'avant, chiffré au repos par SQLCipher.
+ * Une base en clair laissée par une version précédente est convertie au premier lancement
+ * (voir [DatabaseEncryptor] et documentation/chiffrement.md). Si la conversion échoue, la base
+ * d'origine reste utilisée telle quelle et la conversion est retentée au lancement suivant.
  */
 fun LunaisonDatabase.Companion.create(context: Context): LunaisonDatabase =
-    buildDatabase(context.applicationContext, MAIN_DB_NAME)
+    buildDatabase(context.applicationContext, DATABASE_NAME)
 
 fun LunaisonRepository.Companion.create(context: Context): LunaisonRepository =
     LunaisonRepository(LunaisonDatabase.create(context).dao())
@@ -43,13 +82,20 @@ private class AndroidSecondaryStoreFactory(private val appContext: Context) : Se
 
     override fun delete(id: String) {
         require(Profile.isValidSecondaryId(id)) { "Identifiant de profil invalide" }
-        appContext.deleteDatabase(secondaryDatabaseName(id))
+        deleteDatabaseFiles(secondaryDatabaseName(id))
     }
 
     override fun deleteAll() {
         appContext.databaseList()
             .filter { it.startsWith("lunaison-") && it.endsWith(".db") }
-            .forEach { appContext.deleteDatabase(it) }
+            .forEach { deleteDatabaseFiles(it) }
+    }
+
+    /** La base, ses journaux, et les fichiers temporaires que la conversion chiffrée peut laisser à côté. */
+    private fun deleteDatabaseFiles(name: String) {
+        appContext.deleteDatabase(name)
+        val files = DatabaseFiles(appContext.getDatabasePath(name))
+        listOf(files.pending, files.previous, files.keyLostMarker).forEach { it.delete() }
     }
 }
 

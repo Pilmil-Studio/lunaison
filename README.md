@@ -68,7 +68,7 @@ L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où vie
 ## Vie privée
 
 - Aucune permission Internet, aucun SDK tiers, aucun compte.
-- **Sauvegarde dans le nuage désactivée par défaut** (`pilmil-core`) : les données de santé ne passent par aucun serveur. Sont disponibles le transfert direct vers un nouveau téléphone, l'export et l'import **CSV Lunaison** (en-tête et valeurs identiques dans toutes les langues), et, sur Android seulement, la **sauvegarde chiffrée complète `.pilmil`** (AES-256-GCM, mot de passe de votre choix : journal et réglages, sans le code PIN) avec restauration qui remplace les données du téléphone et l'**import direct des archives de l'application Calendrier des règles**, traités 100 % localement.
+- **Aucune sauvegarde dans le nuage par défaut** (`pilmil-core`) : les données de santé ne passent par aucun serveur. La base Android est chiffrée au repos (SQLCipher, clé protégée par le Keystore, voir [documentation/chiffrement.md](documentation/chiffrement.md)) et ne part dans aucune sauvegarde ni aucun transfert. Sont disponibles l'export et l'import **CSV Lunaison** (en-tête et valeurs identiques dans toutes les langues), et, sur Android seulement, la **sauvegarde chiffrée complète `.pilmil`** (AES-256-GCM, mot de passe de votre choix : journal et réglages, sans le code PIN) avec restauration qui remplace les données du téléphone, une **sauvegarde automatique** de ce même fichier dans un dossier que vous choisissez (phrase secrète de votre choix, conservée sur le téléphone sous la protection du Keystore, sans Internet ni compte), et l'**import direct des archives de l'application Calendrier des règles**, traités 100 % localement. Sur Android 12 ou plus, vous pouvez en plus laisser Android copier ce seul fichier chiffré dans votre compte Google (désactivé par défaut) ; la base et les clés n'en font jamais partie.
 - **Verrouillage par code PIN** avec temporisation anti-bruteforce (`PinThrottle`) et masquage dans les applications récentes.
 - Le sélecteur de contacts du système donne accès au seul contact choisi, sans autorisation sur le carnet d'adresses.
 - Effacement complet en un geste.
@@ -78,6 +78,33 @@ L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où vie
 Kotlin Multiplatform, Compose Multiplatform, Material 3, Room KMP (`sqlite-bundled`), WorkManager (Android), iOS (`iosApp/`). Android `minSdk 26`, `targetSdk 36`.
 
 L'appli est disponible en **6 langues** (`fr`, `en`, `pl`, `uk`, `es`, `de`), selon la langue du téléphone. Les textes d'interface passent par `tr()` dans `:core:model`, et les fiches ont un fichier par langue dans `:core:content`, vérifié par les tests.
+
+### Couverture par langue
+
+<!-- couverture-langues:debut -->
+| Langue | Textes de l'appli (`tr`) | Fiches Comprendre | Chaînes Android | Couverture |
+|---|---|---|---|---|
+| Français | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Anglais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Polonais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Ukrainien | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Espagnol | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Allemand | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+
+Aucun texte affiché en dur hors `tr` repéré.
+Un texte non traduit s'affiche en anglais. Tableau produit par `scripts/couverture-langues.py`.
+<!-- couverture-langues:fin -->
+
+Ce que le tableau ne mesure pas :
+
+| | Français | Anglais | Polonais | Ukrainien | Espagnol | Allemand |
+|---|---|---|---|---|---|---|
+| Fiche Google Play | oui | oui | oui | oui | oui | oui |
+| Site | complet | complet | accueil seul | accueil seul | accueil seul | accueil seul |
+| Politique de confidentialité | oui | oui | non | non | non | non |
+| Relecture par une personne native | oui | à faire | à faire | à faire | à faire | à faire |
+
+Les traductions polonaise, ukrainienne, espagnole et allemande ont été écrites avec l'aide d'une IA et n'ont pas encore été relues par des natifs.
 
 ```
 :app                 Coque Android, navigation, rappels WorkManager, widget, intégration pilmil-core
