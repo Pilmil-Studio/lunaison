@@ -1,0 +1,5 @@
+• Vuelven el anillo del ciclo, el calendario y los perfiles múltiples, ausentes en la 1.9.0.
+• Datos cifrados en el teléfono, para todos los perfiles.
+• Sigue a varias parejas y elige con las etiquetas de la pantalla de inicio.
+• Copia automática de todos los perfiles.
+• Descarga de la app tres veces más ligera.
