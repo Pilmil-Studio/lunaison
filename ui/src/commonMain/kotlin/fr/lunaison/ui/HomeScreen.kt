@@ -221,6 +221,8 @@ fun HomeScreen(
             PartnerSnapshotCard(
                 snapshot = followed,
                 cycle = followedCycle,
+                today = state.today,
+                onArticle = onArticle,
                 onRescan = {
                     scannerTargetIndex = effectivePartnerIndex
                     showPartnerScanner = true
@@ -233,19 +235,22 @@ fun HomeScreen(
                 },
                 showFertilityWindow = state.settings.isAdult,
             )
-            val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
-            SectionTitle(tr("Comprendre sa phase actuelle", "Understand their current phase", pl = "Zrozum jej obecną fazę", uk = "Зрозуміти поточну фазу партнерки", es = "Entender su fase actual", de = "Die aktuelle Phase verstehen"))
-            LunaCard {
-                Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
-                Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Konkretne sposoby wsparcia:", uk = "Як конкретно підтримати:", es = "Formas concretas de ayudar:", de = "Konkrete Unterstützung:"),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                guide.supportTips.forEach { Bullet(it) }
-                TextButton(onClick = { onArticle("entourage") }) {
-                    Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+            // Phase détaillée seulement quand les règles passées sont transportées (v2/v3) : pas en plage seule, pause ou grossesse.
+            if (followedCycle != null) {
+                val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
+                SectionTitle(tr("Comprendre sa phase actuelle", "Understand their current phase", pl = "Zrozum jej obecną fazę", uk = "Зрозуміти поточну фазу партнерки", es = "Entender su fase actual", de = "Die aktuelle Phase verstehen"))
+                LunaCard {
+                    Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
+                    Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Konkretne sposoby wsparcia:", uk = "Як конкретно підтримати:", es = "Formas concretas de ayudar:", de = "Konkrete Unterstützung:"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    guide.supportTips.forEach { Bullet(it) }
+                    TextButton(onClick = { onArticle("entourage") }) {
+                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                    }
                 }
             }
             if (cycle is CycleState.Unknown && todayLog.isEmpty) {
