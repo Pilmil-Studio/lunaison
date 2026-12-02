@@ -37,6 +37,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.Role
@@ -113,20 +114,85 @@ fun HomeScreen(
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
     val paused = state.settings.pausePredictions
-    val followed = state.settings.followedPartner
-    val followedCycle = state.followedPartnerCycle
+    val followedList = state.followedPartnerCycles
+    var selectedProfileIndex by rememberSaveable { mutableStateOf(-1) }
     var showPartnerScanner by rememberSaveable { mutableStateOf(false) }
+    var scannerTargetIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showSetupOwnCycle by rememberSaveable { mutableStateOf(false) }
 
-    Page {
-        PageTitle(Format.weekday(state.today))
+    val effectivePartnerIndex = when {
+        followedList.isEmpty() -> null
+        selectedProfileIndex in followedList.indices -> selectedProfileIndex
+        !paused && cycle is CycleState.Unknown && todayLog.isEmpty -> 0
+        else -> null
+    }
 
-        if (!paused && cycle is CycleState.Unknown && followed != null && followedCycle != null && todayLog.isEmpty) {
+    Page {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                PageTitle(Format.weekday(state.today))
+            }
+            if (state.settings.isAdult) {
+                androidx.compose.material3.IconButton(onClick = onShare) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen"),
+                    )
+                }
+            }
+        }
+
+        if (!paused && followedList.isNotEmpty()) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (cycle !is CycleState.Unknown || !todayLog.isEmpty) {
+                    FilterChip(
+                        selected = effectivePartnerIndex == null,
+                        onClick = { selectedProfileIndex = -1 },
+                        label = { Text(tr("Mon cycle", "My cycle", pl = "Mój cykl", uk = "Мій цикл", es = "Mi ciclo", de = "Mein Zyklus")) },
+                    )
+                }
+                followedList.forEachIndexed { index, (snap, _) ->
+                    FilterChip(
+                        selected = effectivePartnerIndex == index,
+                        onClick = { selectedProfileIndex = index },
+                        label = { Text(snap.partnerName.ifBlank { tr("Partenaire", "Partner", pl = "Partnerka", uk = "Партнерка", es = "Pareja", de = "Partnerin") }) },
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        scannerTargetIndex = null
+                        showPartnerScanner = true
+                    },
+                    label = { Text("+") },
+                )
+            }
+        }
+
+        if (!paused && effectivePartnerIndex != null) {
+            val (followed, followedCycle) = followedList[effectivePartnerIndex]
             PartnerSnapshotCard(
                 snapshot = followed,
                 cycle = followedCycle,
-                onRescan = { showPartnerScanner = true },
-                onRemove = { actions.updateSettings { it.copy(followedPartner = null) } },
+                onRescan = {
+                    scannerTargetIndex = effectivePartnerIndex
+                    showPartnerScanner = true
+                },
+                onRemove = {
+                    actions.updateSettings { s ->
+                        s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != effectivePartnerIndex })
+                    }
+                    selectedProfileIndex = -1
+                },
                 showFertilityWindow = state.settings.isAdult,
             )
             val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
@@ -144,27 +210,19 @@ fun HomeScreen(
                     Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
                 }
             }
-            LunaButton(
-                tr(
-                    "Suivre aussi mon propre cycle",
-                    "Also track my own cycle",
-                    pl = "Śledź również mój własny cykl",
-                    uk = "Стежити також за власним циклом",
-                    es = "Seguir también mi propio ciclo",
-                    de = "Auch meinen eigenen Zyklus begleiten",
-                ),
-                onClick = { showSetupOwnCycle = true },
-                style = LunaButtonStyle.Quiet,
-                icon = Icons.Filled.DateRange,
-            )
-            if (showPartnerScanner) {
-                QrScannerDialog(
-                    existingPartner = followed,
-                    onScanned = { scanned ->
-                        showPartnerScanner = false
-                        actions.updateSettings { it.copy(followedPartner = scanned) }
-                    },
-                    onDismiss = { showPartnerScanner = false },
+            if (cycle is CycleState.Unknown && todayLog.isEmpty) {
+                LunaButton(
+                    tr(
+                        "Suivre aussi mon propre cycle",
+                        "Also track my own cycle",
+                        pl = "Śledź również mój własny cykl",
+                        uk = "Стежити також за власним циклом",
+                        es = "Seguir también mi propio ciclo",
+                        de = "Auch meinen eigenen Zyklus begleiten",
+                    ),
+                    onClick = { showSetupOwnCycle = true },
+                    style = LunaButtonStyle.Quiet,
+                    icon = Icons.Filled.DateRange,
                 )
             }
             if (showSetupOwnCycle) {
@@ -172,6 +230,7 @@ fun HomeScreen(
                     today = state.today,
                     onConfirm = { startDate ->
                         showSetupOwnCycle = false
+                        selectedProfileIndex = -1
                         actions.updateSettings { it.copy(baseline = it.baseline.copy(lastPeriodStart = startDate)) }
                     },
                     onOpenCalendar = {
@@ -351,28 +410,36 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (followed != null && followedCycle != null) {
-                PartnerSnapshotCard(
-                    snapshot = followed,
-                    cycle = followedCycle,
-                    onRescan = { showPartnerScanner = true },
-                    onRemove = { actions.updateSettings { it.copy(followedPartner = null) } },
-                    showFertilityWindow = state.settings.isAdult,
-                )
-            } else {
+            if (followedList.isEmpty()) {
                 LunaButton(
                     tr("Suivre un cycle partenaire", "Follow a partner's cycle", pl = "Śledź cykl partnerki", uk = "Стежити за циклом партнерки", es = "Seguir el ciclo de tu pareja", de = "Zyklus der Partnerin verfolgen"),
-                    onClick = { showPartnerScanner = true },
+                    onClick = {
+                        scannerTargetIndex = null
+                        showPartnerScanner = true
+                    },
                     style = LunaButtonStyle.Quiet,
                     icon = Icons.Filled.Favorite,
                 )
             }
             if (showPartnerScanner) {
+                val targetIdx = scannerTargetIndex
+                val existing = targetIdx?.let { followedList.getOrNull(it)?.first }
                 QrScannerDialog(
-                    existingPartner = followed,
+                    existingPartner = existing,
                     onScanned = { scanned ->
                         showPartnerScanner = false
-                        actions.updateSettings { it.copy(followedPartner = scanned) }
+                        actions.updateSettings { s ->
+                            val updated = s.followedPartners.toMutableList()
+                            if (targetIdx != null && targetIdx in updated.indices) {
+                                updated[targetIdx] = scanned
+                            } else {
+                                updated.add(scanned)
+                            }
+                            s.copy(followedPartners = updated)
+                        }
+                        if (targetIdx == null) {
+                            selectedProfileIndex = followedList.size
+                        }
                     },
                     onDismiss = { showPartnerScanner = false },
                 )

@@ -413,4 +413,40 @@ object ShareMessages {
             de = "Mir geht es heute besser, danke, dass du da warst.",
         )
     }
+
+    /** Repères pratiques et bienveillants pour choisir et acheter des protections. */
+    fun periodProductsGuide(): List<String> = listOf(
+        tr(
+            fr = "Si vous achetez pour quelqu'un d'autre, le plus simple est de demander la référence ou de prendre une photo de la boîte habituelle.",
+            en = "If you are buying for someone else, the easiest way is to ask for the usual product or take a photo of the box.",
+            pl = "Jeśli kupujesz dla kogoś innego, najprościej zapytać o ulubiony produkt lub zrobić zdjęcie opakowania.",
+            uk = "Якщо купуєте для когось іншого, найпростіше запитати звичний засіб або сфотографувати упаковку.",
+            es = "Si compras para otra persona, lo más sencillo es preguntar la referencia o hacer una foto a la caja habitual.",
+            de = "Wenn du für jemand anderen einkaufst, hilft am besten ein Foto der gewohnten Packung.",
+        ),
+        tr(
+            fr = "Les gouttes sur l'emballage indiquent la capacité d'absorption (flux léger, normal, abondant ou nuit).",
+            en = "The droplets on the pack show absorbency (light, regular, heavy or night).",
+            pl = "Kropelki na opakowaniu oznaczają chłonność (lekki, normalny, obfity lub na noc).",
+            uk = "Крапельки на упаковці позначають поглинання (легке, звичайне, сильне або нічне).",
+            es = "Las gotas del envase indican la absorción (flujo ligero, normal, abundante o noche).",
+            de = "Die Tropfen auf der Packung zeigen die Saugstärke (leicht, normal, stark oder Nacht).",
+        ),
+        tr(
+            fr = "En cas d'hésitation, les serviettes sans parfum (flux normal ou nuit, avec ailettes) conviennent à la plupart des situations.",
+            en = "If unsure, unscented pads (regular or night, with wings) work well in most situations.",
+            pl = "W razie wątpliwości bezzapachowe podpaski (normalne lub na noc, ze skrzydełkami) sprawdzą się w większości sytuacji.",
+            uk = "Якщо сумніваєтеся, прокладки без ароматизаторів (звичайні або нічні, з крильцями) підійдуть у більшості випадків.",
+            es = "Si dudas, las compresas sin perfume (flujo normal o noche, con alas) funcionan bien en la mayoría de casos.",
+            de = "Bei Unsicherheit sind unparfümierte Binden (normal oder Nacht, mit Flügeln) meist eine gute Wahl.",
+        ),
+        tr(
+            fr = "Pour les tampons, coupes ou culottes menstruelles, mieux vaut vérifier ensemble la taille, la matière ou le flux souhaité.",
+            en = "For tampons, cups or period underwear, it helps to check the preferred size, material or flow level together.",
+            pl = "W przypadku tamponów, kubeczków lub majtek menstruacyjnych warto wspólnie sprawdzić rozmiar, materiał i chłonność.",
+            uk = "Для тампонів, чаш чи менструальної білизни варто разом уточнити розмір, матеріал і рівень поглинання.",
+            es = "Para tampones, copas o bragas menstruales, conviene confirmar juntos la talla, el material o el flujo.",
+            de = "Bei Tampons, Tassen oder Periodenunterwäsche lohnt es sich, Größe, Material und Saugstärke gemeinsam abzustimmen.",
+        ),
+    )
 }

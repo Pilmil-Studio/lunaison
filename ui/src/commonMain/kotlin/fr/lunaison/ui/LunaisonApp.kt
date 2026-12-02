@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -136,6 +138,13 @@ private fun StartupVeil(ready: Boolean) {
     }
 }
 
+/**
+ * Numéro du déverrouillage en cours, gardé en mémoire seulement : il change à chaque verrouillage et repart d'une
+ * valeur au hasard avec chaque processus. Un état restauré ne suffit donc pas à déverrouiller, y compris avant
+ * Android 9 où il est enregistré avant l'arrêt de l'écran.
+ */
+private var lockGeneration by mutableLongStateOf(Random.nextLong())
+
 /** L'écran à afficher : rien tant que les données manquent, puis code PIN, accueil ou onglets. */
 @Composable
 private fun LunaisonScreens(
@@ -154,14 +163,15 @@ private fun LunaisonScreens(
         }
     }
     val scope = rememberCoroutineScope()
-    var unlocked by rememberSaveable { mutableStateOf(false) }
+    var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
+    val unlocked = unlockedGeneration == lockGeneration
     val lifecycleOwner = LocalLifecycleOwner.current
     val pinActive = settings?.pinHash != null
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                unlocked = false
+                lockGeneration++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -185,7 +195,7 @@ private fun LunaisonScreens(
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
-            onUnlocked = { unlocked = true },
+            onUnlocked = { unlockedGeneration = lockGeneration },
         )
         return
     }
@@ -213,7 +223,7 @@ private fun LunaisonScreens(
                     repository.updateSettings {
                         it.copy(
                             onboarded = true,
-                            followedPartner = snapshot,
+                            followedPartners = listOf(snapshot),
                         )
                     }
                 }
@@ -223,7 +233,7 @@ private fun LunaisonScreens(
             pinEnabled = currentSettings.pinHash != null,
             // Le code choisi pendant l'accueil ne doit pas redemander le déverrouillage tout de suite.
             onPinChosen = { pin ->
-                unlocked = true
+                unlockedGeneration = lockGeneration
                 scope.launch { repository.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) } }
             },
             actions = onboardingActions,
