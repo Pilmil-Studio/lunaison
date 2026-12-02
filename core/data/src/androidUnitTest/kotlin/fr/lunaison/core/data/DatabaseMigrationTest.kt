@@ -74,7 +74,7 @@ class DatabaseMigrationTest {
             assertEquals("", rs.getString("country"))
             assertEquals(0, rs.getInt("protectionReminder"))
             assertEquals(6, rs.getInt("tamponHours"))
-            assertEquals(8, rs.getInt("cupHours"))
+            assertEquals(6, rs.getInt("cupHours"))
             assertEquals(6, rs.getInt("padHours"))
             assertNull(rs.getString("postpartumSince"))
         }
@@ -107,7 +107,7 @@ class DatabaseMigrationTest {
             assertEquals("ADULT", rs.getString("ageGroup"))
             assertEquals(0, rs.getInt("protectionReminder"))
             assertEquals(6, rs.getInt("tamponHours"))
-            assertEquals(8, rs.getInt("cupHours"))
+            assertEquals(6, rs.getInt("cupHours"))
             assertEquals(6, rs.getInt("padHours"))
             assertNull(rs.getString("postpartumSince"))
         }

@@ -122,7 +122,7 @@ data class AppSettings(
         const val ALERT_SNOOZE_DAYS = 60L
         const val ARTICLE_COOLDOWN_DAYS = 7L
         const val DEFAULT_TAMPON_HOURS = 6
-        const val DEFAULT_CUP_HOURS = 8
+        const val DEFAULT_CUP_HOURS = 6
         const val DEFAULT_PAD_HOURS = 6
         val PROTECTION_HOURS_RANGE = 2..12
         private const val PBKDF2_PREFIX = "pbkdf2$"
