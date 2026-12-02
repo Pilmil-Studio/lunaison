@@ -12,7 +12,7 @@ L'accueil se déroule en **5 étapes** :
    - *J'ai déjà des données : importer* (CSV Lunaison ou sauvegarde ZIP chiffrée / JSON de *Calendrier des règles*) ;
    - *Je suis partenaire* (scan d'un QR Code ou lecture d'un jeton `LUNA1:...` par SMS).
 2. **Âge** (`AGE`) : *Moins de 18 ans* ou *18 ans ou plus* (adapte les repères de durée normale de cycle — 21 à 45 j à l'adolescence vs 24 à 38 j à l'âge adulte — et réserve le partage partenaire aux personnes majeures).
-3. **Cycle habituel** (`CYCLE`) : date des dernières règles (jusqu'à 120 jours en arrière), durée habituelle du cycle (18–60 j, défaut 28 j) et des règles (2–10 j, défaut 5 j), avec option *« Je ne sais pas »*.
+3. **Cycle habituel** (`CYCLE`) : date des dernières règles (jusqu'à 120 jours en arrière), durée habituelle du cycle (18–60 j, défaut 28 j) et des règles (2–10 j, défaut 5 j), avec option *« Je ne sais pas »*. Sans date, un bouton *« Je ne m'en souviens pas »* passe l'étape (comme *« Passer »*) ; l'accueil invite alors à noter les prochaines règles.
 4. **Verrouillage par code PIN** (`LOCK`) : création facultative d'un code à 4 chiffres (`PinSetupDialog`). Lorsqu'il est actif, les captures d'écran et l'aperçu dans les applications récentes sont bloqués (`FLAG_SECURE`).
 5. **Rappels** (`REMINDERS`) : activation des notifications locales discrètes (intitulé neutre « Lunaison » sur écran verrouillé).
 
@@ -25,6 +25,8 @@ L'accueil se déroule en **5 étapes** :
 - **Carte centrale du cycle** (`CycleCard`) : jour du cycle, phase en cours, estimation des prochaines règles (ou jours de retard), fenêtre fertile et niveau de probabilité estimée si l'option est activée.
 - **Mode partenaire** : si l'appareil suit le cycle d'une partenaire, affiche la phase actuelle et des conseils d'accompagnement adaptés.
 - **Mode grossesse** (`PregnancyUi`, `PregnancyCalculator`) : carte avec les semaines d'aménorrhée (SA + jours), le trimestre (à partir de 14 et 28 SA), la date prévue (41 SA en français, 40 semaines sinon) et le prochain repère du suivi en France. Actions *« Modifier la date »* et *« Fin de grossesse »* (naissance, grossesse arrêtée, simple désactivation ; aucun motif enregistré). Au-delà de 45 SA, la carte demande si la grossesse est terminée. Seule l'alerte de saignement (14 derniers jours) est évaluée pendant la grossesse.
+- **Après une grossesse** : si la personne garde la pause proposée à la fin du mode grossesse, la carte *« Prévisions en pause »* explique que le retour des règles varie beaucoup. Au premier saignement noté ensuite, l'accueil propose de reprendre les prévisions avec le mode cycles irréguliers (*« Pas encore »* possible).
+- **Protection mise** : bouton discret, visible seulement pendant les règles et si le rappel est activé dans les réglages ; il demande le type (tampon, coupe ou disque, serviette) puis programme une notification neutre. *« Retirée »* l'annule.
 - **Actions rapides** : *« Mes règles ont commencé »*, *« Noter ma journée »* (`LogScreen`), *« Respirer »* (`BreathingScreen`), *« Partager »* (`ShareScreen`).
 - **Carrousel à 3 volets** : conseil sourcé du jour (`DailyTip`), prévisions sur 7 jours (`UpcomingForecastCard`), et courbes hormonales pédagogiques (`PhaseHormonesCard`).
 - **Alertes et récapitulatifs** (`AlertCard`, `RecapCard`) : signale les anomalies éventuelles et récapitule le cycle terminé.
@@ -40,6 +42,7 @@ L'accueil se déroule en **5 étapes** :
 
 ### 4. Réglages (`SettingsScreen`)
 - **Rappels** : alerte avant les règles (0 à 7 j), rappel de notation, rappel pilule/traitement.
+- **Protections périodiques** : rappel de changement de protection (désactivé par défaut), durée réglable de 2 à 12 h pour le tampon, la coupe ou disque et la serviette ; rappel de la recommandation de l'Anses et lien vers la fiche sur le choc toxique.
 - **Mon cycle** : tranche d'âge, affichage fenêtre fertile, suivi symptothermique (glaire + température basale), **mode cycles naturellement irréguliers** (SOPK, périménopause, arrêt de pilule), mise en pause des prévisions (grossesse/allaitement/contraception continue), **mode grossesse** (saisie de la date des dernières règles ou de la date prévue donnée par l'échographie ; active aussi la pause des prévisions).
 - **Apparence et sécurité** : 4 thèmes (*Prune*, *Sauge*, *Océan*, *Terracotta*) et gestion du code PIN. Avec un code actif : **code leurre** (ouvre 4 cycles factices dans une base en mémoire, sans profils ni sauvegarde automatique, oubliés au verrouillage) et **code d'effacement rapide** (même effet que « Tout effacer », tous profils compris, sans confirmation à la saisie ; une explication est à confirmer avant de le choisir). Les trois codes doivent être différents ; couper le code principal coupe les deux autres.
 - **Données** : accès au bilan soignant, export CSV (`lunaison.csv`), **sauvegarde chiffrée (`.pilmil`)**, **sauvegarde automatique** vers un dossier de votre choix (phrase secrète, jamais envoyée nulle part), import de sauvegardes (`.pilmil`, CSV, ZIP chiffré), et suppression totale irréversible.
@@ -48,7 +51,7 @@ L'accueil se déroule en **5 étapes** :
 
 ## 3. Écrans spécialisés
 
-- **Saisie « Ma journée » (`LogScreen`)** : flux (*Traces* à *Abondant*), douleur évaluée par son impact fonctionnel, symptômes courants et spécifiques endométriose/périménopause, humeurs, statut pilule, vie intime/libido, médicaments, glaires / pertes (visibles directement dans la saisie du jour, avec l'option « Inhabituelles »), poids, température basale et note libre (500 car.).
-- **Bilan de santé pour un soignant (`HealthReportScreen`)** : synthèse 1 page exportable en **PDF** avec cases à cocher pour choisir exactement les rubriques partagées en consultation.
+- **Saisie « Ma journée » (`LogScreen`)** : flux (*Traces* à *Abondant*), douleur évaluée par son impact fonctionnel, symptômes courants et spécifiques endométriose/périménopause, humeurs, statut pilule, vie intime/libido, médicaments, **contexte du jour** (étiquettes : malade ou fièvre, nuit courte, alcool la veille, voyage, stress, réveil inhabituel ; elles servent de contexte au bilan et signalent qu'un relevé de température sera écarté de l'analyse), glaires / pertes (visibles directement dans la saisie du jour, avec l'option « Inhabituelles »), poids, température basale et note libre (500 car.).
+- **Bilan de santé pour un soignant (`HealthReportScreen`)** : synthèse 1 page exportable en **PDF** avec cases à cocher pour choisir exactement les rubriques partagées en consultation. La rubrique des notes affiche aussi un comptage par étiquette du jour (par exemple « Nuit courte ou agitée : 4 jours »), sans interprétation.
 - **Respirer et relâcher (`BreathingScreen`)** : respiration guidée 4 s / 6 s pour la détente pelvienne.
 - **Partager (`ShareScreen`)** : messages types ou synchronisation P2P hors-ligne par **QR Code / SMS** (`LUNA1:...`, jusqu'à 6 cycles sans aucune note intime).

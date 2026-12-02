@@ -7,12 +7,12 @@
 - **v1.x** :
   - Tout nouveau format d'import doit produire un `ImportPreview` et passer par `applyImport` (aperçu, confirmation, aucune journée notée écrasée) ; un test garde-fou le vérifie.
   - Imports, par ordre de priorité : Flo (export JSON demandé au support), export Apple Santé (`export.zip`, utile pour passer d'iPhone à Android), Health Connect étendu (température basale, glaire, test d'ovulation, saignement entre les règles), drip (CSV documenté), Natural Cycles (seulement avec un export réel pour valider le format).
-  - Rappel de changement de protection : désactivé par défaut, bouton « protection mise » visible pendant les règles seulement, durée réglable par type, notification neutre.
-  - Étiquettes du jour (maladie, nuit courte, alcool, voyage, stress) : contexte pour le bilan, et exclusion automatique des relevés de température faussés.
+  - Fait sur la branche `journal` (non compilé, à vérifier) : rappel de changement de protection (désactivé par défaut, bouton « Protection mise » pendant les règles, durée réglable par type, notification neutre ; Android par AlarmManager, iOS par notification à intervalle, non testé).
+  - Fait sur la branche `journal` (non compilé) : étiquettes du jour, saisie, CSV, sauvegarde, bilan, propriété `disturbsTemperature`. Reste : brancher l'exclusion des relevés faussés dans `core/cycle`.
   - Partage partenaire : option « seulement la prochaine plage » (sans l'historique), transmission de la pause et du mode grossesse, date du partage bien visible côté partenaire.
-  - Après le mode grossesse, un mode post-partum : prévisions en pause jusqu'aux premières règles, puis mode cycles irréguliers proposé.
+  - Fait sur la branche `journal` (non compilé) : post-partum (pause gardée à la sortie du mode grossesse, `postpartumSince`, reprise proposée au premier saignement noté avec le mode cycles irréguliers).
   - À décider : brancher `AdaptiveCyclePredictor` (écrit et testé, pas utilisé) à la place de la médiane de `CycleAnalyzer`.
-  - Plus tard, si demandé : glaire en deux critères (sensation, aspect) ; libellé « je ne me souviens pas » sur la date des dernières règles à l'accueil.
+  - Plus tard, si demandé : glaire en deux critères (sensation, aspect) . Fait sur la branche `journal` : bouton « Je ne m'en souviens pas » sur la date des dernières règles à l'accueil.
   - Import depuis HealthKit sur iOS : l'interface commune (`HealthDataSource`) est prête, l'implémentation iOS reste à écrire.
   - Valider l'import Clue (aujourd'hui expérimental) sur un vrai export, puis ajuster `ClueKeyMapping`.
   - Intégration de `pilmil-core` (`BackupVault` `.pilmil` AES-256-GCM) pour mutualiser l'export chiffré.
