@@ -34,6 +34,9 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.PartnerSnapshot
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.tr
+import fr.lunaison.ui.backup.AutoBackupStatus
+import fr.lunaison.ui.backup.RestoreOffer
+import kotlinx.datetime.LocalDate
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -166,6 +169,10 @@ private fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 actual fun showToast(context: PlatformContext, message: String) = onMain { presentAlert(message) }
+
+/** Les notifications locales d'iOS arrivent à l'heure prévue sans autorisation supplémentaire. */
+@Composable
+actual fun rememberExactAlarmAccess(): ExactAlarmAccess? = null
 
 @Composable
 actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): NotificationAccess {
@@ -379,10 +386,10 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
     if (bytesToDecrypt != null) {
         AlertDialog(
             onDismissRequest = { pendingBytes = null },
-            title = { Text("Mot de passe de la sauvegarde") },
+            title = { Text(tr("Mot de passe de la sauvegarde", "Backup password", pl = "Hasło kopii zapasowej", uk = "Пароль резервної копії", es = "Contraseña de la copia", de = "Passwort der Sicherung")) },
             text = {
                 androidx.compose.foundation.layout.Column {
-                    Text("Entrez le mot de passe choisi lors de la sauvegarde :")
+                    Text(tr("Entrez le mot de passe choisi lors de la sauvegarde :", "Enter the password chosen when backing up:", pl = "Wpisz hasło wybrane podczas tworzenia kopii:", uk = "Введіть пароль, обраний під час створення копії:", es = "Introduce la contraseña elegida al guardar la copia:", de = "Gib das beim Sichern gewählte Passwort ein:"))
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = {
@@ -414,10 +421,10 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                                 }
                         }
                     },
-                ) { Text("Restaurer") }
+                ) { Text(tr("Restaurer", "Restore", pl = "Przywróć", uk = "Відновити", es = "Restaurar", de = "Wiederherstellen")) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingBytes = null }) { Text("Annuler") }
+                TextButton(onClick = { pendingBytes = null }) { Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen")) }
             },
         )
     }
@@ -434,7 +441,29 @@ actual fun RestoreBackupButton(
     label: String,
     onRestore: suspend (json: String) -> BackupRestoreSummary,
     onResult: (String) -> Unit,
+    preselected: ByteArray?,
+    replacesData: Boolean,
+    primary: Boolean,
 ) = Unit
+
+/*
+ * Sauvegarde automatique vers un dossier : Android seulement dans cette étape. Sur iOS, la section est masquée
+ * et rien n'est proposé à la restauration.
+ */
+actual val autoBackupAvailable: Boolean = false
+
+@Composable
+actual fun AutoBackupSettings() = Unit
+
+actual suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupStatus = AutoBackupStatus.Unavailable
+
+actual fun hideBackupCardUntil(context: PlatformContext, date: LocalDate) = Unit
+
+actual fun onAllDataErased(context: PlatformContext) = Unit
+
+actual suspend fun readRestoreOffer(context: PlatformContext): RestoreOffer? = null
+
+actual fun acknowledgeRestoreOffer(context: PlatformContext) = Unit
 
 @Composable
 actual fun EncryptedBackupButton(
@@ -456,9 +485,11 @@ private fun NSData.toByteArray(): ByteArray {
 
 actual val cloudBackupControllable: Boolean = true
 
-actual fun isCloudBackupEnabled(): Boolean = !isBackupExcluded()
+actual val cloudBackupOptIn: Boolean = false
 
-actual fun setCloudBackupEnabled(enabled: Boolean) = setBackupExcluded(!enabled)
+actual fun isCloudBackupEnabled(context: PlatformContext): Boolean = !isBackupExcluded()
+
+actual fun setCloudBackupEnabled(context: PlatformContext, enabled: Boolean) = setBackupExcluded(!enabled)
 
 actual fun encodeQr(content: String): QrMatrix? {
     val filter = CIFilter.filterWithName("CIQRCodeGenerator") ?: return null

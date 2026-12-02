@@ -97,6 +97,11 @@ fun AppSettings.withGlobalFrom(main: AppSettings): AppSettings = copy(
  * après un court délai (le temps que l'écran cesse d'observer ses flux). Au démarrage le profil actif est
  * toujours le principal : rien n'est mémorisé.
  */
+/** Donne accès à tous les profils (Application Android) : la sauvegarde automatique les enregistre tous. */
+interface ProfileManagerProvider {
+    val profiles: ProfileManager
+}
+
 class ProfileManager(
     val main: LunaisonRepository,
     private val registry: ProfileDao,

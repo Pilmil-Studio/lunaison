@@ -35,6 +35,8 @@ kotlin {
         }
         androidMain.dependencies {
             api(libs.kotlinx.coroutines.android)
+            // Chiffrement de la base au repos (moteur SQLite chiffré, bibliothèque native).
+            implementation(libs.sqlcipher.android)
         }
         iosMain.dependencies {
             // Moteur SQLite embarqué : iOS n'a pas d'équivalent de SupportSQLite.
@@ -64,6 +66,9 @@ dependencies {
 
 // Le test de migration lit le schéma Room exporté (schemas/.../10.json) : il faut l'avoir copié avant de lancer
 // les tests, quel que soit l'ordre dans lequel Gradle exécute les variantes (debug et release).
+// Les tests JVM tournent en français, comme ceux des autres modules.
 tasks.withType<Test>().configureEach {
     dependsOn("copyRoomSchemas")
+    systemProperty("user.language", "fr")
+    systemProperty("user.country", "FR")
 }

@@ -188,7 +188,7 @@ class LunaisonRepositoryTest {
             showFertility = true,
             themePalette = ThemePalette.SAGE,
             pinHash = AppSettings.hashPin("2580"),
-            followedPartner = snapshot,
+            followedPartners = listOf(snapshot),
             myShareName = "Camille",
             trackOvulationSigns = true,
             irregularCyclesMode = true,
