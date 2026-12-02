@@ -1,0 +1,5 @@
+• Wracają pierścień cyklu, kalendarz i wiele profili, których brakowało w 1.9.0.
+• Dane zaszyfrowane w telefonie, dla wszystkich profili.
+• Śledzenie kilku partnerek lub partnerów, wybieranych na ekranie głównym.
+• Automatyczna kopia wszystkich profili.
+• Aplikacja trzy razy lżejsza do pobrania.

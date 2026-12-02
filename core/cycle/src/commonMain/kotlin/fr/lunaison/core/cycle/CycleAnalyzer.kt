@@ -118,6 +118,10 @@ data class Prediction(
 ) {
     operator fun contains(date: LocalDate): Boolean = !date.isBefore(earliest) && !date.isAfter(latest)
 
+    /** Marge d'incertitude en jours autour de la date estimée (ex: ± 2 jours). */
+    val uncertaintyDays: Int
+        get() = maxOf(daysBetween(earliest, start), daysBetween(start, latest)).coerceAtLeast(0)
+
     /** Jours de règles probables si elles commencent à la date estimée. */
     fun likelyDays(): List<LocalDate> = (0 until periodLength).map { start.plusDays(it.toLong()) }
 }

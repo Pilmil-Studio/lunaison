@@ -1,0 +1,5 @@
+• Retour de l'anneau du cycle, du calendrier et des profils multiples, absents de la 1.9.0.
+• Données chiffrées sur le téléphone, pour tous les profils.
+• Plusieurs partenaires suivi(e)s, à choisir par pastilles sur l'accueil.
+• Sauvegarde automatique de tous les profils.
+• Appli trois fois plus légère à télécharger.
