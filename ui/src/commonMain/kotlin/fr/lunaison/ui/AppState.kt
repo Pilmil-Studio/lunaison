@@ -26,8 +26,11 @@ data class AppState(
     val recap: CycleRecap? = null,
     /** Ce qui revient d'habitude dans la phase qui commence bientôt. */
     val anticipation: Anticipation? = null,
-    /** États estimés des cycles des partenaires suivi(e)s par QR Code ou SMS. */
-    val followedPartnerCycles: List<Pair<fr.lunaison.core.model.PartnerSnapshot, CycleState.Known>> = emptyList(),
+    /**
+     * États estimés des cycles des partenaires suivi(e)s par QR Code ou SMS. Le cycle est absent quand le code ne
+     * transporte pas de règles (plage seule, pause, grossesse) : il n'y a alors rien à recalculer.
+     */
+    val followedPartnerCycles: List<Pair<fr.lunaison.core.model.PartnerSnapshot, CycleState.Known?>> = emptyList(),
     /** Tous les profils de ce téléphone (le principal en tête). Un seul élément : pas de sélecteur. */
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: String = Profile.MAIN_ID,
@@ -78,6 +81,7 @@ data class AppState(
             val followedPartnerCycles = settings.followedPartners.mapNotNull { snap ->
                 runCatching {
                     if (!snap.isPlausible(today)) return@runCatching null
+                    if (snap.mode != fr.lunaison.core.model.PartnerMode.CYCLE) return@runCatching snap to null
                     val partnerCycle = (CycleAnalyzer.analyze(snap.toDayLogs(), snap.toBaseline(), today) as? CycleState.Known)
                         ?.takeIf { known ->
                             known.dayOfCycle in 1..365 && !known.lastStart.isBefore(today.minusYears(3)) && !known.lastStart.isAfter(today)

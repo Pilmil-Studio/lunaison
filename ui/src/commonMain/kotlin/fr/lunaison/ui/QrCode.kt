@@ -36,7 +36,11 @@ import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.ShareMessages
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.model.PartnerMode
+import fr.lunaison.core.model.PartnerPain
 import fr.lunaison.core.model.PartnerSnapshot
+import fr.lunaison.core.model.daysTo
+import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.tr
 
 /** Affiche un QR Code net et contrasté directement dans l'application, lisible même en thème sombre. */
@@ -194,86 +198,205 @@ fun QrScannerDialog(
     )
 }
 
-/** Carte affichant les estimations du cycle d'un ou d'une partenaire suivi(e) par QR Code ou SMS. */
+/** « Mis à jour il y a N jours (le {date}) », d'après la date de partage inscrite dans le code. */
+private fun freshnessText(sharedAt: LocalDate, today: LocalDate): String {
+    val n = sharedAt.daysTo(today).coerceAtLeast(0)
+    val date = Format.dayMonth(sharedAt)
+    if (n == 0) {
+        return tr(
+            fr = "Mis à jour aujourd'hui (le $date)",
+            en = "Updated today ($date)",
+            pl = "Zaktualizowano dzisiaj ($date)",
+            uk = "Оновлено сьогодні ($date)",
+            es = "Actualizado hoy (el $date)",
+            de = "Heute aktualisiert (am $date)",
+        )
+    }
+    val days = Format.days(n)
+    val germanDays = if (n == 1) "1 Tag" else "$n Tagen"
+    return tr(
+        fr = "Mis à jour il y a $days (le $date)",
+        en = "Updated $days ago ($date)",
+        pl = "Zaktualizowano $days temu ($date)",
+        uk = "Оновлено $days тому ($date)",
+        es = "Actualizado hace $days (el $date)",
+        de = "Aktualisiert vor $germanDays (am $date)",
+    )
+}
+
+/** Tendance de douleur partagée : la phrase, puis les repères pour la période concernée (jamais une date précise). */
+@Composable
+private fun PartnerPainBlock(pain: PartnerPain, name: String, inPeriod: Boolean, dayMonth: String, ink: Color) {
+    Text(
+        tr("Règles douloureuses", "Painful periods", pl = "Bolesne miesiączki", uk = "Болісні місячні", es = "Reglas dolorosas", de = "Schmerzhafte Periode"),
+        style = MaterialTheme.typography.labelLarge,
+        color = ink,
+    )
+    Text(
+        pain.partnerSentence(name),
+        style = MaterialTheme.typography.bodyMedium,
+        color = ink,
+    )
+    Text(
+        if (inPeriod) {
+            tr("Pendant ces règles :", "During this period:", pl = "Podczas tej miesiączki:", uk = "Під час цих місячних:", es = "Durante esta regla:", de = "Während dieser Periode:")
+        } else {
+            tr("Pour les prochaines règles, estimées vers le $dayMonth :", "For the next period, estimated around $dayMonth:", pl = "Na następną miesiączkę, szacowaną około $dayMonth:", uk = "На наступні місячні, орієнтовно близько $dayMonth:", es = "Para la próxima regla, estimada hacia el $dayMonth:", de = "Für die nächste Periode, geschätzt um den $dayMonth:")
+        },
+        style = MaterialTheme.typography.labelLarge,
+        color = ink,
+    )
+    pain.supportTips().forEach { tip -> Bullet(tip) }
+}
+
+/**
+ * Carte affichant ce qu'un ou une partenaire suivi(e) par QR Code ou SMS a partagé : ses estimations (recalculées ici,
+ * [cycle] non nul), ou seulement la plage des prochaines règles, une pause, ou une grossesse (alors [cycle] est nul).
+ * La date du partage est toujours visible ; quand elle est plus ancienne que la durée habituelle du cycle,
+ * les dates sont atténuées (jamais en rouge) et un nouveau code est suggéré.
+ */
 @Composable
 fun PartnerSnapshotCard(
     snapshot: PartnerSnapshot,
-    cycle: CycleState.Known,
+    cycle: CycleState.Known?,
+    today: LocalDate,
     onRescan: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
     /** Vrai seulement si la personne qui regarde est majeure : la fenêtre fertile du ou de la partenaire n'est jamais montrée aux moins de 18 ans. */
     showFertilityWindow: Boolean = false,
+    /** Ouvre une fiche (par exemple « entourage ») ; sans lui, aucun lien n'est affiché. */
+    onArticle: ((String) -> Unit)? = null,
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
-    val guide = remember(cycle.phase) { ShareMessages.partnerGuide(cycle.phase) }
+    val guide = remember(cycle?.phase) { cycle?.let { ShareMessages.partnerGuide(it.phase) } }
+    val ink = MaterialTheme.colorScheme.onSecondaryContainer
+    val showsDates = snapshot.mode == PartnerMode.CYCLE || snapshot.mode == PartnerMode.RANGE_ONLY
+    val stale = showsDates && snapshot.sharedAt.daysTo(today) > snapshot.usualCycleLength
+    val dateInk = if (stale) ink.copy(alpha = 0.6f) else ink
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
-            tr("Cycle de ${snapshot.partnerName} · Jour ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", "${snapshot.partnerName}'s cycle · Day ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", pl = "Cykl: ${snapshot.partnerName} · Dzień ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", uk = "Цикл: ${snapshot.partnerName} · День ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", es = "Ciclo de ${snapshot.partnerName} · Día ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", de = "Zyklus von ${snapshot.partnerName} · Tag ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})"),
+            if (cycle != null) {
+                tr("Cycle de ${snapshot.partnerName} · Jour ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", "${snapshot.partnerName}'s cycle · Day ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", pl = "Cykl: ${snapshot.partnerName} · Dzień ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", uk = "Цикл: ${snapshot.partnerName} · День ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", es = "Ciclo de ${snapshot.partnerName} · Día ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", de = "Zyklus von ${snapshot.partnerName} · Tag ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})")
+            } else {
+                tr("Partage de ${snapshot.partnerName}", "Shared by ${snapshot.partnerName}", pl = "Udostępnia: ${snapshot.partnerName}", uk = "Передає: ${snapshot.partnerName}", es = "Compartido por ${snapshot.partnerName}", de = "Geteilt von ${snapshot.partnerName}")
+            },
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = ink,
         )
         Text(
-            Format.nextPeriod(cycle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            freshnessText(snapshot.sharedAt, today),
+            style = MaterialTheme.typography.bodySmall,
+            color = ink,
         )
-        if (!cycle.inPeriod && cycle.daysLate == 0) {
+        if (stale) {
             Text(
-                Format.range(cycle),
+                tr(
+                    "Ces estimations datent d'avant les dernières règles probables : demandez un nouveau QR code.",
+                    "These estimates date from before the most likely latest period: ask for a new QR code.",
+                    pl = "Te prognozy pochodzą sprzed ostatniej prawdopodobnej miesiączki: poproś o nowy kod QR.",
+                    uk = "Ці оцінки були зроблені до останніх імовірних місячних: попросіть новий QR-код.",
+                    es = "Estas estimaciones son anteriores a la última regla probable: pide un nuevo código QR.",
+                    de = "Diese Schätzungen stammen von vor der wahrscheinlich letzten Periode: Bitte um einen neuen QR-Code.",
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = ink,
             )
-            if (snapshot.showFertility && showFertilityWindow) {
-                // Recalculée à partir des seules dates de règles : même condition d'affichage que sur l'accueil.
-                val text = if (Format.showsFertileWindow(cycle, showFertility = true, irregular = false)) {
-                    Format.fertileWindow(cycle)
-                } else {
-                    Format.fertilityNote(cycle, irregular = false)
+        }
+        when {
+            snapshot.mode == PartnerMode.PAUSED -> Text(
+                tr("Prévisions en pause", "Forecasts paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ink,
+            )
+            snapshot.mode == PartnerMode.PREGNANCY -> {
+                val due = snapshot.dueDate?.let { Format.dayMonthYear(it) }.orEmpty()
+                Text(
+                    tr(
+                        "Grossesse en cours, terme estimé vers le $due.",
+                        "Pregnancy in progress, estimated due date around $due.",
+                        pl = "Ciąża w toku, szacowany termin około $due.",
+                        uk = "Триває вагітність, орієнтовний термін близько $due.",
+                        es = "Embarazo en curso, fecha estimada del parto hacia el $due.",
+                        de = "Schwangerschaft läuft, errechneter Termin um den $due.",
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ink,
+                )
+                if (onArticle != null) {
+                    TextButton(onClick = { onArticle("entourage") }) {
+                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                    }
                 }
-                if (text != null) {
+            }
+            snapshot.mode == PartnerMode.RANGE_ONLY -> {
+                val earliest = snapshot.rangeEarliest
+                val latest = snapshot.rangeLatest
+                if (earliest != null && latest != null) {
+                    val from = Format.dayMonth(earliest)
+                    val to = Format.dayMonth(latest)
                     Text(
-                        text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tr(
+                            "Prochaines règles estimées : du $from au $to.",
+                            "Next period estimated: $from to $to.",
+                            pl = "Szacowana następna miesiączka: od $from do $to.",
+                            uk = "Орієнтовні наступні місячні: з $from до $to.",
+                            es = "Próxima regla estimada: del $from al $to.",
+                            de = "Voraussichtliche nächste Periode: $from bis $to.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = dateInk,
                     )
+                    snapshot.pain?.let { PartnerPainBlock(it, snapshot.partnerName, inPeriod = false, dayMonth = from, ink = ink) }
+                }
+                if (onArticle != null) {
+                    TextButton(onClick = { onArticle("entourage") }) {
+                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                    }
+                }
+            }
+            cycle != null -> {
+                Text(
+                    Format.nextPeriod(cycle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = dateInk,
+                )
+                if (!cycle.inPeriod && cycle.daysLate == 0) {
+                    Text(
+                        Format.range(cycle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = dateInk,
+                    )
+                    if (snapshot.showFertility && showFertilityWindow) {
+                        // Recalculée à partir des seules dates de règles : même condition d'affichage que sur l'accueil.
+                        val text = if (Format.showsFertileWindow(cycle, showFertility = true, irregular = false)) {
+                            Format.fertileWindow(cycle)
+                        } else {
+                            Format.fertilityNote(cycle, irregular = false)
+                        }
+                        if (text != null) {
+                            Text(
+                                text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = dateInk,
+                            )
+                        }
+                    }
+                }
+                snapshot.pain?.let { PartnerPainBlock(it, snapshot.partnerName, cycle.inPeriod, Format.dayMonth(cycle.next.start), ink) }
+                Text(
+                    tr("Comment soutenir aujourd'hui :", "How to support today:", pl = "Jak wspierać dzisiaj:", uk = "Як підтримати сьогодні:", es = "Cómo apoyar hoy:", de = "So kann man heute unterstützen:"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ink,
+                )
+                guide?.supportTips?.take(2)?.forEach { tip ->
+                    Bullet(tip)
                 }
             }
         }
-        snapshot.pain?.let { pain ->
-            Text(
-                tr("Règles douloureuses", "Painful periods", pl = "Bolesne miesiączki", uk = "Болісні місячні", es = "Reglas dolorosas", de = "Schmerzhafte Periode"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            Text(
-                pain.partnerSentence(snapshot.partnerName),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            val dayMonth = Format.dayMonth(cycle.next.start)
-            Text(
-                if (cycle.inPeriod) {
-                    tr("Pendant ces règles :", "During this period:", pl = "Podczas tej miesiączki:", uk = "Під час цих місячних:", es = "Durante esta regla:", de = "Während dieser Periode:")
-                } else {
-                    tr("Pour les prochaines règles, estimées vers le $dayMonth :", "For the next period, estimated around $dayMonth:", pl = "Na następną miesiączkę, szacowaną około $dayMonth:", uk = "На наступні місячні, орієнтовно близько $dayMonth:", es = "Para la próxima regla, estimada hacia el $dayMonth:", de = "Für die nächste Periode, geschätzt um den $dayMonth:")
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            pain.supportTips().forEach { tip -> Bullet(tip) }
-        }
         Text(
-            tr("Comment soutenir aujourd'hui :", "How to support today:", pl = "Jak wspierać dzisiaj:", uk = "Як підтримати сьогодні:", es = "Cómo apoyar hoy:", de = "So kann man heute unterstützen:"),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        guide.supportTips.take(2).forEach { tip ->
-            Bullet(tip)
-        }
-        Text(
-            tr("Partagé le ${Format.dayMonth(snapshot.sharedAt)}. Rescannez ou demandez un SMS au prochain cycle pour garder des estimations à jour.", "Shared on ${Format.dayMonth(snapshot.sharedAt)}. Rescan or request an SMS next cycle to keep estimates up to date.", pl = "Udostępniono ${Format.dayMonth(snapshot.sharedAt)}. Zeskanuj ponownie lub poproś o SMS w następnym cyklu, aby prognozy były aktualne.", uk = "Передано ${Format.dayMonth(snapshot.sharedAt)}. Скануйте знову або попросіть SMS наступного циклу, щоб прогнози залишалися актуальними.", es = "Compartido el ${Format.dayMonth(snapshot.sharedAt)}. Vuelve a escanear o pide un SMS el próximo ciclo para mantener las estimaciones al día.", de = "Geteilt am ${Format.dayMonth(snapshot.sharedAt)}. Scanne erneut oder fordere im nächsten Zyklus eine SMS an, damit die Schätzungen aktuell bleiben."),
+            tr("Rescannez ou demandez un nouveau code pour garder ces informations à jour.", "Rescan or ask for a new code to keep this information up to date.", pl = "Zeskanuj ponownie lub poproś o nowy kod, aby te informacje były aktualne.", uk = "Скануйте знову або попросіть новий код, щоб ці відомості залишалися актуальними.", es = "Vuelve a escanear o pide un nuevo código para mantener esta información al día.", de = "Scanne erneut oder bitte um einen neuen Code, damit diese Angaben aktuell bleiben."),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = ink,
         )
         if (onRescan != null || onRemove != null) {
             androidx.compose.foundation.layout.Row(
