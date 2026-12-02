@@ -82,11 +82,14 @@ data class AppSettings(
     val reviewPromptDismissed: Boolean = false,
     /** Date de dernier affichage ou lecture de chaque fiche (identifiant -> date ISO). */
     val articleLastShown: Map<String, LocalDate> = emptyMap(),
-    /**
-     * Empreinte du code leurre : saisi à la place du code, il ouvre une Lunaison séparée et vide.
-     * Null si aucun leurre n'est défini. Jamais sauvegardée.
-     */
+    /** Mode grossesse actif (suivi par SA/SG et trimestres). */
+    val pregnancyMode: Boolean = false,
+    /** Date des dernières règles (DDR) pour le calcul de grossesse. */
+    val pregnancyLmpDate: LocalDate? = null,
+    /** Empreinte salée du PIN leurre (ouvre un jeu de données factices isolé). */
     val decoyPinHash: String? = null,
+    /** Empreinte salée du PIN d'effacement rapide (purge immédiate des données). */
+    val wipePinHash: String? = null,
     /** Déverrouillage par empreinte ou visage en plus du code. Propre à ce téléphone, jamais sauvegardé. */
     val biometricUnlock: Boolean = false,
     /** Notifications neutres (« Lunaison », « Vous avez un rappel ») même téléphone déverrouillé. */
@@ -98,7 +101,13 @@ data class AppSettings(
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
 
     fun isDismissed(alert: AlertKind, today: LocalDate): Boolean =
-        dismissedAlerts[alert]?.let { !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS)) } == true
+        dismissedAlerts[alert]?.let {
+            if (alert.permanentDismiss) true
+            else !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS))
+        } == true
+
+    /** Résultat de la vérification d'un code PIN saisi. */
+    enum class PinMatchResult { PRIMARY, DECOY, WIPE, INVALID }
 
     companion object {
         const val ALERT_SNOOZE_DAYS = 60L
@@ -115,18 +124,18 @@ data class AppSettings(
             return "$PBKDF2_PREFIX${salt.toHex()}$${derived.toHex()}"
         }
 
-        /**
-         * Ce qu'ouvre un code saisi. Le code leurre est vérifié dans tous les cas, pour que les deux chemins
-         * prennent le même temps et ne se distinguent pas à l'usage. Le vrai code l'emporte toujours.
-         */
-        fun checkUnlock(pin: String, pinHash: String, decoyPinHash: String?): UnlockResult {
-            val real = verifyPin(pin, pinHash)
-            val decoy = decoyPinHash?.let { verifyPin(pin, it) } ?: false
-            return when {
-                real -> UnlockResult.REAL
-                decoy -> UnlockResult.DECOY
-                else -> UnlockResult.WRONG
+        /** Vérifie un code PIN contre le PIN principal, le PIN leurre et le PIN d'effacement. */
+        fun matchPin(pin: String, settings: AppSettings): PinMatchResult {
+            if (settings.wipePinHash != null && verifyPin(pin, settings.wipePinHash)) {
+                return PinMatchResult.WIPE
             }
+            if (settings.decoyPinHash != null && verifyPin(pin, settings.decoyPinHash)) {
+                return PinMatchResult.DECOY
+            }
+            if (settings.pinHash != null && verifyPin(pin, settings.pinHash)) {
+                return PinMatchResult.PRIMARY
+            }
+            return PinMatchResult.INVALID
         }
 
         fun verifyPin(pin: String, storedHash: String): Boolean {
@@ -169,9 +178,6 @@ data class AppSettings(
     }
 }
 
-/** Résultat d'un code saisi à l'écran de déverrouillage. */
-enum class UnlockResult { REAL, DECOY, WRONG }
-
 /** Seule source de données de l'appli. Tout reste sur le téléphone. */
 class LunaisonRepository(private val dao: LunaisonDao) {
 
@@ -194,23 +200,6 @@ class LunaisonRepository(private val dao: LunaisonDao) {
         }
     }
 
-    /**
-     * Prépare cette base comme leurre de [real] : l'accueil est passé, la tranche d'âge, la palette et le verrou
-     * affiché sont ceux de la vraie base, mais aucune journée n'y est copiée. Les journées déjà notées dans le
-     * leurre sont gardées d'une ouverture à l'autre, pour qu'il ait l'air utilisé.
-     */
-    suspend fun prepareAsDecoyOf(real: AppSettings) {
-        updateSettings { current ->
-            val base = if (current.onboarded) {
-                current
-            } else {
-                AppSettings(onboarded = true, baseline = Baseline(real.baseline.ageGroup), themePalette = real.themePalette)
-            }
-            // Le leurre n'a jamais de leurre ni d'empreinte : rien ne doit y trahir l'existence de la vraie base.
-            base.copy(pinHash = real.pinHash, decoyPinHash = null, biometricUnlock = false)
-        }
-    }
-
     /** Efface tout, sans retour possible. */
     suspend fun eraseAll() {
         dao.deleteLogs()
@@ -218,8 +207,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     }
 
     /**
-     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans le code PIN, le code leurre
-     * ni le choix du déverrouillage biométrique.
+     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans les codes PIN.
      * C'est le contenu qu'on chiffre dans un fichier .pilmil.
      */
     suspend fun exportBackupJson(): String = LunaisonBackup.encode(backupContent())
@@ -229,7 +217,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     /**
      * Remplace toutes les données actuelles par celles d'une sauvegarde. Le document est lu et vérifié en entier
      * avant tout changement ; en cas d'échec ([BackupFormatException]) rien n'est modifié.
-     * Le code PIN de ce téléphone est conservé : il n'est pas dans la sauvegarde.
+     * Les codes PIN de ce téléphone (principal, leurre, effacement) sont conservés : ils ne sont pas dans la sauvegarde.
      * Seul ce profil est restauré ; la restauration de tous les profils passe par [ProfileManager.restoreBackupJson].
      */
     suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
@@ -237,11 +225,11 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
-            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout son code PIN.
-            // Le code leurre et l'empreinte sont propres à ce téléphone : ils restent eux aussi.
+            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout ses codes PIN.
             val settings = content.settings?.copy(
                 pinHash = current?.pinHash,
                 decoyPinHash = current?.decoyPinHash,
+                wipePinHash = current?.wipePinHash,
                 biometricUnlock = current?.biometricUnlock ?: false,
             ) ?: current
             dao.replaceAll(content.logs, settings)
@@ -473,7 +461,10 @@ internal fun SettingsEntity.toModel() = AppSettings(
         val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (id != null && date != null) id to date else null
     }.toMap(),
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
     biometricUnlock = biometricUnlock,
     discreetNotifications = discreetNotifications,
     country = country,
@@ -507,7 +498,10 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     irregularCyclesMode = irregularCyclesMode,
     reviewPromptDismissed = reviewPromptDismissed,
     articleLastShown = articleLastShown.entries.joinToString(",") { "${it.key}@${it.value}" },
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.toString(),
     decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
     biometricUnlock = biometricUnlock,
     discreetNotifications = discreetNotifications,
     country = country,

@@ -53,13 +53,17 @@ data class AppState(
         ): AppState {
             val cycle = CycleAnalyzer.analyze(logs, settings.baseline, today)
             val known = cycle as? CycleState.Known
-            val alerts = if (settings.pausePredictions) {
+            val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
+            // En grossesse, seules les alertes de grossesse comptent : jamais celles du cycle.
+            val alerts = if (pregnancyLmp != null) {
+                CycleAlerts.evaluatePregnancy(pregnancyLmp, logs, today).filterNot { settings.isDismissed(it, today) }
+            } else if (settings.pausePredictions) {
                 emptyList()
             } else {
                 known
                     ?.let { CycleAlerts.evaluate(it, settings.baseline.ageGroup, logs) }
                     .orEmpty()
-                    .filterNot { settings.irregularCyclesMode && (it == AlertKind.IRREGULAR || it == AlertKind.CYCLE_LENGTH) }
+                    .filterNot { settings.irregularCyclesMode && (it == AlertKind.IRREGULAR || it == AlertKind.CYCLE_LENGTH || it == AlertKind.PCOS_SIGNS) }
                     .filterNot { settings.isDismissed(it, today) }
             }
             val recap = if (settings.pausePredictions) {

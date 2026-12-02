@@ -15,16 +15,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import fr.lunaison.core.data.ProfileManagerProvider
 import fr.lunaison.core.data.create
-import fr.lunaison.core.data.createDecoy
 
 /**
  * Assemblage des dépendances, sans framework d'injection.
  * [repository] est toujours celui du profil PRINCIPAL : rappels, widget et actions de notification n'en lisent pas d'autre.
  */
 class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileManagerProvider {
-
-    /** Base du code leurre, ouverte seulement quand ce code est saisi. Rappels et widget l'ignorent. */
-    val decoyProfiles: ProfileManager by lazy { ProfileManager.createDecoy(this, scope) }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

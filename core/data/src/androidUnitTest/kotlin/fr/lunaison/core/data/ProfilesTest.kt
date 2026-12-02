@@ -282,6 +282,58 @@ class ProfilesTest {
         assertNull(active.repository.settingsOnce().pinHash)
     }
 
+    @Test
+    fun `les codes leurre et effacement sont globaux, le mode grossesse reste propre au profil`() = runBlocking {
+        val env = Env(this, listOf("lea00001"))
+        val decoy = AppSettings.hashPin("1111")
+        val wipe = AppSettings.hashPin("2222")
+        env.manager.main.updateSettings { it.copy(onboarded = true, pinHash = AppSettings.hashPin("3333"), decoyPinHash = decoy, wipePinHash = wipe) }
+        val id = env.manager.addProfile("Léa", AgeGroup.ADULT)!!
+        env.manager.switchTo(id)
+        val active = env.manager.active.value
+
+        val seen = env.manager.settingsOf(active).first()
+        assertEquals(decoy, seen.decoyPinHash)
+        assertEquals(wipe, seen.wipePinHash)
+
+        // Le mode grossesse activé depuis le profil de Léa ne concerne que Léa.
+        env.manager.updateSettings(active) { it.copy(pregnancyMode = true, pregnancyLmpDate = day) }
+        assertTrue(active.repository.settingsOnce().pregnancyMode)
+        assertFalse(env.manager.main.settingsOnce().pregnancyMode)
+        assertNull(env.manager.main.settingsOnce().pregnancyLmpDate)
+        // Les codes ne sont jamais recopiés dans la base du profil.
+        assertNull(active.repository.settingsOnce().decoyPinHash)
+        assertNull(active.repository.settingsOnce().wipePinHash)
+
+        // Couper les codes depuis le profil de Léa les coupe pour toute l'appli.
+        env.manager.updateSettings(active) { it.copy(pinHash = null, decoyPinHash = null, wipePinHash = null) }
+        val main = env.manager.main.settingsOnce()
+        assertNull(main.pinHash)
+        assertNull(main.decoyPinHash)
+        assertNull(main.wipePinHash)
+    }
+
+    @Test
+    fun `la restauration conserve les codes leurre et effacement du telephone`() = runBlocking {
+        val source = Env(this)
+        source.manager.main.updateSettings { it.copy(onboarded = true, pregnancyMode = true, pregnancyLmpDate = day) }
+        val json = source.manager.exportBackupJson()
+        assertFalse(json.contains("decoyPinHash"))
+        assertFalse(json.contains("wipePinHash"))
+
+        val target = Env(this)
+        target.manager.main.updateSettings {
+            it.copy(pinHash = AppSettings.hashPin("3333"), decoyPinHash = AppSettings.hashPin("1111"), wipePinHash = AppSettings.hashPin("2222"))
+        }
+        target.manager.restoreBackupJson(json)
+
+        val restored = target.manager.main.settingsOnce()
+        assertTrue(AppSettings.verifyPin("1111", restored.decoyPinHash!!))
+        assertTrue(AppSettings.verifyPin("2222", restored.wipePinHash!!))
+        assertTrue(restored.pregnancyMode)
+        assertEquals(day, restored.pregnancyLmpDate)
+    }
+
     // --- Sauvegarde et restauration de tous les profils ---
 
     private suspend fun filled(env: Env): Pair<String, String> {

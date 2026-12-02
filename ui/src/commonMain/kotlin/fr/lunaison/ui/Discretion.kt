@@ -18,8 +18,6 @@ interface BiometricUnlock {
 /** Ce que cette plateforme sait faire pour la discrétion. Rien par défaut (captures d'écran, iOS pour l'instant). */
 data class DiscretionSupport(
     val biometric: BiometricUnlock? = null,
-    /** Une seconde base, ouverte par le code leurre, est disponible. */
-    val decoyAvailable: Boolean = false,
 )
 
 val LocalDiscretion = staticCompositionLocalOf { DiscretionSupport() }

@@ -4,6 +4,8 @@ import fr.lunaison.core.cycle.AlertKind
 import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.CycleRecord
 import fr.lunaison.core.cycle.HealthReport
+import fr.lunaison.core.cycle.PregnancyCalculator
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.IntimacyKind
@@ -268,12 +270,25 @@ class HealthReportDocumentTest {
             emptyList(),
             setOf(ReportSection.OVERVIEW, ReportSection.PAIN_AND_ENDOMETRIOSIS, ReportSection.WEIGHT),
         )
-        assertEquals(3, early.categoryBadges.size)
-        assertTrue(early.categoryBadges.all { !it.hasData })
+        assertEquals(0, early.categoryBadges.size)
         assertTrue(early.earlyTracking != null)
 
         val mature = fullDocument()
         assertTrue(mature.categoryBadges.any { it.hasData })
         assertNull(mature.earlyTracking)
+    }
+
+    @Test
+    fun pregnancyTileFollowsTheStatusCarriedByTheReport() {
+        val status = PregnancyCalculator.calculate(today.minusDays(100), today, TermConvention.FRANCE_41_SA)
+        assertTrue(status != null)
+        val withPregnancy = buildReportDocument(report().copy(pregnancy = status), "", logs, setOf(ReportSection.OVERVIEW))
+        val tile = withPregnancy.tiles.single { it.label == "Grossesse" }
+        assertEquals("14 SA + 2 j", tile.value)
+        assertTrue(tile.detail!!.startsWith("Trimestre 2"))
+        assertTrue(tile.detail!!.contains("terme à 41 SA"))
+        // Sans statut de grossesse, aucune tuile supplémentaire.
+        val without = buildReportDocument(report(), "", logs, setOf(ReportSection.OVERVIEW))
+        assertTrue(without.tiles.none { it.label == "Grossesse" })
     }
 }

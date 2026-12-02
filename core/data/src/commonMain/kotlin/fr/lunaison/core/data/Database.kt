@@ -66,8 +66,10 @@ data class SettingsEntity(
     val irregularCyclesMode: Boolean = false,
     val reviewPromptDismissed: Boolean = false,
     val articleLastShown: String = "",
-    /** Empreinte du code leurre, même format que [pinHash] ; jamais sauvegardée. */
+    val pregnancyMode: Boolean = false,
+    val pregnancyLmpDate: String? = null,
     val decoyPinHash: String? = null,
+    val wipePinHash: String? = null,
     /** Déverrouillage par empreinte ou visage, propre à ce téléphone ; jamais sauvegardé. */
     val biometricUnlock: Boolean = false,
     /** Notifications sans aucun mot sur le cycle, même téléphone déverrouillé. */
@@ -220,15 +222,21 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
                     "`colorIndex` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
             ),
-            // Version 11 : discrétion (code leurre, déverrouillage biométrique, notifications neutres).
+            // Version 11 : mode grossesse (par profil), code PIN leurre et code PIN d'effacement (globaux).
             SqlMigration(
                 10, 11,
+                "ALTER TABLE settings ADD COLUMN pregnancyMode INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN pregnancyLmpDate TEXT",
                 "ALTER TABLE settings ADD COLUMN decoyPinHash TEXT",
+                "ALTER TABLE settings ADD COLUMN wipePinHash TEXT",
+            ),
+            // Version 12 : déverrouillage biométrique, notifications neutres et pays des fiches de droits.
+            SqlMigration(
+                11, 12,
                 "ALTER TABLE settings ADD COLUMN biometricUnlock INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE settings ADD COLUMN discreetNotifications INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN country TEXT NOT NULL DEFAULT ''",
             ),
-            // Version 12 : pays des fiches de droits (vide = celui du téléphone).
-            SqlMigration(11, 12, "ALTER TABLE settings ADD COLUMN country TEXT NOT NULL DEFAULT ''"),
         )
     }
 }
