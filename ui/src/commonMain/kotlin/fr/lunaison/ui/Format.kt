@@ -1,7 +1,9 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.cycle.Confidence
+import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.FertilityStatus
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.model.Language
 import fr.lunaison.core.model.minusDays
@@ -239,5 +241,91 @@ object Format {
             es = "Estimación basada en tus últimos ciclos.",
             de = "Schätzung auf Basis deiner letzten Zyklen.",
         )
+    }
+
+    /** Vrai si la fenêtre fertile et ses repères (anneau, calendrier) sont affichés : réglage actif, estimation disponible, cycles réguliers. */
+    fun showsFertileWindow(state: CycleState.Known, showFertility: Boolean, irregular: Boolean): Boolean =
+        showFertility && !irregular && state.fertilityStatus == FertilityStatus.AVAILABLE
+
+    /** Pourquoi la fenêtre fertile n'est pas affichée, ou ce qui la remplace ; null si elle est affichée. */
+    fun fertilityNote(state: CycleState.Known, irregular: Boolean): String? = when (state.fertilityStatus) {
+        FertilityStatus.AVAILABLE -> if (irregular) tr(
+            fr = "Fenêtre fertile masquée : avec des cycles irréguliers, elle serait trop incertaine.",
+            en = "Fertile window hidden: with irregular cycles, it would be too uncertain.",
+            pl = "Okno płodne ukryte: przy nieregularnych cyklach byłoby zbyt niepewne.",
+            uk = "Фертильне вікно приховано: за нерегулярних циклів воно було б надто непевним.",
+            es = "Ventana fértil oculta: con ciclos irregulares sería demasiado incierta.",
+            de = "Fruchtbares Fenster ausgeblendet: bei unregelmäßigen Zyklen wäre es zu unsicher.",
+        ) else null
+        FertilityStatus.NEEDS_MORE_CYCLES -> {
+            val missing = (CycleConfig.MIN_CYCLES_FOR_FERTILITY - state.stats.completedCycles).coerceAtLeast(1)
+            tr(
+                fr = "Fenêtre fertile : estimation proposée après ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} cycles notés (encore $missing). D'ici là, elle serait trop souvent fausse.",
+                en = "Fertile window: an estimate is offered after ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} logged cycles ($missing to go). Until then, it would be wrong too often.",
+                pl = "Okno płodne: szacunek pojawi się po ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} zapisanych cyklach (jeszcze $missing). Do tego czasu zbyt często byłby błędny.",
+                uk = "Фертильне вікно: оцінка з'явиться після ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} записаних циклів (ще $missing). До того вона надто часто помилялася б.",
+                es = "Ventana fértil: se propondrá una estimación tras ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} ciclos anotados (${if (missing == 1) "falta 1" else "faltan $missing"}). Hasta entonces, fallaría demasiado a menudo.",
+                de = "Fruchtbares Fenster: Eine Schätzung gibt es nach ${CycleConfig.MIN_CYCLES_FOR_FERTILITY} eingetragenen Zyklen (noch $missing). Bis dahin wäre sie zu oft falsch.",
+            )
+        }
+        FertilityStatus.LATE -> tr(
+            fr = "Fenêtre fertile masquée : vos règles sont en retard, l'estimation de ce cycle ne tient plus.",
+            en = "Fertile window hidden: your period is late, so this cycle's estimate no longer holds.",
+            pl = "Okno płodne ukryte: miesiączka się spóźnia, szacunek dla tego cyklu przestaje obowiązywać.",
+            uk = "Фертильне вікно приховано: місячні запізнюються, оцінка для цього циклу вже не діє.",
+            es = "Ventana fértil oculta: la regla se retrasa y la estimación de este ciclo ya no es válida.",
+            de = "Fruchtbares Fenster ausgeblendet: Deine Periode ist verspätet, die Schätzung für diesen Zyklus gilt nicht mehr.",
+        )
+        FertilityStatus.OVULATION_CONFIRMED -> {
+            val date = dayMonth(state.ovulationDate)
+            tr(
+                fr = "Ovulation probable vers le $date, d'après votre température.",
+                en = "Ovulation likely around $date, based on your temperature.",
+                pl = "Owulacja prawdopodobnie około $date, według Twojej temperatury.",
+                uk = "Овуляція, ймовірно, близько $date, за вашою температурою.",
+                es = "Ovulación probable hacia el $date, según tu temperatura.",
+                de = "Eisprung wahrscheinlich um den $date, laut deiner Temperatur.",
+            )
+        }
+    }
+
+    /** Transparence de la prévision : sur quoi elle repose et comment la température l'a précisée. */
+    fun forecastBasis(state: CycleState.Known): List<String> = buildList {
+        val n = state.stats.completedCycles
+        if (n > 0) {
+            val one = n == 1
+            add(
+                tr(
+                    fr = "Fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} ; elle se fiabilise à chaque cycle.",
+                    en = "Based on $n logged cycle${if (one) "" else "s"}; it becomes more reliable with each cycle.",
+                    pl = "Oparta na $n zapisanych cyklach; z każdym cyklem staje się wiarygodniejsza.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                    uk = "Ґрунтується на $n записаних циклах; з кожним циклом стає надійнішою.".let { if (one) it.replace("записаних циклах", "записаному циклі") else it },
+                    es = "Basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}; se vuelve más fiable con cada ciclo.",
+                    de = "Beruht auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}; wird mit jedem Zyklus verlässlicher.",
+                ),
+            )
+        }
+        if (state.stats.temperatureAnchored) {
+            val date = dayMonth(state.ovulationDate)
+            val l = state.lutealDays
+            val k = state.lutealCyclesObserved
+            val measured = k >= CycleConfig.MIN_CYCLES_FOR_PERSONAL_LUTEAL
+            add(
+                tr(
+                    fr = "Date affinée par votre température : ovulation probable vers le $date, règles en général $l jours plus tard. " +
+                        if (measured) "(valeur mesurée sur vos $k derniers cycles)" else "($l jours est une valeur moyenne ; elle deviendra la vôtre après 2 cycles avec des relevés de température.)",
+                    en = "Date refined by your temperature: ovulation likely around $date, period usually $l days later. " +
+                        if (measured) "(value measured over your last $k cycles)" else "($l days is an average value; it will become yours after 2 cycles with temperature readings.)",
+                    pl = "Data doprecyzowana na podstawie temperatury: owulacja prawdopodobnie około $date, miesiączka zwykle $l dni później. " +
+                        if (measured) "(wartość zmierzona na podstawie Twoich ostatnich $k cykli)" else "($l dni to wartość średnia; stanie się Twoją po 2 cyklach z pomiarami temperatury.)",
+                    uk = "Дату уточнено за вашою температурою: овуляція, ймовірно, близько $date, місячні зазвичай через $l днів. " +
+                        if (measured) "(значення виміряно за вашими останніми $k циклами)" else "($l днів — усереднене значення; воно стане вашим після 2 циклів із записами температури.)",
+                    es = "Fecha afinada con tu temperatura: ovulación probable hacia el $date, la regla suele llegar $l días después. " +
+                        if (measured) "(valor medido en tus últimos $k ciclos)" else "($l días es un valor medio; pasará a ser el tuyo tras 2 ciclos con registros de temperatura.)",
+                    de = "Datum anhand deiner Temperatur präzisiert: Eisprung wahrscheinlich um den $date, Periode meist $l Tage später. " +
+                        if (measured) "(gemessen an deinen letzten $k Zyklen)" else "($l Tage ist ein Durchschnittswert; nach 2 Zyklen mit Temperaturwerten wird es dein eigener Wert.)",
+                ),
+            )
+        }
     }
 }

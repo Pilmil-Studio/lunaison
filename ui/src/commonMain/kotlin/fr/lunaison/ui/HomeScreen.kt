@@ -653,14 +653,16 @@ private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -
 @Composable
 private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
     val predicting = !cycle.inPeriod && cycle.daysLate == 0
+    // La fenêtre n'est montrée que si l'estimation est disponible ; sinon une ligne explique pourquoi.
+    val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
     LunaCard(featured = true) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CycleRing(cycle, showFertility = showFertility, irregular = irregular)
-            CycleRingLegend(cycle.phase, showFertility)
+            CycleRing(cycle, showFertility = showWindow, irregular = irregular)
+            CycleRingLegend(cycle.phase, showWindow)
             // Une seule phrase : la plage probable, jamais une date unique.
             Text(
                 if (predicting) "${rangeSentence(cycle)}." else Format.nextPeriod(cycle),
@@ -677,8 +679,13 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 TextButton(onClick = { onArticle("previsions") }) {
                     Text(tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"))
                 }
-                if (showFertility) {
+                if (showWindow) {
                     Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            }
+            if (showFertility && !cycle.inPeriod) {
+                Format.fertilityNote(cycle, irregular)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
             // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
@@ -690,6 +697,9 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 )
             }
             Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Format.forecastBasis(cycle).forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
         }
     }
 }

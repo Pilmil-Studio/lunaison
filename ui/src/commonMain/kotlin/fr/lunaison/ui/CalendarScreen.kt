@@ -124,8 +124,10 @@ fun CalendarScreen(
     val predictions = remember(known) { known?.upcoming(3).orEmpty() }
     val predicted = remember(predictions) { predictions.flatMap { it.likelyDays() }.toSet() }
     val showFertility = state.settings.showFertility && state.settings.isAdult
-    val fertile = remember(predictions, showFertility) {
-        if (showFertility) predictions.flatMap { fertileDays(it.start) }.toSet() else emptySet()
+    // Même condition que l'accueil : pas de fenêtre tant que l'estimation n'est pas disponible, ni en cycles irréguliers.
+    val showWindow = known != null && Format.showsFertileWindow(known, showFertility, state.settings.irregularCyclesMode)
+    val fertile = remember(predictions, showWindow) {
+        if (showWindow) predictions.flatMap { fertileDays(it.start, known?.lutealDays ?: CycleConfig.LUTEAL_DAYS) }.toSet() else emptySet()
     }
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 
@@ -185,15 +187,15 @@ fun CalendarScreen(
         ) {
             MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay)
         }
-        Legend(showFertility)
+        Legend(showWindow)
 
         if (known != null) History(known)
     }
 }
 
 /** Jours de la fenêtre fertile estimée pour des règles prévues à `start` (mêmes repères que l'accueil). */
-private fun fertileDays(start: LocalDate): List<LocalDate> {
-    val ovulation = start.minusDays(CycleConfig.LUTEAL_DAYS.toLong())
+private fun fertileDays(start: LocalDate, lutealDays: Int): List<LocalDate> {
+    val ovulation = start.minusDays(lutealDays.toLong())
     return (-5..1).map { ovulation.plusDays(it.toLong()) }
 }
 

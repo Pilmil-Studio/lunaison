@@ -224,11 +224,19 @@ fun PartnerSnapshotCard(
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             if (snapshot.showFertility && showFertilityWindow) {
-                Text(
-                    Format.fertileWindow(cycle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                // Recalculée à partir des seules dates de règles : même condition d'affichage que sur l'accueil.
+                val text = if (Format.showsFertileWindow(cycle, showFertility = true, irregular = false)) {
+                    Format.fertileWindow(cycle)
+                } else {
+                    Format.fertilityNote(cycle, irregular = false)
+                }
+                if (text != null) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
             }
         }
         snapshot.pain?.let { pain ->
