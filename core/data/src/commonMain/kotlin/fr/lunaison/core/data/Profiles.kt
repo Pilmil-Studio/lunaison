@@ -86,6 +86,8 @@ interface SecondaryStoreFactory {
 fun AppSettings.withGlobalFrom(main: AppSettings): AppSettings = copy(
     reminders = main.reminders,
     pinHash = main.pinHash,
+    decoyPinHash = main.decoyPinHash,
+    wipePinHash = main.wipePinHash,
     themePalette = main.themePalette,
     reviewPromptDismissed = main.reviewPromptDismissed,
 )
@@ -109,6 +111,8 @@ class ProfileManager(
     private val scope: CoroutineScope,
     private val closeDelayMs: Long = CLOSE_DELAY_MS,
     private val idGenerator: () -> String = ::randomProfileId,
+    /** Ouvre une base EN MÉMOIRE pour le code PIN leurre ; null quand la plateforme n'en fournit pas. */
+    private val decoyFactory: (() -> SecondaryStore)? = null,
 ) {
     private val lock = Mutex()
     private val open = mutableMapOf<String, SecondaryStore>()
@@ -198,6 +202,24 @@ class ProfileManager(
         }
     }
 
+    /**
+     * Ouvre un jeu de données factice en mémoire (code PIN leurre), rempli à la date [today], ou null si la plateforme
+     * n'en fournit pas. Jamais écrit sur le disque, sans lien avec les profils : l'appelant le ferme au verrouillage.
+     * [global] sert à reprendre le thème et l'état du verrouillage, pour que les réglages paraissent inchangés.
+     */
+    suspend fun openDecoy(today: LocalDate, global: AppSettings): DecoySession? {
+        val create = decoyFactory ?: return null
+        val store = create()
+        val repository = LunaisonRepository(store.dao)
+        try {
+            DecoyData.seed(repository, today, global)
+        } catch (e: Exception) {
+            store.close()
+            throw e
+        }
+        return DecoySession(repository, store)
+    }
+
     /** Efface tout : bases secondaires, registre, puis profil principal. */
     suspend fun eraseEverything() {
         lock.withLock {
@@ -276,7 +298,7 @@ class ProfileManager(
             for (profile in profiles) {
                 val store = factory.open(profile.id)
                 try {
-                    store.dao.replaceAll(profile.logs, profile.settings?.copy(pinHash = null))
+                    store.dao.replaceAll(profile.logs, profile.settings?.copy(pinHash = null, decoyPinHash = null, wipePinHash = null))
                 } finally {
                     store.close()
                 }

@@ -8,6 +8,7 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
+import kotlinx.datetime.LocalDate
 
 /**
  * Signaux qui méritent d'en parler à un professionnel de santé. Jamais un diagnostic :
@@ -101,6 +102,7 @@ enum class AlertKind(val articleId: String) {
             uk = "Поганий емоційний стан, що повертається перед місячними",
             es = "Un malestar que vuelve antes de la regla",
             de = "Ein Stimmungstief, das vor der Periode wiederkommt",
+        )
         PCOS_SIGNS -> tr(
             fr = "Cycles irréguliers et acné : une piste à évoquer",
             en = "Irregular cycles and acne: something worth mentioning",
@@ -270,6 +272,14 @@ object CycleAlerts {
     internal const val DISTRESS_CYCLES = 4
     internal const val DISTRESS_MIN_MATCHING = 3
 
+    /** Acné récurrente (SOPK) : cycles examinés, jours minimum et nombre minimal de cycles concernés. */
+    internal const val ACNE_CYCLES = 6
+    internal const val ACNE_MIN_DAYS = 3
+    internal const val ACNE_MIN_CYCLES = 2
+
+    /** Durée pendant laquelle un saignement noté déclenche l'alerte de grossesse. */
+    internal const val PREGNANCY_BLEEDING_WINDOW_DAYS = 14L
+
     private val negativeMoods = setOf(Mood.SAD, Mood.ANXIOUS, Mood.IRRITABLE)
 
     /**
@@ -302,7 +312,7 @@ object CycleAlerts {
 
         if (hasCyclicDistress(state, logs)) alerts += AlertKind.CYCLIC_DISTRESS
         val hasCyclePattern = AlertKind.IRREGULAR in alerts || AlertKind.CYCLE_LENGTH in alerts
-        if (ageGroup == AgeGroup.ADULT && hasCyclePattern && logs.count { Symptom.ACNE in it.symptoms } >= 3) {
+        if (ageGroup == AgeGroup.ADULT && hasCyclePattern && hasRecurringAcne(state, logs)) {
             alerts += AlertKind.PCOS_SIGNS
         }
 
@@ -330,9 +340,31 @@ object CycleAlerts {
         return matching >= DISTRESS_MIN_MATCHING
     }
 
-    /** Évalue les signaux spécifiques au mode grossesse (ex. tout saignement noté depuis la DDR). */
-    fun evaluatePregnancy(lmpDate: kotlinx.datetime.LocalDate, logs: List<DayLog>): List<AlertKind> {
-        val hasBleeding = logs.any { !it.date.isBefore(lmpDate) && it.flow != null }
+    /**
+     * Acné notée sur au moins 3 jours répartis dans au moins 2 des 6 derniers cycles (le cycle en cours compte).
+     * Une poussée isolée dans un seul cycle n'est pas un signal.
+     */
+    internal fun hasRecurringAcne(state: CycleState.Known, logs: List<DayLog>): Boolean {
+        val recent = state.cycles.takeLast(ACNE_CYCLES)
+        if (recent.isEmpty()) return false
+        val starts = recent.map { it.start } + recent.last().nextStart
+        val acneDays = logs
+            .filter { Symptom.ACNE in it.symptoms && !it.date.isBefore(starts.first()) && !it.date.isAfter(state.today) }
+            .map { it.date }
+        if (acneDays.size < ACNE_MIN_DAYS) return false
+        val cyclesWithAcne = acneDays.map { day -> starts.indexOfLast { !it.isAfter(day) } }.toSet()
+        return cyclesWithAcne.size >= ACNE_MIN_CYCLES
+    }
+
+    /**
+     * Signaux spécifiques au mode grossesse : saignement ou traces notés pendant les 14 derniers jours
+     * (de [today] - 13 jours à [today]) et après la DDR. Un saignement plus ancien n'est pas rappelé indéfiniment.
+     */
+    fun evaluatePregnancy(lmpDate: LocalDate, logs: List<DayLog>, today: LocalDate): List<AlertKind> {
+        val since = today.minusDays(PREGNANCY_BLEEDING_WINDOW_DAYS - 1)
+        val hasBleeding = logs.any {
+            it.flow != null && !it.date.isBefore(since) && !it.date.isAfter(today) && !it.date.isBefore(lmpDate)
+        }
         return if (hasBleeding) listOf(AlertKind.PREGNANCY_BLEEDING) else emptyList()
     }
 }

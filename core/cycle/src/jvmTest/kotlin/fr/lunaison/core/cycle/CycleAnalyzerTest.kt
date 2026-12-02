@@ -253,6 +253,40 @@ class CycleAlertsTest {
         assertTrue(AlertKind.PCOS_SIGNS in CycleAlerts.evaluate(state, AgeGroup.ADULT, logs))
         assertFalse(AlertKind.PCOS_SIGNS in CycleAlerts.evaluate(state, AgeGroup.UNDER_18, logs))
     }
+
+    @Test
+    fun `pas d'alerte sopk si l'acne est notee sur trois jours dans un seul cycle`() {
+        val logs = history(24, 36, 26, 37) +
+            DayLog(D0.plusDays(10), symptoms = setOf(Symptom.ACNE)) +
+            DayLog(D0.plusDays(11), symptoms = setOf(Symptom.ACNE)) +
+            DayLog(D0.plusDays(12), symptoms = setOf(Symptom.ACNE))
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(130)))
+        assertTrue(AlertKind.IRREGULAR in CycleAlerts.evaluate(state, AgeGroup.ADULT, logs))
+        assertFalse(AlertKind.PCOS_SIGNS in CycleAlerts.evaluate(state, AgeGroup.ADULT, logs))
+    }
+
+    @Test
+    fun `alerte de saignement en grossesse si un saignement est note dans les 14 derniers jours`() {
+        val today = D0.plusDays(100)
+        val lmp = D0.plusDays(60)
+        val recent = listOf(DayLog(today.plusDays(-13), flow = Flow.SPOTTING))
+        assertEquals(listOf(AlertKind.PREGNANCY_BLEEDING), CycleAlerts.evaluatePregnancy(lmp, recent, today))
+        val today2 = listOf(DayLog(today, flow = Flow.LIGHT))
+        assertEquals(listOf(AlertKind.PREGNANCY_BLEEDING), CycleAlerts.evaluatePregnancy(lmp, today2, today))
+    }
+
+    @Test
+    fun `pas d'alerte de saignement en grossesse pour un saignement ancien, avant la DDR ou futur`() {
+        val today = D0.plusDays(100)
+        val lmp = D0.plusDays(60)
+        val old = listOf(DayLog(today.plusDays(-14), flow = Flow.MEDIUM))
+        assertEquals(emptyList(), CycleAlerts.evaluatePregnancy(lmp, old, today))
+        val beforeLmp = listOf(DayLog(lmp.plusDays(-1), flow = Flow.MEDIUM))
+        assertEquals(emptyList(), CycleAlerts.evaluatePregnancy(lmp, beforeLmp, today))
+        val future = listOf(DayLog(today.plusDays(1), flow = Flow.MEDIUM))
+        assertEquals(emptyList(), CycleAlerts.evaluatePregnancy(lmp, future, today))
+        assertEquals(emptyList(), CycleAlerts.evaluatePregnancy(lmp, listOf(DayLog(today, note = "rien")), today))
+    }
 }
 
 class PhasePatternsTest {

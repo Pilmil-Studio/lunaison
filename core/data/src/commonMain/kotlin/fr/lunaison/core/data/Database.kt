@@ -142,7 +142,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 10, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 11, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -150,7 +150,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 10, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 11, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -215,6 +215,14 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 9, 10,
                 "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
                     "`colorIndex` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            ),
+            // Version 11 : mode grossesse (par profil), code PIN leurre et code PIN d'effacement (globaux).
+            SqlMigration(
+                10, 11,
+                "ALTER TABLE settings ADD COLUMN pregnancyMode INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN pregnancyLmpDate TEXT",
+                "ALTER TABLE settings ADD COLUMN decoyPinHash TEXT",
+                "ALTER TABLE settings ADD COLUMN wipePinHash TEXT",
             ),
         )
     }

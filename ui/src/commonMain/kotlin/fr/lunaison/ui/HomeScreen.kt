@@ -64,6 +64,8 @@ import fr.lunaison.core.cycle.CycleRecap
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.cycle.PhasePatterns
+import fr.lunaison.core.cycle.PregnancyCalculator
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
@@ -76,9 +78,9 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.daysTo
 import kotlinx.datetime.LocalDate
-import fr.lunaison.core.cycle.PregnancyCalculator
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
+import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
 
@@ -102,6 +104,16 @@ fun HomeScreen(
     var showPartnerScanner by rememberSaveable { mutableStateOf(false) }
     var scannerTargetIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showSetupOwnCycle by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyEnd by rememberSaveable { mutableStateOf(false) }
+    var showPregnancyAfterCare by rememberSaveable { mutableStateOf(false) }
+
+    // Mode grossesse : la carte remplace « Prévisions en pause » (elle ferait doublon). Au-delà de 45 SA le calcul
+    // s'arrête et l'accueil demande si la grossesse est terminée.
+    val pregnancyConvention = TermConvention.forCurrentLanguage()
+    val pregnancyLmp = state.settings.pregnancyLmpDate?.takeIf { state.settings.pregnancyMode }
+    val pregnancyStatus = pregnancyLmp?.let { PregnancyCalculator.calculate(it, state.today, pregnancyConvention) }
+    val pregnancyEnded = pregnancyLmp != null && pregnancyStatus == null && pregnancyLmp.isBefore(state.today)
 
     // Partenaire affiché(e) en grand : celui ou celle choisi(e) dans les pastilles, ou le premier ou la première
     // quand ce téléphone ne suit encore aucun cycle propre.
@@ -116,36 +128,37 @@ fun HomeScreen(
         ProfileSwitcher(state, actions)
         PageTitle(Format.weekday(state.today))
 
-        val pregnancyStatus = if (state.settings.pregnancyMode) {
-            state.settings.pregnancyLmpDate?.let { PregnancyCalculator.calculate(it, state.today) }
-        } else null
-        if (pregnancyStatus != null) {
-            LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(
-                    tr(
-                        "Grossesse · ${pregnancyStatus.weeksSA} SA + ${pregnancyStatus.daysSA} j",
-                        "Pregnancy · ${pregnancyStatus.weeksSA}w ${pregnancyStatus.daysSA}d GA",
-                        pl = "Ciąża · ${pregnancyStatus.weeksSA} t. ${pregnancyStatus.daysSA} d.",
-                        uk = "Вагітність · ${pregnancyStatus.weeksSA} т. ${pregnancyStatus.daysSA} д.",
-                        es = "Embarazo · ${pregnancyStatus.weeksSA} s. ${pregnancyStatus.daysSA} d.",
-                        de = "Schwangerschaft · ${pregnancyStatus.weeksSA}+${pregnancyStatus.daysSA} SSW",
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                Text(
-                    tr(
-                        "Trimestre ${pregnancyStatus.trimester} · Terme estimé : ${pregnancyStatus.estimatedDueDate}",
-                        "Trimester ${pregnancyStatus.trimester} · Est. due date: ${pregnancyStatus.estimatedDueDate}",
-                        pl = "Trymestr ${pregnancyStatus.trimester} · Szacowany termin: ${pregnancyStatus.estimatedDueDate}",
-                        uk = "Триместр ${pregnancyStatus.trimester} · Орієнтовна дата: ${pregnancyStatus.estimatedDueDate}",
-                        es = "Trimestre ${pregnancyStatus.trimester} · FPP estimada: ${pregnancyStatus.estimatedDueDate}",
-                        de = "Trimester ${pregnancyStatus.trimester} · Vorauss. Termin: ${pregnancyStatus.estimatedDueDate}",
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
+        if (showPregnancyDate) {
+            PregnancyDateDialog(
+                today = state.today,
+                convention = pregnancyConvention,
+                current = pregnancyLmp,
+                onConfirm = { lmp ->
+                    showPregnancyDate = false
+                    actions.updateSettings { it.startPregnancy(lmp) }
+                },
+                onDismiss = { showPregnancyDate = false },
+            )
+        }
+        if (showPregnancyEnd) {
+            PregnancyEndDialog(
+                onChoose = { ending ->
+                    showPregnancyEnd = false
+                    // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait.
+                    actions.updateSettings { it.endPregnancy() }
+                    if (ending == PregnancyEnding.STOPPED) showPregnancyAfterCare = true
+                },
+                onDismiss = { showPregnancyEnd = false },
+            )
+        }
+        if (showPregnancyAfterCare) {
+            PregnancyAfterCareDialog(
+                onLearnMore = {
+                    showPregnancyAfterCare = false
+                    onArticle("consulter")
+                },
+                onDismiss = { showPregnancyAfterCare = false },
+            )
         }
 
         if (!paused && followedList.isNotEmpty()) {
@@ -272,6 +285,17 @@ fun HomeScreen(
             // Le cycle d'abord : l'anneau, puis une seule action principale, les autres en tonal.
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {
+                    pregnancyStatus != null -> PregnancyCard(
+                        status = pregnancyStatus,
+                        milestone = PregnancyCalculator.nextMilestone(pregnancyStatus.lmpDate, pregnancyStatus.convention, state.today),
+                        today = state.today,
+                        onEditDate = { showPregnancyDate = true },
+                        onEnd = { showPregnancyEnd = true },
+                    )
+                    pregnancyEnded -> PregnancyOverdueCard(
+                        onEnd = { showPregnancyEnd = true },
+                        onEditDate = { showPregnancyDate = true },
+                    )
                     paused -> LunaCard(featured = true) {
                         EmptyCycleRing(
                             tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),

@@ -10,13 +10,13 @@ import kotlinx.datetime.LocalTime
  * {
  *   "format": "lunaison-backup",
  *   "version": 1,
- *   "schemaVersion": 10,
+ *   "schemaVersion": 11,
  *   "tables": { "day_logs": [ ... ], "settings": [ ... ] },
  *   "profiles": [ { "id": "k3x9a1bz", "name": "Léa", "colorIndex": 1, "position": 1, "tables": { ... } } ]
  * }
  *
- * `tables` reprend chaque table de la base Room du profil PRINCIPAL, colonne par colonne. Le code PIN (`pinHash`)
- * n'y figure jamais. `profiles` (facultatif) contient les profils supplémentaires, chacun avec ses propres `tables`.
+ * `tables` reprend chaque table de la base Room du profil PRINCIPAL, colonne par colonne. Le code PIN (`pinHash`),
+ * le code PIN leurre (`decoyPinHash`) et le code PIN d'effacement (`wipePinHash`) n'y figurent jamais. `profiles` (facultatif) contient les profils supplémentaires, chacun avec ses propres `tables`.
  *
  * Rétrocompatibilité : `version` reste à 1. Une ancienne sauvegarde (sans `profiles`) se restaure dans le profil
  * principal ; une sauvegarde récente relue par une ancienne version de l'appli restaure le profil principal
@@ -59,9 +59,9 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 10
+    const val SCHEMA_VERSION = 11
 
-    /** Les deux tables d'un profil ; le hachage du code PIN n'est jamais écrit. */
+    /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
         val logs = logsIn.map { log ->
             linkedMapOf<String, Any?>(
@@ -110,12 +110,14 @@ object LunaisonBackup {
                 "irregularCyclesMode" to s.irregularCyclesMode,
                 "reviewPromptDismissed" to s.reviewPromptDismissed,
                 "articleLastShown" to s.articleLastShown,
+                "pregnancyMode" to s.pregnancyMode,
+                "pregnancyLmpDate" to s.pregnancyLmpDate,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
     }
 
-    /** Écrit le document ; le hachage du code PIN est retiré des réglages. */
+    /** Écrit le document ; les hachages des codes PIN sont retirés des réglages. */
     fun encode(content: BackupContent): String {
         val document = linkedMapOf<String, Any?>(
             "format" to FORMAT,
@@ -201,6 +203,12 @@ object LunaisonBackup {
             else -> throw invalid("Champ $key invalide")
         }
         fun bool(key: String): Boolean = map[key] as? Boolean ?: throw invalid("Champ $key manquant ou invalide")
+        /** Booléen facultatif : une ancienne sauvegarde n'a pas la clé, on prend alors la valeur par défaut. */
+        fun boolOr(key: String, default: Boolean): Boolean = when (val v = map[key]) {
+            null -> default
+            is Boolean -> v
+            else -> throw invalid("Champ $key invalide")
+        }
         fun int(key: String): Int = (map[key] as? BackupJson.Number)?.asInt() ?: throw invalid("Champ $key manquant ou invalide")
         fun intOrNull(key: String): Int? = when (val v = map[key]) {
             null -> null
@@ -263,12 +271,16 @@ object LunaisonBackup {
                 showFertility = bool("showFertility"),
                 themePalette = string("themePalette"),
                 pinHash = null,
+                decoyPinHash = null,
+                wipePinHash = null,
                 followedPartnerSnapshot = stringOrNull("followedPartnerSnapshot"),
                 myShareName = string("myShareName"),
                 trackOvulationSigns = bool("trackOvulationSigns"),
                 irregularCyclesMode = bool("irregularCyclesMode"),
                 reviewPromptDismissed = bool("reviewPromptDismissed"),
                 articleLastShown = stringOrNull("articleLastShown") ?: "",
+                pregnancyMode = boolOr("pregnancyMode", false),
+                pregnancyLmpDate = dateOrNull("pregnancyLmpDate"),
             )
         }
 
