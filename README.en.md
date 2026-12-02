@@ -26,7 +26,8 @@ Lunaison is a free, open source (MPL-2.0) app for Android and iOS, with no ads, 
 - **Share with a partner, by message or offline QR Code** (18 and over): ready-to-send messages, concrete support tips for your partner, and serverless estimate sharing via **QR Code** (displayed and scanned right inside the app) or Android's native share menu (SMS, Signal, WhatsApp…).
 
 - **Several profiles on one phone** (up to 6, e.g. a parent and their teens): each person has their own local database, baselines and history, with a discreet switcher on the home screen. PIN, theme, reminders and backup stay shared; the `.pilmil` backup contains all profiles.
-- **Customization, PIN lock and home screen widget**: 4 color palettes (light and dark), optional 4-digit PIN lock (hiding the preview in recent apps), and a discreet home screen widget.
+- **Pregnancy mode**: weeks of pregnancy and trimester, estimated due date (40 weeks; 41 weeks of amenorrhea in French, following the French convention), entered from the last period or from the date given by the ultrasound, and in French the next step of the French prenatal follow-up. Period predictions are paused during pregnancy; logged bleeding prompts to seek advice. The end of pregnancy is declared in three choices, without recording the reason.
+- **Customization, PIN lock and home screen widget**: 4 color palettes (light and dark), optional 4-digit PIN lock (hiding the recent-apps preview) and a discreet home screen widget. Two more optional codes: a **decoy PIN**, which opens the app on dummy data kept in memory, and a **quick-wipe PIN**, which erases all data of every profile. The three codes must be different and are never included in a backup.
 
 Lunaison is **neither a medical device nor a method of contraception**.
 

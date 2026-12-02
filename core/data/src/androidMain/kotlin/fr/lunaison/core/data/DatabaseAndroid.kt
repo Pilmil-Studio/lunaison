@@ -99,6 +99,18 @@ private class AndroidSecondaryStoreFactory(private val appContext: Context) : Se
     }
 }
 
+/**
+ * Base du code PIN leurre : EN MÉMOIRE, sans fichier ni chiffrement (rien n'est écrit sur le disque) ;
+ * elle disparaît quand elle est fermée.
+ */
+private fun openDecoyStore(appContext: Context): SecondaryStore {
+    val database = Room.inMemoryDatabaseBuilder<LunaisonDatabase>(context = appContext).build()
+    return object : SecondaryStore {
+        override val dao: LunaisonDao get() = database.dao()
+        override fun close() = database.close()
+    }
+}
+
 /** Base principale + registre + gestion des profils supplémentaires. Le profil actif au démarrage est le principal. */
 fun ProfileManager.Companion.create(context: Context, scope: CoroutineScope): ProfileManager {
     val appContext = context.applicationContext
@@ -108,26 +120,6 @@ fun ProfileManager.Companion.create(context: Context, scope: CoroutineScope): Pr
         registry = database.profileDao(),
         factory = AndroidSecondaryStoreFactory(appContext),
         scope = scope,
-    )
-}
-
-/** Le leurre n'a pas de profils supplémentaires : ouvrir un profil secondaire y est refusé. */
-private object DecoyStoreFactory : SecondaryStoreFactory {
-    override fun open(id: String): SecondaryStore = throw UnsupportedOperationException("Pas de profil supplémentaire dans le leurre")
-    override fun delete(id: String) = Unit
-    override fun deleteAll() = Unit
-}
-
-/**
- * Seconde base, ouverte par le code leurre : même schéma, chiffrée comme la vraie, fichier séparé, sans profils
- * supplémentaires. Le nom reste anodin et ne commence pas par `lunaison-` (la suppression des profils n'y touche pas).
- */
-fun ProfileManager.Companion.createDecoy(context: Context, scope: CoroutineScope): ProfileManager {
-    val database = buildDatabase(context.applicationContext, "cache-2.db")
-    return ProfileManager(
-        main = LunaisonRepository(database.dao()),
-        registry = database.profileDao(),
-        factory = DecoyStoreFactory,
-        scope = scope,
+        decoyFactory = { openDecoyStore(appContext) },
     )
 }

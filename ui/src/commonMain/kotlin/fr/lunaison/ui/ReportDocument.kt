@@ -113,6 +113,7 @@ fun buildReportDocument(
     profileName: String? = null,
 ): ReportDocument {
     val overview = report.overview
+    val pregnancyStatus = report.pregnancy
     val period = ReportText.last90Days()
 
     val tiles = buildList {
@@ -148,6 +149,22 @@ fun buildReportDocument(
                 ),
             )
         }
+        if (pregnancyStatus != null) {
+            add(
+                ReportTile(
+                    pregnancyWeeksLabel(pregnancyStatus),
+                    tr(
+                        fr = "Grossesse",
+                        en = "Pregnancy",
+                        pl = "Ciąża",
+                        uk = "Вагітність",
+                        es = "Embarazo",
+                        de = "Schwangerschaft",
+                    ),
+                    pregnancyReportDetail(pregnancyStatus),
+                ),
+            )
+        }
         if (report.spottingCountLast90Days > 0) {
             add(
                 ReportTile(
@@ -175,7 +192,7 @@ fun buildReportDocument(
 
     val shown = parts.map { it.section }.toSet()
     val categoryBadges = ReportSection.entries
-        .filter { it in sections }
+        .filter { it in sections && it in shown }
         .sortedBy { if (it == ReportSection.ALERTS) 0 else 1 }
         .map { section -> ReportCategoryBadge(section, section.label, section in shown) }
 

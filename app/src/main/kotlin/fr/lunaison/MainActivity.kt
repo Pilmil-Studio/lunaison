@@ -52,7 +52,6 @@ class MainActivity : FragmentActivity() {
                     BuildConfig.VERSION_NAME,
                     link = pendingLink,
                     onLinkHandled = { pendingLink = null },
-                    decoyProfiles = { app.decoyProfiles },
                     biometric = biometric,
                 )
             }

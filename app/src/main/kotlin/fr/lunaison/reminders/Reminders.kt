@@ -174,7 +174,8 @@ object ReminderNotifier {
         val state = CycleAnalyzer.analyze(logs, settings.baseline, today)
 
         when (kind) {
-            ReminderKind.PERIOD -> if (state is CycleState.Known && !state.inPeriod) {
+            // Prévisions en pause (dont la grossesse) : jamais de rappel de règles prévues.
+            ReminderKind.PERIOD -> if (!settings.pausePredictions && state is CycleState.Known && !state.inPeriod) {
                 val days = state.daysUntilNext
                 val text = when {
                     days <= 0 -> tr("Vos règles peuvent arriver d'un jour à l'autre.", "Your period may arrive any day now.", pl = "Miesiączka może pojawić się lada dzień.", uk = "Місячні можуть початися будь-якого дня.", es = "Tu regla puede llegar en cualquier momento.", de = "Deine Periode kann jeden Tag kommen.")
@@ -185,7 +186,8 @@ object ReminderNotifier {
             }
             ReminderKind.LOG -> {
                 val logged = logs.any { it.date == today }
-                if (ReminderPlanner.shouldRemindToLog(state, settings.reminders, today, logged)) {
+                val predictedState = if (settings.pausePredictions) CycleState.Unknown else state
+                if (ReminderPlanner.shouldRemindToLog(predictedState, settings.reminders, today, logged)) {
                     notify(context, kind, settings, tr("Un petit point sur votre journée ?", "A quick check-in on your day?", pl = "Krótko o Twoim dniu?", uk = "Коротко про ваш день?", es = "¿Un momento para tu día?", de = "Kurz zu deinem Tag?"), tr("Quelques secondes pour noter comment vous allez.", "A few seconds to note how you are doing.", pl = "Kilka sekund, by zanotować, jak się czujesz.", uk = "Кілька секунд, щоб записати, як ви почуваєтеся.", es = "Unos segundos para anotar cómo estás.", de = "Ein paar Sekunden, um festzuhalten, wie es dir geht."))
                 }
             }

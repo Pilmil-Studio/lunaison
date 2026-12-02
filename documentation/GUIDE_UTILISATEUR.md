@@ -24,6 +24,7 @@ L'accueil se déroule en **5 étapes** :
 - **Ruban des 7 derniers jours** (`RecentDaysStrip`) : accès direct pour compléter ou relire une journée récente.
 - **Carte centrale du cycle** (`CycleCard`) : jour du cycle, phase en cours, estimation des prochaines règles (ou jours de retard), fenêtre fertile et niveau de probabilité estimée si l'option est activée.
 - **Mode partenaire** : si l'appareil suit le cycle d'une partenaire, affiche la phase actuelle et des conseils d'accompagnement adaptés.
+- **Mode grossesse** (`PregnancyUi`, `PregnancyCalculator`) : carte avec les semaines d'aménorrhée (SA + jours), le trimestre (à partir de 14 et 28 SA), la date prévue (41 SA en français, 40 semaines sinon) et le prochain repère du suivi en France. Actions *« Modifier la date »* et *« Fin de grossesse »* (naissance, grossesse arrêtée, simple désactivation ; aucun motif enregistré). Au-delà de 45 SA, la carte demande si la grossesse est terminée. Seule l'alerte de saignement (14 derniers jours) est évaluée pendant la grossesse.
 - **Actions rapides** : *« Mes règles ont commencé »*, *« Noter ma journée »* (`LogScreen`), *« Respirer »* (`BreathingScreen`), *« Partager »* (`ShareScreen`).
 - **Carrousel à 3 volets** : conseil sourcé du jour (`DailyTip`), prévisions sur 7 jours (`UpcomingForecastCard`), et courbes hormonales pédagogiques (`PhaseHormonesCard`).
 - **Alertes et récapitulatifs** (`AlertCard`, `RecapCard`) : signale les anomalies éventuelles et récapitule le cycle terminé.
@@ -39,9 +40,9 @@ L'accueil se déroule en **5 étapes** :
 
 ### 4. Réglages (`SettingsScreen`)
 - **Rappels** : alerte avant les règles (0 à 7 j), rappel de notation, rappel pilule/traitement.
-- **Mon cycle** : tranche d'âge, affichage fenêtre fertile, suivi symptothermique (glaire + température basale), **mode cycles naturellement irréguliers** (SOPK, périménopause, arrêt de pilule), mise en pause des prévisions (grossesse/allaitement/contraception continue).
-- **Apparence et sécurité** : 4 thèmes (*Prune*, *Sauge*, *Océan*, *Terracotta*) et gestion du code PIN.
-- **Données** : accès au bilan soignant, export CSV (`lunaison.csv`), **sauvegarde chiffrée (`.pilmil`)**, **sauvegarde automatique** vers un dossier de votre choix (phrase secrète, jamais envoyée nulle part), import de sauvegardes avec aperçu avant écriture, vos journées déjà notées ne sont jamais modifiées (`.pilmil`, CSV, ZIP chiffré), et suppression totale irréversible.
+- **Mon cycle** : tranche d'âge, affichage fenêtre fertile, suivi symptothermique (glaire + température basale), **mode cycles naturellement irréguliers** (SOPK, périménopause, arrêt de pilule), mise en pause des prévisions (grossesse/allaitement/contraception continue), **mode grossesse** (saisie de la date des dernières règles ou de la date prévue donnée par l'échographie ; active aussi la pause des prévisions).
+- **Apparence et sécurité** : 4 thèmes (*Prune*, *Sauge*, *Océan*, *Terracotta*) et gestion du code PIN. Avec un code actif : **code leurre** (ouvre 4 cycles factices dans une base en mémoire, sans profils ni sauvegarde automatique, oubliés au verrouillage) et **code d'effacement rapide** (même effet que « Tout effacer », tous profils compris, sans confirmation à la saisie ; une explication est à confirmer avant de le choisir). Les trois codes doivent être différents ; couper le code principal coupe les deux autres.
+- **Données** : accès au bilan soignant, export CSV (`lunaison.csv`), **sauvegarde chiffrée (`.pilmil`)**, **sauvegarde automatique** vers un dossier de votre choix (phrase secrète, jamais envoyée nulle part), import de sauvegardes (`.pilmil`, CSV, ZIP chiffré), et suppression totale irréversible.
 
 ---
 

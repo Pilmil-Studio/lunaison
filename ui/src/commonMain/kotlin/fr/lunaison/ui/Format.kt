@@ -93,6 +93,13 @@ object Format {
 
     fun dayMonth(date: LocalDate): String = rawDayMonth(date, current)
 
+    /** Date complète avec l'année (« 5 décembre 2026 »), pour une échéance qui peut tomber l'an prochain. */
+    fun dayMonthYear(date: LocalDate): String = when (Language.current()) {
+        Language.EN -> "${dayMonth(date)}, ${date.year}"
+        Language.ES -> "${dayMonth(date)} de ${date.year}"
+        else -> "${dayMonth(date)} ${date.year}"
+    }
+
     fun dayOfWeek(date: LocalDate): String = rawDayOfWeek(date, current).capitalized()
 
     fun weekday(date: LocalDate): String {

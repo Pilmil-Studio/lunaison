@@ -25,8 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.InsightTexts
+import fr.lunaison.core.cycle.CycleAlerts
 import fr.lunaison.core.cycle.CycleInsights
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.PregnancyCalculator
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
@@ -80,8 +83,23 @@ fun HealthReportScreen(
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
-    val report = remember(state.logs, cycle, ageGroup) {
-        cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }
+    // Mode grossesse : le bilan mentionne le terme et ne retient que les signaux de grossesse.
+    val pregnancy = remember(state.settings.pregnancyMode, state.settings.pregnancyLmpDate, state.today) {
+        state.settings.pregnancyLmpDate
+            ?.takeIf { state.settings.pregnancyMode }
+            ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
+    }
+    val report = remember(state.logs, cycle, ageGroup, pregnancy) {
+        cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }?.let { base ->
+            if (pregnancy == null) {
+                base
+            } else {
+                base.copy(
+                    alerts = CycleAlerts.evaluatePregnancy(pregnancy.lmpDate, state.logs, state.today),
+                    pregnancy = pregnancy,
+                )
+            }
+        }
     }
     val context = rememberPlatformContext()
     val scope = rememberCoroutineScope()
