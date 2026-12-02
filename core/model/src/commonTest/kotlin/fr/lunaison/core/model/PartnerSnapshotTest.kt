@@ -226,4 +226,160 @@ class PartnerSnapshotTest {
         assertTrue("2" in PartnerPain(PainTendencyLevel.OFTEN, 2).ownSentence())
         assertTrue("2" !in PartnerPain(PainTendencyLevel.OFTEN, 1).ownSentence())
     }
+
+    // --- Format v4 : plage seule, pause, grossesse ---
+
+    private fun rangeSnapshot() = PartnerSnapshot(
+        partnerName = "Camille",
+        sharedAt = today,
+        periods = emptyList(),
+        usualCycleLength = 29,
+        mode = PartnerMode.RANGE_ONLY,
+        rangeEarliest = today.plusDays(10),
+        rangeLatest = today.plusDays(14),
+    )
+
+    private fun pausedSnapshot() = PartnerSnapshot(
+        partnerName = "Camille",
+        sharedAt = today,
+        periods = emptyList(),
+        mode = PartnerMode.PAUSED,
+    )
+
+    private fun pregnancySnapshot() = PartnerSnapshot(
+        partnerName = "Camille",
+        sharedAt = today,
+        periods = emptyList(),
+        mode = PartnerMode.PREGNANCY,
+        dueDate = today.plusDays(200),
+    )
+
+    /** Reconstruit un code avec un contrôle d'intégrité correct, pour tester les champs un à un. */
+    private fun v4Code(parts: List<String>): String {
+        val body = parts.joinToString("|")
+        val crc = (Crc32.of(body.encodeToByteArray()) and 0xFFFF).toString(16).padStart(4, '0')
+        return reencode("$body|$crc")
+    }
+
+    @Test
+    fun `v2 et v3 restent identiques octet pour octet`() {
+        val v2 = payloadOf(sampleSnapshot().encode())
+        val body2 = "v2|Camille|${today.toEpochDay()}|28|1|" + sampleSnapshot().periods.joinToString(",") { "${it.start.toEpochDay()}:${it.length}" }
+        val crc2 = (Crc32.of(body2.encodeToByteArray()) and 0xFFFF).toString(16).padStart(4, '0')
+        assertEquals("$body2|$crc2", v2)
+
+        val v3 = payloadOf(withPain(PainTendencyLevel.OFTEN, 2).encode())
+        val body3 = body2.replaceFirst("v2|", "v3|") + "|O2"
+        val crc3 = (Crc32.of(body3.encodeToByteArray()) and 0xFFFF).toString(16).padStart(4, '0')
+        assertEquals("$body3|$crc3", v3)
+    }
+
+    @Test
+    fun `aller-retour v4 pour la plage seule la pause et la grossesse`() {
+        listOf(rangeSnapshot(), pausedSnapshot(), pregnancySnapshot()).forEach { original ->
+            val code = original.encode()
+            assertTrue(payloadOf(code).startsWith("v4|"))
+            assertEquals(11, payloadOf(code).split("|").size)
+            assertEquals(original, PartnerSnapshot.decode(code, today = today))
+            assertTrue(original.isPlausible(today))
+        }
+        val withPain = rangeSnapshot().copy(pain = PartnerPain(PainTendencyLevel.OFTEN, 3))
+        assertEquals(withPain, PartnerSnapshot.decode(withPain.encode(), today = today))
+    }
+
+    @Test
+    fun `la plage seule ne transporte aucune regle passee ni fenetre fertile`() {
+        val noisy = rangeSnapshot().copy(periods = emptyList(), showFertility = true)
+        val payload = payloadOf(noisy.encode()).split("|")
+        assertEquals("", payload[5])
+        assertEquals("0", payload[4])
+        assertTrue(PartnerSnapshot.decode(noisy.encode(), today = today)?.periods?.isEmpty() == true)
+    }
+
+    @Test
+    fun `la pause et la grossesse ne transportent pas la douleur`() {
+        val paused = pausedSnapshot().copy(pain = PartnerPain(PainTendencyLevel.OFTEN, 2))
+        assertNull(PartnerSnapshot.decode(paused.encode(), today = today)?.pain)
+        assertEquals("", payloadOf(paused.encode()).split("|")[9])
+    }
+
+    @Test
+    fun `decode refuse un code v4 altere ou tronque`() {
+        listOf(rangeSnapshot(), pausedSnapshot(), pregnancySnapshot()).forEach { original ->
+            val code = original.encode()
+            val tampered = code.dropLast(1) + if (code.last() == 'A') 'B' else 'A'
+            assertNull(PartnerSnapshot.decode(tampered, today = today))
+            assertNull(PartnerSnapshot.decode(code.dropLast(4), today = today))
+            // Mode modifié sans recalculer le contrôle d'intégrité.
+            val parts = payloadOf(code).split("|").toMutableList()
+            parts[6] = if (parts[6] == "P") "G" else "P"
+            assertNull(PartnerSnapshot.decode(reencode(parts.joinToString("|")), today = today))
+        }
+    }
+
+    @Test
+    fun `decode refuse les champs v4 incoherents meme avec un controle correct`() {
+        val shared = today.toEpochDay().toString()
+        fun v4(mode: String, a: String, b: String, pain: String = "", fert: String = "0", periods: String = "") =
+            v4Code(listOf("v4", "Lou", shared, "28", fert, periods, mode, a, b, pain))
+        val ok = today.plusDays(10).toEpochDay().toString()
+        val ok2 = today.plusDays(13).toEpochDay().toString()
+        assertNotNull(PartnerSnapshot.decode(v4("R", ok, ok2), today = today))
+        assertNotNull(PartnerSnapshot.decode(v4("P", "", ""), today = today))
+        assertNotNull(PartnerSnapshot.decode(v4("G", today.plusDays(100).toEpochDay().toString(), ""), today = today))
+
+        assertNull(PartnerSnapshot.decode(v4("X", "", ""), today = today))
+        assertNull(PartnerSnapshot.decode(v4("R", ok2, ok), today = today)) // fin avant le début
+        assertNull(PartnerSnapshot.decode(v4("R", ok, today.plusDays(200).toEpochDay().toString()), today = today)) // plage trop large
+        assertNull(PartnerSnapshot.decode(v4("R", today.minusDays(100).toEpochDay().toString(), ok), today = today))
+        assertNull(PartnerSnapshot.decode(v4("R", "", ""), today = today))
+        assertNull(PartnerSnapshot.decode(v4("P", ok, ""), today = today))
+        assertNull(PartnerSnapshot.decode(v4("G", today.plusDays(100).toEpochDay().toString(), ok), today = today))
+        assertNull(PartnerSnapshot.decode(v4("R", ok, ok2, fert = "1"), today = today))
+        assertNull(PartnerSnapshot.decode(v4("P", "", "", pain = "O2"), today = today))
+        // Un code v4 avec un nombre de champs inattendu.
+        assertNull(PartnerSnapshot.decode(v4Code(listOf("v4", "Lou", shared, "28", "0", "", "P", "", "")), today = today))
+    }
+
+    @Test
+    fun `decode refuse un terme hors des 45 semaines`() {
+        fun gestation(offsetDays: Long) = pregnancySnapshot().copy(dueDate = today.plusDays(offsetDays))
+        assertNotNull(PartnerSnapshot.decode(gestation(315).encode(), today = today))
+        assertNull(PartnerSnapshot.decode(gestation(316).encode(), today = today))
+        assertNull(PartnerSnapshot.decode(gestation(-36).encode(), today = today))
+        assertFalse(gestation(316).isPlausible(today))
+        assertTrue(gestation(-35).isPlausible(today))
+    }
+
+    @Test
+    fun `mergeWith un v4 remplace l'etat et garde l'historique sans l'afficher`() {
+        val old = sampleSnapshot() // v2 : 3 règles, fenêtre fertile
+        val later = today.plusDays(20)
+        listOf(
+            rangeSnapshot().copy(sharedAt = later, rangeEarliest = later.plusDays(5), rangeLatest = later.plusDays(9)),
+            pausedSnapshot().copy(sharedAt = later),
+            pregnancySnapshot().copy(sharedAt = later, dueDate = later.plusDays(150)),
+        ).forEach { update ->
+            val merged = old.mergeWith(update)
+            assertEquals(update.mode, merged.mode)
+            assertEquals(update.rangeEarliest, merged.rangeEarliest)
+            assertEquals(update.dueDate, merged.dueDate)
+            assertEquals(old.periods, merged.periods)
+            assertEquals("Camille", merged.partnerName)
+            // L'état fusionné survit à l'enregistrement (encode puis decode), historique compris.
+            assertEquals(merged, PartnerSnapshot.decode(merged.encode(), today = later))
+        }
+    }
+
+    @Test
+    fun `mergeWith un v2 apres un v4 revient au cycle`() {
+        val paused = pausedSnapshot()
+        val update = sampleSnapshot().copy(sharedAt = today.plusDays(30))
+        val merged = paused.mergeWith(update)
+        assertEquals(PartnerMode.CYCLE, merged.mode)
+        assertNull(merged.dueDate)
+        assertNull(merged.rangeEarliest)
+        assertEquals(update.periods, merged.periods)
+        assertTrue(payloadOf(merged.encode()).startsWith("v2|"))
+    }
 }

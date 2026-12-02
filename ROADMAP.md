@@ -9,7 +9,7 @@
   - Imports, par ordre de priorité : Flo (export JSON demandé au support), export Apple Santé (`export.zip`, utile pour passer d'iPhone à Android), Health Connect étendu (température basale, glaire, test d'ovulation, saignement entre les règles), drip (CSV documenté), Natural Cycles (seulement avec un export réel pour valider le format).
   - Rappel de changement de protection : désactivé par défaut, bouton « protection mise » visible pendant les règles seulement, durée réglable par type, notification neutre.
   - Étiquettes du jour (maladie, nuit courte, alcool, voyage, stress) : contexte pour le bilan, et exclusion automatique des relevés de température faussés.
-  - Partage partenaire : option « seulement la prochaine plage » (sans l'historique), transmission de la pause et du mode grossesse, date du partage bien visible côté partenaire.
+  - Partage partenaire : option « seulement la prochaine plage » (sans l'historique), transmission de la pause et du mode grossesse, date du partage bien visible côté partenaire. **Fait sur la branche `partage`** (format `v4`, non compilé, non testé).
   - Après le mode grossesse, un mode post-partum : prévisions en pause jusqu'aux premières règles, puis mode cycles irréguliers proposé.
   - À décider : brancher `AdaptiveCyclePredictor` (écrit et testé, pas utilisé) à la place de la médiane de `CycleAnalyzer`.
   - Plus tard, si demandé : glaire en deux critères (sensation, aspect) ; libellé « je ne me souviens pas » sur la date des dernières règles à l'accueil.
