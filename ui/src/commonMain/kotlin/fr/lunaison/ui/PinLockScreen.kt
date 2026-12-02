@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.PinThrottle
-import fr.lunaison.core.data.UnlockResult
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -133,8 +132,6 @@ fun PinUnlockScreen(
                         AppSettings(pinHash = expectedHash, decoyPinHash = decoyHash, wipePinHash = wipeHash),
                     )
                 }
-                val ok = result == UnlockResult.REAL
-                val decoy = result == UnlockResult.DECOY
                 verifying = false
                 if (match != AppSettings.PinMatchResult.INVALID) {
                     val reset = PinThrottle.onSuccess()
