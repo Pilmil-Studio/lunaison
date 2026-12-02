@@ -28,6 +28,9 @@ class ManifestRulesTest {
                 // Rappels à l'heure exacte (pilule) : sans elles, Android peut différer l'alarme de plusieurs heures.
                 "android.permission.SCHEDULE_EXACT_ALARM",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
+                // Import facultatif depuis Health Connect, en lecture seule.
+                "android.permission.health.READ_MENSTRUATION",
+                "android.permission.health.READ_HEALTH_DATA_HISTORY",
             ),
             permissions,
         )
