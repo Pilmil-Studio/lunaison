@@ -1,6 +1,7 @@
 package fr.lunaison.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.designsystem.CalendarColors
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.SectionTitle
@@ -317,15 +319,19 @@ private fun DrawScope.drawDashedEdges(color: Color, width: Float, height: Float,
     drawLine(color, Offset(0f, height - stroke / 2), Offset(width, height - stroke / 2), strokeWidth = stroke, pathEffect = effect)
 }
 
+/** Traces : fond doux cerné d'un contour (≥ 3:1 avec le fond), pour ne pas dépendre du seul fond pâle. */
+@Composable
+private fun Modifier.spottingBand(shape: Shape): Modifier =
+    background(CalendarColors.spotting, shape).border(CalendarColors.SpottingOutlineWidth, CalendarColors.spottingOutline, shape)
+
 @Composable
 private fun DayBand(info: CellInfo) {
-    val colors = MaterialTheme.colorScheme
     val shape = bandShape(info.joinStart, info.joinEnd)
     val base = Modifier.fillMaxWidth().height(BandHeight)
     when (info.mark) {
-        DayMark.PERIOD -> Box(base.background(colors.secondary, shape))
-        DayMark.SPOTTING -> Box(base.background(colors.secondaryContainer, shape))
-        DayMark.PREDICTED -> Box(base.predictedBand(colors.secondary, shape, info.column))
+        DayMark.PERIOD -> Box(base.background(CalendarColors.period, shape))
+        DayMark.SPOTTING -> Box(base.spottingBand(shape))
+        DayMark.PREDICTED -> Box(base.predictedBand(CalendarColors.predicted, shape, info.column))
         DayMark.NONE -> Unit
     }
 }
@@ -349,9 +355,9 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     val clickable = !date.isAfter(today)
     val isToday = date == today
     val foreground = when {
-        isToday -> colors.onPrimary
-        info.mark == DayMark.PERIOD -> colors.onSecondary
-        info.mark == DayMark.SPOTTING -> colors.onSecondaryContainer
+        isToday -> CalendarColors.onToday
+        info.mark == DayMark.PERIOD -> CalendarColors.onPeriod
+        info.mark == DayMark.SPOTTING -> CalendarColors.onSpotting
         clickable || info.mark == DayMark.PREDICTED -> colors.onSurface
         else -> colors.onSurfaceVariant
     }
@@ -368,7 +374,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         DayBand(info)
-        if (isToday) Box(Modifier.size(BandHeight).clip(CircleShape).background(colors.primary))
+        if (isToday) Box(Modifier.size(BandHeight).clip(CircleShape).background(CalendarColors.today))
         Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
         if (info.fertile && !isToday) {
             // Fenêtre fertile : simple filet sous le chiffre, volontairement discret.
@@ -379,7 +385,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
                     .width(14.dp)
                     .height(2.dp)
                     .clip(CircleShape)
-                    .background(colors.tertiary.copy(alpha = 0.6f)),
+                    .background(CalendarColors.fertile),
             )
         }
         if (info.logged) {
@@ -390,7 +396,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
                     .padding(top = 1.dp)
                     .size(4.dp)
                     .clip(CircleShape)
-                    .background(colors.onSurfaceVariant),
+                    .background(CalendarColors.logged),
             )
         }
     }
@@ -398,7 +404,6 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
 
 @Composable
 private fun Legend(showFertility: Boolean) {
-    val colors = MaterialTheme.colorScheme
     @OptIn(ExperimentalLayoutApi::class)
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -407,16 +412,16 @@ private fun Legend(showFertility: Boolean) {
     ) {
         val swatch = Modifier.width(28.dp).height(14.dp)
         val pill = RoundedCornerShape(7.dp)
-        LegendItem(tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode")) { Box(swatch.background(colors.secondary, pill)) }
-        LegendItem(tr("Traces", "Spotting", pl = "Plamienie", uk = "Мажучі виділення", es = "Manchado", de = "Schmierblutung")) { Box(swatch.background(colors.secondaryContainer, pill)) }
-        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) { Box(swatch.predictedBand(colors.secondary, pill, 0)) }
+        LegendItem(tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode")) { Box(swatch.background(CalendarColors.period, pill)) }
+        LegendItem(tr("Traces", "Spotting", pl = "Plamienie", uk = "Мажучі виділення", es = "Manchado", de = "Schmierblutung")) { Box(swatch.spottingBand(pill)) }
+        LegendItem(tr("Prévues", "Predicted", pl = "Prognozowane", uk = "Прогнозовані", es = "Previstas", de = "Vorhergesagt")) { Box(swatch.predictedBand(CalendarColors.predicted, pill, 0)) }
         if (showFertility) {
             LegendItem(tr("Fenêtre fertile", "Fertile window", pl = "Dni płodne", uk = "Фертильне вікно", es = "Ventana fértil", de = "Fruchtbares Fenster")) {
-                Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(colors.tertiary.copy(alpha = 0.6f)))
+                Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(CalendarColors.fertile))
             }
         }
-        LegendItem(tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute")) { Box(Modifier.size(16.dp).clip(CircleShape).background(colors.primary)) }
-        LegendItem(tr("Jour noté", "Day logged", pl = "Dzień zapisany", uk = "День записано", es = "Día anotado", de = "Tag eingetragen")) { Box(Modifier.size(4.dp).clip(CircleShape).background(colors.onSurfaceVariant)) }
+        LegendItem(tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute")) { Box(Modifier.size(16.dp).clip(CircleShape).background(CalendarColors.today)) }
+        LegendItem(tr("Jour noté", "Day logged", pl = "Dzień zapisany", uk = "День записано", es = "Día anotado", de = "Tag eingetragen")) { Box(Modifier.size(4.dp).clip(CircleShape).background(CalendarColors.logged)) }
     }
 }
 

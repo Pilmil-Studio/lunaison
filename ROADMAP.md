@@ -17,8 +17,8 @@
   - Intégration de `pilmil-core` (`BackupVault` `.pilmil` AES-256-GCM) pour mutualiser l'export chiffré.
 
 ## 2. Aspect visuel & UX
-- Couleurs du calendrier : définir `tertiary` dans les 8 jeux (le trait « fertile » prend aujourd'hui le violet Material par défaut, 2,6:1 en thème clair) ; contour ou motif sur les « traces », à 1,2–1,4:1 du fond ; trois couleurs sémantiques (noté, prévu, fertile) indépendantes de la palette d'accent.
-- Étendre `ThemeContrastTest` aux couleurs translucides et au thème dynamique Android.
+- ~~Couleurs du calendrier : `tertiary` défini dans les 8 jeux, contour sur les « traces », rôles sémantiques regroupés dans `CalendarColors`~~ (fait sur la branche `couleurs`, non compilé).
+- ~~Étendre `ThemeContrastTest` : `tertiary`, contour des traces, mélange alpha~~ (fait sur la branche `couleurs`, non exécuté ; thème dynamique Android à contrôler sur appareil).
 - Respecter le réglage système « réduire les animations » (durées d'animation nommées et centralisées).
 - Audit visuel des écrans secondaires en mode nuit et avec grandes polices système (TalkBack / contraste AA-AAA).
 - Maintien des captures d'écran Paparazzi à jour pour les fiches stores (6 langues).

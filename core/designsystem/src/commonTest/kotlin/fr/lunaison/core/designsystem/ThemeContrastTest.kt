@@ -3,6 +3,7 @@ package fr.lunaison.core.designsystem
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import kotlin.test.assertEquals
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -31,6 +32,8 @@ class ThemeContrastTest {
         "error/surface" to (c.error to c.surface),
         "error/background" to (c.error to c.background),
         "onErrorContainer/errorContainer" to (c.onErrorContainer to c.errorContainer),
+        "onTertiary/tertiary" to (c.onTertiary to c.tertiary),
+        "onTertiaryContainer/tertiaryContainer" to (c.onTertiaryContainer to c.tertiaryContainer),
     ) + containerPairs(c)
 
     /** Surfaces tonales : texte et texte secondaire lisibles sur toute l'échelle surfaceContainerLowest..Highest. */
@@ -55,6 +58,19 @@ class ThemeContrastTest {
         "primary/primaryContainer" to (c.primary to c.primaryContainer),
         "outline/surfaceContainerLow (carte)" to (c.outline to c.surfaceContainerLow),
         "primary/surfaceContainerHigh (onglets)" to (c.primary to c.surfaceContainerHigh),
+        "tertiary/background (filet fertile)" to (c.tertiary to c.background),
+        "tertiary/surface (filet fertile)" to (c.tertiary to c.surface),
+        "secondary/background (contour des traces)" to (c.secondary to c.background),
+        "secondary/surface (contour des traces)" to (c.secondary to c.surface),
+        // Bords en pointillés des jours prévus, dessinés sur leur teinte de fond (alpha 0,10 dans CalendarScreen).
+        "secondary/fond prévu teinté (pointillés)" to (c.secondary to blend(c.secondary, 0.10f, c.background)),
+    )
+
+    /** Mélange [fg] translucide (opacité [alpha]) sur [bg] opaque : couleur réellement perçue. */
+    private fun blend(fg: Color, alpha: Float, bg: Color) = Color(
+        red = fg.red * alpha + bg.red * (1 - alpha),
+        green = fg.green * alpha + bg.green * (1 - alpha),
+        blue = fg.blue * alpha + bg.blue * (1 - alpha),
     )
 
     @Test
@@ -74,4 +90,15 @@ class ThemeContrastTest {
         }
         assertTrue(failures.isEmpty(), "Bordure ou état sous 3:1 : $failures")
     }
+
+    @Test
+    fun blendEndpoints() {
+        val fg = Color(0xFF204060)
+        val bg = Color(0xFFF0F0F0)
+        assertEquals(fg.red, blend(fg, 1f, bg).red, 0.01f)
+        assertEquals(bg.blue, blend(fg, 0f, bg).blue, 0.01f)
+    }
+
+    // Thème dynamique Android (Material You) : couleurs tirées du fond d'écran, donc non testables hors appareil.
+    // Le calendrier n'y utilise que des rôles du jeu (tertiary, secondary…) : à contrôler à la main sur un appareil.
 }
