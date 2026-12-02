@@ -440,7 +440,7 @@ class TemperatureAnalysisTest {
     }
 
     @Test
-    fun `deux cycles complets sans temperature : la fenetre fertile demande plus de cycles`() {
+    fun `deux cycles complets sans temperature - la fenetre fertile demande plus de cycles`() {
         val state = known(CycleAnalyzer.analyze(history(28, 28), null, D0.plusDays(56 + 10)))
         assertEquals(2, state.stats.completedCycles)
         assertEquals(FertilityStatus.NEEDS_MORE_CYCLES, state.fertilityStatus)
