@@ -71,6 +71,8 @@ fun PinUnlockScreen(
     decoyHash: String?,
     wipeHash: String?,
     onResult: (AppSettings.PinMatchResult) -> Unit,
+    /** Déverrouillage par empreinte ou visage : proposé d'emblée s'il est activé ; il ouvre toujours la vraie base. */
+    biometric: BiometricUnlock? = null,
 ) {
     val throttleStore = rememberPinThrottleStore()
     val scope = rememberCoroutineScope()
@@ -91,6 +93,20 @@ fun PinUnlockScreen(
 
     val remainingMs = PinThrottle.remainingMs(throttleState, nowMs)
     val isBlocked = remainingMs > 0L
+
+    fun unlockedByBiometric() {
+        val reset = PinThrottle.onSuccess()
+        throttleState = reset
+        throttleStore.save(reset)
+        onResult(AppSettings.PinMatchResult.PRIMARY)
+    }
+
+    fun askBiometric() {
+        biometric?.authenticate(DiscretionTexts.biometricPromptTitle, DiscretionTexts.useCode) { unlockedByBiometric() }
+    }
+
+    // La demande du système s'affiche d'elle-même à chaque ouverture ; « Utiliser le code » la referme.
+    LaunchedEffect(biometric) { if (biometric != null) askBiometric() }
 
     LaunchedEffect(throttleState, isBlocked) {
         if (!isBlocked) return@LaunchedEffect
@@ -207,6 +223,12 @@ fun PinUnlockScreen(
                 ) {
                     header(Modifier)
                     keypad()
+                }
+            }
+            if (biometric != null) {
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = { askBiometric() }, enabled = !isBlocked) {
+                    Text(DiscretionTexts.useBiometric)
                 }
             }
         }

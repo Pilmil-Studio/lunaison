@@ -1,0 +1,5 @@
+• Täuschungscode, Fingerabdruck oder Gesicht, diskrete Benachrichtigungen und Widget.
+• Kurzbefehle „Meinen Tag eintragen“ und „Meine Periode hat begonnen“.
+• Importe mit Vorschau, Health Connect und Clue-Exporte: bereits eingetragene Tage werden nie überschrieben.
+• Rechte und Hilfen nach Land, Einstellungen „Meine Daten“ nach Bedarf geordnet.
+• Alpha-Version: Dein Feedback ist wertvoll.

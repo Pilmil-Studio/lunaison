@@ -1,0 +1,5 @@
+• Kod wabik, odcisk palca lub twarz, dyskretne powiadomienia i widżet.
+• Skróty „Zapisz mój dzień” i „Zaczęła się miesiączka”.
+• Importy z podglądem, Health Connect i eksporty Clue: już zapisane dni nigdy nie są nadpisywane.
+• Prawa i pomoc według kraju, ustawienia „Moje dane” uporządkowane według potrzeb.
+• Wersja alfa: Twoje uwagi są cenne.

@@ -88,6 +88,9 @@ fun AppSettings.withGlobalFrom(main: AppSettings): AppSettings = copy(
     pinHash = main.pinHash,
     decoyPinHash = main.decoyPinHash,
     wipePinHash = main.wipePinHash,
+    biometricUnlock = main.biometricUnlock,
+    discreetNotifications = main.discreetNotifications,
+    country = main.country,
     themePalette = main.themePalette,
     reviewPromptDismissed = main.reviewPromptDismissed,
 )
