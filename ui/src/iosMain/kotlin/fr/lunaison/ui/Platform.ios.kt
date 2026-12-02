@@ -108,6 +108,7 @@ import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
+import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
@@ -650,6 +651,21 @@ actual fun syncReminders(settings: AppSettings, prediction: Prediction?) {
         val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = false)
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(ID_PERIOD_REMINDER, content, trigger), withCompletionHandler = null)
     }
+}
+
+private const val ID_PROTECTION_REMINDER = "lunaison.reminder.protection"
+
+actual fun scheduleProtectionReminder(context: PlatformContext, afterHours: Int?) {
+    val center = UNUserNotificationCenter.currentNotificationCenter()
+    center.removePendingNotificationRequestsWithIdentifiers(listOf(ID_PROTECTION_REMINDER))
+    if (afterHours == null) return
+    val content = UNMutableNotificationContent().apply {
+        setTitle("Lunaison")
+        setBody(tr("Vous avez un rappel.", "You have a reminder.", pl = "Masz przypomnienie.", uk = "У вас є нагадування.", es = "Tienes un recordatorio.", de = "Du hast eine Erinnerung."))
+        setSound(UNNotificationSound.defaultSound())
+    }
+    val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(afterHours * 3600.0, repeats = false)
+    center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(ID_PROTECTION_REMINDER, content, trigger), withCompletionHandler = null)
 }
 
 actual fun currentElapsedRealtimeMs(): Long =

@@ -343,13 +343,22 @@ internal object ArticlesFr {
                 ),
             ),
             Section(
+                "Ce que Lunaison fait de votre température",
+                listOf(
+                    "Lunaison cherche une montée durable : trois relevés de suite au-dessus des six précédents, le troisième d'au moins 0,2 °C au-dessus. Il faut donc au moins six relevés avant la montée ; les jours sans relevé ne gênent pas.",
+                    "Une montée confirme après coup que l'ovulation a probablement eu lieu la veille du premier relevé haut ; elle ne la prévoit pas. Les règles suivent en général 10 à 16 jours plus tard. Lunaison compte 13 jours tant qu'elle n'a pas mesuré au moins deux de vos cycles, puis utilise votre propre valeur : la date des prochaines règles devient alors plus précise.",
+                    "Un relevé faussé (fièvre, nuit courte, alcool, réveil décalé) peut créer une fausse montée : mieux vaut ne pas le noter, ou l'effacer. Les valeurs hors de 35,0–37,8 °C sont ignorées.",
+                    "Ce calcul ne remplace pas une méthode apprise avec une formatrice ou un formateur, et il n'est pas une contraception.",
+                ),
+            ),
+            Section(
                 "À quoi sert ce suivi",
                 listOf(
                     "Ces deux repères permettent de confirmer a posteriori que l'ovulation a bien eu lieu, ou de mieux cibler la période fertile dans un projet de grossesse. En revanche, l'observation seule sans apprentissage structuré ne constitue pas une méthode contraceptive fiable.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
     )
 
     val transitions = Article(

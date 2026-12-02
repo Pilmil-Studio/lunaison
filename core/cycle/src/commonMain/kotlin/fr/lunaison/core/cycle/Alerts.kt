@@ -295,12 +295,14 @@ object CycleAlerts {
         if (recentPeriods.any { it.length > CycleConfig.MAX_NORMAL_PERIOD }) alerts += AlertKind.LONG_PERIOD
         if (recentPeriods.count { it.heavyDays >= 3 } >= 2) alerts += AlertKind.HEAVY_FLOW
 
-        val plausible = state.cycles.filter { it.isPlausible }
+        // Les cycles comparés se suivent : un cycle de plus de 90 jours (oubli de saisie, grossesse) coupe la série,
+        // pour ne pas comparer le premier cycle d'après à un cycle d'avant.
+        val recentRun = state.cycles.takeLastWhile { it.isPlausible }
         val range = CycleConfig.normalCycleRange(ageGroup)
-        if (plausible.size >= 2 && plausible.takeLast(2).all { it.length !in range }) alerts += AlertKind.CYCLE_LENGTH
+        if (recentRun.size >= 2 && recentRun.takeLast(2).all { it.length !in range }) alerts += AlertKind.CYCLE_LENGTH
 
         // À l'adolescence, des cycles irréguliers sont habituels les premières années (ACOG, 2015).
-        val lastSix = plausible.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }
+        val lastSix = recentRun.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }
         if (ageGroup == AgeGroup.ADULT && lastSix.size >= 4 && lastSix.max() - lastSix.min() > CycleConfig.MAX_NORMAL_VARIATION) {
             alerts += AlertKind.IRREGULAR
         }

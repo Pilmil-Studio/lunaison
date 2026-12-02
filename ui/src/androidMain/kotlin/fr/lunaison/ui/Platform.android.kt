@@ -671,6 +671,33 @@ actual fun hideBackupCardUntil(context: PlatformContext, date: LocalDate) {
     AutoBackupConfig(context).cardHiddenUntil = date
 }
 
+/** Même identité que `ProtectionReminderReceiver` dans le module app : les deux modules ne se voient pas dans ce sens. */
+private const val PROTECTION_RECEIVER_CLASS = "fr.lunaison.reminders.ProtectionReminderReceiver"
+private const val PROTECTION_REQUEST_CODE = 100
+
+// L'autorisation des alarmes exactes est vérifiée juste avant ; sans elle, l'alarme reste permise en veille mais peut être décalée de quelques minutes.
+@android.annotation.SuppressLint("MissingPermission", "ScheduleExactAlarm")
+actual fun scheduleProtectionReminder(context: PlatformContext, afterHours: Int?) {
+    val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+    val intent = Intent().setClassName(context.packageName, PROTECTION_RECEIVER_CLASS)
+    val pending = android.app.PendingIntent.getBroadcast(
+        context,
+        PROTECTION_REQUEST_CODE,
+        intent,
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    if (afterHours == null) {
+        alarms.cancel(pending)
+        return
+    }
+    val triggerAt = System.currentTimeMillis() + afterHours * 3_600_000L
+    // Un nouvel appel remplace l'alarme précédente (même PendingIntent).
+    val exact = exactAlarmsAllowed(context) && runCatching {
+        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+    }.isSuccess
+    if (!exact) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+}
+
 actual fun onAllDataErased(context: PlatformContext) = AutoBackup.onAllDataErased(context)
 
 actual suspend fun readRestoreOffer(context: PlatformContext): RestoreOffer? = withContext(Dispatchers.IO) {

@@ -83,6 +83,8 @@ import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
 
 @Composable
 fun HomeScreen(
@@ -107,6 +109,16 @@ fun HomeScreen(
     var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
     var showPregnancyEnd by rememberSaveable { mutableStateOf(false) }
     var showPregnancyAfterCare by rememberSaveable { mutableStateOf(false) }
+    var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
+    // Fin de grossesse : l'issue choisie (ordinal de PregnancyEnding) attend la date de fin, gardée jusqu'à la proposition de pause.
+    var endingChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    var endedOnDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showEditEndedOn by rememberSaveable { mutableStateOf(false) }
+    var offerAfterBirth by rememberSaveable { mutableStateOf(false) }
+    val platformContext = rememberPlatformContext()
+    // Après la grossesse : tant que la date est gardée, l'accueil l'adapte ; un saignement noté ensuite ouvre la proposition de reprise.
+    val postpartum = state.settings.postpartumSince != null && paused
+    val postpartumReturn = remember(state.settings, state.logs) { postpartumReturnCandidate(state.settings, state.logs) }
 
     // Mode grossesse : la carte remplace « Prévisions en pause » (elle ferait doublon). Au-delà de 45 SA le calcul
     // s'arrête et l'accueil demande si la grossesse est terminée.
@@ -136,6 +148,7 @@ fun HomeScreen(
                 onConfirm = { lmp ->
                     showPregnancyDate = false
                     actions.updateSettings { it.startPregnancy(lmp) }
+                    scheduleProtectionReminder(platformContext, null)
                 },
                 onDismiss = { showPregnancyDate = false },
             )
@@ -144,12 +157,47 @@ fun HomeScreen(
             PregnancyEndDialog(
                 onChoose = { ending ->
                     showPregnancyEnd = false
-                    // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait.
-                    actions.updateSettings { it.endPregnancy() }
-                    if (ending == PregnancyEnding.STOPPED) showPregnancyAfterCare = true
+                    endingChoice = ending.ordinal
                 },
                 onDismiss = { showPregnancyEnd = false },
             )
+        }
+        endingChoice?.let { choice ->
+            // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait, seulement la date de fin.
+            PregnancyEndDateDialog(
+                today = state.today,
+                lmp = state.settings.pregnancyLmpDate,
+                initial = state.today,
+                onConfirm = { endedOn ->
+                    endingChoice = null
+                    endedOnDay = endedOn.toEpochDay()
+                    actions.updateSettings { it.endPregnancy() }
+                    // Un rappel de protection déjà posé ne doit pas arriver après la fin du suivi.
+                    scheduleProtectionReminder(platformContext, null)
+                    val ending = PregnancyEnding.entries[choice]
+                    offerAfterBirth = ending == PregnancyEnding.BORN
+                    if (ending == PregnancyEnding.STOPPED) showPregnancyAfterCare = true else showPostpartumOffer = true
+                },
+                onDismiss = { endingChoice = null },
+            )
+        }
+        if (showEditEndedOn) {
+            val since = state.settings.postpartumSince
+            if (since == null) {
+                showEditEndedOn = false
+            } else {
+                // La date de départ est déjà effacée : pas de borne basse, seulement « pas dans le futur ».
+                PregnancyEndDateDialog(
+                    today = state.today,
+                    lmp = null,
+                    initial = since,
+                    onConfirm = { endedOn ->
+                        showEditEndedOn = false
+                        actions.updateSettings { it.keepPostpartumPause(endedOn) }
+                    },
+                    onDismiss = { showEditEndedOn = false },
+                )
+            }
         }
         if (showPregnancyAfterCare) {
             PregnancyAfterCareDialog(
@@ -157,7 +205,22 @@ fun HomeScreen(
                     showPregnancyAfterCare = false
                     onArticle("consulter")
                 },
-                onDismiss = { showPregnancyAfterCare = false },
+                onDismiss = {
+                    showPregnancyAfterCare = false
+                    showPostpartumOffer = true
+                },
+            )
+        }
+        if (showPostpartumOffer) {
+            PostpartumOfferDialog(
+                // Le repère sur l'allaitement n'est donné qu'après « Mon bébé est né », jamais après un arrêt de grossesse.
+                afterBirth = offerAfterBirth,
+                onKeepPaused = {
+                    showPostpartumOffer = false
+                    val endedOn = endedOnDay?.let { LocalDate.ofEpochDay(it) } ?: state.today
+                    actions.updateSettings { it.keepPostpartumPause(endedOn) }
+                },
+                onDismiss = { showPostpartumOffer = false },
             )
         }
 
@@ -221,6 +284,8 @@ fun HomeScreen(
             PartnerSnapshotCard(
                 snapshot = followed,
                 cycle = followedCycle,
+                today = state.today,
+                onArticle = onArticle,
                 onRescan = {
                     scannerTargetIndex = effectivePartnerIndex
                     showPartnerScanner = true
@@ -233,19 +298,22 @@ fun HomeScreen(
                 },
                 showFertilityWindow = state.settings.isAdult,
             )
-            val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
-            SectionTitle(tr("Comprendre sa phase actuelle", "Understand their current phase", pl = "Zrozum jej obecną fazę", uk = "Зрозуміти поточну фазу партнерки", es = "Entender su fase actual", de = "Die aktuelle Phase verstehen"))
-            LunaCard {
-                Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
-                Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Konkretne sposoby wsparcia:", uk = "Як конкретно підтримати:", es = "Formas concretas de ayudar:", de = "Konkrete Unterstützung:"),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                guide.supportTips.forEach { Bullet(it) }
-                TextButton(onClick = { onArticle("entourage") }) {
-                    Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+            // Phase détaillée seulement quand les règles passées sont transportées (v2/v3) : pas en plage seule, pause ou grossesse.
+            if (followedCycle != null) {
+                val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
+                SectionTitle(tr("Comprendre sa phase actuelle", "Understand their current phase", pl = "Zrozum jej obecną fazę", uk = "Зрозуміти поточну фазу партнерки", es = "Entender su fase actual", de = "Die aktuelle Phase verstehen"))
+                LunaCard {
+                    Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
+                    Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Konkretne sposoby wsparcia:", uk = "Як конкретно підтримати:", es = "Formas concretas de ayudar:", de = "Konkrete Unterstützung:"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    guide.supportTips.forEach { Bullet(it) }
+                    TextButton(onClick = { onArticle("entourage") }) {
+                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                    }
                 }
             }
             if (cycle is CycleState.Unknown && todayLog.isEmpty) {
@@ -306,11 +374,30 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
+                            if (postpartum) {
+                                tr(
+                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, leur retour varie beaucoup. L'ovulation peut revenir avant les premières règles : une grossesse est possible dès ce moment. Parlez contraception avec une sage-femme ou un médecin.",
+                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period: pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
+                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką: ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
+                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних: вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
+                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla: el embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
+                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren: Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
+                                )
+                            } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false) } }) {
-                            Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (postpartum) {
+                                TextButton(onClick = { showEditEndedOn = true }) {
+                                    Text(tr("Modifier la date", "Change the date", pl = "Zmień datę", uk = "Змінити дату", es = "Cambiar la fecha", de = "Datum ändern"))
+                                }
+                            }
+                            // Pendant le mode grossesse la pause ne se lève pas d'ici : la fin de grossesse passe par la carte dédiée.
+                            if (!state.settings.pregnancyMode) {
+                                TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null, postpartumReturnDismissed = null) } }) {
+                                    Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+                                }
+                            }
                         }
                     }
                     cycle is CycleState.Unknown -> LunaCard(featured = true) {
@@ -320,6 +407,18 @@ fun HomeScreen(
                         )
                         Text(tr("Notez vos dernières règles pour commencer", "Log your last period to get started", pl = "Zanotuj ostatnią miesiączkę, aby zacząć", uk = "Запишіть останні місячні, щоб почати", es = "Anota tu última regla para empezar", de = "Trag deine letzte Periode ein, um zu beginnen"), style = MaterialTheme.typography.titleLarge)
                         Text(tr("Dès que Lunaison connaît le début de vos dernières règles, il estime les suivantes.", "As soon as Lunaison knows when your last period started, it estimates the next ones.", pl = "Gdy tylko Lunaison pozna początek ostatniej miesiączki, oszacuje kolejne.", uk = "Щойно Lunaison дізнається, коли почалися останні місячні, він оцінить наступні.", es = "En cuanto Lunaison sepa cuándo empezó tu última regla, estimará las siguientes.", de = "Sobald Lunaison weiß, wann deine letzte Periode begann, schätzt es die nächsten."), style = MaterialTheme.typography.bodyMedium)
+                        // Pas de date de dernières règles : on n'insiste pas, les prochaines règles suffiront à démarrer.
+                        Text(
+                            tr(
+                                "Vous ne vous en souvenez pas ? Ce n'est pas grave : notez simplement vos prochaines règles quand elles arriveront.",
+                                "Don't remember? That's fine: just log your next period when it arrives.",
+                                pl = "Nie pamiętasz? Nic się nie stało: po prostu zanotuj następną miesiączkę, gdy się pojawi.",
+                                uk = "Не пам'ятаєте? Нічого страшного: просто запишіть наступні місячні, коли вони почнуться.",
+                                es = "¿No lo recuerdas? No pasa nada: anota simplemente tu próxima regla cuando llegue.",
+                                de = "Du erinnerst dich nicht? Das ist in Ordnung: Trag einfach deine nächste Periode ein, wenn sie kommt.",
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
                     cycle is CycleState.Known -> CycleCard(
@@ -352,6 +451,16 @@ fun HomeScreen(
                     if (canStartPeriod) TonalAction(periodLabel, onClick = startPeriod, icon = Icons.Filled.Add)
                 }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
+                // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
+                if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
+                    ProtectionTimer(state.settings)
+                }
+                if (postpartumReturn != null) {
+                    PostpartumReturnCard(
+                        onResume = { actions.updateSettings { it.resumeAfterPostpartum() } },
+                        onLater = { actions.updateSettings { it.postponePostpartumReturn(postpartumReturn) } },
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -586,7 +695,7 @@ internal fun pickDiscoverGuide(
 private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (String) -> Unit) {
     val todayLog = state.logFor(state.today)
     val recentStrongPain = state.logs.takeLast(14).count { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE } >= 3
-    val knownPhase = (state.cycle as? CycleState.Known)?.phase
+    val knownPhase = state.predictedKnown?.phase
     val pick = pickDiscoverGuide(
         today = state.today,
         recentStrongPain = recentStrongPain,
@@ -653,14 +762,16 @@ private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -
 @Composable
 private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
     val predicting = !cycle.inPeriod && cycle.daysLate == 0
+    // La fenêtre n'est montrée que si l'estimation est disponible ; sinon une ligne explique pourquoi.
+    val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
     LunaCard(featured = true) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CycleRing(cycle, showFertility = showFertility, irregular = irregular)
-            CycleRingLegend(cycle.phase, showFertility)
+            CycleRing(cycle, showFertility = showWindow, irregular = irregular)
+            CycleRingLegend(cycle.phase, showWindow)
             // Une seule phrase : la plage probable, jamais une date unique.
             Text(
                 if (predicting) "${rangeSentence(cycle)}." else Format.nextPeriod(cycle),
@@ -677,8 +788,13 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 TextButton(onClick = { onArticle("previsions") }) {
                     Text(tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"))
                 }
-                if (showFertility) {
+                if (showWindow) {
                     Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            }
+            if (showFertility && !cycle.inPeriod) {
+                Format.fertilityNote(cycle, irregular)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
             // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
@@ -690,6 +806,9 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 )
             }
             Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Format.forecastBasis(cycle, showOvulation = showFertility).forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
         }
     }
 }

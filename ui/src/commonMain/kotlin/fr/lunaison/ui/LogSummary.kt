@@ -1,6 +1,7 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.MedicationKind
 import fr.lunaison.core.model.Mood
@@ -23,6 +24,8 @@ internal fun flowSummary(log: DayLog) = joinSummary(listOfNotNull(log.flow?.labe
 internal fun painSummary(log: DayLog) = joinSummary(listOfNotNull(log.pain?.label))
 
 internal fun symptomsSummary(log: DayLog) = joinSummary(Symptom.entries.filter { it in log.symptoms }.map { it.label })
+
+internal fun tagsSummary(log: DayLog) = joinSummary(DayTag.entries.filter { it in log.tags }.map { it.label })
 
 internal fun moodsSummary(log: DayLog) = joinSummary(Mood.entries.filter { it in log.moods }.map { it.label })
 

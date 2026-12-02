@@ -8,6 +8,21 @@ data class PartnerPeriod(
     val length: Int,
 )
 
+/** Ce que le code transporte : le cycle complet (v2/v3), ou l'un des états du format v4. */
+enum class PartnerMode {
+    /** Dates de règles passées : le ou la partenaire recalcule les estimations (v2 et v3). */
+    CYCLE,
+
+    /** Aucune règle passée : seulement la plage des prochaines règles estimées, calculée chez l'émettrice. */
+    RANGE_ONLY,
+
+    /** Prévisions en pause, sans raison. */
+    PAUSED,
+
+    /** Grossesse indiquée explicitement par la personne : seul le terme estimé est transporté. */
+    PREGNANCY,
+}
+
 /**
  * Empreinte compacte et hors ligne du cycle (sans aucune note personnelle),
  * encodable en QR Code ou dans un SMS sous la forme `LUNA1:...`.
@@ -20,6 +35,13 @@ data class PartnerSnapshot(
     val showFertility: Boolean = false,
     /** Tendance de douleur, partagée seulement si la personne l'a choisi (jamais une date précise). */
     val pain: PartnerPain? = null,
+    /** État transporté : tout autre que [PartnerMode.CYCLE] est émis en format `v4`. */
+    val mode: PartnerMode = PartnerMode.CYCLE,
+    /** Mode [PartnerMode.RANGE_ONLY] : début des règles au plus tôt et au plus tard. */
+    val rangeEarliest: LocalDate? = null,
+    val rangeLatest: LocalDate? = null,
+    /** Mode [PartnerMode.PREGNANCY] : terme estimé. */
+    val dueDate: LocalDate? = null,
 ) {
     /**
      * Reconstruit une liste minimale de journées de règles pour alimenter [CycleAnalyzer].
@@ -42,6 +64,8 @@ data class PartnerSnapshot(
      * Fusionne cet historique avec un QR Code ou SMS de mise à jour plus récent :
      * les règles déjà connues dont le début est très proche (à 2 jours près) sont remplacées
      * par la version mise à jour, et les nouvelles règles sont ajoutées (jusqu'aux 6 dernières).
+     * L'état (cycle, plage seule, pause, grossesse) est celui de la mise à jour ; l'historique déjà connu
+     * est gardé même quand la mise à jour n'en transporte pas (le code v4 n'en émet jamais).
      */
     fun mergeWith(update: PartnerSnapshot): PartnerSnapshot {
         val merged = periods.toMutableList()
@@ -67,8 +91,17 @@ data class PartnerSnapshot(
         if (periods.size > MAX_PERIODS) return@runCatching false
         val earliest = sharedAt.minusYears(PERIOD_HISTORY_YEARS)
         val latest = sharedAt.plusDays(PERIOD_AFTER_SHARE_DAYS)
-        periods.all { !it.start.isBefore(earliest) && !it.start.isAfter(latest) && it.length in 1..15 }
+        periods.all { !it.start.isBefore(earliest) && !it.start.isAfter(latest) && it.length in 1..15 } &&
+            modeFieldsPlausible()
     }.getOrDefault(false)
+
+    /** Les champs propres au mode sont présents et dans leurs bornes (jamais de plage ou de terme hors mode). */
+    private fun modeFieldsPlausible(): Boolean = when (mode) {
+        PartnerMode.CYCLE -> rangeEarliest == null && rangeLatest == null && dueDate == null
+        PartnerMode.RANGE_ONLY -> rangeInBounds(sharedAt, rangeEarliest, rangeLatest) && dueDate == null
+        PartnerMode.PAUSED -> rangeEarliest == null && rangeLatest == null && dueDate == null
+        PartnerMode.PREGNANCY -> dueInBounds(sharedAt, dueDate) && rangeEarliest == null && rangeLatest == null
+    }
 
     /**
      * Encode l'empreinte sous la forme d'une chaîne courte `LUNA1:...` compatible QR Code et SMS.
@@ -76,11 +109,38 @@ data class PartnerSnapshot(
      * permet de refuser un code tronqué ou altéré. Si la tendance de douleur est partagée, la charge est en `v3`
      * (v2 plus un champ douleur avant le contrôle d'intégrité) ; sinon le format `v2` reste exactement inchangé,
      * pour que les anciennes versions de l'appli chez le ou la partenaire continuent de lire le code.
+     *
+     * Si l'état n'est pas [PartnerMode.CYCLE], la charge est en `v4` (une ancienne version la refuse comme invalide) :
+     * `v4|prénom|partagé le|durée habituelle|0|périodes|mode|a|b|douleur|contrôle`, où les dates sont en jours
+     * depuis 1970, le mode vaut `R` (plage seule : a = début au plus tôt, b = au plus tard), `P` (pause : a et b vides)
+     * ou `G` (grossesse : a = terme estimé, b vide). Le champ des périodes est vide à l'émission ; il n'est rempli
+     * que pour conserver l'historique d'un ou d'une partenaire déjà suivi(e). La douleur (vide si absente) n'est
+     * transportée qu'avec la plage seule. La fenêtre fertile n'est jamais transportée en `v4` (le champ vaut `0`).
      */
     fun encode(): String {
         val periodsPart = periods
             .takeLast(MAX_PERIODS)
             .joinToString(",") { "${it.start.toEpochDay()}:${it.length.coerceIn(1, 15)}" }
+        if (mode != PartnerMode.CYCLE) {
+            val (letter, a, b) = when (mode) {
+                PartnerMode.RANGE_ONLY -> Triple("R", rangeEarliest?.toEpochDay()?.toString().orEmpty(), rangeLatest?.toEpochDay()?.toString().orEmpty())
+                PartnerMode.PREGNANCY -> Triple("G", dueDate?.toEpochDay()?.toString().orEmpty(), "")
+                else -> Triple("P", "", "")
+            }
+            val v4 = listOf(
+                "v4",
+                sanitizeName(partnerName),
+                sharedAt.toEpochDay().toString(),
+                usualCycleLength.coerceIn(21, 45).toString(),
+                "0",
+                periodsPart,
+                letter,
+                a,
+                b,
+                if (mode == PartnerMode.RANGE_ONLY) pain?.encodeField().orEmpty() else "",
+            ).joinToString("|")
+            return PREFIX + Base64Url.encode("$v4|${checksum(v4)}".encodeToByteArray())
+        }
         val fields = listOf(
             if (pain == null) "v2" else "v3",
             sanitizeName(partnerName),
@@ -113,6 +173,29 @@ data class PartnerSnapshot(
         private const val PERIOD_HISTORY_YEARS = 5L
         /** Une période déclarée peut démarrer légèrement après le partage (décalage de fuseau). */
         private const val PERIOD_AFTER_SHARE_DAYS = 1L
+
+        /** Plage des prochaines règles (v4) : début au plus tôt entre 60 jours avant et 120 jours après le partage, étalement d'au plus 60 jours. */
+        private const val RANGE_BEFORE_SHARE_DAYS = 60L
+        private const val RANGE_AFTER_SHARE_DAYS = 120L
+        private const val RANGE_MAX_SPAN_DAYS = 60L
+
+        /** Terme estimé (v4) : au plus 35 jours avant le partage (retard de terme) et 45 semaines après. */
+        private const val DUE_BEFORE_SHARE_DAYS = 35L
+        private const val DUE_AFTER_SHARE_DAYS = 315L
+
+        private fun rangeInBounds(sharedAt: LocalDate, earliest: LocalDate?, latest: LocalDate?): Boolean {
+            if (earliest == null || latest == null) return false
+            val shared = sharedAt.toEpochDay()
+            val e = earliest.toEpochDay()
+            val l = latest.toEpochDay()
+            return e >= shared - RANGE_BEFORE_SHARE_DAYS && e <= shared + RANGE_AFTER_SHARE_DAYS && l >= e && l - e <= RANGE_MAX_SPAN_DAYS
+        }
+
+        private fun dueInBounds(sharedAt: LocalDate, due: LocalDate?): Boolean {
+            if (due == null) return false
+            val offset = due.toEpochDay() - sharedAt.toEpochDay()
+            return offset >= -DUE_BEFORE_SHARE_DAYS && offset <= DUE_AFTER_SHARE_DAYS
+        }
 
         private fun checksum(body: String): String {
             val low16 = Crc32.of(body.encodeToByteArray()) and 0xFFFF
@@ -147,6 +230,7 @@ data class PartnerSnapshot(
             val decoded = decodeUtf8Strict(Base64Url.decode(b64))
             val parts = decoded.split("|")
             var pain: PartnerPain? = null
+            var mode = PartnerMode.CYCLE
             when (parts.firstOrNull()) {
                 // Un code v1 n'a pas de contrôle d'intégrité : on exige au moins une période, ce qui écarte
                 // un code coupé juste avant le champ des périodes (le partage n'en émet jamais sans période).
@@ -162,6 +246,19 @@ data class PartnerSnapshot(
                     if (parts[7] != checksum(body)) return null
                     pain = PartnerPain.decodeField(parts[6]) ?: return null
                 }
+                "v4" -> {
+                    if (parts.size != 11) return null
+                    val body = decoded.substring(0, decoded.lastIndexOf('|'))
+                    if (parts[10] != checksum(body)) return null
+                    mode = when (parts[6]) {
+                        "R" -> PartnerMode.RANGE_ONLY
+                        "P" -> PartnerMode.PAUSED
+                        "G" -> PartnerMode.PREGNANCY
+                        else -> return null
+                    }
+                    if (parts[9].isNotEmpty()) pain = PartnerPain.decodeField(parts[9]) ?: return null
+                    if (pain != null && mode != PartnerMode.RANGE_ONLY) return null
+                }
                 else -> return null
             }
             val name = sanitizeName(parts[1]).ifEmpty { fallbackName?.let(::sanitizeName).orEmpty() }
@@ -174,6 +271,23 @@ data class PartnerSnapshot(
                 "1" -> true
                 "0" -> false
                 else -> return null
+            }
+            if (mode != PartnerMode.CYCLE && showFertility) return null
+            var rangeEarliest: LocalDate? = null
+            var rangeLatest: LocalDate? = null
+            var dueDate: LocalDate? = null
+            when (mode) {
+                PartnerMode.RANGE_ONLY -> {
+                    rangeEarliest = LocalDate.ofEpochDay(parts[7].toLongOrNull() ?: return null)
+                    rangeLatest = LocalDate.ofEpochDay(parts[8].toLongOrNull() ?: return null)
+                    if (!rangeInBounds(sharedAt, rangeEarliest, rangeLatest)) return null
+                }
+                PartnerMode.PAUSED -> if (parts[7].isNotEmpty() || parts[8].isNotEmpty()) return null
+                PartnerMode.PREGNANCY -> {
+                    dueDate = LocalDate.ofEpochDay(parts[7].toLongOrNull() ?: return null)
+                    if (!dueInBounds(sharedAt, dueDate) || parts[8].isNotEmpty()) return null
+                }
+                PartnerMode.CYCLE -> Unit
             }
             val earliestStart = sharedAt.minusYears(PERIOD_HISTORY_YEARS).toEpochDay()
             val latestStart = sharedAt.plusDays(PERIOD_AFTER_SHARE_DAYS).toEpochDay()
@@ -200,6 +314,10 @@ data class PartnerSnapshot(
                 usualCycleLength = usualLength,
                 showFertility = showFertility,
                 pain = pain,
+                mode = mode,
+                rangeEarliest = rangeEarliest,
+                rangeLatest = rangeLatest,
+                dueDate = dueDate,
             )
         }.getOrNull()
     }

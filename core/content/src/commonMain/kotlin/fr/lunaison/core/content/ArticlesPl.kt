@@ -318,13 +318,22 @@ internal object ArticlesPl {
                 ),
             ),
             Section(
+                "Co Lunaison robi z Twoją temperaturą",
+                listOf(
+                    "Lunaison szuka trwałego wzrostu: trzech kolejnych pomiarów powyżej sześciu poprzednich, przy czym trzeci jest co najmniej o 0,2 °C wyższy. Potrzeba więc co najmniej sześciu pomiarów przed wzrostem; dni bez pomiaru nie przeszkadzają.",
+                    "Wzrost potwierdza po fakcie, że owulacja prawdopodobnie nastąpiła dzień przed pierwszym wysokim pomiarem; nie przewiduje jej. Miesiączka zwykle zaczyna się 10 do 16 dni później. Lunaison przyjmuje 13 dni, dopóki nie zmierzy co najmniej dwóch Twoich cykli, a potem używa Twojej własnej wartości; data następnej miesiączki staje się wtedy dokładniejsza.",
+                    "Zafałszowany pomiar (gorączka, krótka noc, alkohol, inna godzina wstania) może wywołać fałszywy wzrost: lepiej go nie zapisywać albo go usunąć. Wartości poza zakresem 35,0–37,8 °C są pomijane.",
+                    "To obliczenie nie zastępuje metody poznanej z wykwalifikowaną instruktorką lub instruktorem i nie jest antykoncepcją.",
+                ),
+            ),
+            Section(
                 "Do czego służy ta obserwacja",
                 listOf(
                     "Oba sygnały pozwalają potwierdzić po fakcie, że owulacja wystąpiła, lub lepiej wyznaczyć dni płodne przy staraniach o ciążę. Sama obserwacja bez ustrukturyzowanej nauki nie jest jednak niezawodną metodą antykoncepcji.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
     )
 
     val transitions = Article(
