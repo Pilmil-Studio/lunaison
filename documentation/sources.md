@@ -12,6 +12,7 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Manuel MSD, *Normal Menstrual Parameters* (d'après la FIGO). [Lien](https://www.msdmanuals.com/professional/multimedia/table/normal-menstrual-parameters) | Paramètres menstruels normaux (durée, volume) |
 | NHS, *Heavy periods*, page revue le 2 juillet 2026. [Lien](https://www.nhs.uk/conditions/heavy-periods/) | Signes de règles abondantes : protection à changer toutes les 1 à 2 heures, coupe à vider plus souvent que prévu, caillots de plus de 2,5 cm environ |
 | Bull JR et al. *Real-world menstrual cycle characteristics of more than 600,000 menstrual cycles.* npj Digital Medicine, 2019;2:83. [doi:10.1038/s41746-019-0152-7](https://doi.org/10.1038/s41746-019-0152-7) | Cycle moyen de 29,3 jours, 13 % de cycles de 28 jours, phase lutéale moyenne de 12,4 jours, variation moyenne de 2,6 jours d'un cycle à l'autre. Étude financée par Natural Cycles |
+| Frank-Herrmann P et al. *The effectiveness of a fertility awareness based method to avoid pregnancy in relation to a couple's sexual behaviour during the fertile time: a prospective longitudinal study.* Human Reproduction, 2007;22(5):1310-1319. [doi:10.1093/humrep/dem003](https://doi.org/10.1093/humrep/dem003) | Règle « 3 au-dessus de 6 » de la méthode symptothermique, reprise sans ses règles d'exception pour repérer la montée de température |
 | ACOG, Committee Opinion n° 651. *Menstruation in Girls and Adolescents: Using the Menstrual Cycle as a Vital Sign*, 2015. [Lien](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign) | Repères à l'adolescence : cycles de 21 à 45 jours, avis après 90 jours sans règles |
 
 ## Douleurs
@@ -116,6 +117,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
+- [Frank-Herrmann P et al., 2007](https://doi.org/10.1093/humrep/dem003)
 
 ### Premières règles, arrêt de pilule et post-partum {#fiche-transitions}
 
@@ -185,7 +187,7 @@ L'accueil affiche un conseil par jour, sans sa source. Les voici toutes, phase p
 
 Certains s'appuient sur une des références ci-dessus, d'autres sur le bon sens. Aucun n'a été évalué dans l'appli elle-même, et ils peuvent changer si les retours montrent qu'ils gênent.
 
-- **Une plage plutôt qu'une date.** La durée du cycle varie de quelques jours d'un mois à l'autre, même chez une personne régulière (Bull et al., 2019). L'appli affiche donc une plage, calculée sur les six derniers cycles, qui se resserre quand l'historique grandit.
+- **Une plage plutôt qu'une date.** La durée du cycle varie de quelques jours d'un mois à l'autre, même chez une personne régulière (Bull et al., 2019). L'appli affiche donc une plage, calculée sur l'historique des cycles (voir « Prévision de la longueur du cycle » plus bas), qui se resserre quand il grandit.
 - **L'ovulation estimée à partir des règles suivantes, pas au 14e jour.** La phase après l'ovulation est assez stable alors que celle d'avant varie beaucoup (Bull et al., 2019). L'appli indique cette période pour comprendre son cycle, jamais comme des jours « sans risque » : les méthodes fondées sur le calendrier échouent souvent (Trussell, 2011).
 - **La douleur décrite par son effet, pas par une note sur 10.** « Légère », « Gênante », « Forte : elle m'empêche de faire mes activités ». Le niveau « Forte » reprend le critère qui justifie un avis médical : une douleur qui empêche les activités (ACOG, 2018). Une note chiffrée varie d'une personne à l'autre et ne dit pas ce que la douleur empêche.
 - **Des conseils par phase sans injonction.** L'appli dit ce qui se passe et ce qui aide. Elle ne dit pas qu'une phase « doit » se vivre d'une certaine façon : adapter tout son quotidien à chaque phase ne repose pas sur des études solides.
@@ -194,6 +196,16 @@ Certains s'appuient sur une des références ci-dessus, d'autres sur le bon sens
 - **Aucune sauvegarde dans le nuage par défaut.** Les données de santé ne passent par aucun serveur. Pour changer de téléphone ou se prémunir d'une perte, l'appli peut écrire chaque jour, dans un dossier que la personne choisit, une sauvegarde chiffrée .pilmil protégée par une phrase secrète qu'elle définit ; elle se restaure sur le nouvel appareil sans passer par le nuage. Sur Android 12 ou plus, la personne peut aussi laisser Android copier ce seul fichier chiffré dans son compte Google (`LunaisonBackupAgent`, désactivé par défaut). Un export au format tableur permet aussi de les garder ailleurs, à l'endroit choisi par la personne.
 - **Des rappels discrets.** Sur l'écran verrouillé, seul le nom de l'appli s'affiche.
 - **Un seul conseil par jour.** L'accueil montre un conseil, tiré de la banque de la phase en cours (5 à 8 conseils sourcés par phase). Il change chaque jour et ne revient qu'après tous les autres : un message répété perd son effet (Nahum-Shani et al., 2018). Quand la personne a noté une douleur, une fatigue ou un symptôme prémenstruel, un conseil qui y répond passe en premier.
+
+## Température basale, phase lutéale et fenêtre fertile
+
+Les seuils sont dans [`CycleConfig.kt`](../core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt), la détection dans [`TemperatureShift.kt`](../core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/TemperatureShift.kt). Ce sont des choix de conception prudents : mieux vaut ne rien détecter que détecter à tort.
+
+- **Relevés pris en compte** (`TEMP_MIN`, `TEMP_MAX`) : de 35,0 à 37,8 °C. En dehors, erreur de saisie ou fièvre : le relevé est ignoré.
+- **Montée de température** : trois relevés de suite au-dessus des six précédents, le troisième d'au moins 0,2 °C au-dessus du plus haut des six, les trois dans cinq jours (règle « 3 au-dessus de 6 », Frank-Herrmann et al., 2007, sans règles d'exception). L'ovulation est placée la veille du premier relevé haut, et pas avant le 7e jour du cycle (`MIN_OVULATION_DAY_OFFSET`).
+- **Phase lutéale personnelle** (`LUTEAL_PLAUSIBLE`, `MIN_CYCLES_FOR_PERSONAL_LUTEAL`) : médiane des phases mesurées sur les six derniers cycles complets avec montée, à partir de deux cycles ; sinon 13 jours. Seules les valeurs de 9 à 18 jours sont gardées : la phase lutéale dure 12,4 jours en moyenne, de 7 à 17 jours chez la plupart des personnes (Bull et al., 2019), et ce qui sort de cet intervalle relève plus probablement d'une erreur de détection.
+- **Fenêtre fertile** (`MIN_CYCLES_FOR_FERTILITY`) : proposée après trois cycles complets notés, jamais en cas de retard de règles ; avec une ovulation repérée par la température, l'appli affiche la date probable et plus de probabilités.
+- **Prévision de la longueur du cycle** ([`AdaptiveCyclePredictor.kt`](../core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/AdaptiveCyclePredictor.kt)) : elle remplace la médiane des six derniers cycles et l'écart-type. Les douze derniers cycles plausibles sont pondérés (les récents comptent davantage), avec un a priori léger sur la longueur habituelle déclarée (28 jours à défaut) qui évite les prévisions extrêmes après un ou deux cycles. Un cycle très éloigné de la médiane (plus de 2,5 écarts robustes, à partir de quatre cycles) pèse cinq fois moins. La marge vient de la dispersion pondérée. Quand une ovulation est repérée par la température, la prévision est ovulation + phase lutéale, avec la marge minimale. Ces paramètres sont des choix de conception, pas des valeurs issues d'une étude.
 
 ## Statistiques personnelles
 

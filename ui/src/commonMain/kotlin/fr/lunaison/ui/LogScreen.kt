@@ -50,6 +50,7 @@ import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Libido
 import fr.lunaison.core.model.MedicationKind
 import fr.lunaison.core.model.Mood
@@ -330,6 +331,19 @@ fun LogScreen(
                         label = tr("Température en °C (35,5 à 38,5)", "Temperature in °C (35.5 to 38.5)", pl = "Temperatura w °C (35,5–38,5)", uk = "Температура, °C (35,5–38,5)", es = "Temperatura en °C (35,5 a 38,5)", de = "Temperatur in °C (35,5 bis 38,5)"),
                         onValue = { draft = draft.copy(basalTemperature = it) },
                     )
+                    if (draft.tags.any { it.disturbsTemperature }) {
+                        Text(
+                            tr(
+                                "Ce relevé sera écarté de l'analyse de température.",
+                                "This reading will be left out of the temperature analysis.",
+                                pl = "Ten pomiar zostanie pominięty w analizie temperatury.",
+                                uk = "Цей вимір буде виключено з аналізу температури.",
+                                es = "Esta medición se dejará fuera del análisis de temperatura.",
+                                de = "Diese Messung wird aus der Temperaturanalyse ausgeschlossen.",
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     LunaButton(
                         tr("Effacer la température", "Clear temperature", pl = "Usuń temperaturę", uk = "Видалити температуру", es = "Borrar la temperatura", de = "Temperatur löschen"),
                         onClick = { draft = draft.copy(basalTemperature = null) },
@@ -337,6 +351,15 @@ fun LogScreen(
                     )
                 }
             }
+        }
+
+        Section("context", tr("Contexte du jour", "Context of the day", pl = "Kontekst dnia", uk = "Контекст дня", es = "Contexto del día", de = "Kontext des Tages"), tagsSummary(draft), draft.tags.isNotEmpty()) {
+            ChoiceChips(
+                options = DayTag.entries,
+                label = { it.label },
+                isSelected = { it in draft.tags },
+                onToggle = { draft = draft.copy(tags = draft.tags.toggle(it)) },
+            )
         }
 
         Section("note", tr("Note personnelle", "Personal note", pl = "Notatka osobista", uk = "Особиста нотатка", es = "Nota personal", de = "Persönliche Notiz"), noteSummary(draft), draft.note.isNotBlank()) {

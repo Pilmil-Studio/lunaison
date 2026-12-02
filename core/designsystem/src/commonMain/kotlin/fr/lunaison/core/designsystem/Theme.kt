@@ -60,6 +60,11 @@ private val LightColors: ColorScheme = lightColorScheme(
     onSecondary = LunaColors.Paper,
     secondaryContainer = LunaColors.ClaySoft,
     onSecondaryContainer = LunaColors.Ink,
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 5,66 / 5,98 ; onTertiary 5,98 ; conteneur 8,21.
+    tertiary = Color(0xFF2F6B6B),
+    onTertiary = Color(0xFFFFFCFA),
+    tertiaryContainer = Color(0xFFD6EAE8),
+    onTertiaryContainer = Color(0xFF1D4747),
     background = LunaColors.Cream,
     onBackground = LunaColors.Ink,
     surface = LunaColors.Paper,
@@ -90,6 +95,11 @@ private val DarkColors: ColorScheme = darkColorScheme(
     onSecondary = LunaColors.Night,
     secondaryContainer = LunaColors.ClayNightSoft,
     onSecondaryContainer = LunaColors.TextNight,
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 9,76 / 8,94 ; onTertiary 9,76 ; conteneur 8,56.
+    tertiary = Color(0xFF7FCBC4),
+    onTertiary = Color(0xFF1A1220),
+    tertiaryContainer = Color(0xFF1F4545),
+    onTertiaryContainer = Color(0xFFCBEFEA),
     background = LunaColors.Night,
     onBackground = LunaColors.TextNight,
     surface = LunaColors.NightSurface,
@@ -120,6 +130,11 @@ private val SageLightColors: ColorScheme = lightColorScheme(
     onSecondary = Color(0xFFFAFBF8),
     secondaryContainer = Color(0xFFF3DDD4),
     onSecondaryContainer = Color(0xFF2B221E),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 6,16 / 6,46 ; onTertiary 6,46 ; conteneur 8,85.
+    tertiary = Color(0xFF35607F),
+    onTertiary = Color(0xFFFAFBF8),
+    tertiaryContainer = Color(0xFFD7E5F0),
+    onTertiaryContainer = Color(0xFF1F3D52),
     background = Color(0xFFF4F6F1),
     onBackground = Color(0xFF1E2923),
     surface = Color(0xFFFAFBF8),
@@ -150,6 +165,11 @@ private val SageDarkColors: ColorScheme = darkColorScheme(
     onSecondary = Color(0xFF121C17),
     secondaryContainer = Color(0xFF472C22),
     onSecondaryContainer = Color(0xFFE8EFEA),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 8,31 / 7,45 ; onTertiary 8,31 ; conteneur 8,19.
+    tertiary = Color(0xFF8DB8DA),
+    onTertiary = Color(0xFF121C17),
+    tertiaryContainer = Color(0xFF24425A),
+    onTertiaryContainer = Color(0xFFD3E6F4),
     background = Color(0xFF121C17),
     onBackground = Color(0xFFE8EFEA),
     surface = Color(0xFF1A2620),
@@ -180,6 +200,11 @@ private val OceanLightColors: ColorScheme = lightColorScheme(
     onSecondary = Color(0xFFFAFCFE),
     secondaryContainer = Color(0xFFF4DCD8),
     onSecondaryContainer = Color(0xFF2B1F1D),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 5,73 / 6,01 ; onTertiary 6,01 ; conteneur 8,73.
+    tertiary = Color(0xFF3D6B4A),
+    onTertiary = Color(0xFFFAFCFE),
+    tertiaryContainer = Color(0xFFDBEBDF),
+    onTertiaryContainer = Color(0xFF24442F),
     background = Color(0xFFF3F7FA),
     onBackground = Color(0xFF1B2630),
     surface = Color(0xFFFAFCFE),
@@ -210,6 +235,11 @@ private val OceanDarkColors: ColorScheme = darkColorScheme(
     onSecondary = Color(0xFF111A22),
     secondaryContainer = Color(0xFF4A2B27),
     onSecondaryContainer = Color(0xFFE6EEF5),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 9,89 / 8,86 ; onTertiary 9,89 ; conteneur 8,54.
+    tertiary = Color(0xFF98CFA6),
+    onTertiary = Color(0xFF111A22),
+    tertiaryContainer = Color(0xFF28472F),
+    onTertiaryContainer = Color(0xFFD6F0DC),
     background = Color(0xFF111A22),
     onBackground = Color(0xFFE6EEF5),
     surface = Color(0xFF19242E),
@@ -240,6 +270,11 @@ private val TerracottaLightColors: ColorScheme = lightColorScheme(
     onSecondary = Color(0xFFFFFBF8),
     secondaryContainer = Color(0xFFEFE3D5),
     onSecondaryContainer = Color(0xFF2B2118),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 6,12 / 6,37 ; onTertiary 6,37 ; conteneur 8,74.
+    tertiary = Color(0xFF2F6663),
+    onTertiary = Color(0xFFFFFBF8),
+    tertiaryContainer = Color(0xFFD5E9E6),
+    onTertiaryContainer = Color(0xFF1C4240),
     background = Color(0xFFFCF6F2),
     onBackground = Color(0xFF2B201C),
     surface = Color(0xFFFFFBF8),
@@ -270,6 +305,11 @@ private val TerracottaDarkColors: ColorScheme = darkColorScheme(
     onSecondary = Color(0xFF1F1410),
     secondaryContainer = Color(0xFF3B3024),
     onSecondaryContainer = Color(0xFFF2E8E4),
+    // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 9,04 / 8,28 ; onTertiary 9,04 ; conteneur 8,61.
+    tertiary = Color(0xFF7FC4BD),
+    onTertiary = Color(0xFF1F1410),
+    tertiaryContainer = Color(0xFF1F4440),
+    onTertiaryContainer = Color(0xFFCDEDE8),
     background = Color(0xFF1F1410),
     onBackground = Color(0xFFF2E8E4),
     surface = Color(0xFF291C17),
@@ -290,6 +330,30 @@ private val TerracottaDarkColors: ColorScheme = darkColorScheme(
     errorContainer = LunaColors.ErrorContainerNight,
     onErrorContainer = LunaColors.TextNight,
 )
+
+/**
+ * Rôles de couleur du calendrier, lus depuis le jeu courant : une seule source de vérité pour les cases et la légende.
+ * Thème dynamique Android : jeu tiré du fond d'écran, non testable hors appareil ; `tertiary` y vient du système.
+ */
+object CalendarColors {
+    /** Règles notées : bande pleine. */
+    val period: Color @Composable get() = MaterialTheme.colorScheme.secondary
+    val onPeriod: Color @Composable get() = MaterialTheme.colorScheme.onSecondary
+    /** Traces : fond doux, toujours cerné d'un contour [spottingOutline] de [SpottingOutlineWidth]. */
+    val spotting: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+    val onSpotting: Color @Composable get() = MaterialTheme.colorScheme.onSecondaryContainer
+    val spottingOutline: Color @Composable get() = MaterialTheme.colorScheme.secondary
+    /** Jours prévus : hachures et tirets de cette couleur. */
+    val predicted: Color @Composable get() = MaterialTheme.colorScheme.secondary
+    /** Fenêtre fertile : filet opaque. */
+    val fertile: Color @Composable get() = MaterialTheme.colorScheme.tertiary
+    /** Aujourd'hui : pastille pleine. */
+    val today: Color @Composable get() = MaterialTheme.colorScheme.primary
+    val onToday: Color @Composable get() = MaterialTheme.colorScheme.onPrimary
+    /** Jour noté : petit point. */
+    val logged: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val SpottingOutlineWidth = 1.5.dp
+}
 
 /** Tous les jeux de couleurs, pour le test de contraste (WCAG 2) : nom, clair ou sombre, jeu. */
 internal val AllColorSchemes: List<Triple<String, Boolean, ColorScheme>> = listOf(

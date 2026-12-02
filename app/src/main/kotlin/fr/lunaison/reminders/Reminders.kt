@@ -284,3 +284,70 @@ object ReminderNotifier {
         }
     }
 }
+
+/**
+ * Rappel unique de changement de protection, posé à la main depuis l'accueil (voir `scheduleProtectionReminder`).
+ * La notification est toujours neutre, même téléphone déverrouillé : aucun mot sur les règles ni sur la protection.
+ * Une alarme posée n'est pas replanifiée au redémarrage du téléphone : le rappel est alors perdu.
+ */
+class ProtectionReminderReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository ?: return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                // Réglage coupé ou grossesse en cours entre-temps : rien à envoyer.
+                val settings = repository.settingsOnce()
+                if (settings.protectionReminder && !settings.pregnancyMode) notify(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    // L'autorisation est vérifiée au début de la fonction.
+    @SuppressLint("MissingPermission")
+    private fun notify(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            tr("Changer de protection", "Change protection", pl = "Zmiana środka higienicznego", uk = "Зміна засобу гігієни", es = "Cambio de protección", de = "Schutz wechseln"),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        channel.description = context.getString(R.string.reminders_channel_description)
+        channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+        manager.createNotificationChannel(channel)
+        val text = tr("Vous avez un rappel.", "You have a reminder.", pl = "Masz przypomnienie.", uk = "У вас є нагадування.", es = "Tienes un recordatorio.", de = "Du hast eine Erinnerung.")
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val open = launch?.let {
+            PendingIntent.getActivity(context, NOTIFICATION_ID, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        val public = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.app_name))
+            .build()
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+    }
+
+    private companion object {
+        const val CHANNEL_ID = "rappel-protection"
+        const val NOTIFICATION_ID = 100
+    }
+}

@@ -27,7 +27,7 @@ data class AdaptiveCyclePrediction(
 )
 
 /**
- * Modèle bayésien hiérarchique léger pour la prévision locale des cycles.
+ * Modèle bayésien hiérarchique léger pour la prévision locale des cycles, utilisé par [CycleAnalyzer.analyze].
  *
  * - A priori populational doux (`priorMean`, `priorWeight = 1.5`) : évite les prédictions
  *   aberrantes lorsque seuls 1 ou 2 cycles sont enregistrés.

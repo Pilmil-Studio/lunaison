@@ -34,6 +34,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.model.isAfter
+import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.ofEpochDay
 import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.toEpochDay
@@ -47,7 +48,7 @@ import kotlinx.datetime.LocalDate
 
 /** Réglages à l'activation du mode : les prévisions de règles, la fenêtre fertile et leurs alertes sont mises en pause. */
 internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
-    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true)
+    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true, postpartumSince = null, postpartumReturnDismissed = null)
 
 /**
  * Réglages à la fin du suivi, quel que soit le motif : rien n'est enregistré sur le choix fait.
@@ -55,6 +56,58 @@ internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
  */
 internal fun AppSettings.endPregnancy(): AppSettings =
     copy(pregnancyMode = false, pregnancyLmpDate = null, pausePredictions = true)
+
+/**
+ * Après la fin de la grossesse, quelle qu'en soit l'issue : les prévisions restent en pause (déjà le cas, voir [endPregnancy])
+ * et la date est gardée pour adapter l'accueil jusqu'au retour des règles. Rien ne suppose une naissance ni un allaitement.
+ */
+internal fun AppSettings.keepPostpartumPause(endedOn: LocalDate): AppSettings =
+    copy(pausePredictions = true, postpartumSince = endedOn, postpartumReturnDismissed = null)
+
+/** Pourquoi une date de fin n'est pas acceptée. */
+internal enum class EndDateIssue { FUTURE, BEFORE_LMP }
+
+/**
+ * Valide la date de fin de grossesse : pas dans le futur, pas avant la date de départ [lmp].
+ * `lmp` est null quand la date de départ a déjà été effacée (correction de la date après coup) : pas de borne basse.
+ */
+internal fun pregnancyEndDateIssue(end: LocalDate, today: LocalDate, lmp: LocalDate?): EndDateIssue? = when {
+    end.isAfter(today) -> EndDateIssue.FUTURE
+    lmp != null && end.isBefore(lmp) -> EndDateIssue.BEFORE_LMP
+    else -> null
+}
+
+/**
+ * Premier saignement noté (hors traces) STRICTEMENT après [AppSettings.postpartumSince], à proposer comme retour des règles :
+ * les saignements du jour de fin et d'avant ne comptent pas.
+ * `null` si la personne n'est pas dans ce parcours ou si rien n'a été noté depuis.
+ */
+internal fun postpartumReturnCandidate(settings: AppSettings, logs: List<fr.lunaison.core.model.DayLog>): LocalDate? {
+    val since = settings.postpartumSince ?: return null
+    if (settings.pregnancyMode) return null
+    // Les saignements des 4 premières semaines (lochies, saignements après un arrêt de grossesse) ne sont pas un retour
+    // des règles : l'ovulation ne reprend pas avant le 21e jour après un accouchement (HAS, 2019).
+    val earliest = since.plusDays(POSTPARTUM_MIN_RETURN_DAYS.toLong())
+    // Après « Pas encore », seul un nouvel épisode, séparé du saignement écarté, relance la proposition.
+    val afterDismissed = settings.postpartumReturnDismissed?.plusDays(POSTPARTUM_NEW_EPISODE_GAP.toLong())
+    return logs.filter { log ->
+        log.flow?.isBleeding == true && !log.date.isBefore(earliest) &&
+            (afterDismissed == null || !log.date.isBefore(afterDismissed))
+    }.minOfOrNull { it.date }
+}
+
+/** Reprise des prévisions : les premiers cycles étant souvent irréguliers, le mode cycles irréguliers est activé. */
+internal fun AppSettings.resumeAfterPostpartum(): AppSettings =
+    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null, postpartumReturnDismissed = null)
+
+/** « Pas encore » : l'offre ne revient qu'avec un saignement noté après cette date. */
+internal fun AppSettings.postponePostpartumReturn(seen: LocalDate): AppSettings = copy(postpartumReturnDismissed = seen)
+
+/** Jours après la fin de grossesse pendant lesquels un saignement n'est pas proposé comme retour des règles. */
+internal const val POSTPARTUM_MIN_RETURN_DAYS = 28
+
+/** Écart minimal, en jours, entre le saignement écarté et le suivant pour qu'il compte comme un nouvel épisode. */
+internal const val POSTPARTUM_NEW_EPISODE_GAP = 10
 
 /** Semaines de terme : 41 en France, 40 ailleurs. */
 internal val TermConvention.termWeeks: Int get() = (termDays / 7).toInt()
@@ -364,6 +417,111 @@ internal fun PregnancyEndDialog(onChoose: (PregnancyEnding) -> Unit, onDismiss: 
     )
 }
 
+/**
+ * Proposition après la fin du suivi : garder les prévisions en pause jusqu'au retour des règles.
+ * [afterBirth] (« Mon bébé est né ») ajoute le repère sur l'allaitement ; sinon la question reste brève, sans allaitement.
+ */
+@Composable
+internal fun PostpartumOfferDialog(afterBirth: Boolean, onKeepPaused: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = if (afterBirth) {
+            { Text(tr("Votre grossesse est terminée ?", "Is your pregnancy over?", pl = "Twoja ciąża się zakończyła?", uk = "Ваша вагітність завершилася?", es = "¿Tu embarazo ha terminado?", de = "Ist deine Schwangerschaft zu Ende?")) }
+        } else {
+            null
+        },
+        text = {
+            if (afterBirth) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        tr(
+                            "Lunaison peut garder les prévisions en pause jusqu'au retour de vos règles.",
+                            "Lunaison can keep predictions paused until your periods return.",
+                            pl = "Lunaison może wstrzymać prognozy do czasu powrotu miesiączek.",
+                            uk = "Lunaison може тримати прогнози призупиненими до повернення місячних.",
+                            es = "Lunaison puede mantener las previsiones en pausa hasta que vuelva la regla.",
+                            de = "Lunaison kann die Vorhersagen pausieren, bis deine Periode zurückkehrt.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        tr(
+                            "En cas d'allaitement, le retour des règles est souvent plus tardif ; l'allaitement ne protège d'une grossesse que dans des conditions précises (allaitement exclusif jour et nuit, sans retour des règles, avant 6 mois) — HAS, Contraception en post-partum, 2019.",
+                            "If you breastfeed, periods often return later; breastfeeding only protects against pregnancy under specific conditions (exclusive breastfeeding day and night, no return of periods, before 6 months) — HAS, Contraception en post-partum, 2019.",
+                            pl = "Przy karmieniu piersią miesiączki często wracają później; karmienie piersią chroni przed ciążą tylko w określonych warunkach (wyłączne karmienie dniem i nocą, brak powrotu miesiączek, przed upływem 6 miesięcy) — HAS, Contraception en post-partum, 2019.",
+                            uk = "За годування груддю місячні часто повертаються пізніше; грудне вигодовування захищає від вагітності лише за певних умов (виключно грудне вигодовування вдень і вночі, без повернення місячних, до 6 місяців) — HAS, Contraception en post-partum, 2019.",
+                            es = "Si das el pecho, la regla suele volver más tarde; la lactancia solo protege de un embarazo en condiciones precisas (lactancia exclusiva de día y de noche, sin vuelta de la regla, antes de los 6 meses) — HAS, Contraception en post-partum, 2019.",
+                            de = "Beim Stillen kehrt die Periode oft später zurück; Stillen schützt nur unter bestimmten Bedingungen vor einer Schwangerschaft (ausschließliches Stillen Tag und Nacht, ohne Rückkehr der Periode, vor 6 Monaten) — HAS, Contraception en post-partum, 2019.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Text(
+                    tr(
+                        "Garder les prévisions en pause jusqu'à vos prochaines règles ?",
+                        "Keep predictions paused until your next period?",
+                        pl = "Zachować wstrzymane prognozy do czasu następnej miesiączki?",
+                        uk = "Залишити прогнози призупиненими до наступних місячних?",
+                        es = "¿Mantener las previsiones en pausa hasta tu próxima regla?",
+                        de = "Vorhersagen pausiert lassen, bis deine nächste Periode kommt?",
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onKeepPaused) {
+                if (afterBirth) {
+                    Text(tr("Oui, garder en pause", "Yes, keep paused", pl = "Tak, zostaw wstrzymane", uk = "Так, залишити призупиненими", es = "Sí, mantener en pausa", de = "Ja, pausiert lassen"))
+                } else {
+                    Text(tr("Oui", "Yes", pl = "Tak", uk = "Так", es = "Sí", de = "Ja"))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                if (afterBirth) {
+                    Text(tr("Pas maintenant", "Not now", pl = "Nie teraz", uk = "Не зараз", es = "Ahora no", de = "Jetzt nicht"))
+                } else {
+                    Text(tr("Non", "No", pl = "Nie", uk = "Ні", es = "No", de = "Nein"))
+                }
+            }
+        },
+    )
+}
+
+/** Carte d'accueil : un saignement a été noté après la fin de la grossesse ; proposer, sans forcer, de reprendre les prévisions. */
+@Composable
+internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
+    LunaCard {
+        Text(
+            tr("Vos règles reviennent ?", "Are your periods back?", pl = "Miesiączki wróciły?", uk = "Місячні повернулися?", es = "¿Ha vuelto la regla?", de = "Ist deine Periode zurück?"),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            tr(
+                "Vous avez noté un saignement. S'il s'agit du retour de vos règles, Lunaison peut reprendre les prévisions, avec le mode cycles irréguliers : les premiers cycles le sont souvent.",
+                "You logged some bleeding. If it is your periods coming back, Lunaison can resume predictions with irregular-cycles mode on: the first cycles often are irregular.",
+                pl = "Zanotowano krwawienie. Jeśli to powrót miesiączek, Lunaison może wznowić prognozy w trybie nieregularnych cykli: pierwsze cykle często takie są.",
+                uk = "Ви записали кровотечу. Якщо це повернення місячних, Lunaison може відновити прогнози з режимом нерегулярних циклів: перші цикли часто такі.",
+                es = "Has anotado un sangrado. Si es la vuelta de la regla, Lunaison puede reanudar las previsiones con el modo de ciclos irregulares: los primeros ciclos suelen serlo.",
+                de = "Du hast eine Blutung eingetragen. Wenn deine Periode zurück ist, kann Lunaison die Vorhersagen mit dem Modus für unregelmäßige Zyklen wieder aufnehmen: Die ersten Zyklen sind es oft.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onLater) {
+                Text(tr("Pas encore", "Not yet", pl = "Jeszcze nie", uk = "Ще ні", es = "Todavía no", de = "Noch nicht"))
+            }
+            TextButton(onClick = onResume) {
+                Text(tr("Reprendre les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+            }
+        }
+    }
+}
+
 /** Message bref et doux après « La grossesse s'est arrêtée » : ni chiffre, ni jugement, ni question. */
 @Composable
 internal fun PregnancyAfterCareDialog(onLearnMore: () -> Unit, onDismiss: () -> Unit) {
@@ -372,12 +530,12 @@ internal fun PregnancyAfterCareDialog(onLearnMore: () -> Unit, onDismiss: () -> 
         text = {
             Text(
                 tr(
-                    "Nous sommes désolés. Prenez le temps qu'il vous faut. Une sage-femme ou un médecin peut vous accompagner, y compris pour ce que vous ressentez.",
-                    "We are sorry. Take the time you need. A midwife or a doctor can support you, including with what you are feeling.",
-                    pl = "Bardzo nam przykro. Weź tyle czasu, ile potrzebujesz. Położna lub lekarz może Cię wesprzeć, także w tym, co czujesz.",
-                    uk = "Нам дуже шкода. Візьміть стільки часу, скільки вам потрібно. Акушерка або лікар можуть вас підтримати, зокрема в тому, що ви відчуваєте.",
-                    es = "Lo sentimos mucho. Tómate el tiempo que necesites. Una matrona o un médico puede acompañarte, también en lo que sientes.",
-                    de = "Es tut uns leid. Nimm dir die Zeit, die du brauchst. Eine Hebamme oder ein Arzt kann dich begleiten, auch bei dem, was du fühlst.",
+                    "Nous sommes désolés. Une sage-femme ou un médecin peut vous accompagner, y compris pour ce que vous ressentez.",
+                    "We are sorry. A midwife or a doctor can support you, including with what you are feeling.",
+                    pl = "Bardzo nam przykro. Położna lub lekarz może Cię wesprzeć, także w tym, co czujesz.",
+                    uk = "Нам дуже шкода. Акушерка або лікар можуть вас підтримати, зокрема в тому, що ви відчуваєте.",
+                    es = "Lo sentimos mucho. Una matrona o un médico puede acompañarte, también en lo que sientes.",
+                    de = "Es tut uns leid. Eine Hebamme oder ein Arzt kann dich begleiten, auch bei dem, was du fühlst.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -393,6 +551,136 @@ internal fun PregnancyAfterCareDialog(onLearnMore: () -> Unit, onDismiss: () -> 
             }
         },
     )
+}
+
+/**
+ * Date de fin de la grossesse, préremplie à [initial] (aujourd'hui à la fin du suivi). Le bouton n'est actif que si la date
+ * passe [pregnancyEndDateIssue]. Sert aussi à corriger la date après coup, avec [lmp] à null.
+ */
+@Composable
+internal fun PregnancyEndDateDialog(
+    today: LocalDate,
+    lmp: LocalDate?,
+    initial: LocalDate,
+    onConfirm: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pickedDay by rememberSaveable { mutableStateOf(initial.toEpochDay()) }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+    val picked = LocalDate.ofEpochDay(pickedDay)
+    val issue = pregnancyEndDateIssue(picked, today, lmp)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Date de fin", "End date", pl = "Data zakończenia", uk = "Дата завершення", es = "Fecha de finalización", de = "Enddatum")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    tr(
+                        "Modifiez-la si c'était un jour antérieur.",
+                        "Change it if it was an earlier day.",
+                        pl = "Zmień ją, jeśli to był wcześniejszy dzień.",
+                        uk = "Змініть її, якщо це було раніше.",
+                        es = "Cámbiala si fue un día anterior.",
+                        de = "Ändere es, wenn es ein früherer Tag war.",
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val shown = Format.dayMonthYear(picked)
+                LunaButton(
+                    tr("$shown (changer)", "$shown (change)", pl = "$shown (zmień)", uk = "$shown (змінити)", es = "$shown (cambiar)", de = "$shown (ändern)"),
+                    onClick = { showPicker = true },
+                    style = LunaButtonStyle.Outlined,
+                    icon = Icons.Filled.DateRange,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (issue != null) {
+                    val start = lmp?.let { Format.dayMonthYear(it) }.orEmpty()
+                    Text(
+                        when (issue) {
+                            EndDateIssue.FUTURE -> tr(
+                                "Cette date est dans le futur. Choisissez aujourd'hui ou un jour passé.",
+                                "This date is in the future. Choose today or a past day.",
+                                pl = "Ta data jest w przyszłości. Wybierz dzisiaj lub dzień z przeszłości.",
+                                uk = "Ця дата в майбутньому. Оберіть сьогодні або минулий день.",
+                                es = "Esta fecha es futura. Elige hoy o un día pasado.",
+                                de = "Dieses Datum liegt in der Zukunft. Wähle heute oder einen vergangenen Tag.",
+                            )
+                            EndDateIssue.BEFORE_LMP -> tr(
+                                "Cette date précède la date de départ de la grossesse ($start). Choisissez-en une autre.",
+                                "This date is before the pregnancy start date ($start). Please choose another one.",
+                                pl = "Ta data jest wcześniejsza niż data początkowa ciąży ($start). Wybierz inną.",
+                                uk = "Ця дата раніша за початкову дату вагітності ($start). Оберіть іншу.",
+                                es = "Esta fecha es anterior a la fecha de inicio del embarazo ($start). Elige otra.",
+                                de = "Dieses Datum liegt vor dem Startdatum der Schwangerschaft ($start). Bitte wähle ein anderes.",
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (issue == null) onConfirm(picked) }, enabled = issue == null) {
+                Text(tr("Confirmer", "Confirm", pl = "Potwierdź", uk = "Підтвердити", es = "Confirmar", de = "Bestätigen"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
+            }
+        },
+    )
+
+    if (showPicker) {
+        EndDatePickerDialog(
+            today = today,
+            lmp = lmp,
+            initial = picked,
+            onPicked = { date ->
+                pickedDay = date.toEpochDay()
+                showPicker = false
+            },
+            onDismiss = { showPicker = false },
+        )
+    }
+}
+
+/** Sélecteur de date Material : seules les dates acceptées par [pregnancyEndDateIssue] sont proposées. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EndDatePickerDialog(
+    today: LocalDate,
+    lmp: LocalDate?,
+    initial: LocalDate,
+    onPicked: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.toUtcMillis(),
+        selectableDates = remember(today, lmp) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    pregnancyEndDateIssue(localDateFromUtcMillis(utcTimeMillis), today, lmp) == null
+            }
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { state.selectedDateMillis?.let { onPicked(localDateFromUtcMillis(it)) } ?: onDismiss() }) {
+                Text(tr("Valider", "OK", pl = "OK", uk = "OK", es = "Aceptar", de = "OK"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
+            }
+        },
+    ) {
+        DatePicker(state = state)
+    }
 }
 
 /**

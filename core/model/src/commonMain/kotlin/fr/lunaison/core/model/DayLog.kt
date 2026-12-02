@@ -254,6 +254,51 @@ enum class Libido(
     val allLabels: List<String> get() = listOf(fr, en, pl, uk, es, de)
 }
 
+/**
+ * Contexte du jour, noté librement. Une étiquette n'est jamais un diagnostic.
+ * [disturbsTemperature] : la température prise ce jour-là n'est pas représentative, elle est écartée de l'analyse.
+ */
+enum class DayTag(
+    private val fr: String,
+    private val en: String,
+    private val pl: String,
+    private val uk: String,
+    private val es: String,
+    private val de: String,
+    val disturbsTemperature: Boolean,
+) {
+    ILLNESS(
+        "Malade ou fièvre", "Ill or feverish", "Choroba lub gorączka", "Хвороба або температура", "Enfermedad o fiebre", "Krank oder Fieber",
+        true,
+    ),
+    SHORT_NIGHT(
+        "Nuit courte ou agitée", "Short or restless night", "Krótka lub niespokojna noc", "Коротка або неспокійна ніч", "Noche corta o agitada", "Kurze oder unruhige Nacht",
+        true,
+    ),
+    ALCOHOL(
+        "Alcool la veille", "Alcohol the day before", "Alkohol dzień wcześniej", "Алкоголь напередодні", "Alcohol el día anterior", "Alkohol am Vortag",
+        true,
+    ),
+    TRAVEL(
+        "Voyage ou décalage horaire", "Travel or jet lag", "Podróż lub zmiana strefy czasowej", "Подорож або зміна часового поясу", "Viaje o cambio de horario", "Reise oder Jetlag",
+        true,
+    ),
+    STRESS(
+        "Stress inhabituel", "Unusual stress", "Nietypowy stres", "Незвичний стрес", "Estrés inusual", "Ungewöhnlicher Stress",
+        false,
+    ),
+    LATE_WAKE(
+        "Réveil à une heure inhabituelle", "Woke at an unusual time", "Pobudka o nietypowej porze", "Незвичний час пробудження", "Despertar a una hora inusual", "Ungewöhnliche Aufwachzeit",
+        true,
+    ),
+    ;
+
+    val label: String get() = tr(fr, en, pl, uk, es, de)
+
+    /** Le libellé dans les six langues : les anciens exports CSV portent celui de la langue du téléphone d'alors. */
+    val allLabels: List<String> get() = listOf(fr, en, pl, uk, es, de)
+}
+
 /** Ce que la personne a noté pour une journée. Tout est facultatif. */
 data class DayLog(
     val date: LocalDate,
@@ -278,11 +323,14 @@ data class DayLog(
     val mucus: CervicalMucus? = null,
     /** Température basale au réveil en °C (ex. 36.6f), si le suivi des signes d'ovulation est activé. */
     val basalTemperature: Float? = null,
+    /** Contexte du jour (maladie, nuit courte...), noté librement. */
+    val tags: Set<DayTag> = emptySet(),
 ) {
     val isEmpty: Boolean
         get() = flow == null && pain == null && symptoms.isEmpty() && moods.isEmpty() &&
             note.isBlank() && !medicationTaken && pillStatus == null && medications.isEmpty() &&
-            weight == null && intimacy.isEmpty() && libido == null && mucus == null && basalTemperature == null
+            weight == null && intimacy.isEmpty() && libido == null && mucus == null && basalTemperature == null &&
+            tags.isEmpty()
 }
 
 /** Palette de couleurs de l'interface, toutes conformes au contraste WCAG AA. */

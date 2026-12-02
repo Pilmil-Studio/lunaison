@@ -89,15 +89,18 @@ fun HealthReportScreen(
             ?.takeIf { state.settings.pregnancyMode }
             ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
     }
-    val report = remember(state.logs, cycle, ageGroup, pregnancy) {
+    val paused = state.settings.pausePredictions
+    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused) {
         cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }?.let { base ->
-            if (pregnancy == null) {
-                base
-            } else {
-                base.copy(
+            when {
+                pregnancy != null -> base.copy(
                     alerts = CycleAlerts.evaluatePregnancy(pregnancy.lmpDate, state.logs, state.today),
                     pregnancy = pregnancy,
+                    predictionsPaused = true,
                 )
+                // Pause hors grossesse (attente du retour des règles) : ni jour du cycle ni alerte de cycle.
+                paused -> base.copy(alerts = emptyList(), predictionsPaused = true)
+                else -> base
             }
         }
     }
@@ -213,7 +216,18 @@ fun HealthReportScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-            Bullet(
+            if (report.predictionsPaused) {
+                Bullet(
+                    tr(
+                        fr = "Début des dernières règles : ${Format.dayMonth(report.lastPeriodStart)}",
+                        en = "Last period start: ${Format.dayMonth(report.lastPeriodStart)}",
+                        pl = "Początek ostatniej miesiączki: ${Format.dayMonth(report.lastPeriodStart)}",
+                        uk = "Початок останньої менструації: ${Format.dayMonth(report.lastPeriodStart)}",
+                        es = "Inicio de la última regla: ${Format.dayMonth(report.lastPeriodStart)}",
+                        de = "Beginn der letzten Periode: ${Format.dayMonth(report.lastPeriodStart)}",
+                    ),
+                )
+            } else Bullet(
                 tr(
                     fr = "Début des dernières règles : ${Format.dayMonth(report.lastPeriodStart)} (jour ${report.dayOfCycle} du cycle)",
                     en = "Last period start: ${Format.dayMonth(report.lastPeriodStart)} (cycle day ${report.dayOfCycle})",
@@ -475,7 +489,8 @@ fun HealthReportScreen(
 
         if (ReportSection.NOTES in selectedSections) {
             val recentNotes = logsLast90Days.filter { it.note.isNotBlank() }.sortedByDescending { it.date }.take(5)
-            if (recentNotes.isNotEmpty()) {
+            val tagCounts = dayTagCounts(logsLast90Days)
+            if (recentNotes.isNotEmpty() || tagCounts.isNotEmpty()) {
                 SectionTitle(
                     tr(
                         fr = "Notes personnelles récentes",
@@ -489,6 +504,9 @@ fun HealthReportScreen(
                 LunaCard {
                     recentNotes.forEach { log ->
                         Bullet("${Format.dayMonth(log.date)} : ${log.note}")
+                    }
+                    tagCounts.forEach { (tag, count) ->
+                        Bullet(ReportText.labelValue(tag.label, Format.days(count)))
                     }
                 }
             }

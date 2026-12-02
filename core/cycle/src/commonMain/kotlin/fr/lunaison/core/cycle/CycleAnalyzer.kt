@@ -4,12 +4,10 @@ import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
-import kotlin.math.ceil
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
-import kotlin.math.roundToInt
 
 /** Phase du cycle, toujours estimée : seules les règles sont observées directement. */
 enum class Phase {
@@ -132,7 +130,23 @@ data class CycleStats(
     val spread: Int,
     val completedCycles: Int,
     val confidence: Confidence,
+    /** Vrai si la date des prochaines règles s'appuie sur une montée de température du cycle en cours. */
+    val temperatureAnchored: Boolean = false,
 )
+
+/** Pourquoi la fenêtre fertile est, ou n'est pas, proposée. */
+enum class FertilityStatus {
+    AVAILABLE,
+
+    /** Moins de [CycleConfig.MIN_CYCLES_FOR_FERTILITY] cycles complets : l'estimation serait trop souvent fausse. */
+    NEEDS_MORE_CYCLES,
+
+    /** Règles en retard : l'estimation de ce cycle ne tient plus. */
+    LATE,
+
+    /** Ovulation repérée par la température : la fenêtre n'est plus une prévision. */
+    OVULATION_CONFIRMED,
+}
 
 /** Tout ce que l'accueil, le calendrier et les rappels ont besoin de savoir. */
 sealed interface CycleState {
@@ -153,17 +167,34 @@ sealed interface CycleState {
         val periods: List<Period>,
         val cycles: List<Cycle>,
         val spotting: List<LocalDate>,
+        /** Phase lutéale utilisée : mesurée sur les cycles passés avec température, sinon 13 jours. */
+        val lutealDays: Int = CycleConfig.LUTEAL_DAYS,
+        /** Nombre de cycles passés qui ont servi à mesurer [lutealDays]. */
+        val lutealCyclesObserved: Int = 0,
+        /** Ovulation repérée par la température dans le cycle en cours. */
+        val observedOvulation: LocalDate? = null,
     ) : CycleState {
         val daysUntilNext: Int get() = daysBetween(today, next.start)
 
-        /** Date estimée de l'ovulation (13 jours avant les prochaines règles prévues). */
-        val ovulationDate: LocalDate get() = next.start.minusDays(CycleConfig.LUTEAL_DAYS.toLong())
+        /** Date estimée de l'ovulation : celle repérée par la température, sinon [lutealDays] avant les prochaines règles prévues. */
+        val ovulationDate: LocalDate get() = observedOvulation ?: next.start.minusDays(lutealDays.toLong())
+
+        val fertilityStatus: FertilityStatus
+            get() = when {
+                observedOvulation != null -> FertilityStatus.OVULATION_CONFIRMED
+                daysLate > 0 -> FertilityStatus.LATE
+                stats.completedCycles < CycleConfig.MIN_CYCLES_FOR_FERTILITY -> FertilityStatus.NEEDS_MORE_CYCLES
+                else -> FertilityStatus.AVAILABLE
+            }
+
+        /** Phase d'un jour hors règles, autour de l'ovulation estimée ou observée. */
+        fun phaseAt(date: LocalDate): Phase = CycleAnalyzer.phaseAround(date, ovulationDate)
 
         /** Fenêtre fertile estimée (5 jours avant l'ovulation jusqu'au lendemain). */
         val fertileWindow: ClosedRange<LocalDate> get() = ovulationDate.minusDays(5)..ovulationDate.plusDays(1)
 
         /** Vrai si aujourd'hui tombe dans la fenêtre fertile estimée. */
-        val inFertileWindow: Boolean get() = !inPeriod && daysLate == 0 && today in fertileWindow
+        val inFertileWindow: Boolean get() = !inPeriod && daysLate == 0 && fertilityStatus == FertilityStatus.AVAILABLE && today in fertileWindow
 
         /** Retard significatif au-delà de la plage habituelle (au moins 5 jours après la date estimée). */
         val possiblePregnancyHint: Boolean get() = daysLate >= 5
@@ -198,7 +229,7 @@ sealed interface CycleState {
                 inLikelyPeriod -> Phase.MENSTRUAL
                 daysLate > 0 -> Phase.LATE
                 !targetDate.isBefore(next.start) -> Phase.MENSTRUAL
-                else -> CycleAnalyzer.phaseBefore(targetDate, next.start)
+                else -> phaseAt(targetDate)
             }
             val odds = if (inLikelyPeriod) PregnancyOdds.VERY_LOW else pregnancyOdds(targetDate)
             UpcomingDayForecast(
@@ -236,22 +267,6 @@ object CycleAnalyzer {
         val recent = cycles.filter { it.isPlausible }.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }
         val usual = baseline?.usualCycleLength?.takeIf { it in CycleConfig.MIN_PLAUSIBLE_CYCLE..CycleConfig.MAX_PLAUSIBLE_CYCLE }
 
-        val cycleLength = when {
-            recent.size >= 2 -> median(recent)
-            recent.size == 1 -> if (usual != null) ((recent[0] + usual) / 2.0).roundToInt() else recent[0]
-            else -> usual ?: CycleConfig.DEFAULT_CYCLE_LENGTH
-        }
-        val spread = when {
-            recent.size >= 3 -> ceil(standardDeviation(recent)).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
-            recent.size == 2 -> 3
-            else -> CycleConfig.PROVISIONAL_SPREAD
-        }
-        val confidence = when {
-            recent.size >= 3 -> Confidence.GOOD
-            recent.isNotEmpty() -> Confidence.LOW
-            else -> Confidence.PROVISIONAL
-        }
-
         val lastPeriod = periods.lastOrNull()?.takeIf { it.start == lastStart }
         // Les règles en cours ne comptent pas dans la durée habituelle : elles ne sont pas finies.
         val finished = periods.filter { it !== lastPeriod || daysBetween(it.end, today) > 1 }
@@ -265,14 +280,25 @@ object CycleAnalyzer {
             else -> dayOfCycle <= periodLength
         }
 
-        val nextStart = lastStart.plusDays(cycleLength.toLong())
-        val next = Prediction(nextStart, nextStart.minusDays(spread.toLong()), nextStart.plusDays(spread.toLong()), periodLength)
+        val luteal = TemperatureShift.personalLuteal(logs, cycles)
+        // La montée de température du cycle en cours ancre la prévision sur l'ovulation ; aucune montée n'est cherchée pendant les règles.
+        val shift = if (inPeriod) null else TemperatureShift.detect(logs, lastStart, today.plusDays(1))
+        val observedOvulation = shift?.ovulationDay
+        val forecast = AdaptiveCyclePredictor.predict(
+            lastStart = lastStart,
+            completedCycles = cycles,
+            usualCycleLength = usual,
+            observedOvulationInCurrentCycle = observedOvulation,
+            lutealDays = luteal.days,
+        )
+        val nextStart = forecast.start
+        val next = Prediction(nextStart, forecast.earliest, forecast.latest, periodLength)
         val daysLate = if (today.isAfter(next.latest)) daysBetween(nextStart, today) else 0
 
         val phase = when {
             inPeriod -> Phase.MENSTRUAL
             daysLate > 0 -> Phase.LATE
-            else -> phaseBefore(today, nextStart)
+            else -> phaseAround(today, observedOvulation ?: nextStart.minusDays(luteal.days.toLong()))
         }
 
         return CycleState.Known(
@@ -283,16 +309,22 @@ object CycleAnalyzer {
             inPeriod = inPeriod,
             next = next,
             daysLate = daysLate,
-            stats = CycleStats(cycleLength, periodLength, spread, recent.size, confidence),
+            stats = CycleStats(forecast.predictedCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence, temperatureAnchored = forecast.usedLutealAnchor),
             periods = periods,
             cycles = cycles,
             spotting = detection.spotting,
+            lutealDays = luteal.days,
+            lutealCyclesObserved = luteal.observedCycles,
+            observedOvulation = observedOvulation,
         )
     }
 
     /** Phase d'un jour hors règles, d'après le début des règles suivantes (réelles ou prévues). */
-    internal fun phaseBefore(date: LocalDate, nextStart: LocalDate): Phase {
-        val ovulation = nextStart.minusDays(CycleConfig.LUTEAL_DAYS.toLong())
+    internal fun phaseBefore(date: LocalDate, nextStart: LocalDate, lutealDays: Int = CycleConfig.LUTEAL_DAYS): Phase =
+        phaseAround(date, nextStart.minusDays(lutealDays.toLong()))
+
+    /** Phase d'un jour hors règles, autour d'une date d'ovulation (estimée ou observée). */
+    internal fun phaseAround(date: LocalDate, ovulation: LocalDate): Phase {
         val offset = daysBetween(ovulation, date)
         return when {
             offset < -CycleConfig.OVULATION_WINDOW -> Phase.FOLLICULAR
@@ -301,11 +333,12 @@ object CycleAnalyzer {
         }
     }
 
-    /** Phase d'un jour passé, dans un cycle terminé dont on connaît les règles. */
-    fun phaseInCycle(date: LocalDate, cycle: Cycle, period: Period?): Phase? = when {
+    /** Phase d'un jour passé, dans un cycle terminé dont on connaît les règles. [ovulation] : celle repérée par la température, si elle l'a été. */
+    fun phaseInCycle(date: LocalDate, cycle: Cycle, period: Period?, ovulation: LocalDate? = null): Phase? = when {
         date.isBefore(cycle.start) || !date.isBefore(cycle.nextStart) -> null
         period != null && date in period -> Phase.MENSTRUAL
         period == null && daysBetween(cycle.start, date) < CycleConfig.DEFAULT_PERIOD_LENGTH -> Phase.MENSTRUAL
+        ovulation != null -> phaseAround(date, ovulation)
         else -> phaseBefore(date, cycle.nextStart)
     }
 }

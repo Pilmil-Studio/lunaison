@@ -318,13 +318,22 @@ internal object ArticlesEn {
                 ),
             ),
             Section(
+                "What Lunaison does with your temperature",
+                listOf(
+                    "Lunaison looks for a lasting rise: three readings in a row above the six before them, the third at least 0.2 °C higher. So it needs at least six readings before the rise; days without a reading do not get in the way.",
+                    "A rise confirms after the fact that ovulation probably happened the day before the first high reading; it does not predict it. Your period usually follows 10 to 16 days later. Lunaison uses 13 days until it has measured at least two of your cycles, then uses your own value, and the date of your next period becomes more precise.",
+                    "A skewed reading (fever, a short night, alcohol, a shifted wake-up time) can create a false rise: it is better not to log it, or to delete it. Values outside 35.0–37.8 °C are ignored.",
+                    "This calculation does not replace a method learned with a trained instructor, and it is not contraception.",
+                ),
+            ),
+            Section(
                 "What this tracking is for",
                 listOf(
                     "Together, these signs help confirm after the fact that ovulation occurred, or better target the fertile window when trying to conceive. However, self-observation alone without structured training is not a reliable contraceptive method.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
     )
 
     val transitions = Article(

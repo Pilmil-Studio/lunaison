@@ -121,7 +121,7 @@ fun LearnScreen(
 
         if (selectedCategory == LearnCategory.ALL && state != null) {
             val contextualIds = buildList {
-                val known = state.cycle as? CycleState.Known
+                val known = state.predictedKnown
                 when (known?.phase) {
                     Phase.MENSTRUAL -> {
                         add("douleurs")
