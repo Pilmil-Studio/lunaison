@@ -8,6 +8,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
@@ -590,11 +591,14 @@ private fun intimacyPart(logs: List<DayLog>, period: String): ReportPart? {
 
 private fun notesPart(logs: List<DayLog>, period: String): ReportPart? {
     val notes = logs.filter { it.note.isNotBlank() }.sortedByDescending { it.date }.take(5)
-    if (notes.isEmpty()) return null
-    val rows = notes.map { log ->
+    val tags = dayTagCounts(logs)
+    if (notes.isEmpty() && tags.isEmpty()) return null
+    val noteRows = notes.map { log ->
         val text = log.note.trim()
         Format.dayMonth(log.date) to if (text.length > MAX_NOTE_LENGTH) text.take(MAX_NOTE_LENGTH).trimEnd() + "..." else text
     }
+    // Un simple comptage par étiquette, sans interprétation.
+    val tagRows = tags.map { (tag, count) -> tag.label to Format.days(count) }
     return ReportPart(
         ReportSection.NOTES,
         tr(
@@ -605,9 +609,16 @@ private fun notesPart(logs: List<DayLog>, period: String): ReportPart? {
             es = "Notas personales recientes ($period)",
             de = "Aktuelle persönliche Notizen ($period)",
         ),
-        listOf(ReportBlock.Rows(rows)),
+        listOfNotNull(
+            noteRows.takeIf { it.isNotEmpty() }?.let { ReportBlock.Rows(it) },
+            tagRows.takeIf { it.isNotEmpty() }?.let { ReportBlock.Rows(it) },
+        ),
     )
 }
+
+/** Nombre de jours portant chaque étiquette du contexte, dans l'ordre de [DayTag], sans les étiquettes absentes. */
+internal fun dayTagCounts(logs: List<DayLog>): List<Pair<DayTag, Int>> =
+    DayTag.entries.map { tag -> tag to logs.count { tag in it.tags } }.filter { it.second > 0 }
 
 private fun alertsPart(report: HealthReport): ReportPart? {
     if (report.alerts.isEmpty()) return null

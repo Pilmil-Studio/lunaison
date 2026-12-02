@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v12) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v13) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../12.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../13.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 12.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 13.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "12.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "13.json" }
     }
 
     @Test
-    fun `migration de v1 a v12 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v13 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -55,6 +55,7 @@ class DatabaseMigrationTest {
             assertNull(rs.getString("weight"))
             assertEquals("", rs.getString("intimacy"))
             assertNull(rs.getString("libido"))
+            assertEquals("", rs.getString("tags"))
         }
         conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
             assertTrue(rs.next())
@@ -71,6 +72,44 @@ class DatabaseMigrationTest {
             assertEquals(0, rs.getInt("biometricUnlock"))
             assertEquals(0, rs.getInt("discreetNotifications"))
             assertEquals("", rs.getString("country"))
+            assertEquals(0, rs.getInt("protectionReminder"))
+            assertEquals(6, rs.getInt("tamponHours"))
+            assertEquals(8, rs.getInt("cupHours"))
+            assertEquals(6, rs.getInt("padHours"))
+            assertNull(rs.getString("postpartumSince"))
+        }
+    }
+
+    @Test
+    fun `la migration 12 vers 13 ajoute les etiquettes, le rappel de protection et le post-partum sans rien perdre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 12 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL("INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) VALUES ('2026-10-01', 'LIGHT', NULL, 'FATIGUE', '', 'Avant')")
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts) VALUES (0, 1, 'ADULT', NULL, NULL, NULL, 1, 2, 'EVENING', " +
+                "'20:30', NULL, NULL, NULL, '')",
+        )
+
+        val step = LunaisonDatabase.MIGRATIONS.single { it.startVersion == 12 && it.endVersion == 13 }
+        step.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM day_logs WHERE date = '2026-10-01'") { rs ->
+            assertTrue(rs.next())
+            assertEquals("LIGHT", rs.getString("flow"))
+            assertEquals("FATIGUE", rs.getString("symptoms"))
+            assertEquals("Avant", rs.getString("note"))
+            assertEquals("", rs.getString("tags"))
+        }
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals("ADULT", rs.getString("ageGroup"))
+            assertEquals(0, rs.getInt("protectionReminder"))
+            assertEquals(6, rs.getInt("tamponHours"))
+            assertEquals(8, rs.getInt("cupHours"))
+            assertEquals(6, rs.getInt("padHours"))
+            assertNull(rs.getString("postpartumSince"))
         }
     }
 
@@ -122,7 +161,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v12`() {
+    fun `la base migree correspond exactement au schema Room v13`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -138,8 +177,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..11).toList(), steps.map { it.startVersion })
-        assertEquals((2..12).toList(), steps.map { it.endVersion })
+        assertEquals((1..12).toList(), steps.map { it.startVersion })
+        assertEquals((2..13).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 
