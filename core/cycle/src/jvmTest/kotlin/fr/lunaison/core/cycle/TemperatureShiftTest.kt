@@ -1,6 +1,7 @@
 package fr.lunaison.core.cycle
 
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +36,26 @@ class TemperatureShiftTest {
         assertEquals(START.plusDays(10), shift.firstHighDay)
         assertEquals(36.5f, shift.coverline)
         assertEquals(START.plusDays(9), shift.ovulationDay)
+    }
+
+    @Test
+    fun `un releve de fievre etiquete est ecarte et ne masque pas la montee`() {
+        val fever = DayLog(START.plusDays(10), basalTemperature = 37.3f, tags = setOf(DayTag.ILLNESS))
+        val logs = readings(4, *LOWS) + fever + readings(11, 36.7f, 36.8f, 36.8f)
+        val shift = assertNotNull(TemperatureShift.detect(logs, START, end))
+        assertEquals(START.plusDays(11), shift.firstHighDay)
+    }
+
+    @Test
+    fun `une fausse montee faite de releves etiquetes n'est pas detectee`() {
+        val disturbed = readings(10, 36.7f, 36.8f, 36.8f).map { it.copy(tags = setOf(DayTag.SHORT_NIGHT)) }
+        assertNull(TemperatureShift.detect(readings(4, *LOWS) + disturbed, START, end))
+    }
+
+    @Test
+    fun `le stress seul n'ecarte pas le releve`() {
+        val stressed = readings(10, 36.7f, 36.8f, 36.8f).map { it.copy(tags = setOf(DayTag.STRESS)) }
+        assertNotNull(TemperatureShift.detect(readings(4, *LOWS) + stressed, START, end))
     }
 
     @Test
