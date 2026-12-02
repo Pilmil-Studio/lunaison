@@ -86,6 +86,10 @@ interface SecondaryStoreFactory {
 fun AppSettings.withGlobalFrom(main: AppSettings): AppSettings = copy(
     reminders = main.reminders,
     pinHash = main.pinHash,
+    decoyPinHash = main.decoyPinHash,
+    biometricUnlock = main.biometricUnlock,
+    discreetNotifications = main.discreetNotifications,
+    country = main.country,
     themePalette = main.themePalette,
     reviewPromptDismissed = main.reviewPromptDismissed,
 )

@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -133,11 +134,20 @@ fun LunaisonApp(
     /** « log » : ouvrir la saisie du jour (rappel du soir), une fois l'appli déverrouillée. */
     link: String? = null,
     onLinkHandled: () -> Unit = {},
+    /** Profils de la base ouverte par le code leurre ; null si la plateforme ne la propose pas. */
+    decoyProfiles: (() -> ProfileManager)? = null,
+    /** Déverrouillage par empreinte ou visage ; null si la plateforme ne le propose pas. */
+    biometric: BiometricUnlock? = null,
 ) {
-    // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
-    Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
-        LunaisonScreens(profiles, settings, versionName, link, onLinkHandled)
-        StartupVeil(ready = settings != null)
+    val discretion = remember(biometric, decoyProfiles) {
+        DiscretionSupport(biometric = biometric, decoyAvailable = decoyProfiles != null)
+    }
+    CompositionLocalProvider(LocalDiscretion provides discretion) {
+        // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
+        Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+            LunaisonScreens(profiles, settings, versionName, link, onLinkHandled, decoyProfiles, biometric)
+            StartupVeil(ready = settings != null)
+        }
     }
 }
 
@@ -171,8 +181,14 @@ private fun LunaisonScreens(
     versionName: String,
     link: String?,
     onLinkHandled: () -> Unit,
+    decoyProfiles: (() -> ProfileManager)?,
+    biometric: BiometricUnlock?,
 ) {
-    val active by profiles.active.collectAsStateWithLifecycle()
+    // Ouverte par le code leurre : tout l'écran lit et écrit dans la seconde base.
+    var decoyMode by rememberSaveable { mutableStateOf(false) }
+    val decoy = decoyProfiles?.takeIf { decoyMode && mainSettings?.pinHash != null }?.invoke()
+    val shown = decoy ?: profiles
+    val active by shown.active.collectAsStateWithLifecycle()
     // Ce scope survit au changement de profil : supprimer le profil affiché ne doit pas interrompre sa propre suppression.
     val scope = rememberCoroutineScope()
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -184,6 +200,7 @@ private fun LunaisonScreens(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 lockGeneration++
+                decoyMode = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -204,7 +221,20 @@ private fun LunaisonScreens(
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
-            onUnlocked = { unlockedGeneration = lockGeneration },
+            onUnlocked = {
+                decoyMode = false
+                unlockedGeneration = lockGeneration
+            },
+            decoyHash = currentMainSettings.decoyPinHash.takeIf { decoyProfiles != null },
+            onDecoy = {
+                val openDecoy = decoyProfiles ?: return@PinUnlockScreen
+                scope.launch {
+                    openDecoy().main.prepareAsDecoyOf(currentMainSettings)
+                    decoyMode = true
+                    unlockedGeneration = lockGeneration
+                }
+            },
+            biometric = biometric?.takeIf { currentMainSettings.biometricUnlock && it.available },
         )
         return
     }
@@ -212,7 +242,10 @@ private fun LunaisonScreens(
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
     key(active.id) {
         ProfileContent(
-            profiles = profiles,
+            profiles = shown,
+            isDecoy = decoy != null,
+            // « Tout effacer » dans la vraie base efface aussi le leurre.
+            alsoErase = if (decoy != null) null else decoyProfiles,
             active = active,
             scope = scope,
             versionName = versionName,
@@ -227,6 +260,8 @@ private fun LunaisonScreens(
 @Composable
 private fun ProfileContent(
     profiles: ProfileManager,
+    isDecoy: Boolean,
+    alsoErase: (() -> ProfileManager)?,
     active: ActiveProfile,
     scope: kotlinx.coroutines.CoroutineScope,
     versionName: String,
@@ -249,7 +284,7 @@ private fun ProfileContent(
     var localLink by rememberSaveable { mutableStateOf<String?>(null) }
     // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
-    val actions = remember(profiles, active.id) { RepositoryActions(profiles, active, scope) }
+    val actions = remember(profiles, active.id) { RepositoryActions(profiles, active, scope, alsoErase) }
 
     val currentLogs = logs
     val currentSettings = settings
@@ -303,7 +338,8 @@ private fun ProfileContent(
     }
     val nextPrediction = (state.cycle as? CycleState.Known)?.next
     // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais.
-    if (active.isMain) {
+    // Le leurre ne planifie rien.
+    if (active.isMain && !isDecoy) {
         LaunchedEffect(currentSettings.reminders, nextPrediction?.start) {
             syncReminders(currentSettings, nextPrediction)
         }
@@ -322,6 +358,9 @@ private fun ProfileContent(
 }
 
 const val LINK_LOG = "log"
+
+/** Raccourci « Mes règles ont commencé » : ouvre la journée du jour avec le début des règles déjà coché. */
+const val LINK_PERIOD = "regles"
 
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
@@ -378,6 +417,8 @@ class RepositoryActions(
     private val profiles: ProfileManager,
     private val active: ActiveProfile,
     private val scope: kotlinx.coroutines.CoroutineScope,
+    /** Autre base à effacer avec celle-ci (le leurre, quand on efface la vraie). */
+    private val alsoErase: (() -> ProfileManager)? = null,
 ) : Actions {
     private val repository: LunaisonRepository get() = active.repository
 
@@ -391,7 +432,10 @@ class RepositoryActions(
 
     /** Efface tout, tous profils compris. */
     override fun eraseAll() {
-        scope.launch { profiles.eraseEverything() }
+        scope.launch {
+            profiles.eraseEverything()
+            alsoErase?.invoke()?.eraseEverything()
+        }
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
@@ -406,7 +450,7 @@ class RepositoryActions(
 
     override fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit) {
         scope.launch {
-            val id = profiles.addProfile(name, ageGroup, lastPeriodStart)
+            val id = runCatching { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
             if (id == null) onRefused() else profiles.switchTo(id)
         }
     }
@@ -443,7 +487,10 @@ private fun MainScaffold(
     // Lien de notification : la navigation n'est prête qu'une fois la première destination affichée.
     LaunchedEffect(link, route == null) {
         if (link == null || route == null) return@LaunchedEffect
-        if (link == LINK_LOG) navController.navigate("jour/${state.today}") { launchSingleTop = true }
+        when (link) {
+            LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
+            LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+        }
         onLinkHandled()
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
