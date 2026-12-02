@@ -83,6 +83,8 @@ import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
 
 @Composable
 fun HomeScreen(
@@ -108,6 +110,12 @@ fun HomeScreen(
     var showPregnancyEnd by rememberSaveable { mutableStateOf(false) }
     var showPregnancyAfterCare by rememberSaveable { mutableStateOf(false) }
     var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
+    // Fin de grossesse : l'issue choisie (ordinal de PregnancyEnding) attend la date de fin, gardée jusqu'à la proposition de pause.
+    var endingChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    var endedOnDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showEditEndedOn by rememberSaveable { mutableStateOf(false) }
+    var offerAfterBirth by rememberSaveable { mutableStateOf(false) }
+    val platformContext = rememberPlatformContext()
     // Après la grossesse : tant que la date est gardée, l'accueil l'adapte ; un saignement noté ensuite ouvre la proposition de reprise.
     val postpartum = state.settings.postpartumSince != null && paused
     val postpartumReturn = remember(state.settings, state.logs) { postpartumReturnCandidate(state.settings, state.logs) }
@@ -140,6 +148,7 @@ fun HomeScreen(
                 onConfirm = { lmp ->
                     showPregnancyDate = false
                     actions.updateSettings { it.startPregnancy(lmp) }
+                    scheduleProtectionReminder(platformContext, null)
                 },
                 onDismiss = { showPregnancyDate = false },
             )
@@ -148,16 +157,47 @@ fun HomeScreen(
             PregnancyEndDialog(
                 onChoose = { ending ->
                     showPregnancyEnd = false
-                    // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait.
-                    actions.updateSettings { it.endPregnancy() }
-                    when (ending) {
-                        PregnancyEnding.STOPPED -> showPregnancyAfterCare = true
-                        PregnancyEnding.BORN -> showPostpartumOffer = true
-                        PregnancyEnding.DISABLE -> Unit
-                    }
+                    endingChoice = ending.ordinal
                 },
                 onDismiss = { showPregnancyEnd = false },
             )
+        }
+        endingChoice?.let { choice ->
+            // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait, seulement la date de fin.
+            PregnancyEndDateDialog(
+                today = state.today,
+                lmp = state.settings.pregnancyLmpDate,
+                initial = state.today,
+                onConfirm = { endedOn ->
+                    endingChoice = null
+                    endedOnDay = endedOn.toEpochDay()
+                    actions.updateSettings { it.endPregnancy() }
+                    // Un rappel de protection déjà posé ne doit pas arriver après la fin du suivi.
+                    scheduleProtectionReminder(platformContext, null)
+                    val ending = PregnancyEnding.entries[choice]
+                    offerAfterBirth = ending == PregnancyEnding.BORN
+                    if (ending == PregnancyEnding.STOPPED) showPregnancyAfterCare = true else showPostpartumOffer = true
+                },
+                onDismiss = { endingChoice = null },
+            )
+        }
+        if (showEditEndedOn) {
+            val since = state.settings.postpartumSince
+            if (since == null) {
+                showEditEndedOn = false
+            } else {
+                // La date de départ est déjà effacée : pas de borne basse, seulement « pas dans le futur ».
+                PregnancyEndDateDialog(
+                    today = state.today,
+                    lmp = null,
+                    initial = since,
+                    onConfirm = { endedOn ->
+                        showEditEndedOn = false
+                        actions.updateSettings { it.keepPostpartumPause(endedOn) }
+                    },
+                    onDismiss = { showEditEndedOn = false },
+                )
+            }
         }
         if (showPregnancyAfterCare) {
             PregnancyAfterCareDialog(
@@ -173,9 +213,12 @@ fun HomeScreen(
         }
         if (showPostpartumOffer) {
             PostpartumOfferDialog(
+                // Le repère sur l'allaitement n'est donné qu'après « Mon bébé est né », jamais après un arrêt de grossesse.
+                afterBirth = offerAfterBirth,
                 onKeepPaused = {
                     showPostpartumOffer = false
-                    actions.updateSettings { it.keepPostpartumPause(state.today) }
+                    val endedOn = endedOnDay?.let { LocalDate.ofEpochDay(it) } ?: state.today
+                    actions.updateSettings { it.keepPostpartumPause(endedOn) }
                 },
                 onDismiss = { showPostpartumOffer = false },
             )
@@ -333,18 +376,28 @@ fun HomeScreen(
                         Text(
                             if (postpartum) {
                                 tr(
-                                    "Après une grossesse, le retour des règles varie beaucoup, plus encore en cas d'allaitement. Notez vos règles quand elles reviennent. L'ovulation peut revenir avant les premières règles : une grossesse est possible dès ce moment, et l'allaitement ne protège que dans des conditions précises. Parlez contraception avec une sage-femme ou un médecin.",
-                                    "After a pregnancy, the return of periods varies a lot, even more so when breastfeeding. Log your periods when they come back. Ovulation can return before the first period: pregnancy is possible from then on, and breastfeeding only protects under specific conditions. Talk about contraception with a midwife or doctor.",
-                                    pl = "Po ciąży powrót miesiączek bardzo się różni, jeszcze bardziej przy karmieniu piersią. Zanotuj miesiączki, gdy wrócą. Owulacja może wrócić przed pierwszą miesiączką: ciąża jest wtedy możliwa, a karmienie piersią chroni tylko w określonych warunkach. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
-                                    uk = "Після вагітності повернення місячних дуже різниться, особливо за годування груддю. Запишіть місячні, коли вони повернуться. Овуляція може відновитися ще до перших місячних: вагітність тоді вже можлива, а грудне вигодовування захищає лише за певних умов. Поговоріть про контрацепцію з акушеркою або лікарем.",
-                                    es = "Después de un embarazo, la vuelta de la regla varía mucho, más aún con la lactancia. Anota tu regla cuando vuelva. La ovulación puede volver antes de la primera regla: el embarazo es posible desde entonces, y la lactancia solo protege en condiciones precisas. Habla de anticoncepción con una matrona o un médico.",
-                                    de = "Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück, beim Stillen noch mehr. Trag deine Periode ein, wenn sie wiederkommt. Der Eisprung kann vor der ersten Periode zurückkehren: Eine Schwangerschaft ist ab dann möglich, und Stillen schützt nur unter bestimmten Bedingungen. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
+                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, leur retour varie beaucoup. L'ovulation peut revenir avant les premières règles : une grossesse est possible dès ce moment. Parlez contraception avec une sage-femme ou un médecin.",
+                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period: pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
+                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką: ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
+                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних: вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
+                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla: el embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
+                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren: Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
                                 )
                             } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null) } }) {
-                            Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (postpartum) {
+                                TextButton(onClick = { showEditEndedOn = true }) {
+                                    Text(tr("Modifier la date", "Change the date", pl = "Zmień datę", uk = "Змінити дату", es = "Cambiar la fecha", de = "Datum ändern"))
+                                }
+                            }
+                            // Pendant le mode grossesse la pause ne se lève pas d'ici : la fin de grossesse passe par la carte dédiée.
+                            if (!state.settings.pregnancyMode) {
+                                TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null) } }) {
+                                    Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+                                }
+                            }
                         }
                     }
                     cycle is CycleState.Unknown -> LunaCard(featured = true) {
@@ -399,7 +452,7 @@ fun HomeScreen(
                 }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
                 // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
-                if (state.settings.protectionReminder && (inPeriod || todayLog.flow?.isBleeding == true)) {
+                if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
                     ProtectionTimer(state.settings)
                 }
                 if (postpartumReturn != null) {
@@ -642,7 +695,7 @@ internal fun pickDiscoverGuide(
 private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (String) -> Unit) {
     val todayLog = state.logFor(state.today)
     val recentStrongPain = state.logs.takeLast(14).count { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE } >= 3
-    val knownPhase = (state.cycle as? CycleState.Known)?.phase
+    val knownPhase = state.predictedKnown?.phase
     val pick = pickDiscoverGuide(
         today = state.today,
         recentStrongPain = recentStrongPain,
