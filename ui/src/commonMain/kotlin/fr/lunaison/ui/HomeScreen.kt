@@ -697,7 +697,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 )
             }
             Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            Format.forecastBasis(cycle).forEach {
+            Format.forecastBasis(cycle, showOvulation = showFertility).forEach {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }
