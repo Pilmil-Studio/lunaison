@@ -139,13 +139,18 @@ object PregnancyCalculator {
 
     /**
      * Prochain repère non dépassé (sa fin n'est pas avant [today]), ou null. Un repère dont la fenêtre est ouverte
-     * passe avant un repère à venir ; à fenêtres ouvertes, celui qui finit le plus tôt, puis le plus récemment ouvert.
+     * passe avant un repère à venir ; à fenêtres ouvertes, celui qui finit le plus tôt, puis le plus récemment ouvert ;
+     * parmi les repères à venir, celui qui commence le plus tôt.
      */
     fun nextMilestone(lmpDate: LocalDate, convention: TermConvention, today: LocalDate): PregnancyMilestone? =
         milestones(lmpDate, convention)
             .filter { !it.end.isBefore(today) }
             .sortedWith(
-                compareBy<PregnancyMilestone>({ if (it.start.isAfter(today)) 1 else 0 }, { it.end }, { -it.start.toEpochDays() }),
+                compareBy<PregnancyMilestone>(
+                    { if (it.start.isAfter(today)) 1 else 0 },
+                    { if (it.start.isAfter(today)) it.start.toEpochDays() else it.end.toEpochDays() },
+                    { -it.start.toEpochDays() },
+                ),
             )
             .firstOrNull()
 }
