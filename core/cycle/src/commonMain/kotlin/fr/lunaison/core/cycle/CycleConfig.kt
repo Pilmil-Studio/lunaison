@@ -37,6 +37,32 @@ object CycleConfig {
     const val LUTEAL_DAYS = 13
     const val OVULATION_WINDOW = 2
 
+    /**
+     * Phase lutéale plausible : 12,4 jours en moyenne, de 7 à 17 jours chez la plupart des personnes
+     * (Bull et al., 2019). On écarte ce qui relève plus probablement d'une erreur de détection.
+     */
+    val LUTEAL_PLAUSIBLE = 9..18
+
+    /** Cycles avec montée de température nécessaires avant d'utiliser sa propre phase lutéale (médiane). */
+    const val MIN_CYCLES_FOR_PERSONAL_LUTEAL = 2
+
+    /**
+     * Cycles complets nécessaires avant d'afficher une fenêtre fertile : avec moins, la date des
+     * règles suivantes, donc de l'ovulation, est trop souvent fausse.
+     */
+    const val MIN_CYCLES_FOR_FERTILITY = 3
+
+    /**
+     * Relevés de température basale pris en compte : en dehors, erreur de saisie ou fièvre.
+     * La montée est cherchée d'après la règle « 3 au-dessus de 6 » de la méthode symptothermique
+     * (Frank-Herrmann et al., 2007), sans ses règles d'exception.
+     */
+    const val TEMP_MIN = 35.0f
+    const val TEMP_MAX = 37.8f
+
+    /** Une montée trop tôt dans le cycle est refusée : l'ovulation ne peut pas avoir lieu avant ce jour (décalage depuis le 1er jour). */
+    const val MIN_OVULATION_DAY_OFFSET = 6
+
     /** Règles de plus de 8 jours : au-delà de la norme FIGO (Munro et al., 2018). */
     const val MAX_NORMAL_PERIOD = 8
 

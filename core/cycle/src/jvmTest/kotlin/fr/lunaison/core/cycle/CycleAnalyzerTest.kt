@@ -400,3 +400,78 @@ class ReminderPlannerTest {
         assertTrue(forecasts.any { it.odds in setOf(PregnancyOdds.MEDIUM, PregnancyOdds.HIGH, PregnancyOdds.PEAK) })
     }
 }
+
+/** Relevés de température du cycle commençant à [cycleStart] : six bas qui finissent le jour [ovulationOffset], puis trois hauts. */
+private fun temperatures(cycleStart: LocalDate, ovulationOffset: Int): List<DayLog> {
+    val lows = listOf(36.4f, 36.5f, 36.4f, 36.5f, 36.4f, 36.5f)
+    val highs = listOf(36.7f, 36.8f, 36.8f)
+    return (lows + highs).mapIndexed { i, value ->
+        DayLog(cycleStart.plusDays((ovulationOffset - 5 + i).toLong()), basalTemperature = value)
+    }
+}
+
+class TemperatureAnalysisTest {
+
+    private val start = D0.plusDays(84)
+
+    @Test
+    fun `une montee dans le cycle en cours ancre les prochaines regles sur l'ovulation`() {
+        val logs = history(28, 28, 28) + temperatures(start, 14)
+        val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        assertEquals(start.plusDays(14), state.observedOvulation)
+        assertEquals(start.plusDays(14), state.ovulationDate)
+        // Aucune phase lutéale mesurée dans les cycles passés : 13 jours par défaut.
+        assertEquals(CycleConfig.LUTEAL_DAYS, state.lutealDays)
+        assertEquals(start.plusDays(14 + CycleConfig.LUTEAL_DAYS), state.next.start)
+        assertEquals(CycleConfig.MIN_SPREAD, state.stats.spread)
+        assertTrue(state.stats.temperatureAnchored)
+        assertEquals(FertilityStatus.OVULATION_CONFIRMED, state.fertilityStatus)
+        assertFalse(state.inFertileWindow)
+        assertEquals(Phase.LUTEAL, state.phase)
+    }
+
+    @Test
+    fun `la phase luteale personnelle deplace la date des prochaines regles`() {
+        val logs = history(28, 28, 28) + temperatures(D0, 15) + temperatures(D0.plusDays(28), 17) + temperatures(start, 14)
+        val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        assertEquals(12, state.lutealDays)
+        assertEquals(2, state.lutealCyclesObserved)
+        assertEquals(start.plusDays(14 + 12), state.next.start)
+    }
+
+    @Test
+    fun `deux cycles complets sans temperature : la fenetre fertile demande plus de cycles`() {
+        val state = known(CycleAnalyzer.analyze(history(28, 28), null, D0.plusDays(56 + 10)))
+        assertEquals(2, state.stats.completedCycles)
+        assertEquals(FertilityStatus.NEEDS_MORE_CYCLES, state.fertilityStatus)
+        assertFalse(state.inFertileWindow)
+    }
+
+    @Test
+    fun `en retard, la fenetre fertile est masquee pour cette raison`() {
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28), null, start.plusDays(33)))
+        assertEquals(FertilityStatus.LATE, state.fertilityStatus)
+        assertFalse(state.inFertileWindow)
+    }
+
+    @Test
+    fun `sans aucune temperature le resultat est celui d'avant`() {
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28), null, start.plusDays(15)))
+        assertEquals(start.plusDays(28), state.next.start)
+        assertEquals(start.plusDays(15), state.ovulationDate)
+        assertEquals(CycleConfig.LUTEAL_DAYS, state.lutealDays)
+        assertEquals(0, state.lutealCyclesObserved)
+        assertEquals(null, state.observedOvulation)
+        assertFalse(state.stats.temperatureAnchored)
+        assertEquals(FertilityStatus.AVAILABLE, state.fertilityStatus)
+        assertTrue(state.inFertileWindow)
+    }
+
+    @Test
+    fun `des temperatures sans montee ne changent pas la prevision`() {
+        val flat = (9..17).map { DayLog(start.plusDays(it.toLong()), basalTemperature = 36.5f) }
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28) + flat, null, start.plusDays(17)))
+        assertEquals(start.plusDays(28), state.next.start)
+        assertFalse(state.stats.temperatureAnchored)
+    }
+}

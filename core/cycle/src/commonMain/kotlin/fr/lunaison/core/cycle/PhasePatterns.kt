@@ -51,11 +51,12 @@ object PhasePatterns {
 
         completed.forEachIndexed { index, cycle ->
             val period = state.periods.firstOrNull { it.start == cycle.start }
+            val ovulation = TemperatureShift.detect(logs, cycle.start, cycle.nextStart)?.ovulationDay
             var phaseTracked = false
             var date = cycle.start
             while (date.isBefore(cycle.nextStart)) {
                 val log = tracked[date]
-                val dayPhase = log?.let { CycleAnalyzer.phaseInCycle(date, cycle, period) }
+                val dayPhase = log?.let { CycleAnalyzer.phaseInCycle(date, cycle, period, ovulation) }
                 if (log != null && dayPhase != null) {
                     val items: Set<Any> = log.symptoms + log.moods
                     if (dayPhase == phase) {
