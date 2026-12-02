@@ -245,6 +245,7 @@ enum class AlertKind(val articleId: String) {
                 "Das ist keine Diagnose, aber es lohnt sich, mit einer Ärztin, einem Arzt, einer Hebamme oder einer Psychologin bzw. einem Psychologen darüber zu sprechen. " +
                 "Es gibt mehrere mögliche Erklärungen (hormonelle Schwankungen, Schlaf, Stress, manchmal eine ausgeprägtere prämenstruelle Störung wie die PMDS) und es gibt auch Hilfe. " +
                 "Wenn diese Zeiten sehr belastend werden oder du düstere Gedanken hast, bleib nicht allein damit: Sprich ohne Zögern mit jemandem.",
+        )
         PCOS_SIGNS -> tr(
             fr = "Vos saisies montrent des cycles irréguliers ou longs associés à de l'acné récurrente. Ce sont des signes fréquents et souvent bénins, " +
                 "qui peuvent parfois correspondre à un SOPK (syndrome des ovaires polykystiques). Si vous le souhaitez, vous pouvez en parler sereinement à un médecin, " +
