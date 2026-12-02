@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.lunaison.reminders.ReminderWorker
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +15,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.ui.LunaisonApp
 
-class MainActivity : ComponentActivity() {
+/** FragmentActivity plutôt que ComponentActivity : la demande d'empreinte du système en a besoin. */
+class MainActivity : FragmentActivity() {
 
     /** Écran demandé par une notification, consommé une fois la navigation faite. */
     private var pendingLink by mutableStateOf<String?>(null)
@@ -26,9 +27,11 @@ class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
-        val profiles = (application as LunaisonApplication).profiles
+        val app = application as LunaisonApplication
+        val profiles = app.profiles
         // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
         val repository = profiles.main
+        val biometric = AndroidBiometricUnlock(this)
         setContent {
             val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
             val loaded = settings != null
@@ -43,7 +46,15 @@ class MainActivity : ComponentActivity() {
             }
             // Tant que les réglages sont inconnus, LunaisonApp n'affiche qu'un voile uni : la palette de repli ne se voit pas.
             LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
-                LunaisonApp(profiles, settings, BuildConfig.VERSION_NAME, link = pendingLink, onLinkHandled = { pendingLink = null })
+                LunaisonApp(
+                    profiles,
+                    settings,
+                    BuildConfig.VERSION_NAME,
+                    link = pendingLink,
+                    onLinkHandled = { pendingLink = null },
+                    decoyProfiles = { app.decoyProfiles },
+                    biometric = biometric,
+                )
             }
         }
     }

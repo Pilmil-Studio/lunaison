@@ -15,8 +15,8 @@ import kotlinx.datetime.LocalTime
  *   "profiles": [ { "id": "k3x9a1bz", "name": "Léa", "colorIndex": 1, "position": 1, "tables": { ... } } ]
  * }
  *
- * `tables` reprend chaque table de la base Room du profil PRINCIPAL, colonne par colonne. Le code PIN (`pinHash`)
- * n'y figure jamais. `profiles` (facultatif) contient les profils supplémentaires, chacun avec ses propres `tables`.
+ * `tables` reprend chaque table de la base Room du profil PRINCIPAL, colonne par colonne. Le code PIN (`pinHash`),
+ * le code leurre (`decoyPinHash`) et l'empreinte (`biometricUnlock`) n'y figurent jamais. `profiles` (facultatif) contient les profils supplémentaires, chacun avec ses propres `tables`.
  *
  * Rétrocompatibilité : `version` reste à 1. Une ancienne sauvegarde (sans `profiles`) se restaure dans le profil
  * principal ; une sauvegarde récente relue par une ancienne version de l'appli restaure le profil principal
@@ -59,7 +59,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 10
+    const val SCHEMA_VERSION = 12
 
     /** Les deux tables d'un profil ; le hachage du code PIN n'est jamais écrit. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -110,6 +110,8 @@ object LunaisonBackup {
                 "irregularCyclesMode" to s.irregularCyclesMode,
                 "reviewPromptDismissed" to s.reviewPromptDismissed,
                 "articleLastShown" to s.articleLastShown,
+                "discreetNotifications" to s.discreetNotifications,
+                "country" to s.country,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -269,6 +271,11 @@ object LunaisonBackup {
                 irregularCyclesMode = bool("irregularCyclesMode"),
                 reviewPromptDismissed = bool("reviewPromptDismissed"),
                 articleLastShown = stringOrNull("articleLastShown") ?: "",
+                decoyPinHash = null,
+                biometricUnlock = false,
+                // Absent des sauvegardes écrites avant la version 10 du schéma.
+                discreetNotifications = map["discreetNotifications"] as? Boolean ?: false,
+                country = stringOrNull("country") ?: "",
             )
         }
 
