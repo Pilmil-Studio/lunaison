@@ -89,6 +89,10 @@ object Sources {
         "Trussell J, Contraceptive failure in the United States, Contraception, 2011",
         "https://doi.org/10.1016/j.contraception.2011.01.021",
     )
+    val FRANK_HERRMANN_2007 = Source(
+        "Frank-Herrmann P et al., The effectiveness of a fertility awareness based method to avoid pregnancy in relation to a couple's sexual behaviour during the fertile time: a prospective longitudinal study, Human Reproduction, 2007",
+        "https://doi.org/10.1093/humrep/dem003",
+    )
 
     val all: List<Source> = listOf(
         FIGO_2018, BULL_2019, ACOG_ADOLESCENTS_2015, ACOG_DYSMENORRHEA_2018,
@@ -96,6 +100,6 @@ object Sources {
         SANIDAD_ES_ENDOMETRIOSIS_2013, MOZ_UA_ENDOMETRIOSIS_2016,
         COCHRANE_NSAIDS_2015, COCHRANE_EXERCISE_2019, HEAT_2018, GINGER_2015,
         OMEGA3_2022, EFSA_IRON_2015, CALCIUM_PMS_1998, ENDOMETRIOSIS_2024,
-        MSD_PARAMETERS, NHS_HEAVY_PERIODS, ANSES_TSS_2025, TRUSSELL_2011,
+        MSD_PARAMETERS, NHS_HEAVY_PERIODS, ANSES_TSS_2025, TRUSSELL_2011, FRANK_HERRMANN_2007,
     )
 }
