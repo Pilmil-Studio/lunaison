@@ -97,10 +97,10 @@ object HealthRecordsMapper {
             val best = levelByDay[day]
             if (record.level.rank() > (best?.rank() ?: -1)) levelByDay[day] = record.level
         }
-        val days = sortedSetOf<LocalDate>()
+        val days = mutableSetOf<LocalDate>()
         for (period in data.periods) days += daysOf(period)
         days += levelByDay.keys
-        return days.map { DayLog(date = it, flow = levelByDay[it].toFlow()) }
+        return days.sorted().map { DayLog(date = it, flow = levelByDay[it].toFlow()) }
     }
 
     fun toPreview(data: HealthMenstruationData): ImportPreview =

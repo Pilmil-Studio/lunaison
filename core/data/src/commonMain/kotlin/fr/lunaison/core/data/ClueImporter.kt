@@ -54,7 +54,7 @@ object ClueImporter {
             valid++
             collector.walk(element, Context(), 0)
         }
-        val logs = collector.days.toSortedMap().map { (date, flow) -> DayLog(date = date, flow = flow) }
+        val logs = collector.days.entries.sortedBy { it.key }.map { (date, flow) -> DayLog(date = date, flow = flow) }
         return ClueParseResult(logs, collector.skipped, valid)
     }
 
