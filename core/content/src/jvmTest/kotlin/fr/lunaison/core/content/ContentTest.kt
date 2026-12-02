@@ -102,7 +102,10 @@ class ContentTest {
 
     @Test
     fun `chaque signal et chaque phase renvoient vers une fiche existante`() = eachLanguage {
-        AlertKind.entries.forEach { assertNotNull(Articles.byId(it.articleId), "Fiche manquante pour ${it.name}") }
+        // « sopk » est un guide clinique affiché par un écran dédié de l'interface (LearnScreens.kt), pas une fiche de contenu.
+        val uiGuides = setOf("sopk")
+        AlertKind.entries.filter { it.articleId !in uiGuides }
+            .forEach { assertNotNull(Articles.byId(it.articleId), "Fiche manquante pour ${it.name}") }
         Phase.entries.forEach { assertNotNull(Articles.byId(PhaseGuides.forPhase(it).articleId), "Fiche manquante pour $it") }
     }
 
