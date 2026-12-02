@@ -52,6 +52,8 @@ jobs:
           STORE_FR=fastlane/metadata/android/fr-FR/images/phoneScreenshots
           STORE_EN=fastlane/metadata/android/en-US/images/phoneScreenshots
           mkdir -p docs/captures docs/captures/en "$STORE_FR" "$STORE_EN"
+          # On repart de dossiers vides pour ne jamais garder d'anciennes captures (Play en refuse plus de 8).
+          rm -f "$STORE_FR"/*.png "$STORE_EN"/*.png
           for f in screenshots/src/test/snapshots/images/*_ScreensTest_*.png; do
             name=$(basename "$f")
             cp "$f" "docs/captures/${name#*_ScreensTest_captures_}"
