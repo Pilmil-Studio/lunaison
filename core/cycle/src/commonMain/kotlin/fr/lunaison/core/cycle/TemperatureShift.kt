@@ -23,12 +23,15 @@ object TemperatureShift {
      * au-dessus du plus haut des six, les trois tenant dans cinq jours.
      *
      * Les relevés sont ceux qui existent : un jour sans relevé est absent, pas compté comme bas.
+     * Les journées étiquetées comme perturbant la température ([fr.lunaison.core.model.DayTag.disturbsTemperature]) sont ignorées.
      * Volontairement conservateur : les règles d'exception de la symptothermie ne sont pas appliquées.
      * Mieux vaut ne rien détecter que détecter à tort.
      */
     fun detect(logs: List<DayLog>, cycleStart: LocalDate, endExclusive: LocalDate): ThermalShift? {
         val readings = logs
             .filter { !it.date.isBefore(cycleStart) && it.date.isBefore(endExclusive) }
+            // Relevé écarté si la journée porte une étiquette qui fausse la température (fièvre, nuit courte, alcool…).
+            .filter { log -> log.tags.none { it.disturbsTemperature } }
             .mapNotNull { log -> log.basalTemperature?.takeIf { it in CycleConfig.TEMP_MIN..CycleConfig.TEMP_MAX }?.let { log.date to it } }
             .sortedBy { it.first }
         val earliestOvulation = cycleStart.plusDays(CycleConfig.MIN_OVULATION_DAY_OFFSET)
