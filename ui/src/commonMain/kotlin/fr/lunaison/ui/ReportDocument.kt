@@ -4,6 +4,7 @@ import fr.lunaison.core.content.Sources
 import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.model.CervicalMucus
+import fr.lunaison.core.cycle.PregnancyStatus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
@@ -111,6 +112,7 @@ fun buildReportDocument(
     sections: Set<ReportSection>,
     /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
     profileName: String? = null,
+    pregnancyStatus: PregnancyStatus? = null,
 ): ReportDocument {
     val overview = report.overview
     val period = ReportText.last90Days()
@@ -148,6 +150,29 @@ fun buildReportDocument(
                 ),
             )
         }
+        if (pregnancyStatus != null) {
+            add(
+                ReportTile(
+                    "${pregnancyStatus.weeksSA} SA + ${pregnancyStatus.daysSA} j",
+                    tr(
+                        fr = "Grossesse",
+                        en = "Pregnancy",
+                        pl = "Ciąża",
+                        uk = "Вагітність",
+                        es = "Embarazo",
+                        de = "Schwangerschaft",
+                    ),
+                    tr(
+                        fr = "Trimestre ${pregnancyStatus.trimester} · DPA : ${pregnancyStatus.estimatedDueDate}",
+                        en = "Trimester ${pregnancyStatus.trimester} · EDD: ${pregnancyStatus.estimatedDueDate}",
+                        pl = "Trymestr ${pregnancyStatus.trimester} · Termin: ${pregnancyStatus.estimatedDueDate}",
+                        uk = "Триместр ${pregnancyStatus.trimester} · Дата: ${pregnancyStatus.estimatedDueDate}",
+                        es = "Trimestre ${pregnancyStatus.trimester} · FPP: ${pregnancyStatus.estimatedDueDate}",
+                        de = "Trimester ${pregnancyStatus.trimester} · ET: ${pregnancyStatus.estimatedDueDate}",
+                    ),
+                ),
+            )
+        }
         if (report.spottingCountLast90Days > 0) {
             add(
                 ReportTile(
@@ -175,9 +200,9 @@ fun buildReportDocument(
 
     val shown = parts.map { it.section }.toSet()
     val categoryBadges = ReportSection.entries
-        .filter { it in sections }
+        .filter { it in sections && it in shown }
         .sortedBy { if (it == ReportSection.ALERTS) 0 else 1 }
-        .map { section -> ReportCategoryBadge(section, section.label, section in shown) }
+        .map { section -> ReportCategoryBadge(section, section.label, true) }
 
     val loggedDays = logsLast90Days.size
     val earlyTracking = if (overview == null || parts.isEmpty()) {

@@ -66,7 +66,10 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PinUnlockScreen(
     expectedHash: String,
-    onUnlocked: () -> Unit,
+    decoyHash: String? = null,
+    wipeHash: String? = null,
+    onResult: (AppSettings.PinMatchResult) -> Unit = {},
+    onUnlocked: () -> Unit = {},
 ) {
     val throttleStore = rememberPinThrottleStore()
     val scope = rememberCoroutineScope()
@@ -106,15 +109,19 @@ fun PinUnlockScreen(
             entered = next
             verifying = true
             scope.launch {
-                val ok = withContext(Dispatchers.Default) {
-                    AppSettings.verifyPin(next, expectedHash)
+                val match = withContext(Dispatchers.Default) {
+                    AppSettings.matchPin(
+                        next,
+                        AppSettings(pinHash = expectedHash, decoyPinHash = decoyHash, wipePinHash = wipeHash),
+                    )
                 }
                 verifying = false
-                if (ok) {
+                if (match != AppSettings.PinMatchResult.INVALID) {
                     val reset = PinThrottle.onSuccess()
                     throttleState = reset
                     throttleStore.save(reset)
-                    onUnlocked()
+                    onResult(match)
+                    if (match == AppSettings.PinMatchResult.PRIMARY) onUnlocked()
                 } else {
                     val failNow = currentElapsedRealtimeMs()
                     val updated = PinThrottle.onFailure(throttleState, failNow)
