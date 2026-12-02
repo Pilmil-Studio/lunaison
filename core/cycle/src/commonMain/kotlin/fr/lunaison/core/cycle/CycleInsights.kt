@@ -144,7 +144,7 @@ object CycleInsights {
         if (state.stats.confidence == Confidence.PROVISIONAL || state.phase == Phase.LATE) return null
         for (offset in 1..CycleConfig.ANTICIPATION_DAYS) {
             val date = state.today.plusDays(offset.toLong())
-            val phase = if (!date.isBefore(state.next.start)) Phase.MENSTRUAL else CycleAnalyzer.phaseBefore(date, state.next.start)
+            val phase = if (!date.isBefore(state.next.start)) Phase.MENSTRUAL else state.phaseAt(date)
             if (phase != state.phase) {
                 if (state.inPeriod && phase != Phase.MENSTRUAL) return null
                 val pattern = PhasePatterns.compute(logs, state, phase)
@@ -167,7 +167,8 @@ object CycleInsights {
         fun onset(label: String, matches: (DayLog) -> Boolean): Onset? {
             val values = cycles.mapNotNull { cycle ->
                 val period = state.periods.firstOrNull { it.start == cycle.start }
-                tracked.filter { CycleAnalyzer.phaseInCycle(it.date, cycle, period) == Phase.LUTEAL && matches(it) }
+                val ovulation = TemperatureShift.detect(logs, cycle.start, cycle.nextStart)?.ovulationDay
+                tracked.filter { CycleAnalyzer.phaseInCycle(it.date, cycle, period, ovulation) == Phase.LUTEAL && matches(it) }
                     .minByOrNull { it.date }
                     ?.let { daysBetween(it.date, cycle.nextStart) }
             }
