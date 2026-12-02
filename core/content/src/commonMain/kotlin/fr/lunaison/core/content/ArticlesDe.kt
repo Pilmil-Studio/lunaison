@@ -318,13 +318,22 @@ internal object ArticlesDe {
                 ),
             ),
             Section(
+                "Was Lunaison mit deiner Temperatur macht",
+                listOf(
+                    "Lunaison sucht einen anhaltenden Anstieg: drei Messwerte in Folge über den sechs vorherigen, der dritte mindestens 0,2 °C höher. Es braucht also mindestens sechs Messwerte vor dem Anstieg; Tage ohne Messung stören nicht.",
+                    "Ein Anstieg bestätigt im Nachhinein, dass der Eisprung wahrscheinlich am Tag vor dem ersten hohen Messwert stattfand; er sagt ihn nicht voraus. Die Periode folgt meist 10 bis 16 Tage später. Lunaison rechnet mit 13 Tagen, bis sie mindestens zwei deiner Zyklen gemessen hat, und nutzt danach deinen eigenen Wert; das Datum der nächsten Periode wird dann genauer.",
+                    "Ein verfälschter Messwert (Fieber, kurze Nacht, Alkohol, verschobene Aufwachzeit) kann einen falschen Anstieg erzeugen: Besser nicht eintragen oder löschen. Werte außerhalb von 35,0–37,8 °C werden ignoriert.",
+                    "Diese Berechnung ersetzt keine Methode, die man mit einer ausgebildeten Fachperson gelernt hat, und ist keine Verhütung.",
+                ),
+            ),
+            Section(
                 "Wozu diese Beobachtung dient",
                 listOf(
                     "Beide Hinweise helfen, im Nachhinein zu bestätigen, ob ein Eisprung stattgefunden hat, oder bei Kinderwunsch das fruchtbare Fenster besser einzugrenzen. Ohne strukturierte Schulung ist die Selbstbeobachtung allein jedoch keine zuverlässige Verhütungsmethode.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
     )
 
     val transitions = Article(

@@ -318,13 +318,22 @@ internal object ArticlesEs {
                 ),
             ),
             Section(
+                "Qué hace Lunaison con tu temperatura",
+                listOf(
+                    "Lunaison busca una subida sostenida: tres registros seguidos por encima de los seis anteriores, el tercero al menos 0,2 °C más alto. Por eso necesita al menos seis registros antes de la subida; los días sin registro no estorban.",
+                    "Una subida confirma a posteriori que la ovulación probablemente ocurrió el día anterior al primer registro alto; no la predice. La regla suele llegar de 10 a 16 días después. Lunaison cuenta 13 días mientras no haya medido al menos dos de tus ciclos y luego usa tu propio valor: la fecha de tu próxima regla se vuelve más precisa.",
+                    "Un registro alterado (fiebre, noche corta, alcohol, hora de despertar distinta) puede crear una falsa subida: es mejor no anotarlo, o borrarlo. Los valores fuera de 35,0–37,8 °C se ignoran.",
+                    "Este cálculo no sustituye un método aprendido con una persona formada y no es un anticonceptivo.",
+                ),
+            ),
+            Section(
                 "Para qué sirve este seguimiento",
                 listOf(
                     "Ambos indicadores ayudan a confirmar a posteriori que hubo ovulación o a orientar mejor la ventana fértil en un proyecto de embarazo. Sin embargo, la autoobservación sin formación estructurada no es un método anticonceptivo fiable.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
     )
 
     val transitions = Article(
