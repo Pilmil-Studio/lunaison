@@ -99,6 +99,18 @@ private class AndroidSecondaryStoreFactory(private val appContext: Context) : Se
     }
 }
 
+/**
+ * Base du code PIN leurre : EN MÉMOIRE, sans fichier ni chiffrement (rien n'est écrit sur le disque) ;
+ * elle disparaît quand elle est fermée.
+ */
+private fun openDecoyStore(appContext: Context): SecondaryStore {
+    val database = Room.inMemoryDatabaseBuilder<LunaisonDatabase>(context = appContext).build()
+    return object : SecondaryStore {
+        override val dao: LunaisonDao get() = database.dao()
+        override fun close() = database.close()
+    }
+}
+
 /** Base principale + registre + gestion des profils supplémentaires. Le profil actif au démarrage est le principal. */
 fun ProfileManager.Companion.create(context: Context, scope: CoroutineScope): ProfileManager {
     val appContext = context.applicationContext
@@ -108,5 +120,6 @@ fun ProfileManager.Companion.create(context: Context, scope: CoroutineScope): Pr
         registry = database.profileDao(),
         factory = AndroidSecondaryStoreFactory(appContext),
         scope = scope,
+        decoyFactory = { openDecoyStore(appContext) },
     )
 }

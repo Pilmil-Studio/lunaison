@@ -62,11 +62,15 @@ import kotlinx.coroutines.withContext
 /**
  * Écran de déverrouillage par code PIN à 4 chiffres au lancement de l'application,
  * lorsque la personne a activé le verrouillage dans les réglages.
+ * Le code saisi est comparé au code principal, au code leurre et au code d'effacement : [onResult] reçoit celui
+ * qui correspond (jamais [AppSettings.PinMatchResult.INVALID], traité ici comme un échec).
  */
 @Composable
 fun PinUnlockScreen(
     expectedHash: String,
-    onUnlocked: () -> Unit,
+    decoyHash: String?,
+    wipeHash: String?,
+    onResult: (AppSettings.PinMatchResult) -> Unit,
 ) {
     val throttleStore = rememberPinThrottleStore()
     val scope = rememberCoroutineScope()
@@ -106,15 +110,18 @@ fun PinUnlockScreen(
             entered = next
             verifying = true
             scope.launch {
-                val ok = withContext(Dispatchers.Default) {
-                    AppSettings.verifyPin(next, expectedHash)
+                val match = withContext(Dispatchers.Default) {
+                    AppSettings.matchPin(
+                        next,
+                        AppSettings(pinHash = expectedHash, decoyPinHash = decoyHash, wipePinHash = wipeHash),
+                    )
                 }
                 verifying = false
-                if (ok) {
+                if (match != AppSettings.PinMatchResult.INVALID) {
                     val reset = PinThrottle.onSuccess()
                     throttleState = reset
                     throttleStore.save(reset)
-                    onUnlocked()
+                    onResult(match)
                 } else {
                     val failNow = currentElapsedRealtimeMs()
                     val updated = PinThrottle.onFailure(throttleState, failNow)
@@ -353,26 +360,47 @@ private val BackspaceIcon: ImageVector by lazy {
     }.build()
 }
 
+/**
+ * Choix d'un code à 4 chiffres. [isRejected] refuse un code déjà pris par un autre verrouillage (principal, leurre,
+ * effacement) : il est évalué hors du fil principal, et [rejectedMessage] s'affiche alors dans la boîte.
+ * [title] et [description] remplacent les textes du code principal pour les codes leurre et d'effacement.
+ */
 @Composable
 fun PinSetupDialog(
     onSavePin: (String) -> Unit,
     onDismiss: () -> Unit,
+    title: String? = null,
+    description: String? = null,
+    isRejected: (String) -> Boolean = { false },
+    rejectedMessage: String = "",
 ) {
     var pin by rememberSaveable { mutableStateOf("") }
+    var rejected by rememberSaveable { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Choisir un code à 4 chiffres", "Choose a 4-digit PIN", pl = "Wybierz 4-cyfrowy kod", uk = "Оберіть 4-значний код", es = "Elige un código de 4 dígitos", de = "4-stelligen Code wählen")) },
+        title = { Text(title ?: tr("Choisir un code à 4 chiffres", "Choose a 4-digit PIN", pl = "Wybierz 4-cyfrowy kod", uk = "Оберіть 4-значний код", es = "Elige un código de 4 dígitos", de = "4-stelligen Code wählen")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    tr("Ce code sera demandé à l'ouverture de Lunaison et masquera l'aperçu dans les applications récentes. Attention : comme tout reste sur votre téléphone, il n'existe pas de récupération à distance.", "This code will be requested when opening Lunaison and will hide the preview in recent apps. Note: since everything stays on your phone, there is no remote recovery.", pl = "Ten kod będzie wymagany przy otwieraniu Lunaison i ukryje podgląd w ostatnio używanych aplikacjach. Uwaga: ponieważ wszystko pozostaje na Twoim telefonie, nie ma zdalnego odzyskiwania.", uk = "Цей код вимагатиметься під час відкриття Lunaison і приховуватиме попередній перегляд у нещодавніх застосунках. Увага: оскільки все залишається на вашому телефоні, віддаленого відновлення не існує.", es = "Este código se pedirá al abrir Lunaison y ocultará la vista previa en las aplicaciones recientes. Atención: como todo se queda en tu teléfono, no existe recuperación a distancia.", de = "Dieser Code wird beim Öffnen von Lunaison abgefragt und blendet die Vorschau in den zuletzt verwendeten Apps aus. Achtung: Da alles auf deinem Telefon bleibt, gibt es keine Wiederherstellung aus der Ferne."),
+                    description ?: tr("Ce code sera demandé à l'ouverture de Lunaison et masquera l'aperçu dans les applications récentes. Attention : comme tout reste sur votre téléphone, il n'existe pas de récupération à distance.", "This code will be requested when opening Lunaison and will hide the preview in recent apps. Note: since everything stays on your phone, there is no remote recovery.", pl = "Ten kod będzie wymagany przy otwieraniu Lunaison i ukryje podgląd w ostatnio używanych aplikacjach. Uwaga: ponieważ wszystko pozostaje na Twoim telefonie, nie ma zdalnego odzyskiwania.", uk = "Цей код вимагатиметься під час відкриття Lunaison і приховуватиме попередній перегляд у нещодавніх застосунках. Увага: оскільки все залишається на вашому телефоні, віддаленого відновлення не існує.", es = "Este código se pedirá al abrir Lunaison y ocultará la vista previa en las aplicaciones recientes. Atención: como todo se queda en tu teléfono, no existe recuperación a distancia.", de = "Dieser Code wird beim Öffnen von Lunaison abgefragt und blendet die Vorschau in den zuletzt verwendeten Apps aus. Achtung: Da alles auf deinem Telefon bleibt, gibt es keine Wiederherstellung aus der Ferne."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { value -> pin = value.filter { it.isDigit() }.take(4) },
+                    onValueChange = { value ->
+                        pin = value.filter { it.isDigit() }.take(4)
+                        rejected = false
+                    },
                     label = { Text(tr("Code (4 chiffres)", "PIN (4 digits)", pl = "Kod (4 cyfry)", uk = "Код (4 цифри)", es = "Código (4 dígitos)", de = "Code (4 Ziffern)")) },
                     singleLine = true,
+                    isError = rejected,
+                    supportingText = if (rejected) {
+                        { Text(rejectedMessage) }
+                    } else {
+                        null
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
@@ -381,8 +409,19 @@ fun PinSetupDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { if (pin.length == 4) onSavePin(pin) },
-                enabled = pin.length == 4,
+                onClick = {
+                    if (pin.length == 4 && !checking) {
+                        val candidate = pin
+                        checking = true
+                        scope.launch {
+                            // Comparer à d'autres codes coûte une dérivation PBKDF2 chacun : hors du fil principal.
+                            val refused = withContext(Dispatchers.Default) { isRejected(candidate) }
+                            checking = false
+                            if (refused) rejected = true else onSavePin(candidate)
+                        }
+                    }
+                },
+                enabled = pin.length == 4 && !checking,
             ) {
                 Text(tr("Activer", "Enable", pl = "Włącz", uk = "Увімкнути", es = "Activar", de = "Aktivieren"))
             }

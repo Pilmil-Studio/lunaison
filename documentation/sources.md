@@ -45,6 +45,13 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Anses. *Protections intimes : composition et choc toxique, toutes nos recommandations*, 2025. [Lien](https://www.anses.fr/fr/content/protections-intimes-composition-et-choc-toxique-toutes-nos-recommandations) | Bons gestes avec tampons et coupes |
 | Trussell J. *Contraceptive failure in the United States.* Contraception, 2011;83(5):397-404. [doi:10.1016/j.contraception.2011.01.021](https://doi.org/10.1016/j.contraception.2011.01.021) | Méthodes fondées sur le calendrier : environ une grossesse sur quatre en un an d'usage courant |
 
+## Grossesse
+
+- Date prévue à 41 SA en France : « En France, la DPA est fixée par convention à 41 semaines d'aménorrhée », et l'échographie de datation du premier trimestre devient la référence ([sante.fr](https://www.sante.fr/node/1068443)). Dans les autres langues, 40 semaines (règle de Naegele).
+- Trimestres : jusqu'à 13 SA + 6 j, de 14 à 27 SA + 6 j, puis à partir de 28 SA ([MSD Manuals](https://www.msdmanuals.com/fr/accueil/problèmes-de-santé-de-la-femme/grossesse-normale/tests-de-grossesse-et-terme)). Aucune source officielle française trouvée sur ce découpage.
+- Repères du suivi : échographies à 11 à 13 SA + 6 j, 20 à 25 SA et 30 à 35 SA, dépistage du streptocoque B à 35 à 38 SA ([HAS](https://www.has-sante.fr/jcms/c_547976/fr/suivi-et-accompagnement-des-grossesses-normales)) ; 7 examens prénataux et déclaration de grossesse dans les 14 premières semaines ([service-public](https://www.service-public.gouv.fr/particuliers/vosdroits/R41832)) ; congé maternité de 16 semaines dont 6 avant la date prévue pour un 1er ou 2e enfant ([service-public](https://www.service-public.gouv.fr/particuliers/vosdroits/F2265)).
+- Le seuil de l'alerte de saignement (tout saignement noté dans les 14 derniers jours) et l'alerte SOPK (acné sur au moins deux cycles avec des cycles irréguliers ou longs) sont des choix prudents de l'appli, pas des critères cliniques. Ces repères restent à faire relire par une sage-femme.
+
 ## Ce qui n'est pas tiré d'une étude
 
 - La fiche « Pour l'entourage » donne des conseils de bon sens, sans référence.
