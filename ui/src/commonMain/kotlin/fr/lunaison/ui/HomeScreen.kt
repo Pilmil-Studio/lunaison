@@ -394,7 +394,7 @@ fun HomeScreen(
                             }
                             // Pendant le mode grossesse la pause ne se lève pas d'ici : la fin de grossesse passe par la carte dédiée.
                             if (!state.settings.pregnancyMode) {
-                                TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null) } }) {
+                                TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null, postpartumReturnDismissed = null) } }) {
                                     Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
                                 }
                             }

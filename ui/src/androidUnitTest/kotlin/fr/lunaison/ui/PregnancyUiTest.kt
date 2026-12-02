@@ -64,18 +64,35 @@ class PregnancyUiTest {
 
     @Test
     fun `le retour des regles est propose au premier saignement note apres la date, pas aux traces`() {
-        val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = today.minusDays(30))
+        val since = today.minusDays(40)
+        val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = since)
         val logs = listOf(
-            DayLog(today.minusDays(40), flow = Flow.HEAVY),
+            DayLog(today.minusDays(50), flow = Flow.HEAVY),
             DayLog(today.minusDays(20), flow = Flow.SPOTTING),
             DayLog(today.minusDays(5), flow = Flow.LIGHT),
             DayLog(today.minusDays(4), flow = Flow.MEDIUM),
         )
         assertEquals(today.minusDays(5), postpartumReturnCandidate(settings, logs))
         assertNull(postpartumReturnCandidate(settings.copy(postpartumSince = null), logs))
-        // « Pas encore » : la date de référence avance, l'offre ne revient qu'avec un nouveau saignement.
-        val later = settings.postponePostpartumReturn(today.minusDays(4))
+        // « Pas encore » : la date de fin ne bouge pas, l'offre ne revient qu'avec un nouvel épisode.
+        val later = settings.postponePostpartumReturn(today.minusDays(5))
+        assertEquals(since, later.postpartumSince)
         assertNull(postpartumReturnCandidate(later, logs))
+        val nextEpisode = logs + DayLog(today.plusDays(20), flow = Flow.MEDIUM)
+        assertEquals(today.plusDays(20), postpartumReturnCandidate(later, nextEpisode))
+    }
+
+    @Test
+    fun `les saignements des 4 semaines apres la fin ne sont pas proposes comme retour des regles`() {
+        val since = today.minusDays(40)
+        val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = since)
+        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(since, flow = Flow.HEAVY))))
+        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(since.plusDays(10), flow = Flow.HEAVY))))
+        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(since.plusDays(POSTPARTUM_MIN_RETURN_DAYS - 1L), flow = Flow.MEDIUM))))
+        val first = since.plusDays(POSTPARTUM_MIN_RETURN_DAYS.toLong())
+        assertEquals(first, postpartumReturnCandidate(settings, listOf(DayLog(first, flow = Flow.MEDIUM))))
+        // Jamais pendant le mode grossesse.
+        assertNull(postpartumReturnCandidate(settings.copy(pregnancyMode = true), listOf(DayLog(first, flow = Flow.MEDIUM))))
     }
 
     @Test
@@ -109,16 +126,6 @@ class PregnancyUiTest {
         // DDR deja effacee (correction apres coup) : pas de borne basse, mais toujours pas de futur.
         assertNull(pregnancyEndDateIssue(today.minusDays(400), today, null))
         assertEquals(EndDateIssue.FUTURE, pregnancyEndDateIssue(today.plusDays(1), today, null))
-    }
-
-    @Test
-    fun `le saignement du jour de la date de fin ne propose pas la reprise, celui du lendemain oui`() {
-        val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = today)
-        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(today, flow = Flow.HEAVY))))
-        assertNull(postpartumReturnCandidate(settings, listOf(DayLog(today.minusDays(1), flow = Flow.HEAVY))))
-        assertEquals(today.plusDays(1), postpartumReturnCandidate(settings, listOf(DayLog(today.plusDays(1), flow = Flow.MEDIUM))))
-        // Jamais pendant le mode grossesse.
-        assertNull(postpartumReturnCandidate(settings.copy(pregnancyMode = true), listOf(DayLog(today.plusDays(1), flow = Flow.MEDIUM))))
     }
 
     @Test

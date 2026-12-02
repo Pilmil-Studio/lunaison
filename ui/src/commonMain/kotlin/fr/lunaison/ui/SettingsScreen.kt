@@ -324,7 +324,7 @@ fun SettingsScreen(
                 SwitchRow(
                     tr("Mettre les prévisions en pause (grossesse, allaitement, contraception)", "Pause predictions (pregnancy, breastfeeding, contraception)", pl = "Wstrzymaj prognozy (ciąża, karmienie piersią, antykoncepcja)", uk = "Призупинити прогнози (вагітність, годування груддю, контрацепція)", es = "Pausar las previsiones (embarazo, lactancia, anticoncepción)", de = "Vorhersagen pausieren (Schwangerschaft, Stillzeit, Verhütung)"),
                     checked = settings.pausePredictions,
-                    onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on, postpartumSince = if (on) it.postpartumSince else null) } },
+                    onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on, postpartumSince = if (on) it.postpartumSince else null, postpartumReturnDismissed = if (on) it.postpartumReturnDismissed else null) } },
                 )
             }
             SwitchRow(

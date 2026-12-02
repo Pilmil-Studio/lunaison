@@ -120,6 +120,7 @@ object LunaisonBackup {
                 "cupHours" to s.cupHours,
                 "padHours" to s.padHours,
                 "postpartumSince" to s.postpartumSince,
+                "postpartumReturnDismissed" to s.postpartumReturnDismissed,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -300,6 +301,7 @@ object LunaisonBackup {
                 cupHours = intOrNull("cupHours") ?: 6,
                 padHours = intOrNull("padHours") ?: 6,
                 postpartumSince = dateOrNull("postpartumSince"),
+                postpartumReturnDismissed = dateOrNull("postpartumReturnDismissed"),
             )
         }
 
