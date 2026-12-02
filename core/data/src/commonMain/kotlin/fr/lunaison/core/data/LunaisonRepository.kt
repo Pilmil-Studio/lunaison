@@ -188,11 +188,6 @@ class LunaisonRepository(private val dao: LunaisonDao) {
         if (log.isEmpty) dao.deleteLog(log.date.toString()) else dao.upsertLog(log.toEntity())
     }
 
-    /** Purge atomique et irréversible de toutes les données locales (journaux et réglages). */
-    suspend fun panicWipe() {
-        dao.replaceAll(emptyList(), null)
-    }
-
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
         settingsMutex.withLock {
             dao.upsertSettings(transform(settingsOnce()).toEntity())
@@ -206,7 +201,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     }
 
     /**
-     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans le code PIN.
+     * Document JSON de la sauvegarde complète : toutes les tables de la base, sans les codes PIN.
      * C'est le contenu qu'on chiffre dans un fichier .pilmil.
      */
     suspend fun exportBackupJson(): String = LunaisonBackup.encode(backupContent())
@@ -216,7 +211,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     /**
      * Remplace toutes les données actuelles par celles d'une sauvegarde. Le document est lu et vérifié en entier
      * avant tout changement ; en cas d'échec ([BackupFormatException]) rien n'est modifié.
-     * Le code PIN de ce téléphone est conservé : il n'est pas dans la sauvegarde.
+     * Les codes PIN de ce téléphone (principal, leurre, effacement) sont conservés : ils ne sont pas dans la sauvegarde.
      * Seul ce profil est restauré ; la restauration de tous les profils passe par [ProfileManager.restoreBackupJson].
      */
     suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
@@ -224,8 +219,12 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
-            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout son code PIN.
-            val settings = content.settings?.copy(pinHash = current?.pinHash) ?: current
+            // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout ses codes PIN.
+            val settings = content.settings?.copy(
+                pinHash = current?.pinHash,
+                decoyPinHash = current?.decoyPinHash,
+                wipePinHash = current?.wipePinHash,
+            ) ?: current
             dao.replaceAll(content.logs, settings)
         }
         return BackupRestoreSummary(daysCount = content.logs.size, settingsRestored = content.settings != null)
@@ -339,9 +338,6 @@ class LunaisonRepository(private val dao: LunaisonDao) {
         }
         return CsvImportReport(imported = imported, skipped = skipped, unknownValues = unknown)
     }
-
-    /** Résultat de la vérification d'un code PIN saisi. */
-    enum class PinMatchResult { PRIMARY, DECOY, WIPE, INVALID }
 
     companion object {
         /** En-tête fixe de l'export CSV, identique dans toutes les langues. */

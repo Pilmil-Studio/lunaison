@@ -130,6 +130,18 @@ private class IosSecondaryStoreFactory : SecondaryStoreFactory {
     }
 }
 
+/** Base du code PIN leurre : EN MÉMOIRE, aucun fichier n'est créé ; elle disparaît quand elle est fermée. */
+private fun openDecoyStore(): SecondaryStore {
+    val database = Room.inMemoryDatabaseBuilder<LunaisonDatabase>()
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.Default)
+        .build()
+    return object : SecondaryStore {
+        override val dao: LunaisonDao get() = database.dao()
+        override fun close() = database.close()
+    }
+}
+
 /** Base principale + registre + gestion des profils supplémentaires. Le profil actif au démarrage est le principal. */
 fun ProfileManager.Companion.create(scope: CoroutineScope): ProfileManager {
     val database = LunaisonDatabase.create()
@@ -138,5 +150,6 @@ fun ProfileManager.Companion.create(scope: CoroutineScope): ProfileManager {
         registry = database.profileDao(),
         factory = IosSecondaryStoreFactory(),
         scope = scope,
+        decoyFactory = ::openDecoyStore,
     )
 }

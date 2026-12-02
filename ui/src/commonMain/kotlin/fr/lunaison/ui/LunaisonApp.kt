@@ -59,8 +59,10 @@ import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
+import fr.lunaison.core.data.DecoySession
 import fr.lunaison.core.data.ImportSummary
 import fr.lunaison.core.data.LunaisonRepository
+import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.designsystem.LunaColors
@@ -71,6 +73,7 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlin.random.Random
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.now
@@ -154,6 +157,28 @@ private fun StartupVeil(ready: Boolean) {
  */
 private var lockGeneration by mutableLongStateOf(Random.nextLong())
 
+/**
+ * Session du code PIN leurre : jeu de données factice EN MÉMOIRE, valable pour un seul déverrouillage
+ * ([generation]). Gardée hors de l'état sauvegardé, comme [lockGeneration] : elle ne survit ni au verrouillage
+ * suivant ni à l'arrêt du processus, et une rotation de l'écran ne la perd pas (sinon les vraies données s'ouvriraient).
+ */
+private class DecoyState(val generation: Long, val session: DecoySession)
+
+private var decoyState by mutableStateOf<DecoyState?>(null)
+
+/** Délai avant de fermer la base en mémoire : le temps que l'écran cesse d'observer ses flux. */
+private const val DECOY_CLOSE_DELAY_MS = 1_000L
+
+/** Oublie la session de leurre (tout ce qu'elle contient disparaît) et ferme sa base après un court délai. */
+private fun releaseDecoy(scope: kotlinx.coroutines.CoroutineScope) {
+    val previous = decoyState ?: return
+    decoyState = null
+    scope.launch {
+        delay(DECOY_CLOSE_DELAY_MS)
+        runCatching { previous.session.close() }
+    }
+}
+
 /** L'écran à afficher : rien tant que les réglages manquent, puis code PIN, puis les écrans du profil actif. */
 @Composable
 private fun LunaisonScreens(
@@ -176,6 +201,7 @@ private fun LunaisonScreens(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 lockGeneration++
+                releaseDecoy(scope)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -196,22 +222,27 @@ private fun LunaisonScreens(
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
-            decoyHash = currentSettings.decoyPinHash,
-            wipeHash = currentSettings.wipePinHash,
+            decoyHash = currentMainSettings.decoyPinHash,
+            wipeHash = currentMainSettings.wipePinHash,
             onResult = { result ->
                 when (result) {
                     AppSettings.PinMatchResult.PRIMARY -> {
-                        decoyMode = false
+                        releaseDecoy(scope)
                         unlockedGeneration = lockGeneration
                     }
-                    AppSettings.PinMatchResult.DECOY -> {
-                        decoyMode = true
-                        unlockedGeneration = lockGeneration
+                    // Le leurre ouvre l'appli sur des données factices en mémoire : jamais les vraies données.
+                    AppSettings.PinMatchResult.DECOY -> scope.launch {
+                        val session = runCatching { profiles.openDecoy(LocalDate.now(), currentMainSettings) }.getOrNull()
+                        if (session != null) {
+                            releaseDecoy(scope)
+                            decoyState = DecoyState(lockGeneration, session)
+                            unlockedGeneration = lockGeneration
+                        }
                     }
+                    // Même effacement que « Tout effacer » des réglages, tous profils compris : l'appli redevient neuve.
                     AppSettings.PinMatchResult.WIPE -> {
-                        decoyMode = false
-                        unlockedGeneration = lockGeneration
-                        scope.launch { repository.panicWipe() }
+                        RepositoryActions(profiles, active, scope).eraseAll()
+                        onAllDataErased(platformContext)
                     }
                     AppSettings.PinMatchResult.INVALID -> Unit
                 }
@@ -220,11 +251,15 @@ private fun LunaisonScreens(
         return
     }
 
+    // Avec le code leurre, les écrans reposent sur le dépôt en mémoire : une seule personne, aucun autre profil.
+    val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
+    val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(active.id) {
+    key(if (decoy != null) "decoy" else active.id) {
         ProfileContent(
             profiles = profiles,
-            active = active,
+            active = shown,
+            decoy = decoy != null,
             scope = scope,
             versionName = versionName,
             link = link,
@@ -239,6 +274,8 @@ private fun LunaisonScreens(
 private fun ProfileContent(
     profiles: ProfileManager,
     active: ActiveProfile,
+    /** Vrai avec le code PIN leurre : [active] est alors le dépôt factice en mémoire, sans lien avec les profils. */
+    decoy: Boolean,
     scope: kotlinx.coroutines.CoroutineScope,
     versionName: String,
     link: String?,
@@ -247,8 +284,13 @@ private fun ProfileContent(
 ) {
     val repository = active.repository
     val logs by repository.logs.collectAsStateWithLifecycle(initialValue = null)
-    val settings by remember(active.id) { profiles.settingsOf(active) }.collectAsStateWithLifecycle(initialValue = null)
-    val profileList by profiles.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
+    val settings by remember(active.id, decoy) {
+        if (decoy) repository.settings else profiles.settingsOf(active)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    // Le leurre ne montre qu'une personne : pas de sélecteur ni de section de profils.
+    val profileList by remember(decoy) {
+        if (decoy) flowOf(emptyList<Profile>()) else profiles.profiles
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     // La date change à minuit sans redémarrer l'appli.
     val today by produceState(LocalDate.now()) {
         while (true) {
@@ -260,7 +302,9 @@ private fun ProfileContent(
     var localLink by rememberSaveable { mutableStateOf<String?>(null) }
     // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
-    val actions = remember(profiles, active.id) { RepositoryActions(profiles, active, scope) }
+    val actions = remember(profiles, active.id, decoy) {
+        if (decoy) DecoyActions(repository, scope) else RepositoryActions(profiles, active, scope)
+    }
 
     val currentLogs = logs
     val currentSettings = settings
@@ -274,7 +318,8 @@ private fun ProfileContent(
         val firstLaunch = !currentSettings.onboarded
         val platformContext = rememberPlatformContext()
         val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
-            value = if (firstLaunch) readRestoreOffer(platformContext) else null
+            // Le leurre ne propose jamais la restauration d'une vraie copie.
+            value = if (firstLaunch && !decoy) readRestoreOffer(platformContext) else null
         }
         fun finish(baseline: Baseline, log: Boolean) {
             if (log) localLink = LINK_LOG
@@ -313,10 +358,12 @@ private fun ProfileContent(
         AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
     }
     val nextPrediction = (state.cycle as? CycleState.Known)?.next
-    // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais.
-    if (active.isMain) {
-        LaunchedEffect(currentSettings.reminders, nextPrediction?.start) {
-            syncReminders(currentSettings, nextPrediction)
+    // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais, ni le leurre.
+    // Pause des prévisions (dont la grossesse) : plus de rappel de règles prévues.
+    if (active.isMain && !decoy) {
+        val predictedPeriod = nextPrediction.takeIf { !currentSettings.pausePredictions }
+        LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
+            syncReminders(currentSettings, predictedPeriod)
         }
     }
     MainScaffold(
@@ -345,6 +392,9 @@ interface Actions {
 
     fun updateSettings(transform: (AppSettings) -> AppSettings)
     fun eraseAll()
+
+    /** Vrai avec le code PIN leurre : données factices en mémoire, sans réglages de codes ni sauvegarde automatique. */
+    val isDecoy: Boolean get() = false
     suspend fun exportCsv(): String
 
     /** Document JSON de la sauvegarde complète (sans le code PIN). */
@@ -417,6 +467,37 @@ class RepositoryActions(
     override fun deleteProfile(id: String) {
         scope.launch { profiles.deleteProfile(id) }
     }
+}
+
+/**
+ * Les actions du code PIN leurre : tout passe par le dépôt EN MÉMOIRE, jamais par le gestionnaire de profils
+ * (aucune vraie base, aucun autre profil). « Tout effacer » n'efface donc que les données factices.
+ */
+private class DecoyActions(
+    private val repository: LunaisonRepository,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+) : Actions {
+    override val isDecoy: Boolean get() = true
+
+    // Une écriture qui arrive après la fermeture de la base en mémoire est ignorée, sans interrompre l'appli.
+    override fun save(log: DayLog) {
+        scope.launch { runCatching { repository.save(log) } }
+    }
+
+    override fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        scope.launch { runCatching { repository.updateSettings(transform) } }
+    }
+
+    override fun eraseAll() {
+        scope.launch { runCatching { repository.eraseAll() } }
+    }
+
+    override suspend fun exportCsv(): String = repository.exportCsv()
+    override suspend fun exportBackup(): String = repository.exportBackupJson()
+    override suspend fun restoreBackup(json: String): BackupRestoreSummary = repository.restoreBackupJson(json)
+    override suspend fun importCsv(content: String): Int = repository.importCsv(content)
+    override suspend fun importAuto(bytes: ByteArray, password: String?): ImportSummary =
+        repository.importAuto(bytes, password)
 }
 
 @Composable

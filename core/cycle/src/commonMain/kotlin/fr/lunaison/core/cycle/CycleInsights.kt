@@ -69,6 +69,8 @@ data class HealthReport(
     val alerts: List<AlertKind>,
     val spottingCountLast90Days: Int,
     val medicationDaysLast30Days: Int,
+    /** Statut de grossesse du jour quand le mode grossesse est actif (sinon null). */
+    val pregnancy: PregnancyStatus? = null,
 )
 
 /**
