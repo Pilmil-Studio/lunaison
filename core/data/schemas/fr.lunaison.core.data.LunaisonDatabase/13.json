@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "bc0e2780a5af01579247414ea07cbfc6",
+    "identityHash": "deab9ab5332fee2ad06a7cd09b300777",
     "entities": [
       {
         "tableName": "day_logs",
@@ -101,7 +101,7 @@
       },
       {
         "tableName": "settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `onboarded` INTEGER NOT NULL, `ageGroup` TEXT NOT NULL, `lastPeriodStart` TEXT, `usualCycleLength` INTEGER, `usualPeriodLength` INTEGER, `periodReminder` INTEGER NOT NULL, `periodReminderDaysBefore` INTEGER NOT NULL, `logReminder` TEXT NOT NULL, `logReminderTime` TEXT NOT NULL, `partnerName` TEXT, `partnerPhone` TEXT, `partnerChannel` TEXT, `dismissedAlerts` TEXT NOT NULL, `recapSeen` TEXT, `medicationReminder` INTEGER NOT NULL, `medicationReminderTime` TEXT NOT NULL, `medicationLabel` TEXT NOT NULL, `pausePredictions` INTEGER NOT NULL, `showFertility` INTEGER NOT NULL, `themePalette` TEXT NOT NULL, `pinHash` TEXT, `followedPartnerSnapshot` TEXT, `myShareName` TEXT NOT NULL, `trackOvulationSigns` INTEGER NOT NULL, `irregularCyclesMode` INTEGER NOT NULL, `reviewPromptDismissed` INTEGER NOT NULL, `articleLastShown` TEXT NOT NULL, `pregnancyMode` INTEGER NOT NULL, `pregnancyLmpDate` TEXT, `decoyPinHash` TEXT, `wipePinHash` TEXT, `biometricUnlock` INTEGER NOT NULL, `discreetNotifications` INTEGER NOT NULL, `country` TEXT NOT NULL, `protectionReminder` INTEGER NOT NULL, `tamponHours` INTEGER NOT NULL, `cupHours` INTEGER NOT NULL, `padHours` INTEGER NOT NULL, `postpartumSince` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `onboarded` INTEGER NOT NULL, `ageGroup` TEXT NOT NULL, `lastPeriodStart` TEXT, `usualCycleLength` INTEGER, `usualPeriodLength` INTEGER, `periodReminder` INTEGER NOT NULL, `periodReminderDaysBefore` INTEGER NOT NULL, `logReminder` TEXT NOT NULL, `logReminderTime` TEXT NOT NULL, `partnerName` TEXT, `partnerPhone` TEXT, `partnerChannel` TEXT, `dismissedAlerts` TEXT NOT NULL, `recapSeen` TEXT, `medicationReminder` INTEGER NOT NULL, `medicationReminderTime` TEXT NOT NULL, `medicationLabel` TEXT NOT NULL, `pausePredictions` INTEGER NOT NULL, `showFertility` INTEGER NOT NULL, `themePalette` TEXT NOT NULL, `pinHash` TEXT, `followedPartnerSnapshot` TEXT, `myShareName` TEXT NOT NULL, `trackOvulationSigns` INTEGER NOT NULL, `irregularCyclesMode` INTEGER NOT NULL, `reviewPromptDismissed` INTEGER NOT NULL, `articleLastShown` TEXT NOT NULL, `pregnancyMode` INTEGER NOT NULL, `pregnancyLmpDate` TEXT, `decoyPinHash` TEXT, `wipePinHash` TEXT, `biometricUnlock` INTEGER NOT NULL, `discreetNotifications` INTEGER NOT NULL, `country` TEXT NOT NULL, `protectionReminder` INTEGER NOT NULL, `tamponHours` INTEGER NOT NULL, `cupHours` INTEGER NOT NULL, `padHours` INTEGER NOT NULL, `postpartumSince` TEXT, `postpartumReturnDismissed` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -329,6 +329,11 @@
             "fieldPath": "postpartumSince",
             "columnName": "postpartumSince",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "postpartumReturnDismissed",
+            "columnName": "postpartumReturnDismissed",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -377,7 +382,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bc0e2780a5af01579247414ea07cbfc6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'deab9ab5332fee2ad06a7cd09b300777')"
     ]
   }
 }

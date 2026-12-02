@@ -85,6 +85,8 @@ data class SettingsEntity(
     val padHours: Int = 6,
     /** Date de fin de grossesse déclarée, tant que le retour des règles n'est pas noté (format ISO). */
     val postpartumSince: String? = null,
+    /** Saignement écarté par « Pas encore » sur la carte de retour des règles (format ISO). */
+    val postpartumReturnDismissed: String? = null,
 )
 
 /**
@@ -255,6 +257,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE settings ADD COLUMN cupHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN padHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN postpartumSince TEXT",
+                "ALTER TABLE settings ADD COLUMN postpartumReturnDismissed TEXT",
             ),
         )
     }

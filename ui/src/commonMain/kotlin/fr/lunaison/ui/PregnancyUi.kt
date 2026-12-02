@@ -48,7 +48,7 @@ import kotlinx.datetime.LocalDate
 
 /** Réglages à l'activation du mode : les prévisions de règles, la fenêtre fertile et leurs alertes sont mises en pause. */
 internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
-    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true, postpartumSince = null)
+    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true, postpartumSince = null, postpartumReturnDismissed = null)
 
 /**
  * Réglages à la fin du suivi, quel que soit le motif : rien n'est enregistré sur le choix fait.
@@ -62,7 +62,7 @@ internal fun AppSettings.endPregnancy(): AppSettings =
  * et la date est gardée pour adapter l'accueil jusqu'au retour des règles. Rien ne suppose une naissance ni un allaitement.
  */
 internal fun AppSettings.keepPostpartumPause(endedOn: LocalDate): AppSettings =
-    copy(pausePredictions = true, postpartumSince = endedOn)
+    copy(pausePredictions = true, postpartumSince = endedOn, postpartumReturnDismissed = null)
 
 /** Pourquoi une date de fin n'est pas acceptée. */
 internal enum class EndDateIssue { FUTURE, BEFORE_LMP }
@@ -85,15 +85,29 @@ internal fun pregnancyEndDateIssue(end: LocalDate, today: LocalDate, lmp: LocalD
 internal fun postpartumReturnCandidate(settings: AppSettings, logs: List<fr.lunaison.core.model.DayLog>): LocalDate? {
     val since = settings.postpartumSince ?: return null
     if (settings.pregnancyMode) return null
-    return logs.filter { it.flow?.isBleeding == true && it.date.isAfter(since) }.minOfOrNull { it.date }
+    // Les saignements des 4 premières semaines (lochies, saignements après un arrêt de grossesse) ne sont pas un retour
+    // des règles : l'ovulation ne reprend pas avant le 21e jour après un accouchement (HAS, 2019).
+    val earliest = since.plusDays(POSTPARTUM_MIN_RETURN_DAYS.toLong())
+    // Après « Pas encore », seul un nouvel épisode, séparé du saignement écarté, relance la proposition.
+    val afterDismissed = settings.postpartumReturnDismissed?.plusDays(POSTPARTUM_NEW_EPISODE_GAP.toLong())
+    return logs.filter { log ->
+        log.flow?.isBleeding == true && !log.date.isBefore(earliest) &&
+            (afterDismissed == null || !log.date.isBefore(afterDismissed))
+    }.minOfOrNull { it.date }
 }
 
 /** Reprise des prévisions : les premiers cycles étant souvent irréguliers, le mode cycles irréguliers est activé. */
 internal fun AppSettings.resumeAfterPostpartum(): AppSettings =
-    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null)
+    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null, postpartumReturnDismissed = null)
 
 /** « Pas encore » : l'offre ne revient qu'avec un saignement noté après cette date. */
-internal fun AppSettings.postponePostpartumReturn(seen: LocalDate): AppSettings = copy(postpartumSince = seen)
+internal fun AppSettings.postponePostpartumReturn(seen: LocalDate): AppSettings = copy(postpartumReturnDismissed = seen)
+
+/** Jours après la fin de grossesse pendant lesquels un saignement n'est pas proposé comme retour des règles. */
+internal const val POSTPARTUM_MIN_RETURN_DAYS = 28
+
+/** Écart minimal, en jours, entre le saignement écarté et le suivant pour qu'il compte comme un nouvel épisode. */
+internal const val POSTPARTUM_NEW_EPISODE_GAP = 10
 
 /** Semaines de terme : 41 en France, 40 ailleurs. */
 internal val TermConvention.termWeeks: Int get() = (termDays / 7).toInt()
@@ -516,12 +530,12 @@ internal fun PregnancyAfterCareDialog(onLearnMore: () -> Unit, onDismiss: () -> 
         text = {
             Text(
                 tr(
-                    "Nous sommes désolés. Prenez le temps qu'il vous faut. Une sage-femme ou un médecin peut vous accompagner, y compris pour ce que vous ressentez.",
-                    "We are sorry. Take the time you need. A midwife or a doctor can support you, including with what you are feeling.",
-                    pl = "Bardzo nam przykro. Weź tyle czasu, ile potrzebujesz. Położna lub lekarz może Cię wesprzeć, także w tym, co czujesz.",
-                    uk = "Нам дуже шкода. Візьміть стільки часу, скільки вам потрібно. Акушерка або лікар можуть вас підтримати, зокрема в тому, що ви відчуваєте.",
-                    es = "Lo sentimos mucho. Tómate el tiempo que necesites. Una matrona o un médico puede acompañarte, también en lo que sientes.",
-                    de = "Es tut uns leid. Nimm dir die Zeit, die du brauchst. Eine Hebamme oder ein Arzt kann dich begleiten, auch bei dem, was du fühlst.",
+                    "Nous sommes désolés. Une sage-femme ou un médecin peut vous accompagner, y compris pour ce que vous ressentez.",
+                    "We are sorry. A midwife or a doctor can support you, including with what you are feeling.",
+                    pl = "Bardzo nam przykro. Położna lub lekarz może Cię wesprzeć, także w tym, co czujesz.",
+                    uk = "Нам дуже шкода. Акушерка або лікар можуть вас підтримати, зокрема в тому, що ви відчуваєте.",
+                    es = "Lo sentimos mucho. Una matrona o un médico puede acompañarte, también en lo que sientes.",
+                    de = "Es tut uns leid. Eine Hebamme oder ein Arzt kann dich begleiten, auch bei dem, was du fühlst.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )

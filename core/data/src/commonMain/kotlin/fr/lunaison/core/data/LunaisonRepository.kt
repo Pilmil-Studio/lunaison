@@ -105,6 +105,8 @@ data class AppSettings(
     val padHours: Int = DEFAULT_PAD_HOURS,
     /** Date de fin de grossesse déclarée, tant que le retour des règles n'est pas noté. */
     val postpartumSince: LocalDate? = null,
+    /** Saignement écarté par « Pas encore » : la carte de retour ne revient qu'avec un nouvel épisode. */
+    val postpartumReturnDismissed: LocalDate? = null,
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -492,6 +494,7 @@ internal fun SettingsEntity.toModel() = AppSettings(
     cupHours = cupHours.coerceIn(AppSettings.PROTECTION_HOURS_RANGE),
     padHours = padHours.coerceIn(AppSettings.PROTECTION_HOURS_RANGE),
     postpartumSince = postpartumSince?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    postpartumReturnDismissed = postpartumReturnDismissed?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -534,6 +537,7 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     cupHours = cupHours,
     padHours = padHours,
     postpartumSince = postpartumSince?.toString(),
+    postpartumReturnDismissed = postpartumReturnDismissed?.toString(),
 )
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */
