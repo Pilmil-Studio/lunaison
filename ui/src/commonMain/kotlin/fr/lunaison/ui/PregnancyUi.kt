@@ -118,7 +118,7 @@ private fun conventionNote(convention: TermConvention): String {
     )
 }
 
-private fun dueLine(status: PregnancyStatus, today: LocalDate): String {
+private fun dueLine(status: PregnancyStatus): String {
     val date = Format.dayMonthYear(status.estimatedDueDate)
     return when {
         status.isPastDue -> tr(
@@ -245,7 +245,7 @@ internal fun PregnancyCard(
         )
         Text(pregnancyWeeksLabel(status), style = MaterialTheme.typography.headlineMedium, color = onContainer)
         Text(trimesterLabel(status.trimester), style = MaterialTheme.typography.bodyLarge, color = onContainer)
-        Text(dueLine(status, today), style = MaterialTheme.typography.bodyMedium, color = onContainer)
+        Text(dueLine(status), style = MaterialTheme.typography.bodyMedium, color = onContainer)
         Text(conventionNote(status.convention), style = MaterialTheme.typography.bodySmall, color = onContainer)
         if (milestone != null) {
             Text(milestoneLine(milestone, today), style = MaterialTheme.typography.bodyMedium, color = onContainer)
