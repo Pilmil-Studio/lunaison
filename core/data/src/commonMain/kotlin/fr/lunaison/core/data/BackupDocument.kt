@@ -297,7 +297,7 @@ object LunaisonBackup {
                 country = stringOrNull("country") ?: "",
                 protectionReminder = boolOr("protectionReminder", false),
                 tamponHours = intOrNull("tamponHours") ?: 6,
-                cupHours = intOrNull("cupHours") ?: 8,
+                cupHours = intOrNull("cupHours") ?: 6,
                 padHours = intOrNull("padHours") ?: 6,
                 postpartumSince = dateOrNull("postpartumSince"),
             )

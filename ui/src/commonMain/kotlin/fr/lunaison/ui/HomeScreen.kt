@@ -107,6 +107,10 @@ fun HomeScreen(
     var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
     var showPregnancyEnd by rememberSaveable { mutableStateOf(false) }
     var showPregnancyAfterCare by rememberSaveable { mutableStateOf(false) }
+    var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
+    // Après la grossesse : tant que la date est gardée, l'accueil l'adapte ; un saignement noté ensuite ouvre la proposition de reprise.
+    val postpartum = state.settings.postpartumSince != null && paused
+    val postpartumReturn = remember(state.settings, state.logs) { postpartumReturnCandidate(state.settings, state.logs) }
 
     // Mode grossesse : la carte remplace « Prévisions en pause » (elle ferait doublon). Au-delà de 45 SA le calcul
     // s'arrête et l'accueil demande si la grossesse est terminée.
@@ -146,7 +150,11 @@ fun HomeScreen(
                     showPregnancyEnd = false
                     // Tous les choix mettent fin au suivi ; rien n'est enregistré sur celui qui a été fait.
                     actions.updateSettings { it.endPregnancy() }
-                    if (ending == PregnancyEnding.STOPPED) showPregnancyAfterCare = true
+                    when (ending) {
+                        PregnancyEnding.STOPPED -> showPregnancyAfterCare = true
+                        PregnancyEnding.BORN -> showPostpartumOffer = true
+                        PregnancyEnding.DISABLE -> Unit
+                    }
                 },
                 onDismiss = { showPregnancyEnd = false },
             )
@@ -157,7 +165,19 @@ fun HomeScreen(
                     showPregnancyAfterCare = false
                     onArticle("consulter")
                 },
-                onDismiss = { showPregnancyAfterCare = false },
+                onDismiss = {
+                    showPregnancyAfterCare = false
+                    showPostpartumOffer = true
+                },
+            )
+        }
+        if (showPostpartumOffer) {
+            PostpartumOfferDialog(
+                onKeepPaused = {
+                    showPostpartumOffer = false
+                    actions.updateSettings { it.keepPostpartumPause(state.today) }
+                },
+                onDismiss = { showPostpartumOffer = false },
             )
         }
 
@@ -306,10 +326,19 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
+                            if (postpartum) {
+                                tr(
+                                    "Après une grossesse, le retour des règles varie beaucoup, plus encore en cas d'allaitement. Notez vos règles quand elles reviennent.",
+                                    "After a pregnancy, the return of periods varies a lot, even more so when breastfeeding. Log your periods when they come back.",
+                                    pl = "Po ciąży powrót miesiączek bardzo się różni, jeszcze bardziej przy karmieniu piersią. Zanotuj miesiączki, gdy wrócą.",
+                                    uk = "Після вагітності повернення місячних дуже різниться, особливо за годування груддю. Запишіть місячні, коли вони повернуться.",
+                                    es = "Después de un embarazo, la vuelta de la regla varía mucho, más aún con la lactancia. Anota tu regla cuando vuelva.",
+                                    de = "Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück, beim Stillen noch mehr. Trag deine Periode ein, wenn sie wiederkommt.",
+                                )
+                            } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false) } }) {
+                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = false, postpartumSince = null) } }) {
                             Text(tr("Réactiver les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
                         }
                     }
@@ -320,6 +349,18 @@ fun HomeScreen(
                         )
                         Text(tr("Notez vos dernières règles pour commencer", "Log your last period to get started", pl = "Zanotuj ostatnią miesiączkę, aby zacząć", uk = "Запишіть останні місячні, щоб почати", es = "Anota tu última regla para empezar", de = "Trag deine letzte Periode ein, um zu beginnen"), style = MaterialTheme.typography.titleLarge)
                         Text(tr("Dès que Lunaison connaît le début de vos dernières règles, il estime les suivantes.", "As soon as Lunaison knows when your last period started, it estimates the next ones.", pl = "Gdy tylko Lunaison pozna początek ostatniej miesiączki, oszacuje kolejne.", uk = "Щойно Lunaison дізнається, коли почалися останні місячні, він оцінить наступні.", es = "En cuanto Lunaison sepa cuándo empezó tu última regla, estimará las siguientes.", de = "Sobald Lunaison weiß, wann deine letzte Periode begann, schätzt es die nächsten."), style = MaterialTheme.typography.bodyMedium)
+                        // Pas de date de dernières règles : on n'insiste pas, les prochaines règles suffiront à démarrer.
+                        Text(
+                            tr(
+                                "Vous ne vous en souvenez pas ? Ce n'est pas grave : notez simplement vos prochaines règles quand elles arriveront.",
+                                "Don't remember? That's fine: just log your next period when it arrives.",
+                                pl = "Nie pamiętasz? Nic się nie stało: po prostu zanotuj następną miesiączkę, gdy się pojawi.",
+                                uk = "Не пам'ятаєте? Нічого страшного: просто запишіть наступні місячні, коли вони почнуться.",
+                                es = "¿No lo recuerdas? No pasa nada: anota simplemente tu próxima regla cuando llegue.",
+                                de = "Du erinnerst dich nicht? Das ist in Ordnung: Trag einfach deine nächste Periode ein, wenn sie kommt.",
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
                     cycle is CycleState.Known -> CycleCard(
@@ -352,6 +393,16 @@ fun HomeScreen(
                     if (canStartPeriod) TonalAction(periodLabel, onClick = startPeriod, icon = Icons.Filled.Add)
                 }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
+                // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
+                if (state.settings.protectionReminder && (inPeriod || todayLog.flow?.isBleeding == true)) {
+                    ProtectionTimer(state.settings)
+                }
+                if (postpartumReturn != null) {
+                    PostpartumReturnCard(
+                        onResume = { actions.updateSettings { it.resumeAfterPostpartum() } },
+                        onLater = { actions.updateSettings { it.postponePostpartumReturn(postpartumReturn) } },
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

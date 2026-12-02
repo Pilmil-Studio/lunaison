@@ -98,6 +98,7 @@ fun SettingsScreen(
     var showWipePinSetup by rememberSaveable { mutableStateOf(false) }
     var showWipeExplain by rememberSaveable { mutableStateOf(false) }
     var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
+    var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -222,6 +223,60 @@ fun SettingsScreen(
             }
         }
 
+        LunaCard {
+            Text(tr("Protections périodiques", "Period protection", pl = "Środki higieniczne", uk = "Засоби гігієни", es = "Protecciones menstruales", de = "Periodenschutz"), style = MaterialTheme.typography.titleSmall)
+            SwitchRow(
+                tr("Rappel de changement de protection", "Protection change reminder", pl = "Przypomnienie o zmianie środka higienicznego", uk = "Нагадування про зміну засобу гігієни", es = "Recordatorio de cambio de protección", de = "Erinnerung zum Wechseln des Schutzes"),
+                checked = settings.protectionReminder,
+                onChange = { on ->
+                    if (on) ensureNotifications() else scheduleProtectionReminder(context, null)
+                    actions.updateSettings { it.copy(protectionReminder = on) }
+                },
+            )
+            AnimatedVisibility(
+                visible = settings.protectionReminder,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Muted(tr(
+                        "Un bouton « Protection mise » apparaît sur l'accueil quand vous êtes en règles. Le rappel est une notification neutre, programmée après la durée choisie ci-dessous.",
+                        "A \"Protection changed\" button appears on the home screen during your period. The reminder is a neutral notification, set after the duration chosen below.",
+                        pl = "Gdy masz miesiączkę, na ekranie głównym pojawia się przycisk „Środek założony”. Przypomnienie to neutralne powiadomienie ustawiane po wybranym niżej czasie.",
+                        uk = "Коли у вас місячні, на головному екрані з'являється кнопка «Засіб гігієни змінено». Нагадування — нейтральне сповіщення, яке спрацьовує після вибраного нижче часу.",
+                        es = "Durante la regla aparece en el inicio un botón «Protección puesta». El recordatorio es una notificación neutra, programada tras la duración elegida abajo.",
+                        de = "Während deiner Periode erscheint auf dem Startbildschirm eine Schaltfläche „Schutz gewechselt“. Die Erinnerung ist eine neutrale Benachrichtigung, die nach der unten gewählten Dauer kommt.",
+                    ))
+                    ProtectionKind.entries.forEach { kind ->
+                        val hours = settings.protectionHours(kind)
+                        Text(kind.label, style = MaterialTheme.typography.bodyLarge)
+                        Stepper(
+                            label = hoursLabel(hours),
+                            onMinus = { actions.updateSettings { it.withProtectionHours(kind, hours - 1) } },
+                            onPlus = { actions.updateSettings { it.withProtectionHours(kind, hours + 1) } },
+                            what = tr("la durée, ${kind.label}", "the duration, ${kind.label}", pl = "czas, ${kind.label}", uk = "тривалість, ${kind.label}", es = "la duración, ${kind.label}", de = "die Dauer, ${kind.label}"),
+                        )
+                    }
+                    if (exactAlarms != null && !exactAlarms.allowed) {
+                        TextButton(onClick = exactAlarms.openSettings) {
+                            Text(tr("Autoriser l'heure exacte", "Allow exact time", pl = "Zezwól na dokładny czas", uk = "Дозволити точний час", es = "Permitir la hora exacta", de = "Genaue Uhrzeit erlauben"))
+                        }
+                    }
+                }
+            }
+            Muted(tr(
+                "Le choc toxique menstruel est rare mais grave. L'Anses conseille de ne pas porter un tampon ou une coupe plus de 6 heures, et jamais au-delà de la durée de la notice. Pour la nuit, préférez une serviette. La durée proposée pour une serviette est un simple repère de confort.",
+                "Menstrual toxic shock syndrome is rare but serious. ANSES advises wearing a tampon or cup for no more than 6 hours, and never beyond the duration in the leaflet. At night, prefer a pad. The duration suggested for a pad is only a comfort guide.",
+                pl = "Menstruacyjny wstrząs toksyczny jest rzadki, ale poważny. ANSES zaleca noszenie tamponu lub kubeczka nie dłużej niż 6 godzin i nigdy dłużej niż podano w ulotce. Na noc wybierz podpaskę. Czas podany dla podpaski to tylko wskazówka komfortu.",
+                uk = "Менструальний токсичний шок рідкісний, але серйозний. ANSES радить носити тампон або чашу не довше 6 годин і ніколи довше, ніж указано в інструкції. На ніч краще використовувати прокладку. Час для прокладки — лише орієнтир для комфорту.",
+                es = "El síndrome del shock tóxico menstrual es raro pero grave. La ANSES aconseja no llevar un tampón o una copa más de 6 horas, ni nunca más allá de lo indicado en el prospecto. Por la noche, es preferible una compresa. La duración propuesta para la compresa es solo una referencia de comodidad.",
+                de = "Das menstruelle toxische Schocksyndrom ist selten, aber ernst. Die ANSES rät, Tampon oder Tasse höchstens 6 Stunden zu tragen und nie länger als in der Packungsbeilage angegeben. Für die Nacht ist eine Binde besser. Die für die Binde vorgeschlagene Dauer ist nur ein Komfortrichtwert.",
+            ))
+            TextButton(onClick = { onArticle("protections") }) {
+                Text(tr("Lire la fiche : protections et choc toxique", "Read the guide: protection and toxic shock", pl = "Przeczytaj poradnik: środki higieniczne i wstrząs toksyczny", uk = "Прочитати довідку: засоби гігієни й токсичний шок", es = "Leer la guía: protecciones y shock tóxico", de = "Ratgeber lesen: Periodenschutz und toxisches Schocksyndrom"))
+            }
+        }
+
         SectionTitle(tr("Mon cycle", "My cycle", pl = "Mój cykl", uk = "Мій цикл", es = "Mi ciclo", de = "Mein Zyklus"))
         LunaCard {
             Text(tr("Tranche d'âge", "Age group", pl = "Grupa wiekowa", uk = "Вікова група", es = "Grupo de edad", de = "Altersgruppe"), style = MaterialTheme.typography.titleSmall)
@@ -267,7 +322,12 @@ fun SettingsScreen(
                 checked = settings.pregnancyMode,
                 onChange = { on ->
                     // L'activation passe par la saisie d'une date ; la désactivation met fin au suivi sans rien demander.
-                    if (on) showPregnancyDate = true else actions.updateSettings { it.endPregnancy() }
+                    if (on) {
+                        showPregnancyDate = true
+                    } else {
+                        actions.updateSettings { it.endPregnancy() }
+                        showPostpartumOffer = true
+                    }
                 },
             )
             Muted(tr("Pendant la grossesse, les prévisions de règles et la fenêtre fertile sont en pause.", "During pregnancy, period predictions and the fertile window are paused.", pl = "W czasie ciąży prognozy miesiączki i dni płodne są wstrzymane.", uk = "Під час вагітності прогнози місячних і фертильне вікно призупинено.", es = "Durante el embarazo, las previsiones de la regla y la ventana fértil están en pausa.", de = "In der Schwangerschaft sind die Periodenvorhersagen und das fruchtbare Fenster pausiert."))
@@ -842,6 +902,15 @@ fun SettingsScreen(
                 actions.updateSettings { it.startPregnancy(lmp) }
             },
             onDismiss = { showPregnancyDate = false },
+        )
+    }
+    if (showPostpartumOffer) {
+        PostpartumOfferDialog(
+            onKeepPaused = {
+                showPostpartumOffer = false
+                actions.updateSettings { it.keepPostpartumPause(state.today) }
+            },
+            onDismiss = { showPostpartumOffer = false },
         )
     }
     ImportDialogs(

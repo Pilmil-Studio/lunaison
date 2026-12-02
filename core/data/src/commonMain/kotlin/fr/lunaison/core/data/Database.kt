@@ -81,7 +81,7 @@ data class SettingsEntity(
     /** Rappel de changement de protection (désactivé par défaut) et durées par type, en heures. */
     val protectionReminder: Boolean = false,
     val tamponHours: Int = 6,
-    val cupHours: Int = 8,
+    val cupHours: Int = 6,
     val padHours: Int = 6,
     /** Date de fin de grossesse déclarée, tant que le retour des règles n'est pas noté (format ISO). */
     val postpartumSince: String? = null,
@@ -252,7 +252,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE day_logs ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE settings ADD COLUMN protectionReminder INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE settings ADD COLUMN tamponHours INTEGER NOT NULL DEFAULT 6",
-                "ALTER TABLE settings ADD COLUMN cupHours INTEGER NOT NULL DEFAULT 8",
+                "ALTER TABLE settings ADD COLUMN cupHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN padHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN postpartumSince TEXT",
             ),
