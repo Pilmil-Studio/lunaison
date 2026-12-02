@@ -1,144 +1,124 @@
 # Lunaison
 
-**Français** · [English](README.en.md)
+**English** · [Français](README.fr.md)
+
+<p align="center">
+  <img src="docs/marketing/out/en/readme_banner.png" alt="Lunaison — Your cycle stays on your phone. No account, offline." width="100%">
+</p>
 
 [![CI](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml/badge.svg)](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml)
+[![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE)
+[![Network: 100% Offline](https://img.shields.io/badge/Network-100%25%20Offline-4A2C4F.svg)](app/src/main/AndroidManifest.xml)
+[![Platforms: Android | iOS](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-blue.svg)](https://pilmil-studio.github.io/lunaison/en/)
 
-Suivi du cycle menstruel, libre et sans compte. Pour noter ses règles, ses symptômes et son humeur, comprendre ce qui se passe à chaque phase, savoir quand arrivent les prochaines règles, et prévenir son ou sa partenaire si on le souhaite.
+A free and open source menstrual cycle tracker, with no account. To log your periods, symptoms and mood, understand what is happening in each phase, know when your next period is coming, and let your partner know if you wish.
 
-Lunaison est une appli gratuite et libre (MPL-2.0, Android et iOS), sans publicité, sans traceur et **sans accès à Internet**. Tout reste sur le téléphone.
+Lunaison is a free, open source (MPL-2.0) app for Android and iOS, with no ads, no trackers and **no Internet access**. Everything stays on the phone.
 
-**[Site de Lunaison](https://pilmil-studio.github.io/lunaison/)** · **Google Play** (bientôt) · **App Store** (bientôt) · **[Télécharger l'APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [Pour les professionnels de santé](https://pilmil-studio.github.io/lunaison/professionnels.html) · [Sources médicales](https://pilmil-studio.github.io/lunaison/sources.html) · [Confidentialité](https://pilmil-studio.github.io/lunaison/confidentialite.html)
+**[Lunaison website](https://pilmil-studio.github.io/lunaison/en/)** · **Google Play** (soon) · **App Store** (soon) · **[Download APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [For health professionals](https://pilmil-studio.github.io/lunaison/en/professionals.html) · [Medical evidence](https://pilmil-studio.github.io/lunaison/en/evidence.html) · [Privacy](https://pilmil-studio.github.io/lunaison/en/privacy.html)
 
-**Avant la sortie sur Google Play :** [rejoindre le test interne](https://play.google.com/apps/internaltest/4699280816823618019) (réservé aux personnes déjà ajoutées à la liste de testeurs : [comment devenir testeur ou testeuse](https://pilmil-studio.github.io/lunaison/testeur.html)).
+**Before the Google Play release:** [join the internal test](https://play.google.com/apps/internaltest/4699280816823618019) (only for people already on the tester list: [how to become a tester](https://pilmil-studio.github.io/lunaison/en/tester.html)).
 
-## Ce que fait l'appli
+## What the app does
 
-- **Noter ses journées en quelques secondes** : flux, douleur (décrite par son effet), symptômes (8 symptômes courants affichés par défaut, plus symptômes cliniques dédiés aux douleurs pelviennes, à l'endométriose et à la périménopause), humeurs, prise de contraception ou de traitement, glaires et pertes (dont des pertes inhabituelles à signaler en consultation), température basale facultative sans clavier, note personnelle. **Ruban des 7 derniers jours sur l'accueil** pour visualiser ses journées récentes et compléter un jour oublié en un tap.
-- **Prévoir les règles et s'adapter à chaque étape de vie** : une date estimée et une plage plausible calculées sur les six derniers cycles, mode **cycles naturellement irréguliers** (périménopause, SOPK, post-partum) et possibilité de mettre les prévisions en pause (grossesse, allaitement, contraception continue). Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
-- **Comprendre la phase en cours et les quatre phases** : ce qui se passe dans le corps, ce qui aide, et ce qui revient chez soi pendant chacune des quatre phases d'après les cycles précédents.
-- **Générer un bilan PDF ou sur une page pour un soignant** : accessible en un tap depuis l'onglet Calendrier ou les réglages (`HealthReportPdf`). Durée médiane et régularité des 6 derniers cycles (repères FIGO/ACOG), durée des règles, jours de douleur modérée ou forte, saignements hors règles, **repères douleurs et endométriose sur 90 jours (les 5 « D »)** et symptômes récurrents, prêt à montrer ou partager en consultation.
-- **Un conseil sourcé par jour et une minute de respiration guidée** : le conseil change chaque jour selon la phase et répond en priorité à ce qui a été noté ; un exercice de respiration abdominale (4 s / 6 s) aide à relâcher les crampes ou la tension prémenstruelle.
-- **Repérer ce qui mérite un avis médical** : douleurs fortes répétées, règles de plus de 8 jours, règles abondantes répétées (repères du NHS), cycles hors des repères, saignements entre les règles, absence de règles, retard prolongé. Jamais un diagnostic.
-- **Lire des fiches sourcées et schémas anatomiques** : cycle, douleurs, alimentation, syndrome prémenstruel, quand consulter, contraception, **endométriose, SOPK, adénomyose, périménopause**, limites des prévisions, fiche pour l'entourage, ainsi que des schémas anatomiques (appareil reproducteur et vulve).
-- **Migration et import de données sans serveur** : import direct des sauvegardes de l'application *Calendrier des règles* (archives ZIP protégées par mot de passe ou JSON) et fichiers CSV Lunaison, analysés et reconstitués en local sans envoyer le moindre octet sur Internet. Deux sources s'y ajoutent, toujours à la demande : **Health Connect** (Android, lecture seule des règles écrites par d'autres applis) et l'**export Clue** (expérimental : archive ZIP protégée par ZipCrypto, fichier `.json` ou ancienne sauvegarde `.cluedata` ; une archive chiffrée en AES est refusée avec le conseil de la décompresser d'abord). **Tous les imports** (Calendrier des règles, CSV Lunaison, Health Connect, Clue) affichent d'abord un **aperçu** (jours, cycles, période couverte) et demandent confirmation ; ils **n'écrasent jamais** une journée déjà notée dans Lunaison, et la situation de départ du Calendrier ne complète que les champs encore vides. Seule la restauration volontaire d'une sauvegarde chiffrée `.pilmil`, qui demande une confirmation explicite, remplace les données du téléphone. Voir [documentation/pistes.md](documentation/pistes.md).
-- **Rappels discrets** : avant les règles, pour noter sa journée, ou chaque jour pour sa contraception ou son traitement, toujours neutres sur l'écran verrouillé (« Lunaison »).
-- **Partager avec un ou une partenaire, par message ou par QR Code** (18 ans et plus) : préparation de messages dans la messagerie choisie, conseils de soutien concrets pour le ou la partenaire, et partage direct des estimations par **QR Code** (affiché et scanné dans l'appli) ou par le menu de partage d'Android (SMS, Signal, WhatsApp…), d'un téléphone à l'autre sans passer par un serveur.
+- **Log your days in a few seconds**: flow, pain (described by its effect), symptoms (8 common symptoms shown by default, plus clinical symptoms for pelvic pain, endometriosis and perimenopause), moods, contraception or medication taken, discharge and mucus (including unusual discharge worth mentioning to a doctor), optional keypad-free basal temperature, and a personal note. **Recent 7-day strip on home screen** to quickly view recent logs and fill in a forgotten day in one tap.
+- **Forecast periods and adapt to every life stage**: an estimated date and a plausible range calculated from your last six cycles, a **naturally irregular cycles mode** (perimenopause, PCOS, postpartum), and a toggle to pause predictions (pregnancy, breastfeeding, continuous contraception). An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.
+- **Understand the current phase and all four phases**: what is happening in the body, what helps, and what tends to come back for you across each of the four phases based on your previous cycles.
+- **Generate a PDF or one-page clinician health report**: accessible in 1 tap from Calendar or Settings (`HealthReportPdf`). Median length and regularity of the last 6 cycles (FIGO/ACOG reference ranges), bleeding duration, moderate/severe pain days, spotting, **90-day pain and endometriosis indicators (the 5 "Ds")** and recurring symptoms, ready to show or share during a medical appointment.
+- **One referenced tip a day and 1-minute guided breathing**: the daily tip changes according to the phase and responds first to what you logged; a guided abdominal breathing exercise (4 s / 6 s) helps ease cramps or premenstrual tension.
+- **Spot what deserves medical advice**: repeated severe pain, periods longer than 8 days, repeated heavy periods (NHS indicators), cycles outside the usual range, bleeding between periods, missing periods, extended delay. Never a diagnosis.
+- **Read referenced guides and anatomical diagrams**: the cycle, pain, food, premenstrual syndrome, when to see a doctor, contraception, **endometriosis, PCOS, adenomyosis, perimenopause**, limits of forecasts, a guide for partners and family, plus anatomical diagrams (reproductive system and vulva).
+- **Serverless data migration & import**: direct import of backups from the popular *Period Calendar* app (password-protected ZIP or JSON) and Lunaison CSV files, parsed and decrypted locally on device without sending a single byte to any server. Two more sources are available, always on request: **Health Connect** (Android, read-only access to periods written by other apps) and the **Clue export** (experimental: ZipCrypto-protected ZIP archive, `.json` file or old `.cluedata` backup; an AES-encrypted archive is refused with the advice to extract it first). **Every import** (Period Calendar, Lunaison CSV, Health Connect, Clue) shows a **preview** first (days, cycles, covered period) and asks for confirmation; none of them **ever overwrites** a day already logged in Lunaison, and the starting point from Period Calendar only fills fields that are still empty. Only the deliberate restore of an encrypted `.pilmil` backup, which asks for explicit confirmation, replaces the phone's data. See [documentation/pistes.md](documentation/pistes.md).
+- **Discreet reminders**: before your period, to log your day, or daily for contraception or medication, always neutral on the lock screen ("Lunaison").
+- **Share with a partner, by message or offline QR Code** (18 and over): ready-to-send messages, concrete support tips for your partner, and serverless estimate sharing via **QR Code** (displayed and scanned right inside the app) or Android's native share menu (SMS, Signal, WhatsApp…).
 
-- **Plusieurs profils sur un même téléphone** (jusqu'à 6, par exemple un parent et ses ados) : chaque personne a sa propre base de données locale, ses repères et son historique, avec un sélecteur discret sur l'accueil. Code PIN, thème, rappels et sauvegarde restent communs ; la sauvegarde `.pilmil` contient tous les profils.
-- **Mode grossesse** : semaines d'aménorrhée et trimestre, date prévue d'accouchement (41 SA, convention française ; 40 semaines dans les autres langues), saisie par la date des dernières règles ou par la date donnée par l'échographie, prochain repère du suivi en France (échographies, déclaration, streptocoque B, congé maternité). Les prévisions de règles sont en pause pendant la grossesse ; un saignement noté invite à demander un avis. La fin de grossesse se déclare en trois choix, sans rien enregistrer du motif.
-- **Personnalisation, code PIN et widget d'accueil** : 4 palettes de couleurs (clair et sombre), verrouillage facultatif par code à 4 chiffres (avec masquage dans les applications récentes) et widget d'accueil discret. Deux codes facultatifs en plus : un **code leurre**, qui ouvre l'appli sur des données factices tenues en mémoire, et un **code d'effacement rapide**, qui efface toutes les données de tous les profils. Les trois codes sont forcément différents et ne figurent jamais dans une sauvegarde.
+- **Several profiles on one phone** (up to 6, e.g. a parent and their teens): each person has their own local database, baselines and history, with a discreet switcher on the home screen. PIN, theme, reminders and backup stay shared; the `.pilmil` backup contains all profiles.
+- **Pregnancy mode**: weeks of pregnancy and trimester, estimated due date (40 weeks; 41 weeks of amenorrhea in French, following the French convention), entered from the last period or from the date given by the ultrasound, and in French the next step of the French prenatal follow-up. Period predictions are paused during pregnancy; logged bleeding prompts to seek advice. The end of pregnancy is declared in three choices, without recording the reason.
+- **Customization, PIN lock and home screen widget**: 4 color palettes (light and dark), optional 4-digit PIN lock (hiding the recent-apps preview) and a discreet home screen widget. Two more optional codes: a **decoy PIN**, which opens the app on dummy data kept in memory, and a **quick-wipe PIN**, which erases all data of every profile. The three codes must be different and are never included in a backup.
 
-Lunaison n'est **ni un dispositif médical ni une méthode de contraception**.
+Lunaison is **neither a medical device nor a method of contraception**.
 
-## Aperçu
+## Preview
 
 <table>
   <tr>
-    <td align="center"><img src="docs/captures/accueil.png" width="220" alt="Accueil : phase du cycle, prochaines règles estimées, conseil du jour et bouton Noter aujourd'hui"><br>Accueil</td>
-    <td align="center"><img src="docs/captures/journee.png" width="220" alt="Ma journée : pastilles pour le flux, la douleur, les symptômes et l'humeur"><br>Ma journée</td>
-    <td align="center"><img src="docs/captures/calendrier.png" width="220" alt="Calendrier mensuel des règles et des journées notées"><br>Calendrier</td>
+    <td align="center"><img src="docs/captures/en/accueil.png" width="220" alt="Home: cycle phase, estimated next period, daily tip and Log today button"><br>Home</td>
+    <td align="center"><img src="docs/captures/en/journee.png" width="220" alt="My day: chips for flow, pain, symptoms and mood"><br>My day</td>
+    <td align="center"><img src="docs/captures/en/calendrier.png" width="220" alt="Monthly calendar of periods and logged days"><br>Calendar</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/captures/comprendre.png" width="220" alt="Comprendre : bilan des cycles, quatre phases et fiches médicales sourcées"><br>Comprendre</td>
-    <td align="center"><img src="docs/captures/fiche_douleurs.png" width="220" alt="Fiche sourcée sur les règles douloureuses avec niveau de preuve et références"><br>Fiche sourcée</td>
-    <td align="center"><img src="docs/captures/partage.png" width="220" alt="Partage partenaire par message ou QR Code hors-ligne"><br>Partage partenaire</td>
+    <td align="center"><img src="docs/captures/en/comprendre.png" width="220" alt="Understand: cycle report, four phases and referenced medical guides"><br>Understand</td>
+    <td align="center"><img src="docs/captures/en/fiche_douleurs.png" width="220" alt="Referenced guide on painful periods with evidence levels and citations"><br>Referenced guide</td>
+    <td align="center"><img src="docs/captures/en/partage.png" width="220" alt="Partner sharing by message or offline QR Code"><br>Partner sharing</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/captures/reglages.png" width="220" alt="Réglages : thème, rappels discrets, options du cycle et export CSV"><br>Réglages</td>
-    <td align="center"><img src="docs/captures/accueil_sombre.png" width="220" alt="Accueil en thème sombre chaud"><br>Thème sombre</td>
-    <td align="center"><img src="docs/captures/bienvenue.png" width="220" alt="Écran de bienvenue sans création de compte"><br>Bienvenue</td>
+    <td align="center"><img src="docs/captures/en/reglages.png" width="220" alt="Settings: theme, discreet reminders, cycle options and CSV export"><br>Settings</td>
+    <td align="center"><img src="docs/captures/en/accueil_sombre.png" width="220" alt="Home in warm dark theme"><br>Dark theme</td>
+    <td align="center"><img src="docs/captures/en/bienvenue.png" width="220" alt="Welcome screen with no account creation"><br>Welcome</td>
   </tr>
 </table>
 
-Les captures sont générées automatiquement à partir du code des écrans à chaque modification.
+Screenshots are generated automatically from the screen code on every change.
 
-## Parti pris
+## Design commitments
 
-- **Pas de permission Internet** : l'application ne demande aucun accès réseau à Android (seules la caméra, pour scanner un QR Code de partenaire, et la lecture des règles dans Health Connect, uniquement si vous lancez cet import, peuvent être demandées). Vos dates de règles, symptômes et notes restent sur votre téléphone.
-- **Tout est inclus d'emblée** : le mode périménopause, le bilan de consultation, les signes d'ovulation et le partage partenaire sont accessibles sans abonnement.
-- **Un ton posé, sans couleur rouge** : un retard ou un symptôme inhabituel est expliqué simplement avec ses références médicales.
-- **Aucun compteur de régularité** : oublier de noter quelques jours est normal et n'empêche pas l'application de fonctionner.
+- **No Internet permission**: the app requests no network access from Android (the only permissions that can be requested are the camera, to scan a partner's QR Code, and reading periods from Health Connect, only if you start that import). Your period dates, symptoms and notes stay on your phone.
+- **Everything included upfront**: perimenopause mode, consultation summaries, ovulation signs and partner sharing are all available with no subscription.
+- **A calm tone, with no red warnings**: an extended delay or unusual symptom is explained plainly with its medical references.
+- **No daily streak counter**: skipping a few days is normal and does not stop the app from working.
 
-## Pourquoi Lunaison est gratuite
+## Why Lunaison is free
 
-Lunaison est née d'un besoin de ma compagne : suivre son cycle plus facilement, et me permettre de l'accompagner au quotidien. Les applications existantes réservent souvent leurs fonctions utiles à un abonnement, ou se financent avec les données de leurs utilisatrices, alors que ce sont parmi les plus intimes qui soient. Lunaison fait l'inverse : elle est gratuite, libre, fonctionne sans Internet et garde tout sur le téléphone.
+Lunaison grew out of my partner's need: to track her cycle more easily, and to let me support her day to day. Existing apps often keep their useful features behind a subscription, or fund themselves with their users' data, even though it is some of the most intimate data there is. Lunaison does the opposite: it is free, open source, works without the Internet and keeps everything on the phone.
 
-L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où viennent ses repères et pourquoi elle est faite ainsi, est expliqué dans [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html).
+The app sticks to what is necessary. What it does not say itself, where its reference ranges come from and why it is built this way, is explained in [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
 
-## Vie privée
+## Privacy
 
-- Aucune permission Internet, aucun SDK tiers, aucun compte.
-- **Aucune sauvegarde dans le nuage par défaut** (`pilmil-core`) : les données de santé ne passent par aucun serveur. La base Android est chiffrée au repos (SQLCipher, clé protégée par le Keystore, voir [documentation/chiffrement.md](documentation/chiffrement.md)) et ne part dans aucune sauvegarde ni aucun transfert. Sont disponibles l'export et l'import **CSV Lunaison** (en-tête et valeurs identiques dans toutes les langues), et, sur Android seulement, la **sauvegarde chiffrée complète `.pilmil`** (AES-256-GCM, mot de passe de votre choix : journal et réglages, sans le code PIN) avec restauration qui remplace les données du téléphone, une **sauvegarde automatique** de ce même fichier dans un dossier que vous choisissez (phrase secrète de votre choix, conservée sur le téléphone sous la protection du Keystore, sans Internet ni compte), et l'**import direct des archives de l'application Calendrier des règles**, traités 100 % localement. Sur Android 12 ou plus, vous pouvez en plus laisser Android copier ce seul fichier chiffré dans votre compte Google (désactivé par défaut) ; la base et les clés n'en font jamais partie.
-- **Verrouillage par code PIN** avec temporisation anti-bruteforce (`PinThrottle`) et masquage dans les applications récentes.
-- Le sélecteur de contacts du système donne accès au seul contact choisi, sans autorisation sur le carnet d'adresses.
-- Effacement complet en un geste.
+- No Internet permission, no third-party SDK, no account.
+- No cloud backup by default (`pilmil-core`): health data never passes through any server. On Android the database is encrypted at rest (SQLCipher, key protected by the Keystore, see [documentation/chiffrement.md](documentation/chiffrement.md)) and is left out of every backup and transfer. Available: CSV export and import (same header and values in every language), and, on Android only, a **full encrypted `.pilmil` backup** (AES-256-GCM, a password you choose: log and settings, without the PIN code) with a restore that replaces the phone's data, an **automatic backup** of that same file to a folder you choose (a secret phrase of your choice, kept on the phone under the Keystore's protection, no Internet and no account), and **direct import of password-protected Period Calendar archives**, processed 100% locally. On Android 12+, you can also let Android copy that single encrypted file to your Google account (off by default); the database and the keys are never part of it.
+- Optional 4-digit PIN lock with anti-bruteforce throttling (`PinThrottle`) and hidden preview in recent apps.
+- The system contact picker gives access only to the chosen contact, with no permission on the address book.
+- Complete erasure in one tap.
 
-## Technique
+## Technical details
 
 Kotlin Multiplatform, Compose Multiplatform, Material 3, Room KMP (`sqlite-bundled`), WorkManager (Android), iOS (`iosApp/`). Android `minSdk 26`, `targetSdk 36`.
 
-L'appli est disponible en **6 langues** (`fr`, `en`, `pl`, `uk`, `es`, `de`), selon la langue du téléphone. Les textes d'interface passent par `tr()` dans `:core:model`, et les fiches ont un fichier par langue dans `:core:content`, vérifié par les tests.
-
-### Couverture par langue
-
-<!-- couverture-langues:debut -->
-| Langue | Textes de l'appli (`tr`) | Fiches Comprendre | Chaînes Android | Couverture |
-|---|---|---|---|---|
-| Français | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Anglais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Polonais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Ukrainien | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Espagnol | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Allemand | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-
-Aucun texte affiché en dur hors `tr` repéré.
-Un texte non traduit s'affiche en anglais. Tableau produit par `scripts/couverture-langues.py`.
-<!-- couverture-langues:fin -->
-
-Ce que le tableau ne mesure pas :
-
-| | Français | Anglais | Polonais | Ukrainien | Espagnol | Allemand |
-|---|---|---|---|---|---|---|
-| Fiche Google Play | oui | oui | oui | oui | oui | oui |
-| Site | complet | complet | accueil seul | accueil seul | accueil seul | accueil seul |
-| Politique de confidentialité | oui | oui | non | non | non | non |
-| Relecture par une personne native | oui | à faire | à faire | à faire | à faire | à faire |
-
-Les traductions polonaise, ukrainienne, espagnole et allemande ont été écrites avec l'aide d'une IA et n'ont pas encore été relues par des natifs.
+The app is available in **6 languages** (`fr`, `en`, `pl`, `uk`, `es`, `de`), following the phone's language. UI strings go through `tr()` in `:core:model`, and the guides have one file per language in `:core:content`, checked by tests.
 
 ```
-:app                 Coque Android, navigation, rappels WorkManager, widget, intégration pilmil-core
-:ui                  Interface Compose Multiplatform partagée (Android + iOS : Accueil, Ma journée, Calendrier, Comprendre, Partage, Réglages, bilan PDF)
-:core:model          Journée notée et langues supportées (KMP commonMain)
-:core:cycle          Moteur : repérage des règles, prévision adaptative, corrélation de symptômes, phases, signaux, rappels (KMP commonMain, testé)
-:core:content        Fiches (6 langues), conseils par phase, messages de partage, sources (KMP commonMain, testé)
-:core:data           Base Room KMP locale (Android + iOS), migrations non destructives, chiffrement PIN + PinThrottle
-:core:designsystem   Thème, 4 palettes WCAG AA, police Atkinson Hyperlegible, composants accessibles (KMP)
-:screenshots         Tests de captures d'écran
-iosApp               Coque Xcode / SwiftUI iOS
+:app                 Android shell, navigation, WorkManager reminders, widget, pilmil-core integration
+:ui                  Shared Compose Multiplatform UI (Android + iOS: Home, My day, Calendar, Understand, Share, Settings, PDF report)
+:core:model          Logged day and supported languages (KMP commonMain)
+:core:cycle          Engine: period detection, adaptive forecasting, symptom correlation, phases, alerts, reminders (KMP commonMain, tested)
+:core:content        Guides (6 languages), phase advice, share messages, sources (KMP commonMain, tested)
+:core:data           Local Room KMP database (Android + iOS), non-destructive migrations, PIN encryption + PinThrottle
+:core:designsystem   Theme, 4 WCAG AA palettes, Atkinson Hyperlegible font, accessible components (KMP)
+:screenshots         Screenshot tests
+iosApp               iOS Xcode / SwiftUI shell
 ```
 
-Les règles du moteur et leurs références sont dans [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). Les sources des contenus et les choix de conception sont dans [documentation/sources.md](documentation/sources.md), publié sur le site : [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html). Après une modification, régénérer la page avec `python3 scripts/site-sources.py`.
+The engine's rules and their references are in [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). The sources for the content and the design choices are in [documentation/sources.md](documentation/sources.md), published on the website as [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
 
-Tests : `./gradlew test`. Construction : `./gradlew :app:assembleDebug`.
+Tests: `./gradlew test`. Build: `./gradlew :app:assembleDebug`.
 
-## Du même atelier (Pilmil Studio)
+## From the same studio (Pilmil Studio)
 
-- **[Sommelle](https://github.com/Pilmil-Studio/sommelle)** : accompagnement de l'insomnie chronique par la TCC-I en 6 à 8 semaines, gratuit, libre et sans accès à Internet.
-- **[Respire](https://github.com/Pilmil-Studio/respire)** : une courte pause de respiration avant les applications que l'on ouvre par réflexe, avec filtre des Reels et Shorts.
-- **[Sauve](https://github.com/Pilmil-Studio/sauve)** : premiers secours « anti-panique », gratuit, libre et sans accès à Internet, avec guidage vocal et haptique mains libres.
-- **[Sillon](https://github.com/Pilmil-Studio/sillon)** : potager vivant et calendrier agronomique indexé sur la date des dernières gelées, gratuit, libre et sans accès à Internet.
-- **[Fredonne](https://github.com/Pilmil-Studio/fredonne)** : saisie mélodique, écoute acoustique hors-ligne et transposition, gratuit, libre et sans accès à Internet.
+- **[Sommelle](https://github.com/Pilmil-Studio/sommelle)**: 6-to-8-week CBT-I insomnia support app, free, open source and offline.
+- **[Respire](https://github.com/Pilmil-Studio/respire)**: a short breathing pause before the apps you open on autopilot, with a Reels & Shorts filter.
+- **[Sauve](https://github.com/Pilmil-Studio/sauve)**: anti-panic first aid guide, free, open source and offline, with hands-free voice and haptic guidance.
+- **[Sillon](https://github.com/Pilmil-Studio/sillon)**: living vegetable garden planner and agronomic calendar based on the last frost date, free, open source and offline.
+- **[Fredonne](https://github.com/Pilmil-Studio/fredonne)**: single-voice melody entry, offline acoustic playback and transposition, free, open source and offline.
 
-## Pistes envisagées
+## Ideas being considered
 
-Les fonctions étudiées mais pas encore réalisées sont décrites dans [documentation/pistes.md](documentation/pistes.md).
+Features that have been studied but not yet built are described in [documentation/pistes.md](documentation/pistes.md) (in French).
 
-## Contact et licence
+## Contact and license
 
-Contact : [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distribuée sous licence [Mozilla Public License 2.0](LICENSE) (MPL-2.0) : vous pouvez l'utiliser, l'étudier, la modifier et la redistribuer ; les fichiers que vous modifiez doivent rester publiés sous la même licence, avec leur code source.
+Contact: [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): you can use, study, modify and redistribute it; files you modify must stay under the same license, with their source code.
 
-## Note sur le développement
+## A note on development
 
-Le code de Lunaison a été développé avec l'aide d'un assistant IA (Claude, d'Anthropic) : l'application elle-même n'embarque aucune intelligence artificielle, tous les contenus de santé sont rédigés et vérifiés à partir des sources publiques (HAS, NHS, CNGOF, INSERM), le moteur du cycle est purement déterministe et couvert par des tests automatiques, et je maintiens personnellement le projet en répondant moi-même aux tickets et aux messages.
+Lunaison's code was developed with the help of an AI assistant (Claude, by Anthropic): the app itself embeds no artificial intelligence, all health guides are written and verified from public clinical sources (HAS, NHS, CNGOF, INSERM), the cycle engine is purely deterministic and covered by automated tests, and I personally maintain the project and answer issues and messages myself.
