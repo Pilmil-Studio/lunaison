@@ -4,12 +4,10 @@ import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
-import kotlin.math.ceil
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
-import kotlin.math.roundToInt
 
 /** Phase du cycle, toujours estimée : seules les règles sont observées directement. */
 enum class Phase {
@@ -269,22 +267,6 @@ object CycleAnalyzer {
         val recent = cycles.filter { it.isPlausible }.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }
         val usual = baseline?.usualCycleLength?.takeIf { it in CycleConfig.MIN_PLAUSIBLE_CYCLE..CycleConfig.MAX_PLAUSIBLE_CYCLE }
 
-        val cycleLength = when {
-            recent.size >= 2 -> median(recent)
-            recent.size == 1 -> if (usual != null) ((recent[0] + usual) / 2.0).roundToInt() else recent[0]
-            else -> usual ?: CycleConfig.DEFAULT_CYCLE_LENGTH
-        }
-        val spread = when {
-            recent.size >= 3 -> ceil(standardDeviation(recent)).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
-            recent.size == 2 -> 3
-            else -> CycleConfig.PROVISIONAL_SPREAD
-        }
-        val confidence = when {
-            recent.size >= 3 -> Confidence.GOOD
-            recent.isNotEmpty() -> Confidence.LOW
-            else -> Confidence.PROVISIONAL
-        }
-
         val lastPeriod = periods.lastOrNull()?.takeIf { it.start == lastStart }
         // Les règles en cours ne comptent pas dans la durée habituelle : elles ne sont pas finies.
         val finished = periods.filter { it !== lastPeriod || daysBetween(it.end, today) > 1 }
@@ -299,12 +281,18 @@ object CycleAnalyzer {
         }
 
         val luteal = TemperatureShift.personalLuteal(logs, cycles)
-        // La montée de température du cycle en cours remplace la prévision par la longueur des cycles.
+        // La montée de température du cycle en cours ancre la prévision sur l'ovulation ; aucune montée n'est cherchée pendant les règles.
         val shift = if (inPeriod) null else TemperatureShift.detect(logs, lastStart, today.plusDays(1))
         val observedOvulation = shift?.ovulationDay
-        val nextStart = if (shift != null) shift.ovulationDay.plusDays(luteal.days.toLong()) else lastStart.plusDays(cycleLength.toLong())
-        val nextSpread = if (shift != null) CycleConfig.MIN_SPREAD else spread
-        val next = Prediction(nextStart, nextStart.minusDays(nextSpread.toLong()), nextStart.plusDays(nextSpread.toLong()), periodLength)
+        val forecast = AdaptiveCyclePredictor.predict(
+            lastStart = lastStart,
+            completedCycles = cycles,
+            usualCycleLength = usual,
+            observedOvulationInCurrentCycle = observedOvulation,
+            lutealDays = luteal.days,
+        )
+        val nextStart = forecast.start
+        val next = Prediction(nextStart, forecast.earliest, forecast.latest, periodLength)
         val daysLate = if (today.isAfter(next.latest)) daysBetween(nextStart, today) else 0
 
         val phase = when {
@@ -321,7 +309,7 @@ object CycleAnalyzer {
             inPeriod = inPeriod,
             next = next,
             daysLate = daysLate,
-            stats = CycleStats(cycleLength, periodLength, nextSpread, recent.size, confidence, temperatureAnchored = shift != null),
+            stats = CycleStats(forecast.predictedCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence, temperatureAnchored = forecast.usedLutealAnchor),
             periods = periods,
             cycles = cycles,
             spotting = detection.spotting,

@@ -475,3 +475,28 @@ class TemperatureAnalysisTest {
         assertFalse(state.stats.temperatureAnchored)
     }
 }
+
+class AdaptivePredictionIntegrationTest {
+
+    @Test
+    fun `un cycle atypique isole ne decale presque pas la prevision`() {
+        val logs = history(28, 29, 27, 45, 28, 28)
+        val lastStart = D0.plusDays(28 + 29 + 27 + 45 + 28 + 28)
+        val state = known(CycleAnalyzer.analyze(logs, null, lastStart.plusDays(10)))
+        assertEquals(6, state.stats.completedCycles)
+        assertEquals(Confidence.GOOD, state.stats.confidence)
+        assertTrue(state.stats.cycleLength in 28..29, "longueur ${state.stats.cycleLength}")
+        assertTrue(state.stats.spread <= 5, "marge ${state.stats.spread}")
+    }
+
+    @Test
+    fun `l'ancrage par la temperature donne ovulation plus luteale avec la marge minimale`() {
+        val logs = history(26, 31, 28) + temperatures(D0.plusDays(85), 14)
+        val start = D0.plusDays(85)
+        val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        assertTrue(state.stats.temperatureAnchored)
+        assertEquals(start.plusDays(14).plusDays(state.lutealDays.toLong()), state.next.start)
+        assertEquals(CycleConfig.MIN_SPREAD, state.next.uncertaintyDays)
+        assertEquals(CycleConfig.MIN_SPREAD, state.stats.spread)
+    }
+}
