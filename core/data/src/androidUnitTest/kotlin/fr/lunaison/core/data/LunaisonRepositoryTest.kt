@@ -228,14 +228,14 @@ class LunaisonRepositoryTest {
 
         val lines = repo.exportCsv().trimEnd().lines()
         assertEquals(
-            "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note",
+            "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note;tags",
             lines.first(),
         )
-        assertTrue(lines[1].endsWith(";'=CMD|'/C calc'!A0"))
-        assertTrue(lines[2].endsWith(";'+1+1"))
-        assertTrue(lines[3].endsWith(";'-2*3"))
-        assertTrue(lines[4].endsWith(";'@SUM(A1)"))
-        assertTrue(lines[5].endsWith(";RAS"))
+        assertTrue(lines[1].endsWith(";'=CMD|'/C calc'!A0;"))  // colonne tags vide en fin de ligne
+        assertTrue(lines[2].endsWith(";'+1+1;"))  // colonne tags vide en fin de ligne
+        assertTrue(lines[3].endsWith(";'-2*3;"))  // colonne tags vide en fin de ligne
+        assertTrue(lines[4].endsWith(";'@SUM(A1);"))  // colonne tags vide en fin de ligne
+        assertTrue(lines[5].endsWith(";RAS;"))  // colonne tags vide en fin de ligne
     }
 
     @Test
