@@ -7,7 +7,7 @@ name: Publication
 #   1. lance les tests,
 #   2. compile l'APK et le bundle (AAB) signés, numéro de version tiré de l'étiquette (v1.2.0 -> 10200),
 #   3. crée une version GitHub avec ces fichiers,
-#   4. envoie l'AAB sur la piste de test interne de Google Play (si le compte de service est configuré).
+#   4. envoie l'AAB sur la piste de test alpha de Google Play (si le compte de service est configuré).
 # Le passage en production se fait à la main dans la Play Console, après vérification.
 
 on:
@@ -117,7 +117,7 @@ jobs:
         if: steps.play.outputs.enabled == 'true'
         run: bash scripts/play-whatsnew.sh "$VERSION_CODE"
 
-      - name: Envoyer sur Google Play (test interne)
+      - name: Envoyer sur Google Play (test alpha)
         if: steps.play.outputs.enabled == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
@@ -125,7 +125,7 @@ jobs:
           packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: lunaison-${{ env.RELEASE_TAG }}.aab
           releaseName: ${{ env.VERSION_NAME }}
-          track: internal
+          track: alpha
           # « draft » tant que l'appli n'a jamais été publiée sur une piste ; « completed » ensuite.
           # Réglable sans toucher au code : Settings > Secrets and variables > Actions > Variables.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
