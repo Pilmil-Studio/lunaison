@@ -90,6 +90,8 @@ fun SettingsScreen(
     var confirmErase by rememberSaveable { mutableStateOf(false) }
     var confirmFertility by rememberSaveable { mutableStateOf(false) }
     var showPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showDecoyPinSetup by rememberSaveable { mutableStateOf(false) }
+    var showWipePinSetup by rememberSaveable { mutableStateOf(false) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -255,6 +257,18 @@ fun SettingsScreen(
                 checked = settings.pausePredictions,
                 onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on) } },
             )
+            SwitchRow(
+                tr("Mode grossesse (suivi SA / SG)", "Pregnancy mode (GA / weeks tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
+                checked = settings.pregnancyMode,
+                onChange = { on ->
+                    actions.updateSettings {
+                        it.copy(
+                            pregnancyMode = on,
+                            pregnancyLmpDate = if (on) (it.pregnancyLmpDate ?: it.baseline.lastPeriodStart) else it.pregnancyLmpDate,
+                        )
+                    }
+                },
+            )
         }
 
         SectionTitle(tr("Apparence et sécurité", "Appearance and security", pl = "Wygląd i bezpieczeństwo", uk = "Вигляд і безпека", es = "Apariencia y seguridad", de = "Erscheinungsbild und Sicherheit"))
@@ -314,6 +328,24 @@ fun SettingsScreen(
                 },
             )
             Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
+            if (settings.pinHash != null) {
+                SwitchRow(
+                    tr("Code PIN leurre (ouvre un journal factice)", "Decoy PIN (opens dummy data)", pl = "Zastępczy kod PIN (otwiera fikcyjne dane)", uk = "Фальшивий PIN-код (відкриває фіктивні дані)", es = "PIN señuelo (abre datos ficticios)", de = "Tarn-PIN (öffnet Beispieldaten)"),
+                    checked = settings.decoyPinHash != null,
+                    onChange = { on ->
+                        if (on) showDecoyPinSetup = true
+                        else actions.updateSettings { it.copy(decoyPinHash = null) }
+                    },
+                )
+                SwitchRow(
+                    tr("Code PIN d'effacement rapide", "Quick-wipe PIN", pl = "Kod PIN szybkiego usuwania", uk = "PIN-код швидкого видалення", es = "PIN de borrado rápido", de = "Schnelllösch-PIN"),
+                    checked = settings.wipePinHash != null,
+                    onChange = { on ->
+                        if (on) showWipePinSetup = true
+                        else actions.updateSettings { it.copy(wipePinHash = null) }
+                    },
+                )
+            }
         }
 
         SectionTitle(tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"))
@@ -565,6 +597,24 @@ fun SettingsScreen(
                 actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showPinSetup = false },
+        )
+    }
+    if (showDecoyPinSetup) {
+        PinSetupDialog(
+            onSavePin = { pin ->
+                showDecoyPinSetup = false
+                actions.updateSettings { it.copy(decoyPinHash = AppSettings.hashPin(pin)) }
+            },
+            onDismiss = { showDecoyPinSetup = false },
+        )
+    }
+    if (showWipePinSetup) {
+        PinSetupDialog(
+            onSavePin = { pin ->
+                showWipePinSetup = false
+                actions.updateSettings { it.copy(wipePinHash = AppSettings.hashPin(pin)) }
+            },
+            onDismiss = { showWipePinSetup = false },
         )
     }
 

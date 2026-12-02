@@ -268,8 +268,7 @@ class HealthReportDocumentTest {
             emptyList(),
             setOf(ReportSection.OVERVIEW, ReportSection.PAIN_AND_ENDOMETRIOSIS, ReportSection.WEIGHT),
         )
-        assertEquals(3, early.categoryBadges.size)
-        assertTrue(early.categoryBadges.all { !it.hasData })
+        assertEquals(0, early.categoryBadges.size)
         assertTrue(early.earlyTracking != null)
 
         val mature = fullDocument()

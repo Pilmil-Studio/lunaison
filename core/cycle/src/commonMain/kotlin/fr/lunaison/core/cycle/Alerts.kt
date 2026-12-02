@@ -3,6 +3,7 @@ package fr.lunaison.core.cycle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Mood
+import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
@@ -21,7 +22,12 @@ enum class AlertKind(val articleId: String) {
     NO_PERIOD("consulter"),
     SPOTTING("consulter"),
     CYCLIC_DISTRESS("consulter"),
+    PREGNANCY_BLEEDING("consulter"),
+    PCOS_SIGNS("sopk"),
     ;
+
+    /** Si vrai, l'alerte reste masquée définitivement une fois fermée. */
+    val permanentDismiss: Boolean get() = this == PCOS_SIGNS
 
     val title: String get() = when (this) {
         SEVERE_PAIN -> tr(
@@ -31,6 +37,14 @@ enum class AlertKind(val articleId: String) {
             uk = "Сильний біль, що повторюється",
             es = "Dolores fuertes en varias ocasiones",
             de = "Wiederholt starke Schmerzen",
+        )
+        PREGNANCY_BLEEDING -> tr(
+            fr = "Saignements pendant la grossesse",
+            en = "Bleeding during pregnancy",
+            pl = "Krwawienie w ciąży",
+            uk = "Кровотеча під час вагітності",
+            es = "Sangrado durante el embarazo",
+            de = "Blutungen in der Schwangerschaft",
         )
         LONG_PERIOD -> tr(
             fr = "Des règles de plus de 8 jours",
@@ -87,10 +101,25 @@ enum class AlertKind(val articleId: String) {
             uk = "Поганий емоційний стан, що повертається перед місячними",
             es = "Un malestar que vuelve antes de la regla",
             de = "Ein Stimmungstief, das vor der Periode wiederkommt",
+        PCOS_SIGNS -> tr(
+            fr = "Cycles irréguliers et acné : une piste à évoquer",
+            en = "Irregular cycles and acne: something worth mentioning",
+            pl = "Nieregularne cykle i trądzik: warto o tym wspomnieć",
+            uk = "Нерегулярні цикли та висипання: варто обговорити з лікарем",
+            es = "Ciclos irregulares y acné: algo que comentar",
+            de = "Unregelmäßige Zyklen und Akne: ein möglicher Hinweis",
         )
     }
 
     val message: String get() = when (this) {
+        PREGNANCY_BLEEDING -> tr(
+            fr = "Tout saignement pendant la grossesse mérite un avis médical rapide (sage-femme, médecin ou maternité).",
+            en = "Any bleeding during pregnancy warrants prompt medical advice (midwife, doctor, or maternity unit).",
+            pl = "Każde krwawienie w ciąży wymaga szybkiej konsultacji medycznej.",
+            uk = "Будь-яка кровотеча під час вагітності потребує швидкої медичної консультації.",
+            es = "Cualquier sangrado durante el embarazo requiere una consulta médica rápida.",
+            de = "Jede Blutung während der Schwangerschaft sollte rasch ärztlich abgeklärt werden.",
+        )
         SEVERE_PAIN -> tr(
             fr = "Vous avez noté des douleurs qui vous empêchent de faire vos activités pendant plusieurs règles. " +
                 "Une douleur invalidante ne doit pas être banalisée ni simplement supportée : prenez rendez-vous avec un médecin ou une sage-femme. " +
@@ -214,6 +243,20 @@ enum class AlertKind(val articleId: String) {
                 "Das ist keine Diagnose, aber es lohnt sich, mit einer Ärztin, einem Arzt, einer Hebamme oder einer Psychologin bzw. einem Psychologen darüber zu sprechen. " +
                 "Es gibt mehrere mögliche Erklärungen (hormonelle Schwankungen, Schlaf, Stress, manchmal eine ausgeprägtere prämenstruelle Störung wie die PMDS) und es gibt auch Hilfe. " +
                 "Wenn diese Zeiten sehr belastend werden oder du düstere Gedanken hast, bleib nicht allein damit: Sprich ohne Zögern mit jemandem.",
+        PCOS_SIGNS -> tr(
+            fr = "Vos saisies montrent des cycles irréguliers ou longs associés à de l'acné récurrente. Ce sont des signes fréquents et souvent bénins, " +
+                "qui peuvent parfois correspondre à un SOPK (syndrome des ovaires polykystiques). Si vous le souhaitez, vous pouvez en parler sereinement à un médecin, " +
+                "une sage-femme ou un gynécologue.",
+            en = "Your logs show irregular or long cycles along with recurring acne. These are common and often harmless signs, " +
+                "which can sometimes be linked to PCOS (polycystic ovary syndrome). If you want, you can calmly mention it to a doctor, midwife or gynecologist.",
+            pl = "Twoje zapisy pokazują nieregularne lub długie cykle oraz nawracający trądzik. To częste i zwykle łagodne objawy, " +
+                "które czasem mogą wiązać się z PCOS (zespołem policystycznych jajników). Jeśli chcesz, możesz spokojnie wspomnieć o tym lekarzowi, położnej lub ginekologowi.",
+            uk = "Ваші записи показують нерегулярні або довгі цикли разом із повторюваними висипаннями. Це поширені й часто нешкідливі ознаки, " +
+                "які іноді можуть бути пов'язані із СПКЯ (синдромом полікістозних яєчників). За бажання ви можете спокійно обговорити це з лікарем, акушеркою або гінекологом.",
+            es = "Tus registros muestran ciclos irregulares o largos junto con acné recurrente. Son signos frecuentes y a menudo benignos, " +
+                "que a veces pueden corresponder a un SOP (síndrome de ovario poliquístico). Si quieres, puedes comentarlo con tranquilidad a un médico, matrona o ginecólogo.",
+            de = "Deine Einträge zeigen unregelmäßige oder lange Zyklen zusammen mit wiederkehrender Akne. Das sind häufige und oft harmlose Anzeichen, " +
+                "die manchmal mit einem PCOS (polyzystisches Ovarialsyndrom) zusammenhängen können. Wenn du möchtest, kannst du das in Ruhe mit einer Ärztin, einem Arzt, einer Hebamme oder einem Gynäkologen besprechen.",
         )
     }
 }
@@ -258,6 +301,10 @@ object CycleAlerts {
         if (since != null && state.spotting.count { !it.isBefore(since) } >= 2) alerts += AlertKind.SPOTTING
 
         if (hasCyclicDistress(state, logs)) alerts += AlertKind.CYCLIC_DISTRESS
+        val hasCyclePattern = AlertKind.IRREGULAR in alerts || AlertKind.CYCLE_LENGTH in alerts
+        if (ageGroup == AgeGroup.ADULT && hasCyclePattern && logs.count { Symptom.ACNE in it.symptoms } >= 3) {
+            alerts += AlertKind.PCOS_SIGNS
+        }
 
         return alerts
     }
@@ -281,5 +328,11 @@ object CycleAlerts {
             before >= 2 && outside * 2 <= before
         }
         return matching >= DISTRESS_MIN_MATCHING
+    }
+
+    /** Évalue les signaux spécifiques au mode grossesse (ex. tout saignement noté depuis la DDR). */
+    fun evaluatePregnancy(lmpDate: kotlinx.datetime.LocalDate, logs: List<DayLog>): List<AlertKind> {
+        val hasBleeding = logs.any { !it.date.isBefore(lmpDate) && it.flow != null }
+        return if (hasBleeding) listOf(AlertKind.PREGNANCY_BLEEDING) else emptyList()
     }
 }

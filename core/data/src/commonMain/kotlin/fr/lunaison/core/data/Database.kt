@@ -66,6 +66,10 @@ data class SettingsEntity(
     val irregularCyclesMode: Boolean = false,
     val reviewPromptDismissed: Boolean = false,
     val articleLastShown: String = "",
+    val pregnancyMode: Boolean = false,
+    val pregnancyLmpDate: String? = null,
+    val decoyPinHash: String? = null,
+    val wipePinHash: String? = null,
 )
 
 /**

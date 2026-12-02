@@ -196,7 +196,26 @@ private fun LunaisonScreens(
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
-            onUnlocked = { unlockedGeneration = lockGeneration },
+            decoyHash = currentSettings.decoyPinHash,
+            wipeHash = currentSettings.wipePinHash,
+            onResult = { result ->
+                when (result) {
+                    AppSettings.PinMatchResult.PRIMARY -> {
+                        decoyMode = false
+                        unlockedGeneration = lockGeneration
+                    }
+                    AppSettings.PinMatchResult.DECOY -> {
+                        decoyMode = true
+                        unlockedGeneration = lockGeneration
+                    }
+                    AppSettings.PinMatchResult.WIPE -> {
+                        decoyMode = false
+                        unlockedGeneration = lockGeneration
+                        scope.launch { repository.panicWipe() }
+                    }
+                    AppSettings.PinMatchResult.INVALID -> Unit
+                }
+            },
         )
         return
     }

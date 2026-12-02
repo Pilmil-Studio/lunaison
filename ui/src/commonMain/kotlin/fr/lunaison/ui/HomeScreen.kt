@@ -76,6 +76,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.daysTo
 import kotlinx.datetime.LocalDate
+import fr.lunaison.core.cycle.PregnancyCalculator
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
@@ -114,6 +115,38 @@ fun HomeScreen(
     Page {
         ProfileSwitcher(state, actions)
         PageTitle(Format.weekday(state.today))
+
+        val pregnancyStatus = if (state.settings.pregnancyMode) {
+            state.settings.pregnancyLmpDate?.let { PregnancyCalculator.calculate(it, state.today) }
+        } else null
+        if (pregnancyStatus != null) {
+            LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(
+                    tr(
+                        "Grossesse · ${pregnancyStatus.weeksSA} SA + ${pregnancyStatus.daysSA} j",
+                        "Pregnancy · ${pregnancyStatus.weeksSA}w ${pregnancyStatus.daysSA}d GA",
+                        pl = "Ciąża · ${pregnancyStatus.weeksSA} t. ${pregnancyStatus.daysSA} d.",
+                        uk = "Вагітність · ${pregnancyStatus.weeksSA} т. ${pregnancyStatus.daysSA} д.",
+                        es = "Embarazo · ${pregnancyStatus.weeksSA} s. ${pregnancyStatus.daysSA} d.",
+                        de = "Schwangerschaft · ${pregnancyStatus.weeksSA}+${pregnancyStatus.daysSA} SSW",
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    tr(
+                        "Trimestre ${pregnancyStatus.trimester} · Terme estimé : ${pregnancyStatus.estimatedDueDate}",
+                        "Trimester ${pregnancyStatus.trimester} · Est. due date: ${pregnancyStatus.estimatedDueDate}",
+                        pl = "Trymestr ${pregnancyStatus.trimester} · Szacowany termin: ${pregnancyStatus.estimatedDueDate}",
+                        uk = "Триместр ${pregnancyStatus.trimester} · Орієнтовна дата: ${pregnancyStatus.estimatedDueDate}",
+                        es = "Trimestre ${pregnancyStatus.trimester} · FPP estimada: ${pregnancyStatus.estimatedDueDate}",
+                        de = "Trimester ${pregnancyStatus.trimester} · Vorauss. Termin: ${pregnancyStatus.estimatedDueDate}",
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
 
         if (!paused && followedList.isNotEmpty()) {
             Row(
@@ -735,7 +768,11 @@ private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
 private fun AlertCard(alert: AlertKind, onRead: () -> Unit, onDismiss: () -> Unit) {
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
             Text(alert.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
         Text(alert.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)

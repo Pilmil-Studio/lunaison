@@ -242,6 +242,17 @@ class CycleAlertsTest {
         val logs = history(28, 28) + DayLog(D0.plusDays(14), flow = Flow.SPOTTING) + DayLog(D0.plusDays(42), flow = Flow.SPOTTING)
         assertTrue(AlertKind.SPOTTING in alerts(logs, D0.plusDays(60)))
     }
+
+    @Test
+    fun `alerte sopk si cycles irreguliers et acne recurrente chez l'adulte`() {
+        val logs = history(24, 36, 26, 37) +
+            DayLog(D0.plusDays(10), symptoms = setOf(Symptom.ACNE)) +
+            DayLog(D0.plusDays(40), symptoms = setOf(Symptom.ACNE)) +
+            DayLog(D0.plusDays(70), symptoms = setOf(Symptom.ACNE))
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(130)))
+        assertTrue(AlertKind.PCOS_SIGNS in CycleAlerts.evaluate(state, AgeGroup.ADULT, logs))
+        assertFalse(AlertKind.PCOS_SIGNS in CycleAlerts.evaluate(state, AgeGroup.UNDER_18, logs))
+    }
 }
 
 class PhasePatternsTest {

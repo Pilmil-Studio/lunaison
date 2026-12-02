@@ -82,12 +82,26 @@ data class AppSettings(
     val reviewPromptDismissed: Boolean = false,
     /** Date de dernier affichage ou lecture de chaque fiche (identifiant -> date ISO). */
     val articleLastShown: Map<String, LocalDate> = emptyMap(),
+    /** Mode grossesse actif (suivi par SA/SG et trimestres). */
+    val pregnancyMode: Boolean = false,
+    /** Date des dernières règles (DDR) pour le calcul de grossesse. */
+    val pregnancyLmpDate: LocalDate? = null,
+    /** Empreinte salée du PIN leurre (ouvre un jeu de données factices isolé). */
+    val decoyPinHash: String? = null,
+    /** Empreinte salée du PIN d'effacement rapide (purge immédiate des données). */
+    val wipePinHash: String? = null,
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
 
     fun isDismissed(alert: AlertKind, today: LocalDate): Boolean =
-        dismissedAlerts[alert]?.let { !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS)) } == true
+        dismissedAlerts[alert]?.let {
+            if (alert.permanentDismiss) true
+            else !today.isAfter(it.plusDays(ALERT_SNOOZE_DAYS))
+        } == true
+
+    /** Résultat de la vérification d'un code PIN saisi. */
+    enum class PinMatchResult { PRIMARY, DECOY, WIPE, INVALID }
 
     companion object {
         const val ALERT_SNOOZE_DAYS = 60L
@@ -102,6 +116,20 @@ data class AppSettings(
             val salt = randomPinSalt(PBKDF2_SALT_BYTES)
             val derived = pbkdf2HmacSha256(pin, salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BYTES)
             return "$PBKDF2_PREFIX${salt.toHex()}$${derived.toHex()}"
+        }
+
+        /** Vérifie un code PIN contre le PIN principal, le PIN leurre et le PIN d'effacement. */
+        fun matchPin(pin: String, settings: AppSettings): PinMatchResult {
+            if (settings.wipePinHash != null && verifyPin(pin, settings.wipePinHash)) {
+                return PinMatchResult.WIPE
+            }
+            if (settings.decoyPinHash != null && verifyPin(pin, settings.decoyPinHash)) {
+                return PinMatchResult.DECOY
+            }
+            if (settings.pinHash != null && verifyPin(pin, settings.pinHash)) {
+                return PinMatchResult.PRIMARY
+            }
+            return PinMatchResult.INVALID
         }
 
         fun verifyPin(pin: String, storedHash: String): Boolean {
@@ -158,6 +186,11 @@ class LunaisonRepository(private val dao: LunaisonDao) {
     /** Une journée vide est supprimée plutôt qu'enregistrée. */
     suspend fun save(log: DayLog) {
         if (log.isEmpty) dao.deleteLog(log.date.toString()) else dao.upsertLog(log.toEntity())
+    }
+
+    /** Purge atomique et irréversible de toutes les données locales (journaux et réglages). */
+    suspend fun panicWipe() {
+        dao.replaceAll(emptyList(), null)
     }
 
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
@@ -307,6 +340,9 @@ class LunaisonRepository(private val dao: LunaisonDao) {
         return CsvImportReport(imported = imported, skipped = skipped, unknownValues = unknown)
     }
 
+    /** Résultat de la vérification d'un code PIN saisi. */
+    enum class PinMatchResult { PRIMARY, DECOY, WIPE, INVALID }
+
     companion object {
         /** En-tête fixe de l'export CSV, identique dans toutes les langues. */
         const val CSV_HEADER = "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note"
@@ -427,6 +463,10 @@ internal fun SettingsEntity.toModel() = AppSettings(
         val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (id != null && date != null) id to date else null
     }.toMap(),
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -457,6 +497,10 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     irregularCyclesMode = irregularCyclesMode,
     reviewPromptDismissed = reviewPromptDismissed,
     articleLastShown = articleLastShown.entries.joinToString(",") { "${it.key}@${it.value}" },
+    pregnancyMode = pregnancyMode,
+    pregnancyLmpDate = pregnancyLmpDate?.toString(),
+    decoyPinHash = decoyPinHash,
+    wipePinHash = wipePinHash,
 )
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */
