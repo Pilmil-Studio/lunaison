@@ -290,7 +290,8 @@ object Format {
     }
 
     /** Transparence de la prévision : sur quoi elle repose et comment la température l'a précisée. */
-    fun forecastBasis(state: CycleState.Known): List<String> = buildList {
+    /** [showOvulation] : réglage de la fenêtre fertile actif et adulte ; sinon, aucune date d'ovulation n'est montrée. */
+    fun forecastBasis(state: CycleState.Known, showOvulation: Boolean): List<String> = buildList {
         val n = state.stats.completedCycles
         if (n > 0) {
             val one = n == 1
@@ -305,7 +306,19 @@ object Format {
                 ),
             )
         }
-        if (state.stats.temperatureAnchored) {
+        if (state.stats.temperatureAnchored && !showOvulation) {
+            add(
+                tr(
+                    fr = "Date affinée par la montée de votre température ; elle se précisera encore au fil des cycles avec relevés.",
+                    en = "Date refined by the rise in your temperature; it will get more precise over cycles with readings.",
+                    pl = "Data doprecyzowana dzięki wzrostowi temperatury; z kolejnymi cyklami z pomiarami będzie jeszcze dokładniejsza.",
+                    uk = "Дату уточнено за підвищенням вашої температури; з кожним циклом із вимірюваннями вона ставатиме точнішою.",
+                    es = "Fecha afinada por la subida de tu temperatura; se precisará más con los ciclos con registros.",
+                    de = "Datum anhand des Temperaturanstiegs präzisiert; mit weiteren Zyklen mit Messwerten wird es noch genauer.",
+                ),
+            )
+        }
+        if (state.stats.temperatureAnchored && showOvulation) {
             val date = dayMonth(state.ovulationDate)
             val l = state.lutealDays
             val k = state.lutealCyclesObserved

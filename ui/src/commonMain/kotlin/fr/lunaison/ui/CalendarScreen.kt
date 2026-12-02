@@ -126,7 +126,7 @@ fun CalendarScreen(
     val showFertility = state.settings.showFertility && state.settings.isAdult
     // Même condition que l'accueil : pas de fenêtre tant que l'estimation n'est pas disponible, ni en cycles irréguliers.
     val showWindow = known != null && Format.showsFertileWindow(known, showFertility, state.settings.irregularCyclesMode)
-    val fertile = remember(predictions, showWindow) {
+    val fertile = remember(predictions, showWindow, known?.lutealDays) {
         if (showWindow) predictions.flatMap { fertileDays(it.start, known?.lutealDays ?: CycleConfig.LUTEAL_DAYS) }.toSet() else emptySet()
     }
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
