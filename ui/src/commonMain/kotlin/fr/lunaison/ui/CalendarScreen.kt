@@ -1,5 +1,12 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -390,12 +397,18 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
                     .background(CalendarColors.fertile),
             )
         }
-        if (info.logged) {
-            // Jour noté : petit point dans la marge haute de la case, hors de la bande.
+        // Jour noté : petit point dans la marge haute de la case, hors de la bande. Il apparaît avec un léger rebond
+        // quand la journée vient d'être notée (retour visuel de l'enregistrement, vocabulaire Pilmil « confirm »).
+        AnimatedVisibility(
+            visible = info.logged,
+            enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
+            exit = scaleOut() + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 1.dp),
+        ) {
             Box(
                 Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 1.dp)
                     .size(4.dp)
                     .clip(CircleShape)
                     .background(CalendarColors.logged),
