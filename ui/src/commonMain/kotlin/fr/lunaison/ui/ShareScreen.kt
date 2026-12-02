@@ -39,6 +39,8 @@ import fr.lunaison.core.content.ShareKind
 import fr.lunaison.core.content.ShareMessages
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.PainTendency
+import fr.lunaison.core.cycle.PregnancyCalculator
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.Partner
 import fr.lunaison.core.data.PartnerChannel
 import fr.lunaison.core.designsystem.ChoiceChips
@@ -46,6 +48,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.model.PartnerMode
 import fr.lunaison.core.model.PartnerPeriod
 import fr.lunaison.core.model.PartnerSnapshot
 import fr.lunaison.core.model.tr
@@ -130,7 +133,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                 }
             }
             ShareTab.SYNC -> {
-                QrSyncSection(state = state, actions = actions, partner = partner)
+                QrSyncSection(state = state, actions = actions, partner = partner, onArticle = onArticle)
             }
         }
 
@@ -294,14 +297,23 @@ private fun QrSyncSection(
     state: AppState,
     actions: Actions,
     partner: Partner?,
+    onArticle: (String) -> Unit,
 ) {
     val context = rememberPlatformContext()
     val known = state.cycle as? CycleState.Known
+    // La pause couvre aussi la grossesse et le post-partum : sans choix explicite, l'état transmis est « en pause ».
+    val settings = state.settings
+    val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
+    val sharesPause = settings.pausePredictions || pregnancyLmp != null
     var showQr by rememberSaveable { mutableStateOf(false) }
     var showScanner by rememberSaveable { mutableStateOf(false) }
     var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
     // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
     var includePain by rememberSaveable { mutableStateOf(false) }
+    // Désactivés par défaut et jamais enregistrés : l'historique reste transmis comme avant, et la grossesse
+    // (information sensible) n'est jamais indiquée automatiquement.
+    var rangeOnly by rememberSaveable { mutableStateOf(false) }
+    var includePregnancy by rememberSaveable { mutableStateOf(false) }
 
     SectionTitle(
         tr(
@@ -314,8 +326,9 @@ private fun QrSyncSection(
         ),
     )
 
-    if (known != null) {
+    if (known != null || sharesPause) {
         val allPeriods = remember(known) {
+            if (known == null) return@remember emptyList<PartnerPeriod>()
             val base = known.periods.takeLast(6).map { p ->
                 val len = if (known.inPeriod && p.start == known.lastStart) maxOf(p.length, known.stats.periodLength) else p.length
                 PartnerPeriod(p.start, len)
@@ -325,18 +338,49 @@ private fun QrSyncSection(
             }
             base.sortedBy { it.start }.takeLast(6)
         }
-        val painTendency = remember(state.logs, known, state.today) { PainTendency.compute(state.logs, known.periods, state.today) }
-        val snapshot = remember(allPeriods, state.today, state.settings.myShareName, includeFertility, known.stats.cycleLength, includePain, painTendency) {
-            PartnerSnapshot(
-                partnerName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") },
+        val painTendency = remember(state.logs, known, state.today) { known?.let { PainTendency.compute(state.logs, it.periods, state.today) } }
+        // Terme estimé seulement si la grossesse est encore suivie (au-delà de 45 SA, on retombe sur « en pause »).
+        val dueDate = remember(pregnancyLmp, state.today) {
+            pregnancyLmp?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage())?.estimatedDueDate }
+        }
+        val mode = when {
+            sharesPause && includePregnancy && dueDate != null -> PartnerMode.PREGNANCY
+            sharesPause -> PartnerMode.PAUSED
+            rangeOnly -> PartnerMode.RANGE_ONLY
+            else -> PartnerMode.CYCLE
+        }
+        val usualLength = known?.stats?.cycleLength ?: 28
+        val shareName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") }
+        val snapshot = when (mode) {
+            PartnerMode.CYCLE -> PartnerSnapshot(
+                partnerName = shareName,
                 sharedAt = state.today,
                 periods = allPeriods,
-                usualCycleLength = known.stats.cycleLength,
+                usualCycleLength = usualLength,
                 showFertility = includeFertility,
                 pain = if (includePain) painTendency?.toPartnerPain() else null,
             )
+            // Aucune règle passée : seulement la plage calculée ici, la durée habituelle et, au choix, la douleur.
+            PartnerMode.RANGE_ONLY -> PartnerSnapshot(
+                partnerName = shareName,
+                sharedAt = state.today,
+                periods = emptyList(),
+                usualCycleLength = usualLength,
+                pain = if (includePain) painTendency?.toPartnerPain() else null,
+                mode = mode,
+                rangeEarliest = known?.next?.earliest,
+                rangeLatest = known?.next?.latest,
+            )
+            PartnerMode.PAUSED -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode)
+            PartnerMode.PREGNANCY -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode, dueDate = dueDate)
         }
         val encoded = remember(snapshot) { snapshot.encode() }
+        // Texte d'accompagnement du code : jamais la date estimée en mode plage seule, rien du tout en pause ou grossesse.
+        val summary = when (mode) {
+            PartnerMode.CYCLE -> known?.let { Format.nextPeriod(it) }
+            PartnerMode.RANGE_ONLY -> known?.let { Format.range(it) }
+            else -> null
+        }
 
         LunaCard {
             Text(
@@ -361,7 +405,69 @@ private fun QrSyncSection(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(
+            if (sharesPause) {
+                Muted(
+                    tr(
+                        "Vos prévisions sont en pause : votre partenaire verra « Prévisions en pause », sans date et sans raison.",
+                        "Your forecasts are paused: your partner will see \"Forecasts paused\", with no date and no reason.",
+                        pl = "Twoje prognozy są wstrzymane: partner lub partnerka zobaczy „Prognozy wstrzymane”, bez dat i bez powodu.",
+                        uk = "Ваші прогнози призупинено: партнер чи партнерка побачить «Прогнози призупинено», без дат і без причини.",
+                        es = "Tus previsiones están en pausa: tu pareja verá «Previsiones en pausa», sin fechas y sin motivo.",
+                        de = "Deine Vorhersagen sind pausiert: Dein Partner oder deine Partnerin sieht „Vorhersagen pausiert“, ohne Datum und ohne Grund.",
+                    ),
+                )
+            }
+            if (pregnancyLmp != null && dueDate != null) {
+                val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(pregnancyLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = includePregnancy,
+                        onCheckedChange = { includePregnancy = it },
+                        modifier = Modifier.semantics { contentDescription = pregnancyLabel },
+                    )
+                }
+                Muted(
+                    tr(
+                        "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours et le terme estimé, vers le ${Format.dayMonthYear(dueDate)}.",
+                        "Sensitive information, never sent without your choice. When on, it only says that a pregnancy is in progress and the estimated due date, around ${Format.dayMonthYear(dueDate)}.",
+                        pl = "Informacja wrażliwa, nigdy niewysyłana bez Twojego wyboru. Po włączeniu pokazuje tylko, że ciąża trwa, i szacowany termin, około ${Format.dayMonthYear(dueDate)}.",
+                        uk = "Чутлива інформація, яка ніколи не передається без вашого вибору. Якщо ввімкнено, вказується лише, що триває вагітність, і орієнтовний термін, близько ${Format.dayMonthYear(dueDate)}.",
+                        es = "Información sensible, nunca enviada sin tu elección. Activada, solo indica que el embarazo está en curso y la fecha estimada del parto, hacia el ${Format.dayMonthYear(dueDate)}.",
+                        de = "Sensible Information, die nie ohne deine Entscheidung übermittelt wird. Eingeschaltet zeigt sie nur, dass eine Schwangerschaft läuft, und den errechneten Termin um den ${Format.dayMonthYear(dueDate)}.",
+                    ),
+                )
+            }
+            if (known != null && !sharesPause) {
+                val rangeLabel = tr("Seulement la prochaine plage", "Only the next range", pl = "Tylko najbliższy przedział", uk = "Лише наступний проміжок", es = "Solo el próximo rango", de = "Nur der nächste Zeitraum")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(rangeLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = rangeOnly,
+                        onCheckedChange = { rangeOnly = it },
+                        modifier = Modifier.semantics { contentDescription = rangeLabel },
+                    )
+                }
+                Muted(
+                    tr(
+                        "Le code ne contient alors aucune règle passée, seulement la plage estimée des prochaines règles et la durée habituelle de votre cycle. Sans fenêtre fertile ni phase détaillée.",
+                        "The code then holds no past period, only the estimated range of your next period and your usual cycle length. No fertile window or detailed phase.",
+                        pl = "Kod nie zawiera wtedy żadnych minionych miesiączek, tylko szacowany przedział następnej miesiączki i zwykłą długość cyklu. Bez dni płodnych i szczegółowej fazy.",
+                        uk = "Тоді код не містить жодних минулих місячних, лише орієнтовний проміжок наступних місячних і звичну тривалість циклу. Без фертильного вікна та докладної фази.",
+                        es = "El código no contiene entonces ninguna regla pasada, solo el rango estimado de la próxima regla y la duración habitual de tu ciclo. Sin ventana fértil ni fase detallada.",
+                        de = "Der Code enthält dann keine vergangene Periode, nur den geschätzten Zeitraum der nächsten Periode und die übliche Zykluslänge. Ohne fruchtbares Fenster und ohne detaillierte Phase.",
+                    ),
+                )
+            }
+            if (mode == PartnerMode.CYCLE) Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -374,7 +480,7 @@ private fun QrSyncSection(
                     modifier = Modifier.semantics { contentDescription = label },
                 )
             }
-            if (painTendency != null) {
+            if (painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)) {
                 val painLabel = tr("Inclure ma tendance de douleur", "Include my pain tendency", pl = "Dołącz moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Incluir mi tendencia de dolor", de = "Meine Schmerztendenz einbeziehen")
                 Row(
                     Modifier.fillMaxWidth(),
@@ -410,15 +516,39 @@ private fun QrSyncSection(
                         de = "Auf dem Smartphone deines Partners: Tippe auf der Startseite auf „Aktualisieren (QR / SMS)“ oder öffne Teilen > QR-Code scannen.",
                     ),
                 )
+                Muted(
+                    tr(
+                        "Votre partenaire verra la date de ce partage.",
+                        "Your partner will see the date of this share.",
+                        pl = "Partner lub partnerka zobaczy datę tego udostępnienia.",
+                        uk = "Партнер чи партнерка побачить дату цього надсилання.",
+                        es = "Tu pareja verá la fecha de este envío.",
+                        de = "Dein Partner oder deine Partnerin sieht das Datum dieser Freigabe.",
+                    ),
+                )
+                if (mode != PartnerMode.CYCLE) {
+                    Muted(
+                        tr(
+                            "Votre partenaire doit avoir une version récente de Lunaison.",
+                            "Your partner must have a recent version of Lunaison.",
+                            pl = "Partner lub partnerka musi mieć aktualną wersję Lunaison.",
+                            uk = "Партнер чи партнерка має мати свіжу версію Lunaison.",
+                            es = "Tu pareja debe tener una versión reciente de Lunaison.",
+                            de = "Dein Partner oder deine Partnerin braucht eine aktuelle Version von Lunaison.",
+                        ),
+                    )
+                }
             }
-            val shareBody = remember(known, encoded) {
+            val shareBody = remember(summary, encoded) {
+                // « (résumé) » quand il y en a un, sinon un simple point : rien sur la pause ou la grossesse dans le texte.
+                val lead = summary?.let { " ($it)" } ?: "."
                 tr(
-                    fr = "Voici mon suivi Lunaison (${Format.nextPeriod(known)}) Pour afficher ou mettre à jour mes estimations sur ton téléphone, colle ce message dans Lunaison (Accueil > Mettre à jour ou Partager > Scanner) : $encoded",
-                    en = "Here is my Lunaison update (${Format.nextPeriod(known)}) To view or update my estimates on your phone, paste this message in Lunaison (Home > Update or Share > Scan): $encoded",
-                    pl = "Oto mój status w Lunaison (${Format.nextPeriod(known)}) Aby wyświetlić lub zaktualizować moje prognozy na Twoim telefonie, wklej tę wiadomość w Lunaison (Dzisiaj > Aktualizuj lub Udostępnij > Skanuj): $encoded",
-                    uk = "Ось мій стан у Lunaison (${Format.nextPeriod(known)}) Щоб побачити або оновити мої прогнози на твоєму телефоні, встав це повідомлення в Lunaison (Сьогодні > Оновити або Поділитися > Сканувати): $encoded",
-                    es = "Aquí está mi seguimiento de Lunaison (${Format.nextPeriod(known)}) Para ver o actualizar mis estimaciones en tu teléfono, pega este mensaje en Lunaison (Hoy > Actualizar o Compartir > Escanear): $encoded",
-                    de = "Hier ist mein Lunaison-Stand (${Format.nextPeriod(known)}) Um meine Schätzungen auf deinem Telefon anzuzeigen oder zu aktualisieren, füge diese Nachricht in Lunaison ein (Heute > Aktualisieren oder Teilen > Scannen): $encoded",
+                    fr = "Voici mon suivi Lunaison$lead Pour afficher ou mettre à jour mes estimations sur ton téléphone, colle ce message dans Lunaison (Accueil > Mettre à jour ou Partager > Scanner) : $encoded",
+                    en = "Here is my Lunaison update$lead To view or update my estimates on your phone, paste this message in Lunaison (Home > Update or Share > Scan): $encoded",
+                    pl = "Oto mój status w Lunaison$lead Aby wyświetlić lub zaktualizować moje prognozy na Twoim telefonie, wklej tę wiadomość w Lunaison (Dzisiaj > Aktualizuj lub Udostępnij > Skanuj): $encoded",
+                    uk = "Ось мій стан у Lunaison$lead Щоб побачити або оновити мої прогнози на твоєму телефоні, встав це повідомлення в Lunaison (Сьогодні > Оновити або Поділитися > Сканувати): $encoded",
+                    es = "Aquí está mi seguimiento de Lunaison$lead Para ver o actualizar mis estimaciones en tu teléfono, pega este mensaje en Lunaison (Hoy > Actualizar o Compartir > Escanear): $encoded",
+                    de = "Hier ist mein Lunaison-Stand$lead Um meine Schätzungen auf deinem Telefon anzuzeigen oder zu aktualisieren, füge diese Nachricht in Lunaison ein (Heute > Aktualisieren oder Teilen > Scannen): $encoded",
                 )
             }
             if (partner != null) {
@@ -440,14 +570,17 @@ private fun QrSyncSection(
     }
 
     val followed = state.settings.followedPartner
-    val followedCycle = state.followedPartnerCycle
-    if (followed != null && followedCycle != null) {
+    // Le cycle recalculé est absent en plage seule, pause ou grossesse : la carte a alors son propre affichage.
+    val followedEntry = state.followedPartnerCycles.firstOrNull()
+    if (followed != null && followedEntry != null) {
         PartnerSnapshotCard(
             snapshot = followed,
-            cycle = followedCycle,
+            cycle = followedEntry.second,
+            today = state.today,
             onRescan = { showScanner = true },
             onRemove = { actions.updateSettings { s -> s.copy(followedPartners = s.followedPartners.drop(1)) } },
             showFertilityWindow = state.settings.isAdult,
+            onArticle = onArticle,
         )
     } else {
         LunaCard {
