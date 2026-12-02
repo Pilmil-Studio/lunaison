@@ -1,0 +1,5 @@
+• Zyklusring, Kalender und mehrere Profile, die in 1.9.0 fehlten, sind zurück.
+• Daten auf dem Telefon verschlüsselt, für alle Profile.
+• Mehrere Partnerinnen oder Partner verfolgen, per Chips auf der Startseite.
+• Automatische Sicherung aller Profile.
+• Download der App dreimal kleiner.

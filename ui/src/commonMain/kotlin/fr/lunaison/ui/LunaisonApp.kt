@@ -1,10 +1,13 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -28,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -36,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,10 +63,13 @@ import fr.lunaison.core.data.ImportSummary
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.model.AgeGroup
+import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
+import fr.lunaison.ui.backup.RestoreOffer
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -108,33 +116,79 @@ private fun TabLabel(text: String) {
 @Composable
 fun LunaisonApp(
     profiles: ProfileManager,
+    /**
+     * Réglages du profil principal lus par l'hôte, `null` tant qu'ils ne sont pas connus. La même valeur sert au
+     * thème et à la décision de verrouillage : l'écran ne peut pas s'afficher avant sa palette.
+     */
+    settings: AppSettings?,
     versionName: String,
     /** « log » : ouvrir la saisie du jour (rappel du soir), une fois l'appli déverrouillée. */
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
-    // Code PIN, thème et rappels sont des réglages globaux : ils vivent dans la base du profil principal.
-    val mainSettings by profiles.main.settings.collectAsStateWithLifecycle(initialValue = null)
+    // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
+    Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
+        LunaisonScreens(profiles, settings, versionName, link, onLinkHandled)
+        StartupVeil(ready = settings != null)
+    }
+}
+
+/**
+ * Voile uni, de la couleur du fond de fenêtre, tant que les données ne sont pas lues ; il s'efface ensuite en fondu.
+ * Il ne fait que recouvrir l'écran déjà choisi (code PIN, accueil ou onglets) : au verrouillage, le changement
+ * d'écran reste immédiat et rien de l'écran précédent n'est conservé.
+ */
+@Composable
+private fun StartupVeil(ready: Boolean) {
+    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    if (veilAlpha > 0f) {
+        val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
+    }
+}
+
+/**
+ * Numéro du déverrouillage en cours, gardé en mémoire seulement : il change à chaque verrouillage et repart d'une
+ * valeur au hasard avec chaque processus. Un état restauré ne suffit donc pas à déverrouiller, y compris avant
+ * Android 9 où il est enregistré avant l'arrêt de l'écran.
+ */
+private var lockGeneration by mutableLongStateOf(Random.nextLong())
+
+/** L'écran à afficher : rien tant que les réglages manquent, puis code PIN, puis les écrans du profil actif. */
+@Composable
+private fun LunaisonScreens(
+    profiles: ProfileManager,
+    /** Code PIN, thème et rappels sont des réglages globaux : ils vivent dans la base du profil principal. */
+    mainSettings: AppSettings?,
+    versionName: String,
+    link: String?,
+    onLinkHandled: () -> Unit,
+) {
     val active by profiles.active.collectAsStateWithLifecycle()
     // Ce scope survit au changement de profil : supprimer le profil affiché ne doit pas interrompre sa propre suppression.
     val scope = rememberCoroutineScope()
-    var unlocked by rememberSaveable { mutableStateOf(false) }
+    var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
+    val unlocked = unlockedGeneration == lockGeneration
     val lifecycleOwner = LocalLifecycleOwner.current
     val pinActive = mainSettings?.pinHash != null
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                unlocked = false
+                lockGeneration++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val platformContext = rememberPlatformContext()
     val currentMainSettings = mainSettings
+    // Une fois l'accueil passé (restauration faite ou « Commencer »), le message sur une base mise de côté n'a plus lieu d'être.
+    LaunchedEffect(currentMainSettings?.onboarded) {
+        if (currentMainSettings?.onboarded == true) acknowledgeRestoreOffer(platformContext)
+    }
     if (currentMainSettings == null) {
-        Box(Modifier.fillMaxSize())
         return
     }
 
@@ -142,7 +196,7 @@ fun LunaisonApp(
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
             expectedHash = expectedPinHash,
-            onUnlocked = { unlocked = true },
+            onUnlocked = { unlockedGeneration = lockGeneration },
         )
         return
     }
@@ -156,7 +210,7 @@ fun LunaisonApp(
             versionName = versionName,
             link = link,
             onLinkHandled = onLinkHandled,
-            onUnlocked = { unlocked = true },
+            onUnlocked = { unlockedGeneration = lockGeneration },
         )
     }
 }
@@ -199,6 +253,10 @@ private fun ProfileContent(
     // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
     if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
+        val platformContext = rememberPlatformContext()
+        val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
+            value = if (firstLaunch) readRestoreOffer(platformContext) else null
+        }
         fun finish(baseline: Baseline, log: Boolean) {
             if (log) localLink = LINK_LOG
             replayWelcome = false
@@ -213,7 +271,7 @@ private fun ProfileContent(
                 actions.updateSettings {
                     it.copy(
                         onboarded = true,
-                        followedPartner = snapshot,
+                        followedPartners = listOf(snapshot),
                     )
                 }
             },
@@ -227,6 +285,7 @@ private fun ProfileContent(
             },
             actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
+            restoreOffer = restoreOffer,
         )
         return
     }
@@ -421,6 +480,7 @@ private fun MainScaffold(
                     onCalendar = { navController.openTab(Tab.CALENDAR.route) },
                     onInsights = { navController.navigate("cycles") },
                     onBreathe = { navController.navigate("respirer") },
+                    onBackupSettings = { navController.openTab(Tab.SETTINGS.route) },
                 )
             }
             composable(Tab.CALENDAR.route) {

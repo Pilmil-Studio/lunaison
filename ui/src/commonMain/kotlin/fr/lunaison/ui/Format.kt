@@ -184,14 +184,19 @@ object Format {
         }
     }
 
-    fun range(state: CycleState.Known): String = tr(
-        fr = "Plage probable : du ${dayMonth(state.next.earliest)} au ${dayMonth(state.next.latest)}.",
-        en = "Likely range: ${dayMonth(state.next.earliest)} to ${dayMonth(state.next.latest)}.",
-        pl = "Prawdopodobny przedział: od ${dayMonth(state.next.earliest)} do ${dayMonth(state.next.latest)}.",
-        uk = "Ймовірний проміжок: з ${dayMonth(state.next.earliest)} до ${dayMonth(state.next.latest)}.",
-        es = "Rango probable: del ${dayMonth(state.next.earliest)} al ${dayMonth(state.next.latest)}.",
-        de = "Wahrscheinlicher Zeitraum: ${dayMonth(state.next.earliest)} bis ${dayMonth(state.next.latest)}.",
-    )
+    fun range(state: CycleState.Known): String {
+        val margin = state.next.uncertaintyDays
+        val marginSuffix = if (margin > 0) " (± $margin j)" else ""
+        val marginSuffixEn = if (margin > 0) " (± $margin d)" else ""
+        return tr(
+            fr = "Plage probable : du ${dayMonth(state.next.earliest)} au ${dayMonth(state.next.latest)}$marginSuffix.",
+            en = "Likely range: ${dayMonth(state.next.earliest)} to ${dayMonth(state.next.latest)}$marginSuffixEn.",
+            pl = "Prawdopodobny przedział: od ${dayMonth(state.next.earliest)} do ${dayMonth(state.next.latest)}$marginSuffixEn.",
+            uk = "Ймовірний проміжок: з ${dayMonth(state.next.earliest)} до ${dayMonth(state.next.latest)}$marginSuffixEn.",
+            es = "Rango probable: del ${dayMonth(state.next.earliest)} al ${dayMonth(state.next.latest)}$marginSuffixEn.",
+            de = "Wahrscheinlicher Zeitraum: ${dayMonth(state.next.earliest)} bis ${dayMonth(state.next.latest)}$marginSuffixEn.",
+        )
+    }
 
     fun fertileWindow(state: CycleState.Known): String = tr(
         fr = "Fenêtre fertile estimée : du ${dayMonth(state.fertileWindow.start)} au ${dayMonth(state.fertileWindow.endInclusive)} (ovulation estimée vers le ${dayMonth(state.ovulationDate)}).",
