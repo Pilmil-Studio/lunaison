@@ -1,16 +1,26 @@
 # Feuille de route : Lunaison
 
-> Dernière mise à jour : novembre 2026. Détails iOS : [documentation/ios.md](documentation/ios.md).
+> Dernière mise à jour : décembre 2026. Détails iOS : [documentation/ios.md](documentation/ios.md).
 
 ## 1. Fonctionnalités à venir
+- **En cours** (branche `temperature`, pas encore compilée) : la température basale sert au moteur (montée « 3 au-dessus de 6 », phase lutéale personnelle après 2 cycles, date des prochaines règles affinée) ; fenêtre fertile proposée après 3 cycles notés, avec la raison quand elle est masquée ; fiche symptothermie complétée.
 - **v1.x** :
   - Tout nouveau format d'import doit produire un `ImportPreview` et passer par `applyImport` (aperçu, confirmation, aucune journée notée écrasée) ; un test garde-fou le vérifie.
-  - Prise en charge de formats d'import complémentaires (Flo, Drip) lorsque des exports exploitables existent.
+  - Imports, par ordre de priorité : Flo (export JSON demandé au support), export Apple Santé (`export.zip`, utile pour passer d'iPhone à Android), Health Connect étendu (température basale, glaire, test d'ovulation, saignement entre les règles), drip (CSV documenté), Natural Cycles (seulement avec un export réel pour valider le format).
+  - Rappel de changement de protection : désactivé par défaut, bouton « protection mise » visible pendant les règles seulement, durée réglable par type, notification neutre.
+  - Étiquettes du jour (maladie, nuit courte, alcool, voyage, stress) : contexte pour le bilan, et exclusion automatique des relevés de température faussés.
+  - Partage partenaire : option « seulement la prochaine plage » (sans l'historique), transmission de la pause et du mode grossesse, date du partage bien visible côté partenaire.
+  - Après le mode grossesse, un mode post-partum : prévisions en pause jusqu'aux premières règles, puis mode cycles irréguliers proposé.
+  - À décider : brancher `AdaptiveCyclePredictor` (écrit et testé, pas utilisé) à la place de la médiane de `CycleAnalyzer`.
+  - Plus tard, si demandé : glaire en deux critères (sensation, aspect) ; libellé « je ne me souviens pas » sur la date des dernières règles à l'accueil.
   - Import depuis HealthKit sur iOS : l'interface commune (`HealthDataSource`) est prête, l'implémentation iOS reste à écrire.
   - Valider l'import Clue (aujourd'hui expérimental) sur un vrai export, puis ajuster `ClueKeyMapping`.
   - Intégration de `pilmil-core` (`BackupVault` `.pilmil` AES-256-GCM) pour mutualiser l'export chiffré.
 
 ## 2. Aspect visuel & UX
+- Couleurs du calendrier : définir `tertiary` dans les 8 jeux (le trait « fertile » prend aujourd'hui le violet Material par défaut, 2,6:1 en thème clair) ; contour ou motif sur les « traces », à 1,2–1,4:1 du fond ; trois couleurs sémantiques (noté, prévu, fertile) indépendantes de la palette d'accent.
+- Étendre `ThemeContrastTest` aux couleurs translucides et au thème dynamique Android.
+- Respecter le réglage système « réduire les animations » (durées d'animation nommées et centralisées).
 - Audit visuel des écrans secondaires en mode nuit et avec grandes polices système (TalkBack / contraste AA-AAA).
 - Maintien des captures d'écran Paparazzi à jour pour les fiches stores (6 langues).
 
