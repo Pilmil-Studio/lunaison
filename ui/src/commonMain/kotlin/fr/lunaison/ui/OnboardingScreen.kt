@@ -219,6 +219,12 @@ fun OnboardingScreen(
                     LunaButton(tr("Je ne sais plus", "I don't remember", pl = "Nie pamiętam", uk = "Не пам’ятаю", es = "No me acuerdo", de = "Weiß ich nicht mehr"), onClick = { pickerState.selectedDateMillis = null }, style = LunaButtonStyle.Quiet)
                 } else {
                     Muted(tr("Sans date, Lunaison commencera ses estimations à votre première règle notée.", "Without a date, Lunaison will start estimating from the first period you log.", pl = "Bez daty Lunaison zacznie szacować od pierwszej zanotowanej miesiączki.", uk = "Без дати Lunaison почне оцінювати з першої записаної менструації.", es = "Sin fecha, Lunaison empezará a estimar con la primera regla que anotes.", de = "Ohne Datum beginnt Lunaison mit den Schätzungen ab der ersten eingetragenen Periode."))
+                    // Même effet que « Passer » : l'étape est quittée sans date, rien n'est enregistré.
+                    LunaButton(
+                        tr("Je ne m'en souviens pas", "I don't remember", pl = "Nie pamiętam", uk = "Я не пам'ятаю", es = "No me acuerdo", de = "Ich erinnere mich nicht"),
+                        onClick = { goNext() },
+                        style = LunaButtonStyle.Outlined,
+                    )
                 }
 
                 SectionTitle(tr("Durée habituelle du cycle", "Usual cycle length", pl = "Zwykła długość cyklu", uk = "Звичайна тривалість циклу", es = "Duración habitual del ciclo", de = "Übliche Zykluslänge"))

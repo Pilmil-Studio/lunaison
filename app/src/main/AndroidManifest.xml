@@ -108,6 +108,11 @@
             android:name=".reminders.ReminderAlarmReceiver"
             android:exported="false" />
 
+        <!-- Rappel de changement de protection : alarme posée depuis l'accueil (module ui), jamais replanifiée. -->
+        <receiver
+            android:name=".reminders.ProtectionReminderReceiver"
+            android:exported="false" />
+
         <!-- Replanification des rappels : redémarrage, mise à jour, changement d'heure ou de fuseau, autorisation des alarmes exactes. -->
         <receiver
             android:name=".reminders.ReminderRescheduleReceiver"

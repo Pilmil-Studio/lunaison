@@ -2,6 +2,7 @@ package fr.lunaison.core.data
 
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -48,7 +49,7 @@ class CsvPortabilityTest {
             basalTemperature = 36.6f,
         ),
         DayLog(date = LocalDate.of(2026, 3, 4), flow = Flow.SPOTTING),
-        DayLog(date = LocalDate.of(2026, 3, 9), moods = setOf(Mood.CALM), note = "RAS"),
+        DayLog(date = LocalDate.of(2026, 3, 9), moods = setOf(Mood.CALM), note = "RAS", tags = setOf(DayTag.SHORT_NIGHT, DayTag.STRESS)),
     )
 
     private suspend fun repoWith(logs: List<DayLog>) =
@@ -86,10 +87,12 @@ class CsvPortabilityTest {
         val lines = exports.first().trimEnd().lines()
         assertEquals(LunaisonRepository.CSV_HEADER, lines.first())
         assertEquals(
-            "2026-03-03;HEAVY;MODERATE;CRAMPS, FATIGUE;CALM, SENSITIVE;true;EGG_WHITE;36.6;TAKEN;SUPPLEMENT;61.5;PROTECTED;HIGH;Journée d'essai",
+            "2026-03-03;HEAVY;MODERATE;CRAMPS, FATIGUE;CALM, SENSITIVE;true;EGG_WHITE;36.6;TAKEN;SUPPLEMENT;61.5;PROTECTED;HIGH;Journée d'essai;",
             lines[1],
         )
         assertTrue(lines[2].startsWith("2026-03-04;SPOTTING;;;;false;"))
+        // Étiquettes du jour : dernière colonne, sous leur identifiant.
+        assertTrue(lines[3].endsWith(";RAS;SHORT_NIGHT, STRESS"))
     }
 
     @Test

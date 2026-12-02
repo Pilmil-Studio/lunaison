@@ -47,7 +47,7 @@ import kotlinx.datetime.LocalDate
 
 /** Réglages à l'activation du mode : les prévisions de règles, la fenêtre fertile et leurs alertes sont mises en pause. */
 internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
-    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true)
+    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true, postpartumSince = null)
 
 /**
  * Réglages à la fin du suivi, quel que soit le motif : rien n'est enregistré sur le choix fait.
@@ -55,6 +55,30 @@ internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
  */
 internal fun AppSettings.endPregnancy(): AppSettings =
     copy(pregnancyMode = false, pregnancyLmpDate = null, pausePredictions = true)
+
+/**
+ * Après la fin de la grossesse, quelle qu'en soit l'issue : les prévisions restent en pause (déjà le cas, voir [endPregnancy])
+ * et la date est gardée pour adapter l'accueil jusqu'au retour des règles. Rien ne suppose une naissance ni un allaitement.
+ */
+internal fun AppSettings.keepPostpartumPause(today: LocalDate): AppSettings =
+    copy(pausePredictions = true, postpartumSince = today)
+
+/**
+ * Premier saignement noté (hors traces) après [AppSettings.postpartumSince], à proposer comme retour des règles.
+ * `null` si la personne n'est pas dans ce parcours ou si rien n'a été noté depuis.
+ */
+internal fun postpartumReturnCandidate(settings: AppSettings, logs: List<fr.lunaison.core.model.DayLog>): LocalDate? {
+    val since = settings.postpartumSince ?: return null
+    if (settings.pregnancyMode) return null
+    return logs.filter { it.flow?.isBleeding == true && it.date.isAfter(since) }.minOfOrNull { it.date }
+}
+
+/** Reprise des prévisions : les premiers cycles étant souvent irréguliers, le mode cycles irréguliers est activé. */
+internal fun AppSettings.resumeAfterPostpartum(): AppSettings =
+    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null)
+
+/** « Pas encore » : l'offre ne revient qu'avec un saignement noté après cette date. */
+internal fun AppSettings.postponePostpartumReturn(seen: LocalDate): AppSettings = copy(postpartumSince = seen)
 
 /** Semaines de terme : 41 en France, 40 ailleurs. */
 internal val TermConvention.termWeeks: Int get() = (termDays / 7).toInt()
@@ -362,6 +386,70 @@ internal fun PregnancyEndDialog(onChoose: (PregnancyEnding) -> Unit, onDismiss: 
             }
         },
     )
+}
+
+/** Proposition après la sortie du mode grossesse : garder les prévisions en pause jusqu'au retour des règles. */
+@Composable
+internal fun PostpartumOfferDialog(onKeepPaused: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(tr("Votre grossesse est terminée ?", "Is your pregnancy over?", pl = "Twoja ciąża się zakończyła?", uk = "Ваша вагітність завершилася?", es = "¿Tu embarazo ha terminado?", de = "Ist deine Schwangerschaft zu Ende?"))
+        },
+        text = {
+            Text(
+                tr(
+                    "Lunaison peut garder les prévisions en pause jusqu'au retour de vos règles.",
+                    "Lunaison can keep predictions paused until your periods return.",
+                    pl = "Lunaison może wstrzymać prognozy do czasu powrotu miesiączek.",
+                    uk = "Lunaison може тримати прогнози призупиненими до повернення місячних.",
+                    es = "Lunaison puede mantener las previsiones en pausa hasta que vuelva la regla.",
+                    de = "Lunaison kann die Vorhersagen pausieren, bis deine Periode zurückkehrt.",
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onKeepPaused) {
+                Text(tr("Oui, garder en pause", "Yes, keep paused", pl = "Tak, zostaw wstrzymane", uk = "Так, залишити призупиненими", es = "Sí, mantener en pausa", de = "Ja, pausiert lassen"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Pas maintenant", "Not now", pl = "Nie teraz", uk = "Не зараз", es = "Ahora no", de = "Jetzt nicht"))
+            }
+        },
+    )
+}
+
+/** Carte d'accueil : un saignement a été noté après la fin de la grossesse ; proposer, sans forcer, de reprendre les prévisions. */
+@Composable
+internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
+    LunaCard {
+        Text(
+            tr("Vos règles reviennent ?", "Are your periods back?", pl = "Miesiączki wróciły?", uk = "Місячні повернулися?", es = "¿Ha vuelto la regla?", de = "Ist deine Periode zurück?"),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            tr(
+                "Vous avez noté un saignement. S'il s'agit du retour de vos règles, Lunaison peut reprendre les prévisions, avec le mode cycles irréguliers : les premiers cycles le sont souvent.",
+                "You logged some bleeding. If it is your periods coming back, Lunaison can resume predictions with irregular-cycles mode on: the first cycles often are irregular.",
+                pl = "Zanotowano krwawienie. Jeśli to powrót miesiączek, Lunaison może wznowić prognozy w trybie nieregularnych cykli: pierwsze cykle często takie są.",
+                uk = "Ви записали кровотечу. Якщо це повернення місячних, Lunaison може відновити прогнози з режимом нерегулярних циклів: перші цикли часто такі.",
+                es = "Has anotado un sangrado. Si es la vuelta de la regla, Lunaison puede reanudar las previsiones con el modo de ciclos irregulares: los primeros ciclos suelen serlo.",
+                de = "Du hast eine Blutung eingetragen. Wenn deine Periode zurück ist, kann Lunaison die Vorhersagen mit dem Modus für unregelmäßige Zyklen wieder aufnehmen: Die ersten Zyklen sind es oft.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onLater) {
+                Text(tr("Pas encore", "Not yet", pl = "Jeszcze nie", uk = "Ще ні", es = "Todavía no", de = "Noch nicht"))
+            }
+            TextButton(onClick = onResume) {
+                Text(tr("Reprendre les prévisions", "Resume predictions", pl = "Wznów prognozy", uk = "Відновити прогнози", es = "Reanudar previsiones", de = "Vorhersagen fortsetzen"))
+            }
+        }
+    }
 }
 
 /** Message bref et doux après « La grossesse s'est arrêtée » : ni chiffre, ni jugement, ni question. */

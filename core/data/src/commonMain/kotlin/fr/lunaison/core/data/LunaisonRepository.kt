@@ -7,6 +7,7 @@ import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -96,6 +97,14 @@ data class AppSettings(
     val discreetNotifications: Boolean = false,
     /** Pays des fiches de droits ([fr.lunaison.core.model.Country]) : vide pour suivre le téléphone. */
     val country: String = "",
+    /** Rappel de changement de protection, déclenché à la main depuis l'accueil (désactivé par défaut). */
+    val protectionReminder: Boolean = false,
+    /** Durées avant le rappel, en heures, par type de protection ([PROTECTION_HOURS_RANGE]). */
+    val tamponHours: Int = DEFAULT_TAMPON_HOURS,
+    val cupHours: Int = DEFAULT_CUP_HOURS,
+    val padHours: Int = DEFAULT_PAD_HOURS,
+    /** Date de fin de grossesse déclarée, tant que le retour des règles n'est pas noté. */
+    val postpartumSince: LocalDate? = null,
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -112,6 +121,10 @@ data class AppSettings(
     companion object {
         const val ALERT_SNOOZE_DAYS = 60L
         const val ARTICLE_COOLDOWN_DAYS = 7L
+        const val DEFAULT_TAMPON_HOURS = 6
+        const val DEFAULT_CUP_HOURS = 6
+        const val DEFAULT_PAD_HOURS = 6
+        val PROTECTION_HOURS_RANGE = 2..12
         private const val PBKDF2_PREFIX = "pbkdf2$"
         private const val PBKDF2_ITERATIONS = 100_000
         private const val PBKDF2_KEY_BYTES = 32
@@ -261,6 +274,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
                     log.intimacy.joinToString(", ") { it.name },
                     log.libido?.name.orEmpty(),
                     sanitizeCsvNote(log.note),
+                    log.tags.joinToString(", ") { it.name },
                 ).joinToString(";"),
             )
         }
@@ -268,7 +282,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
 
     companion object {
         /** En-tête fixe de l'export CSV, identique dans toutes les langues. */
-        const val CSV_HEADER = "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note"
+        const val CSV_HEADER = "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note;tags"
     }
 }
 
@@ -326,6 +340,8 @@ fun previewLunaisonCsv(content: String): ImportPreview {
             else -> 6
         }
         val note = unsanitizeCsvNote(cols.getOrNull(noteColIdx).orEmpty()).take(500)
+        // Colonne ajoutée en fin d'en-tête : les anciens fichiers (14 colonnes) n'en ont pas.
+        val tags = if (isV2) fieldSet(cols.getOrNull(14)) { parseLabelled(it, DayTag.entries, DayTag::allLabels) } else emptySet()
         val log = DayLog(
             date = date,
             flow = flow,
@@ -341,6 +357,7 @@ fun previewLunaisonCsv(content: String): ImportPreview {
             libido = libido,
             mucus = mucus,
             basalTemperature = temp,
+            tags = tags,
         )
         if (!log.isEmpty) {
             // Deux lignes pour la même date : la dernière gagne, comme dans le fichier.
@@ -395,6 +412,7 @@ internal fun DayLogEntity.toModel() = DayLog(
     libido = libido.toEnumOrNull<Libido>(),
     mucus = mucus.toEnumOrNull<CervicalMucus>(),
     basalTemperature = basalTemperature,
+    tags = tags.toEnumSet<DayTag>(),
 )
 
 internal fun DayLog.toEntity() = DayLogEntity(
@@ -412,6 +430,7 @@ internal fun DayLog.toEntity() = DayLogEntity(
     libido = libido?.name,
     mucus = mucus?.name,
     basalTemperature = basalTemperature,
+    tags = tags.joinToString(",") { it.name },
 )
 
 internal fun SettingsEntity.toModel() = AppSettings(
@@ -468,6 +487,11 @@ internal fun SettingsEntity.toModel() = AppSettings(
     biometricUnlock = biometricUnlock,
     discreetNotifications = discreetNotifications,
     country = country,
+    protectionReminder = protectionReminder,
+    tamponHours = tamponHours.coerceIn(AppSettings.PROTECTION_HOURS_RANGE),
+    cupHours = cupHours.coerceIn(AppSettings.PROTECTION_HOURS_RANGE),
+    padHours = padHours.coerceIn(AppSettings.PROTECTION_HOURS_RANGE),
+    postpartumSince = postpartumSince?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -505,6 +529,11 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     biometricUnlock = biometricUnlock,
     discreetNotifications = discreetNotifications,
     country = country,
+    protectionReminder = protectionReminder,
+    tamponHours = tamponHours,
+    cupHours = cupHours,
+    padHours = padHours,
+    postpartumSince = postpartumSince?.toString(),
 )
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */
