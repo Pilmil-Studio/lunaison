@@ -181,6 +181,20 @@ class CycleAlertsTest {
     }
 
     @Test
+    fun `le cycle qui enjambe une grossesse est exclu et ne se compare pas aux cycles d'avant`() {
+        // Deux cycles courts, un intervalle de 300 jours (grossesse), puis le premier cycle d'après, court lui aussi.
+        val logs = history(22, 22, 300, 22)
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(22 + 22 + 300 + 22 + 10)))
+        assertEquals(listOf(22, 22, 300, 22), state.cycles.map { it.length })
+        assertFalse(state.cycles[2].isPlausible)
+        // Seul le cycle d'après compte : rien à comparer, donc pas d'alerte « cycles courts ».
+        assertFalse(AlertKind.CYCLE_LENGTH in CycleAlerts.evaluate(state, AgeGroup.ADULT))
+        // Deux cycles courts consécutifs après la grossesse la déclenchent toujours.
+        val after = known(CycleAnalyzer.analyze(history(22, 22, 300, 22, 22), null, D0.plusDays(22 + 22 + 300 + 22 + 22 + 10)))
+        assertTrue(AlertKind.CYCLE_LENGTH in CycleAlerts.evaluate(after, AgeGroup.ADULT))
+    }
+
+    @Test
     fun `cycles tres variables chez l'adulte seulement`() {
         val logs = history(24, 36, 26, 37)
         assertTrue(AlertKind.IRREGULAR in alerts(logs, D0.plusDays(130)))
