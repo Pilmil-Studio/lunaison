@@ -59,7 +59,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 12
+    const val SCHEMA_VERSION = 13
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -79,6 +79,7 @@ object LunaisonBackup {
                 "weight" to log.weight,
                 "intimacy" to log.intimacy,
                 "libido" to log.libido,
+                "tags" to log.tags,
             )
         }
         val settings = listOfNotNull(settingsIn).map { s ->
@@ -114,6 +115,11 @@ object LunaisonBackup {
                 "pregnancyLmpDate" to s.pregnancyLmpDate,
                 "discreetNotifications" to s.discreetNotifications,
                 "country" to s.country,
+                "protectionReminder" to s.protectionReminder,
+                "tamponHours" to s.tamponHours,
+                "cupHours" to s.cupHours,
+                "padHours" to s.padHours,
+                "postpartumSince" to s.postpartumSince,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -244,6 +250,8 @@ object LunaisonBackup {
                 weight = floatOrNull("weight"),
                 intimacy = string("intimacy"),
                 libido = stringOrNull("libido"),
+                // Absent des sauvegardes écrites avant la version 13 du schéma.
+                tags = stringOrNull("tags") ?: "",
             )
         }
 
@@ -287,6 +295,11 @@ object LunaisonBackup {
                 // Absent des sauvegardes écrites avant la version 10 du schéma.
                 discreetNotifications = map["discreetNotifications"] as? Boolean ?: false,
                 country = stringOrNull("country") ?: "",
+                protectionReminder = boolOr("protectionReminder", false),
+                tamponHours = intOrNull("tamponHours") ?: 6,
+                cupHours = intOrNull("cupHours") ?: 6,
+                padHours = intOrNull("padHours") ?: 6,
+                postpartumSince = dateOrNull("postpartumSince"),
             )
         }
 

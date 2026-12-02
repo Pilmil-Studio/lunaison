@@ -204,6 +204,13 @@ expect fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState
 /** Synchronise les rappels locaux sur la plateforme (iOS : `UNCalendarNotificationTrigger`). */
 expect fun syncReminders(settings: AppSettings, prediction: Prediction?)
 
+/**
+ * Programme un rappel unique de changement de protection dans [afterHours] heures, ou annule le rappel en cours si `null`.
+ * Un nouvel appel remplace le précédent. La notification est toujours neutre (« Lunaison », « Vous avez un rappel. »).
+ * Android : alarme AlarmManager ; iOS : notification locale à intervalle (non vérifié sur appareil).
+ */
+expect fun scheduleProtectionReminder(context: PlatformContext, afterHours: Int?)
+
 /** Persistance locale de l'état anti-bruteforce du code PIN. */
 interface PinThrottleStore {
     fun load(): PinThrottleState
