@@ -1,0 +1,5 @@
+• The cycle ring, calendar and multiple profiles, missing from 1.9.0, are back.
+• Data encrypted on the phone, for every profile.
+• Follow several partners, picked with chips on the home screen.
+• Automatic backup of every profile.
+• App download three times lighter.
