@@ -656,6 +656,7 @@ private fun MainScaffold(
                     },
                     onBack = { navController.popBackStack() },
                     onPersist = { log -> actions.save(log) },
+                    onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
             composable("fiche/{id}") { entry ->

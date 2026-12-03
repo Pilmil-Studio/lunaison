@@ -46,7 +46,12 @@ import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.CollapsibleSection
 import fr.lunaison.core.designsystem.SegmentedChoice
 import fr.lunaison.core.designsystem.rememberHaptics
+import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.chosenLogSections
+import fr.lunaison.core.data.logSectionsByUsage
+import fr.lunaison.core.data.visibleLogSections
 import fr.lunaison.core.model.CervicalMucus
+import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
@@ -77,6 +82,8 @@ fun LogScreen(
     onBack: () -> Unit,
     /** Enregistre sans quitter l'écran (changement de jour avec des modifications en cours). */
     onPersist: (DayLog) -> Unit = {},
+    /** Modifie les réglages (choix des sections à noter). */
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit = {},
 ) {
     var date by remember { mutableStateOf(initialDate) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
@@ -100,10 +107,23 @@ fun LogScreen(
     var copyCount by remember(date) { mutableIntStateOf(0) }
     val dayKey = date.toString()
 
+    // Sections montrées : les sections choisies, plus toute section qui a une valeur pour ce jour (on ne cache jamais
+    // une donnée existante), dans l'ordre de ce que la personne note le plus.
+    val dataSections = LogSection.entries.filter { it.hasData(draft) || it.hasData(savedLog) }.toSet()
+    // Une section qui reçoit une valeur pendant la saisie reste affichée, même si on efface ensuite cette valeur.
+    var revealed by remember(date) { mutableStateOf(dataSections) }
+    LaunchedEffect(dataSections) { revealed = revealed + dataSections }
+    val sectionOrder = remember(state.logs, state.today) { logSectionsByUsage(state.logs, state.today) }
+    val chosenSections = remember(state.settings, state.logs, state.today, state.activeProfileId) {
+        chosenLogSections(state.settings, state.logs, state.today, state.remindersApplyToActiveProfile)
+    }
+    val shownSections = visibleLogSections(sectionOrder, chosenSections, revealed + dataSections)
+    var showSectionsChoice by rememberSaveable { mutableStateOf(false) }
+
     Column(Modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)) {
     Page {
-        PageTitle(tr("Ma journée", "My day", pl = "Mój dzień", uk = "Мій день", es = "Mi día", de = "Mein Tag"), onBack = { leave(onBack) })
+        PageTitle(logScreenTitle(state.logTitleName()), onBack = { leave(onBack) })
         Row(
             Modifier.fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLow),
             verticalAlignment = Alignment.CenterVertically,
@@ -187,191 +207,128 @@ fun LogScreen(
             Symptom.entries.filterNot { it in extraSymptoms }
         }
 
-        Section("symptoms", tr("Symptômes", "Symptoms", pl = "Objawy", uk = "Симптоми", es = "Síntomas", de = "Symptome"), symptomsSummary(draft), draft.symptoms.isNotEmpty()) {
-            IconChoiceChips(
-                options = visibleSymptoms,
-                label = { it.label },
-                icon = { it.glyph() },
-                isSelected = { it in draft.symptoms },
-                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
-            )
-            if (visibleSymptoms.size < Symptom.entries.size) {
-                LunaButton(
-                    tr("Plus de symptômes", "More symptoms", pl = "Więcej objawów", uk = "Більше симптомів", es = "Más síntomas", de = "Mehr Symptome"),
-                    onClick = { showAllSymptoms = true },
-                    style = LunaButtonStyle.Quiet,
-                )
-            }
-        }
-
-        Section("mood", tr("Humeur", "Mood", pl = "Nastrój", uk = "Настрій", es = "Estado de ánimo", de = "Stimmung"), moodsSummary(draft), draft.moods.isNotEmpty()) {
-            ChoiceChips(
-                options = Mood.entries,
-                label = { it.label },
-                isSelected = { it in draft.moods },
-                onToggle = { draft = draft.copy(moods = draft.moods.toggle(it)) },
-            )
-        }
-
-        Section("mucus", tr("Glaires / pertes", "Discharge / mucus", pl = "Śluz / upławy", uk = "Виділення / слиз", es = "Flujo / moco", de = "Ausfluss / Schleim"), mucusSummary(draft), draft.mucus != null) {
-            Muted(tr("Le liquide qui sort du vagin. Son aspect change au fil du cycle.", "The fluid that comes out of the vagina. How it looks changes through the cycle.", pl = "Płyn, który wypływa z pochwy. Jego wygląd zmienia się w trakcie cyklu.", uk = "Рідина, що виділяється з піхви. Її вигляд змінюється впродовж циклу.", es = "El líquido que sale de la vagina. Su aspecto cambia a lo largo del ciclo.", de = "Die Flüssigkeit, die aus der Scheide kommt. Ihr Aussehen verändert sich im Lauf des Zyklus."))
-            ChoiceChips(
-                options = CervicalMucus.entries,
-                label = { it.label },
-                isSelected = { draft.mucus == it },
-                onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
-            )
-        }
-
-        val medName = state.settings.reminders.medicationLabel.trim()
-        val pillTitle = if (medName.isNotEmpty()) tr("Pilule & contraception ($medName)", "Pill & contraception ($medName)", pl = "Tabletka i antykoncepcja ($medName)", uk = "Таблетка й контрацепція ($medName)", es = "Píldora y anticoncepción ($medName)", de = "Pille & Verhütung ($medName)") else tr("Pilule & contraception", "Pill & contraception", pl = "Tabletka i antykoncepcja", uk = "Таблетка й контрацепція", es = "Píldora y anticoncepción", de = "Pille & Verhütung")
-        Section("pill", pillTitle, pillSummary(draft), draft.pillStatus != null) {
-            ChoiceChips(
-                options = PillStatus.entries,
-                label = { it.label },
-                isSelected = { draft.pillStatus == it },
-                onToggle = {
-                    val next = if (draft.pillStatus == it) null else it
-                    draft = draft.copy(
-                        pillStatus = next,
-                        medicationTaken = next == PillStatus.TAKEN,
+        // Sections activables : celles que la personne a choisies, plus toute section qui a une valeur pour ce jour,
+        // dans l'ordre de ce qu'elle note le plus. Température et poids forment un seul bloc « Mesures ».
+        for (section in shownSections) {
+            when (section) {
+                LogSection.SYMPTOMS -> Section("symptoms", section.title, symptomsSummary(draft), draft.symptoms.isNotEmpty()) {
+                    IconChoiceChips(
+                        options = visibleSymptoms,
+                        label = { it.label },
+                        icon = { it.glyph() },
+                        isSelected = { it in draft.symptoms },
+                        onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
                     )
-                },
-            )
-        }
-
-        Section("intimacy", tr("Vie intime & désir", "Intimacy & desire", pl = "Intymność i pożądanie", uk = "Інтимність і бажання", es = "Intimidad y deseo", de = "Intimität & Lust"), intimacySummary(draft), draft.intimacy.isNotEmpty() || draft.libido != null) {
-            ChoiceChips(
-                options = IntimacyKind.entries,
-                label = { it.label },
-                isSelected = { it in draft.intimacy },
-                onToggle = { draft = draft.copy(intimacy = draft.intimacy.toggle(it)) },
-            )
-            ChoiceChips(
-                options = Libido.entries,
-                label = { it.label },
-                isSelected = { draft.libido == it },
-                onToggle = { draft = draft.copy(libido = if (draft.libido == it) null else it) },
-            )
-        }
-
-        Section("measures", tr("Mesures et traitements", "Measures and treatments", pl = "Pomiary i leczenie", uk = "Вимірювання та лікування", es = "Medidas y tratamientos", de = "Messwerte und Behandlungen"), measuresSummary(draft), hasMeasures(draft)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle(tr("Médicaments pris", "Medications taken", pl = "Przyjęte leki", uk = "Прийняті ліки", es = "Medicamentos tomados", de = "Eingenommene Medikamente"))
-                ChoiceChips(
-                    options = MedicationKind.entries,
-                    label = { it.label },
-                    isSelected = { it in draft.medications },
-                    onToggle = { draft = draft.copy(medications = draft.medications.toggle(it)) },
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle(tr("Poids du jour", "Today's weight", pl = "Dzisiejsza waga", uk = "Вага сьогодні", es = "Peso de hoy", de = "Heutiges Gewicht"))
-                val w = draft.weight
-                if (w == null) {
-                    LunaButton(
-                        tr("Noter mon poids (kg)", "Log weight (kg)", pl = "Zanotuj wagę (kg)", uk = "Записати вагу (кг)", es = "Anotar el peso (kg)", de = "Gewicht eintragen (kg)"),
-                        onClick = { draft = draft.copy(weight = state.logs.lastOrNull { it.weight != null }?.weight ?: DEFAULT_WEIGHT) },
-                        style = LunaButtonStyle.Outlined,
-                    )
-                } else {
-                    Stepper(
-                        label = tr("Poids : ${ReportText.decimal(w.toDouble())} kg", "Weight: ${ReportText.decimal(w.toDouble())} kg", pl = "Waga: ${ReportText.decimal(w.toDouble())} kg", uk = "Вага: ${ReportText.decimal(w.toDouble())} кг", es = "Peso: ${ReportText.decimal(w.toDouble())} kg", de = "Gewicht: ${ReportText.decimal(w.toDouble())} kg"),
-                        onMinus = {
-                            val next = ((w * 10).roundToInt() - 5).coerceAtLeast(300) / 10f
-                            draft = draft.copy(weight = next)
-                        },
-                        onPlus = {
-                            val next = ((w * 10).roundToInt() + 5).coerceAtMost(2500) / 10f
-                            draft = draft.copy(weight = next)
-                        },
-                        what = tr("le poids", "weight", pl = "wagę", uk = "вагу", es = "el peso", de = "das Gewicht"),
-                    )
-                    DecimalField(
-                        value = w,
-                        min = 30f,
-                        max = 250f,
-                        label = tr("Poids en kg (30 à 250)", "Weight in kg (30 to 250)", pl = "Waga w kg (30–250)", uk = "Вага, кг (30–250)", es = "Peso en kg (30 a 250)", de = "Gewicht in kg (30 bis 250)"),
-                        onValue = { draft = draft.copy(weight = it) },
-                    )
-                    LunaButton(
-                        tr("Effacer le poids", "Clear weight", pl = "Usuń wagę", uk = "Видалити вагу", es = "Borrar el peso", de = "Gewicht löschen"),
-                        onClick = { draft = draft.copy(weight = null) },
-                        style = LunaButtonStyle.Quiet,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle(tr("Température basale", "Basal temperature", pl = "Podstawowa temperatura ciała", uk = "Базальна температура", es = "Temperatura basal", de = "Basaltemperatur"))
-                val temp = draft.basalTemperature
-                if (temp == null) {
-                    LunaButton(
-                        tr("Noter ma température au réveil", "Log waking basal temperature", pl = "Zanotuj temperaturę po przebudzeniu", uk = "Записати базальну температуру після пробудження", es = "Anotar la temperatura basal al despertar", de = "Aufwachtemperatur eintragen"),
-                        onClick = { draft = draft.copy(basalTemperature = state.logs.lastOrNull { it.basalTemperature != null }?.basalTemperature ?: DEFAULT_TEMPERATURE) },
-                        style = LunaButtonStyle.Outlined,
-                    )
-                } else {
-                    Stepper(
-                        label = tr("Température : ${ReportText.decimal(temp.toDouble())} °C", "Temperature: ${ReportText.decimal(temp.toDouble())} °C", pl = "Temperatura: ${ReportText.decimal(temp.toDouble())} °C", uk = "Температура: ${ReportText.decimal(temp.toDouble())} °C", es = "Temperatura: ${ReportText.decimal(temp.toDouble())} °C", de = "Temperatur: ${ReportText.decimal(temp.toDouble())} °C"),
-                        onMinus = {
-                            val next = ((temp * 10).roundToInt() - 1).coerceAtLeast(355) / 10f
-                            draft = draft.copy(basalTemperature = next)
-                        },
-                        onPlus = {
-                            val next = ((temp * 10).roundToInt() + 1).coerceAtMost(385) / 10f
-                            draft = draft.copy(basalTemperature = next)
-                        },
-                        what = tr("la température", "temperature", pl = "temperaturę", uk = "температуру", es = "la temperatura", de = "die Temperatur"),
-                    )
-                    DecimalField(
-                        value = temp,
-                        min = 35.5f,
-                        max = 38.5f,
-                        label = tr("Température en °C (35,5 à 38,5)", "Temperature in °C (35.5 to 38.5)", pl = "Temperatura w °C (35,5–38,5)", uk = "Температура, °C (35,5–38,5)", es = "Temperatura en °C (35,5 a 38,5)", de = "Temperatur in °C (35,5 bis 38,5)"),
-                        onValue = { draft = draft.copy(basalTemperature = it) },
-                    )
-                    if (draft.tags.any { it.disturbsTemperature }) {
-                        Text(
-                            tr(
-                                "Ce relevé sera écarté de l'analyse de température.",
-                                "This reading will be left out of the temperature analysis.",
-                                pl = "Ten pomiar zostanie pominięty w analizie temperatury.",
-                                uk = "Цей вимір буде виключено з аналізу температури.",
-                                es = "Esta medición se dejará fuera del análisis de temperatura.",
-                                de = "Diese Messung wird aus der Temperaturanalyse ausgeschlossen.",
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
+                    if (visibleSymptoms.size < Symptom.entries.size) {
+                        LunaButton(
+                            tr("Plus de symptômes", "More symptoms", pl = "Więcej objawów", uk = "Більше симптомів", es = "Más síntomas", de = "Mehr Symptome"),
+                            onClick = { showAllSymptoms = true },
+                            style = LunaButtonStyle.Quiet,
                         )
                     }
-                    LunaButton(
-                        tr("Effacer la température", "Clear temperature", pl = "Usuń temperaturę", uk = "Видалити температуру", es = "Borrar la temperatura", de = "Temperatur löschen"),
-                        onClick = { draft = draft.copy(basalTemperature = null) },
-                        style = LunaButtonStyle.Quiet,
+                }
+
+                LogSection.MOOD -> Section("mood", section.title, moodsSummary(draft), draft.moods.isNotEmpty()) {
+                    ChoiceChips(
+                        options = Mood.entries,
+                        label = { it.label },
+                        isSelected = { it in draft.moods },
+                        onToggle = { draft = draft.copy(moods = draft.moods.toggle(it)) },
+                    )
+                }
+
+                LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null) {
+                    Muted(tr("Le liquide qui sort du vagin. Son aspect change au fil du cycle.", "The fluid that comes out of the vagina. How it looks changes through the cycle.", pl = "Płyn, który wypływa z pochwy. Jego wygląd zmienia się w trakcie cyklu.", uk = "Рідина, що виділяється з піхви. Її вигляд змінюється впродовж циклу.", es = "El líquido que sale de la vagina. Su aspecto cambia a lo largo del ciclo.", de = "Die Flüssigkeit, die aus der Scheide kommt. Ihr Aussehen verändert sich im Lauf des Zyklus."))
+                    ChoiceChips(
+                        options = CervicalMucus.entries,
+                        label = { it.label },
+                        isSelected = { draft.mucus == it },
+                        onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
+                    )
+                }
+
+                LogSection.PILL -> {
+                    val medName = state.settings.reminders.medicationLabel.trim()
+                    val pillTitle = if (medName.isNotEmpty()) tr("Pilule & contraception ($medName)", "Pill & contraception ($medName)", pl = "Tabletka i antykoncepcja ($medName)", uk = "Таблетка й контрацепція ($medName)", es = "Píldora y anticoncepción ($medName)", de = "Pille & Verhütung ($medName)") else section.title
+                    Section("pill", pillTitle, pillSummary(draft), draft.pillStatus != null) {
+                        ChoiceChips(
+                            options = PillStatus.entries,
+                            label = { it.label },
+                            isSelected = { draft.pillStatus == it },
+                            onToggle = {
+                                val next = if (draft.pillStatus == it) null else it
+                                draft = draft.copy(
+                                    pillStatus = next,
+                                    medicationTaken = next == PillStatus.TAKEN,
+                                )
+                            },
+                        )
+                    }
+                }
+
+                LogSection.INTIMACY -> Section("intimacy", section.title, intimacySummary(draft), draft.intimacy.isNotEmpty() || draft.libido != null) {
+                    ChoiceChips(
+                        options = IntimacyKind.entries,
+                        label = { it.label },
+                        isSelected = { it in draft.intimacy },
+                        onToggle = { draft = draft.copy(intimacy = draft.intimacy.toggle(it)) },
+                    )
+                    ChoiceChips(
+                        options = Libido.entries,
+                        label = { it.label },
+                        isSelected = { draft.libido == it },
+                        onToggle = { draft = draft.copy(libido = if (draft.libido == it) null else it) },
+                    )
+                }
+
+                LogSection.MEDICATIONS -> Section("medications", section.title, medicationsSummary(draft), draft.medications.isNotEmpty()) {
+                    ChoiceChips(
+                        options = MedicationKind.entries,
+                        label = { it.label },
+                        isSelected = { it in draft.medications },
+                        onToggle = { draft = draft.copy(medications = draft.medications.toggle(it)) },
+                    )
+                }
+
+                // Le bloc « Mesures » prend la place de la première des deux mesures montrées.
+                LogSection.TEMPERATURE, LogSection.WEIGHT -> if (section == measuresAnchor(shownSections)) {
+                    Section("measures", measuresTitle(), measuresSummary(draft), hasMeasures(draft)) {
+                        for (measure in shownMeasures(shownSections)) {
+                            when (measure) {
+                                LogSection.WEIGHT -> WeightLog(state, draft) { draft = it }
+                                else -> TemperatureLog(state, draft) { draft = it }
+                            }
+                        }
+                    }
+                }
+
+                LogSection.CONTEXT -> Section("context", section.title, tagsSummary(draft), draft.tags.isNotEmpty()) {
+                    ChoiceChips(
+                        options = DayTag.entries,
+                        label = { it.label },
+                        isSelected = { it in draft.tags },
+                        onToggle = { draft = draft.copy(tags = draft.tags.toggle(it)) },
+                    )
+                }
+
+                LogSection.NOTE -> Section("note", section.title, noteSummary(draft), draft.note.isNotBlank()) {
+                    OutlinedTextField(
+                        value = draft.note,
+                        onValueChange = { draft = draft.copy(note = it.take(500)) },
+                        label = { Text(tr("Note personnelle (facultatif)", "Personal note (optional)", pl = "Notatka osobista (opcjonalnie)", uk = "Особиста нотатка (необов’язково)", es = "Nota personal (opcional)", de = "Persönliche Notiz (optional)")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
                     )
                 }
             }
         }
 
-        Section("context", tr("Contexte du jour", "Context of the day", pl = "Kontekst dnia", uk = "Контекст дня", es = "Contexto del día", de = "Kontext des Tages"), tagsSummary(draft), draft.tags.isNotEmpty()) {
-            ChoiceChips(
-                options = DayTag.entries,
-                label = { it.label },
-                isSelected = { it in draft.tags },
-                onToggle = { draft = draft.copy(tags = draft.tags.toggle(it)) },
-            )
-        }
-
-        Section("note", tr("Note personnelle", "Personal note", pl = "Notatka osobista", uk = "Особиста нотатка", es = "Nota personal", de = "Persönliche Notiz"), noteSummary(draft), draft.note.isNotBlank()) {
-            OutlinedTextField(
-                value = draft.note,
-                onValueChange = { draft = draft.copy(note = it.take(500)) },
-                label = { Text(tr("Note personnelle (facultatif)", "Personal note (optional)", pl = "Notatka osobista (opcjonalnie)", uk = "Особиста нотатка (необов’язково)", es = "Nota personal (opcional)", de = "Persönliche Notiz (optional)")) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-            )
-        }
+        // Lien discret : choisir quelles sections s'affichent (aussi dans Réglages > Ma situation).
+        LunaButton(
+            chooseSectionsLabel(),
+            onClick = { showSectionsChoice = true },
+            style = LunaButtonStyle.Quiet,
+        )
 
         if (!savedLog.isEmpty) {
             LunaButton(
@@ -402,6 +359,15 @@ fun LogScreen(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         )
     }
+    }
+
+    if (showSectionsChoice) {
+        LogSectionsDialog(
+            state = state,
+            onUpdateSettings = onUpdateSettings,
+            onDismiss = { showSectionsChoice = false },
+            forcedByData = dataSections,
+        )
     }
 
     pendingLeave?.let { then ->
@@ -479,6 +445,101 @@ fun LogScreen(
 @Composable
 private fun GroupTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+}
+
+/** Poids du jour : bouton pour le noter, puis − et +, saisie directe et effacement. */
+@Composable
+private fun WeightLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupTitle(tr("Poids du jour", "Today's weight", pl = "Dzisiejsza waga", uk = "Вага сьогодні", es = "Peso de hoy", de = "Heutiges Gewicht"))
+        val w = draft.weight
+        if (w == null) {
+            LunaButton(
+                tr("Noter mon poids (kg)", "Log weight (kg)", pl = "Zanotuj wagę (kg)", uk = "Записати вагу (кг)", es = "Anotar el peso (kg)", de = "Gewicht eintragen (kg)"),
+                onClick = { onDraft(draft.copy(weight = state.logs.lastOrNull { it.weight != null }?.weight ?: DEFAULT_WEIGHT)) },
+                style = LunaButtonStyle.Outlined,
+            )
+        } else {
+            Stepper(
+                label = tr("Poids : ${ReportText.decimal(w.toDouble())} kg", "Weight: ${ReportText.decimal(w.toDouble())} kg", pl = "Waga: ${ReportText.decimal(w.toDouble())} kg", uk = "Вага: ${ReportText.decimal(w.toDouble())} кг", es = "Peso: ${ReportText.decimal(w.toDouble())} kg", de = "Gewicht: ${ReportText.decimal(w.toDouble())} kg"),
+                onMinus = {
+                    val next = ((w * 10).roundToInt() - 5).coerceAtLeast(300) / 10f
+                    onDraft(draft.copy(weight = next))
+                },
+                onPlus = {
+                    val next = ((w * 10).roundToInt() + 5).coerceAtMost(2500) / 10f
+                    onDraft(draft.copy(weight = next))
+                },
+                what = tr("le poids", "weight", pl = "wagę", uk = "вагу", es = "el peso", de = "das Gewicht"),
+            )
+            DecimalField(
+                value = w,
+                min = 30f,
+                max = 250f,
+                label = tr("Poids en kg (30 à 250)", "Weight in kg (30 to 250)", pl = "Waga w kg (30–250)", uk = "Вага, кг (30–250)", es = "Peso en kg (30 a 250)", de = "Gewicht in kg (30 bis 250)"),
+                onValue = { onDraft(draft.copy(weight = it)) },
+            )
+            LunaButton(
+                tr("Effacer le poids", "Clear weight", pl = "Usuń wagę", uk = "Видалити вагу", es = "Borrar el peso", de = "Gewicht löschen"),
+                onClick = { onDraft(draft.copy(weight = null)) },
+                style = LunaButtonStyle.Quiet,
+            )
+        }
+    }
+}
+
+/** Température basale au réveil : bouton pour la noter, puis − et +, saisie directe et effacement. */
+@Composable
+private fun TemperatureLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupTitle(tr("Température basale", "Basal temperature", pl = "Podstawowa temperatura ciała", uk = "Базальна температура", es = "Temperatura basal", de = "Basaltemperatur"))
+        val temp = draft.basalTemperature
+        if (temp == null) {
+            LunaButton(
+                tr("Noter ma température au réveil", "Log waking basal temperature", pl = "Zanotuj temperaturę po przebudzeniu", uk = "Записати базальну температуру після пробудження", es = "Anotar la temperatura basal al despertar", de = "Aufwachtemperatur eintragen"),
+                onClick = { onDraft(draft.copy(basalTemperature = state.logs.lastOrNull { it.basalTemperature != null }?.basalTemperature ?: DEFAULT_TEMPERATURE)) },
+                style = LunaButtonStyle.Outlined,
+            )
+        } else {
+            Stepper(
+                label = tr("Température : ${ReportText.decimal(temp.toDouble())} °C", "Temperature: ${ReportText.decimal(temp.toDouble())} °C", pl = "Temperatura: ${ReportText.decimal(temp.toDouble())} °C", uk = "Температура: ${ReportText.decimal(temp.toDouble())} °C", es = "Temperatura: ${ReportText.decimal(temp.toDouble())} °C", de = "Temperatur: ${ReportText.decimal(temp.toDouble())} °C"),
+                onMinus = {
+                    val next = ((temp * 10).roundToInt() - 1).coerceAtLeast(355) / 10f
+                    onDraft(draft.copy(basalTemperature = next))
+                },
+                onPlus = {
+                    val next = ((temp * 10).roundToInt() + 1).coerceAtMost(385) / 10f
+                    onDraft(draft.copy(basalTemperature = next))
+                },
+                what = tr("la température", "temperature", pl = "temperaturę", uk = "температуру", es = "la temperatura", de = "die Temperatur"),
+            )
+            DecimalField(
+                value = temp,
+                min = 35.5f,
+                max = 38.5f,
+                label = tr("Température en °C (35,5 à 38,5)", "Temperature in °C (35.5 to 38.5)", pl = "Temperatura w °C (35,5–38,5)", uk = "Температура, °C (35,5–38,5)", es = "Temperatura en °C (35,5 a 38,5)", de = "Temperatur in °C (35,5 bis 38,5)"),
+                onValue = { onDraft(draft.copy(basalTemperature = it)) },
+            )
+            if (draft.tags.any { it.disturbsTemperature }) {
+                Text(
+                    tr(
+                        "Ce relevé sera écarté de l'analyse de température.",
+                        "This reading will be left out of the temperature analysis.",
+                        pl = "Ten pomiar zostanie pominięty w analizie temperatury.",
+                        uk = "Цей вимір буде виключено з аналізу температури.",
+                        es = "Esta medición se dejará fuera del análisis de temperatura.",
+                        de = "Diese Messung wird aus der Temperaturanalyse ausgeschlossen.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            LunaButton(
+                tr("Effacer la température", "Clear temperature", pl = "Usuń temperaturę", uk = "Видалити температуру", es = "Borrar la temperatura", de = "Temperatur löschen"),
+                onClick = { onDraft(draft.copy(basalTemperature = null)) },
+                style = LunaButtonStyle.Quiet,
+            )
+        }
+    }
 }
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item

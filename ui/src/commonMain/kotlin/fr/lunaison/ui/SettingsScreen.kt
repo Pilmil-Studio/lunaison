@@ -111,6 +111,7 @@ fun SettingsScreen(
     var showPostpartumDate by rememberSaveable { mutableStateOf(false) }
     var pregnancyEndedOnDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogSectionsChoice by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val notifications = rememberNotificationAccess()
@@ -193,6 +194,17 @@ fun SettingsScreen(
                 onChange = { on -> actions.updateSettings { it.copy(trackOvulationSigns = on) } },
             )
             Muted(tr("Permet de noter chaque jour l'aspect de la glaire et la température basale au réveil pour repérer l'ovulation.", "Allows logging cervical mucus and morning basal temperature to track ovulation signs.", pl = "Pozwala codziennie zapisywać wygląd śluzu i podstawową temperaturę ciała po przebudzeniu, aby rozpoznać owulację.", uk = "Дає змогу щодня записувати вигляд слизу та базальну температуру після пробудження, щоб відстежувати овуляцію.", es = "Permite anotar cada día el aspecto del moco y la temperatura basal al despertar para detectar la ovulación.", de = "Ermöglicht es, jeden Tag das Aussehen des Zervixschleims und die Basaltemperatur nach dem Aufwachen einzutragen, um den Eisprung zu erkennen."))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Même fenêtre que le lien en bas de la saisie du jour.
+            LunaButton(chooseSectionsLabel(), onClick = { showLogSectionsChoice = true }, style = LunaButtonStyle.Outlined)
+            Muted(tr6(
+                "Choisissez les sections affichées dans la saisie du jour : symptômes, humeur, glaires, contraception, médicaments, poids...",
+                "Choose which sections the daily log shows: symptoms, mood, discharge, contraception, medications, weight...",
+                "Wybierz sekcje widoczne w zapisie dnia: objawy, nastrój, śluz, antykoncepcja, leki, waga...",
+                "Оберіть розділи, які показує запис дня: симптоми, настрій, виділення, контрацепція, ліки, вага...",
+                "Elige las secciones que muestra el registro del día: síntomas, ánimo, flujo, anticoncepción, medicamentos, peso...",
+                "Wähle die Bereiche, die der Tageseintrag zeigt: Symptome, Stimmung, Ausfluss, Verhütung, Medikamente, Gewicht...",
+            ))
         }
 
         SectionTitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
@@ -920,6 +932,14 @@ fun SettingsScreen(
         onResult = { importResultMessage = it },
     )
 
+    if (showLogSectionsChoice) {
+        LogSectionsDialog(
+            state = state,
+            onUpdateSettings = { transform -> actions.updateSettings(transform) },
+            onDismiss = { showLogSectionsChoice = false },
+        )
+    }
+
     if (confirmFertility) {
         AlertDialog(
             onDismissRequest = { confirmFertility = false },
@@ -991,7 +1011,7 @@ private fun DataSubtitle(text: String) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     // Toute la ligne est l'interrupteur (56 dp) ; le Switch lui-même n'est pas annoncé une seconde fois.
     Row(
         Modifier
