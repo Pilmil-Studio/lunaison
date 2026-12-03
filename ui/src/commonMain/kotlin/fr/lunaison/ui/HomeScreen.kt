@@ -377,12 +377,12 @@ fun HomeScreen(
                         Text(
                             if (postpartum) {
                                 tr(
-                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, leur retour varie beaucoup. L'ovulation peut revenir avant les premières règles : une grossesse est possible dès ce moment. Parlez contraception avec une sage-femme ou un médecin.",
-                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period: pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
-                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką: ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
-                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних: вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
-                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla: el embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
-                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren: Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
+                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, le retour des règles varie beaucoup. L'ovulation peut revenir avant les premières règles. Une grossesse est alors possible. Parlez contraception avec une sage-femme ou un médecin.",
+                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period. Pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
+                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką. Ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
+                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних. Вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
+                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla. El embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
+                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren. Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
                                 )
                             } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
@@ -482,12 +482,12 @@ fun HomeScreen(
                     )
                     Text(
                         tr(
-                            "Aucune saisie depuis quelques jours : c'est tout à fait normal. Notez simplement vos dernières règles si vous souhaitez recalibrer vos repères.",
-                            "No entries for a few days: that's completely fine. Just log your last period if you'd like to recalibrate your estimates.",
-                            pl = "Brak wpisów od kilku dni: to zupełnie normalne. Zanotuj po prostu ostatnią miesiączkę, jeśli chcesz zaktualizować prognozy.",
-                            uk = "Кілька днів без записів: це цілком нормально. Просто позначте останню менструацію, якщо хочете уточнити прогнози.",
-                            es = "Varios días sin anotar: es totalmente normal. Anota simplemente tu última regla si quieres reajustar tus previsiones.",
-                            de = "Seit ein paar Tagen keine Einträge: Das ist völlig in Ordnung. Trag einfach deine letzte Periode ein, wenn du die Vorhersagen anpassen möchtest.",
+                            "Aucune saisie depuis quelques jours. C'est normal. Notez vos dernières règles si vous voulez recalibrer vos repères.",
+                            "No entries for a few days. That's fine. Log your last period if you want to recalibrate your estimates.",
+                            pl = "Brak wpisów od kilku dni. To zupełnie normalne. Zanotuj ostatnią miesiączkę, jeśli chcesz zaktualizować prognozy.",
+                            uk = "Кілька днів без записів. Це цілком нормально. Позначте останню менструацію, якщо хочете уточнити прогнози.",
+                            es = "Varios días sin anotar. Es normal. Anota tu última regla si quieres reajustar tus previsiones.",
+                            de = "Seit ein paar Tagen keine Einträge. Das ist völlig in Ordnung. Trag deine letzte Periode ein, wenn du die Vorhersagen anpassen möchtest.",
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -535,7 +535,7 @@ fun HomeScreen(
                 LunaCard {
                     Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. En cas de rapport susceptible d'entraîner une grossesse, un test urinaire est fiable dès le premier jour de retard présumé (ou 3 semaines après le rapport).", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
+                        tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. Si une grossesse est possible, un test urinaire est fiable dès le premier jour de retard présumé, ou 3 semaines après le rapport.", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -806,7 +806,7 @@ private fun UpcomingForecastCard(cycle: CycleState.Known) {
     SectionTitle(tr("Dans les 7 prochains jours", "In the next 7 days", pl = "W ciągu najbliższych 7 dni", uk = "Протягом наступних 7 днів", es = "En los próximos 7 días", de = "In den nächsten 7 Tagen"))
     LunaCard {
         Text(
-            tr("Phases estimées à partir de vos cycles notés ; elles peuvent varier.", "Phases estimated from the cycles you logged; they may vary.", pl = "Fazy szacowane na podstawie zapisanych cykli; mogą się zmieniać.", uk = "Фази оцінено за записаними циклами; вони можуть відрізнятися.", es = "Fases estimadas a partir de los ciclos anotados; pueden variar.", de = "Phasen geschätzt aus den eingetragenen Zyklen; sie können abweichen."),
+            tr("Phases estimées d'après vos cycles notés. Elles peuvent varier.", "Phases estimated from the cycles you logged. They may vary.", pl = "Fazy szacowane na podstawie zapisanych cykli. Mogą się zmieniać.", uk = "Фази оцінено за записаними циклами. Вони можуть відрізнятися.", es = "Fases estimadas a partir de los ciclos anotados. Pueden variar.", de = "Phasen geschätzt aus den eingetragenen Zyklen. Sie können abweichen."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1000,8 +1000,8 @@ private fun SetupOwnCycleDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     tr(
-                        "Vous suivez actuellement le cycle de votre partenaire. Vous pouvez également activer le suivi de votre propre cycle à tout moment.",
-                        "You are currently following your partner's cycle. You can also activate tracking for your own cycle at any time.",
+                        "Vous suivez le cycle de votre partenaire. Vous pouvez aussi activer le suivi de votre propre cycle à tout moment.",
+                        "You are following your partner's cycle. You can also turn on tracking for your own cycle at any time.",
                         pl = "Obecnie śledzisz cykl partnera. W każdej chwili możesz włączyć śledzenie własnego cyklu.",
                         uk = "Зараз ви стежите за циклом партнера. Ви також можете в будь-який момент увімкнути відстеження власного циклу.",
                         es = "Actualmente sigues el ciclo de tu pareja. También puedes activar el seguimiento de tu propio ciclo en cualquier momento.",
