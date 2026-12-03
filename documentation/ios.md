@@ -17,7 +17,7 @@
 | Sauvegarde automatique vers un dossier | Disponible | Hors périmètre initial |
 | Déverrouillage biométrique | Disponible | À implémenter |
 | Sélecteur de contacts | Disponible | Disponible |
-| Publication App Store | Disponible | À préparer |
+| Distribution | Versions Android publiées | App Store à préparer |
 
 ## Priorité actuelle : sauvegarde chiffrée iOS
 
@@ -52,6 +52,9 @@ Cette première passe iOS doit rapprocher les parcours critiques Android et iOS 
 - Les erreurs fonctionnelles doivent rester lisibles et ne jamais exposer la phrase, le chemin du fichier ou le contenu des données.
 
 ## Tests attendus
+
+Le test de la CI macOS couvre la lecture d’un vecteur fixe au format v1 par `IosBackupVault`, le décodage du document Lunaison, un aller-retour sur iOS et les refus pour phrase incorrecte, fichier altéré ou version de conteneur inconnue. Les échanges entre applications et la préservation des données après un échec restent à vérifier par les parcours ci-dessous.
+
 
 - Sauvegarde créée sur Android, restauration sur iOS.
 - Sauvegarde créée sur iOS, restauration sur Android.
