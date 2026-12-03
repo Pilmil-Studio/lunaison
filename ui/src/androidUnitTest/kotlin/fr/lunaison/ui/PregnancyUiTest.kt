@@ -3,8 +3,10 @@ package fr.lunaison.ui
 import fr.lunaison.core.cycle.AlertKind
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.inferredSituation
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -134,6 +136,38 @@ class PregnancyUiTest {
         assertFalse(resumed.pausePredictions)
         assertTrue(resumed.irregularCyclesMode)
         assertNull(resumed.postpartumSince)
+    }
+
+    @Test
+    fun `les fins de grossesse et retours post-partum mettent a jour la situation`() {
+        val start = AppSettings(onboarded = true)
+        val pregnant = start.startPregnancy(lmp)
+        assertEquals(Situation.PREGNANT, pregnant.situation)
+
+        // Fin du suivi sans date gardée : simple pause, pas encore de post-partum.
+        val ended = pregnant.endPregnancy()
+        assertEquals(Situation.CONTINUOUS_CONTRACEPTION, ended.situation)
+
+        val postpartum = ended.keepPostpartumPause(today)
+        assertEquals(Situation.POSTPARTUM, postpartum.situation)
+        assertTrue(postpartum.pausePredictions)
+
+        val resumed = postpartum.resumeAfterPostpartum()
+        assertEquals(Situation.IRREGULAR, resumed.situation)
+        assertTrue(resumed.irregularCyclesMode)
+        assertFalse(resumed.pausePredictions)
+    }
+
+    @Test
+    fun `chaque transition donne la meme situation que la deduction depuis les drapeaux`() {
+        val start = AppSettings(onboarded = true)
+        val steps = listOf(
+            start.startPregnancy(lmp),
+            start.startPregnancy(lmp).endPregnancy(),
+            start.startPregnancy(lmp).endPregnancy().keepPostpartumPause(today),
+            start.startPregnancy(lmp).endPregnancy().keepPostpartumPause(today).resumeAfterPostpartum(),
+        )
+        steps.forEach { assertEquals(it.inferredSituation(), it.situation) }
     }
 
     @Test

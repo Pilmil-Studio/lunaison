@@ -3,6 +3,8 @@ package fr.lunaison.core.data
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
@@ -87,6 +89,13 @@ data class SettingsEntity(
     val postpartumSince: String? = null,
     /** Saignement écarté par « Pas encore » sur la carte de retour des règles (format ISO). */
     val postpartumReturnDismissed: String? = null,
+    /** Situation choisie ([fr.lunaison.core.model.Situation]) : elle pilote la pause, le mode irrégulier et le mode grossesse. */
+    val situation: String = "USUAL",
+    /**
+     * Choix des sections de la saisie du jour, séparés par des virgules : « mucus » pour afficher, « -weight » pour
+     * masquer ([fr.lunaison.core.model.LogSection.id]). Vide : valeurs par défaut pour toutes les sections.
+     */
+    val logSections: String = "",
 )
 
 /**
@@ -131,6 +140,9 @@ interface LunaisonDao {
     @Upsert
     suspend fun upsertLog(log: DayLogEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLogsIfAbsent(logs: List<DayLogEntity>): List<Long>
+
     @Query("DELETE FROM day_logs WHERE date = :date")
     suspend fun deleteLog(date: String)
 
@@ -159,7 +171,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 13, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 15, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -167,7 +179,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 13, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 15, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -258,6 +270,23 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE settings ADD COLUMN padHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN postpartumSince TEXT",
                 "ALTER TABLE settings ADD COLUMN postpartumReturnDismissed TEXT",
+            ),
+            // Version 14 : situation en choix unique. Elle est déduite des réglages existants : grossesse, puis pause
+            // (post-partum si une date de fin de grossesse est gardée), puis cycles irréguliers, puis cycle habituel.
+            SqlMigration(
+                13, 14,
+                "ALTER TABLE settings ADD COLUMN situation TEXT NOT NULL DEFAULT 'USUAL'",
+                "UPDATE settings SET situation = CASE " +
+                    "WHEN pregnancyMode = 1 THEN 'PREGNANT' " +
+                    "WHEN pausePredictions = 1 AND postpartumSince IS NOT NULL THEN 'POSTPARTUM' " +
+                    "WHEN pausePredictions = 1 THEN 'CONTINUOUS_CONTRACEPTION' " +
+                    "WHEN irregularCyclesMode = 1 THEN 'IRREGULAR' " +
+                    "ELSE 'USUAL' END",
+            ),
+            // Version 15 : choix des sections de la saisie du jour (vide : valeurs par défaut, rien n'est masqué ni forcé).
+            SqlMigration(
+                14, 15,
+                "ALTER TABLE settings ADD COLUMN logSections TEXT NOT NULL DEFAULT ''",
             ),
         )
     }

@@ -357,7 +357,7 @@ internal object ArticlesDe {
                 "Nach der Geburt und in der Stillzeit",
                 listOf(
                     "Nach einer Entbindung setzt die Periode sehr unterschiedlich wieder ein. Häufiges, ausschließliches Stillen verzögert oft den Eisprung, doch ein erster Eisprung kann bereits vor der ersten Blutung stattfinden.",
-                    "Während Schwangerschaft, Stillzeit oder durchgehender Verhütung kannst du in den Einstellungen den Pausenmodus aktivieren. Wenn die Zyklen unregelmäßig wieder einsetzen, nutze stattdessen den Modus für natürlich unregelmäßige Zyklen.",
+                    "Während Schwangerschaft, Stillzeit oder durchgehender Verhütung wählst du in Einstellungen > Meine Situation die passende Situation: Die Vorhersagen werden dann pausiert. Wenn die Zyklen unregelmäßig wieder einsetzen, wähle stattdessen „Unregelmäßige Zyklen“.",
                 ),
             ),
         ),

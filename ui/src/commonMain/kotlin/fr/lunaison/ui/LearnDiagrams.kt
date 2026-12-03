@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import fr.lunaison.core.content.Article
 import fr.lunaison.core.content.Articles
+import fr.lunaison.core.content.PhaseLabels
 import fr.lunaison.core.content.Source
 import fr.lunaison.core.content.Sources
 import fr.lunaison.core.cycle.CycleState
@@ -131,22 +132,22 @@ internal fun CycleVisualGuide() {
 
             PhaseExplainerRow(
                 color = Color(0xFFE8998D),
-                phase = tr("1. Les règles (J1 à J5)", "1. Period (Days 1 to 5)", pl = "1. Miesiączka (dni 1 do 5)", uk = "1. Менструація (дні 1-5)", es = "1. La regla (días 1 a 5)", de = "1. Die Periode (Tage 1 bis 5)"),
+                phase = tr("1. Pendant les règles (J1 à J5)", "1. During your period (Days 1 to 5)", pl = "1. Podczas miesiączki (dni 1 do 5)", uk = "1. Під час менструації (дні 1-5)", es = "1. Durante la regla (días 1 a 5)", de = "1. Während der Periode (Tage 1 bis 5)"),
                 detail = tr("La muqueuse intérieure de l'utérus (l'endomètre) se détache et s'élimine. Les taux d'hormones sont au plus bas.", "The inner uterine lining (endometrium) sheds. Hormone levels are at their lowest.", pl = "Wewnętrzna błona śluzowa macicy (endometrium) się złuszcza i jest usuwana. Poziom hormonów jest najniższy.", uk = "Внутрішня слизова оболонка матки (ендометрій) відшаровується та виводиться. Рівень гормонів найнижчий.", es = "La mucosa interior del útero (el endometrio) se desprende y se elimina. Los niveles hormonales están en su punto más bajo.", de = "Die innere Schleimhaut der Gebärmutter (das Endometrium) löst sich ab und wird ausgeschieden. Die Hormonspiegel sind am niedrigsten."),
             )
             PhaseExplainerRow(
                 color = Color(0xFFB4D6C4),
-                phase = tr("2. Phase folliculaire (J6 à J13)", "2. Follicular phase (Days 6 to 13)", pl = "2. Faza folikularna (dni 6 do 13)", uk = "2. Фолікулярна фаза (дні 6-13)", es = "2. Fase folicular (días 6 a 13)", de = "2. Follikelphase (Tage 6 bis 13)"),
+                phase = tr("2. Après les règles, phase folliculaire (J6 à J13)", "2. After your period, follicular phase (Days 6 to 13)", pl = "2. Po miesiączce, faza folikularna (dni 6 do 13)", uk = "2. Після менструації, фолікулярна фаза (дні 6-13)", es = "2. Después de la regla, fase folicular (días 6 a 13)", de = "2. Nach der Periode, Follikelphase (Tage 6 bis 13)"),
                 detail = tr("Un follicule mûrit dans l'ovaire. Les œstrogènes montent pour reconstruire la muqueuse et préparer une éventuelle fécondation.", "An ovarian follicle matures. Estrogens rise to rebuild the uterine lining.", pl = "W jajniku dojrzewa pęcherzyk. Estrogeny rosną, aby odbudować błonę śluzową i przygotować ją na ewentualne zapłodnienie.", uk = "У яєчнику дозріває фолікул. Естрогени зростають, щоб відновити слизову оболонку та підготувати можливе запліднення.", es = "Un folículo madura en el ovario. Los estrógenos suben para reconstruir la mucosa y preparar una posible fecundación.", de = "Ein Follikel reift im Eierstock heran. Das Östrogen steigt an, um die Schleimhaut wieder aufzubauen und eine mögliche Befruchtung vorzubereiten."),
             )
             PhaseExplainerRow(
                 color = Color(0xFFF9D162),
-                phase = tr("3. L'ovulation (~ J14)", "3. Ovulation (~ Day 14)", pl = "3. Owulacja (~ dzień 14)", uk = "3. Овуляція (~ 14-й день)", es = "3. La ovulación (~ día 14)", de = "3. Der Eisprung (~ Tag 14)"),
+                phase = tr("3. Autour de l'ovulation (~ J14)", "3. Around ovulation (~ Day 14)", pl = "3. Wokół owulacji (~ dzień 14)", uk = "3. Навколо овуляції (~ 14-й день)", es = "3. En torno a la ovulación (~ día 14)", de = "3. Rund um den Eisprung (~ Tag 14)"),
                 detail = tr("L'ovaire libère l'ovule mûr. Il ne survit qu'entre 12 et 24 heures.", "The ovary releases a mature egg. It survives for 12 to 24 hours.", pl = "Jajnik uwalnia dojrzałą komórkę jajową. Przeżywa tylko od 12 do 24 godzin.", uk = "Яєчник вивільняє зрілу яйцеклітину. Вона живе лише від 12 до 24 годин.", es = "El ovario libera el óvulo maduro. Solo sobrevive entre 12 y 24 horas.", de = "Der Eierstock gibt die reife Eizelle frei. Sie überlebt nur 12 bis 24 Stunden."),
             )
             PhaseExplainerRow(
                 color = Color(0xFFD3BBD9),
-                phase = tr("4. Phase lutéale (J15 à J28)", "4. Luteal phase (Days 15 to 28)", pl = "4. Faza lutealna (dni 15 do 28)", uk = "4. Лютеїнова фаза (дні 15-28)", es = "4. Fase lútea (días 15 a 28)", de = "4. Lutealphase (Tage 15 bis 28)"),
+                phase = tr("4. Avant les règles, phase lutéale (J15 à J28)", "4. Before your period, luteal phase (Days 15 to 28)", pl = "4. Przed miesiączką, faza lutealna (dni 15 do 28)", uk = "4. Перед менструацією, лютеїнова фаза (дні 15-28)", es = "4. Antes de la regla, fase lútea (días 15 a 28)", de = "4. Vor der Periode, Lutealphase (Tage 15 bis 28)"),
                 detail = tr("La progestérone domine pour maintenir la muqueuse. Sans grossesse, elle s'effondre et déclenche les règles suivantes.", "Progesterone dominates to maintain the lining. Without pregnancy, it drops, triggering the next period.", pl = "Dominuje progesteron, który podtrzymuje błonę śluzową. Bez ciąży jego poziom gwałtownie spada i wywołuje kolejną miesiączkę.", uk = "Переважає прогестерон, що підтримує слизову оболонку. Без вагітності його рівень різко падає й запускає наступну менструацію.", es = "La progesterona predomina para mantener la mucosa. Sin embarazo, se desploma y desencadena la regla siguiente.", de = "Progesteron dominiert, um die Schleimhaut zu erhalten. Ohne Schwangerschaft fällt es stark ab und löst die nächste Periode aus."),
             )
         }
@@ -545,10 +546,10 @@ private fun uterusPartSummary(part: UterusPart): String = when (part) {
 }
 
 internal fun cyclePhaseName(day: Int): String = when (day) {
-    in 1..5 -> tr("1. Phase menstruelle (Règles)", "1. Menstrual phase (Period)", pl = "1. Faza menstruacyjna (miesiączka)", uk = "1. Менструальна фаза (менструація)", es = "1. Fase menstrual (regla)", de = "1. Menstruationsphase (Periode)")
-    in 6..13 -> tr("2. Phase folliculaire (Pré-ovulation)", "2. Follicular phase (Pre-ovulation)", pl = "2. Faza folikularna (przed owulacją)", uk = "2. Фолікулярна фаза (до овуляції)", es = "2. Fase folicular (preovulación)", de = "2. Follikelphase (vor dem Eisprung)")
-    14 -> tr("3. Phase ovulatoire (Ovulation)", "3. Ovulatory phase (Ovulation)", pl = "3. Faza owulacyjna (owulacja)", uk = "3. Овуляторна фаза (овуляція)", es = "3. Fase ovulatoria (ovulación)", de = "3. Ovulationsphase (Eisprung)")
-    else -> tr("4. Phase lutéale (Post-ovulation)", "4. Luteal phase (Post-ovulation)", pl = "4. Faza lutealna (po owulacji)", uk = "4. Лютеїнова фаза (після овуляції)", es = "4. Fase lútea (posovulación)", de = "4. Lutealphase (nach dem Eisprung)")
+    in 1..5 -> "1. " + PhaseLabels.title(Phase.MENSTRUAL)
+    in 6..13 -> "2. " + PhaseLabels.title(Phase.FOLLICULAR)
+    14 -> "3. " + PhaseLabels.title(Phase.OVULATION)
+    else -> "4. " + PhaseLabels.title(Phase.LUTEAL)
 }
 
 private fun cyclePhaseDescription(day: Int): String = when (day) {
@@ -693,10 +694,10 @@ fun InteractiveUterusDiagram(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     listOf(
-                        Triple(1f, tr("1. Règles", "1. Period", pl = "1. Miesiączka", uk = "1. Менструація", es = "1. Regla", de = "1. Periode"), 1..5),
-                        Triple(8f, tr("2. Folliculaire", "2. Follicular", pl = "2. Folikularna", uk = "2. Фолікулярна", es = "2. Folicular", de = "2. Follikulär"), 6..13),
-                        Triple(14f, tr("3. Ovulation", "3. Ovulation", pl = "3. Owulacja", uk = "3. Овуляція", es = "3. Ovulación", de = "3. Eisprung"), 14..14),
-                        Triple(21f, tr("4. Lutéale", "4. Luteal", pl = "4. Lutealna", uk = "4. Лютеїнова", es = "4. Lútea", de = "4. Luteal"), 15..28),
+                        Triple(1f, "1. " + PhaseLabels.short(Phase.MENSTRUAL), 1..5),
+                        Triple(8f, "2. " + PhaseLabels.short(Phase.FOLLICULAR), 6..13),
+                        Triple(14f, "3. " + PhaseLabels.short(Phase.OVULATION), 14..14),
+                        Triple(21f, "4. " + PhaseLabels.short(Phase.LUTEAL), 15..28),
                     ).forEach { (targetDay, label, range) ->
                         val isCurrent = sliderDay in range
                         Surface(

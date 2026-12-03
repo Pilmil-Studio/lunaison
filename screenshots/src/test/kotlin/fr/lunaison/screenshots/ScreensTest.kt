@@ -41,6 +41,7 @@ import fr.lunaison.ui.VulvaDiagram
 import fr.lunaison.ui.LearnScreen
 import fr.lunaison.ui.LogScreen
 import fr.lunaison.ui.OnboardingScreen
+import fr.lunaison.ui.OnboardingStep
 import fr.lunaison.ui.SettingsScreen
 import fr.lunaison.ui.ShareScreen
 import org.junit.Rule
@@ -136,6 +137,7 @@ abstract class LocalizedScreens(private val locale: Locale) {
     fun captures() {
         val state = Sample.state()
         shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}) }
+        shot("situation") { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_regles") { HomeScreen(Sample.state(Sample.periodToday), NoActions, { _, _ -> }, {}, {}, {}) }
