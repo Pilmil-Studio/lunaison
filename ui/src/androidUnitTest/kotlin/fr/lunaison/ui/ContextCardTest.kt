@@ -40,7 +40,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `plusieurs alertes : la première seule, la suivante après masquage`() {
+    fun `plusieurs alertes, la première seule, la suivante après masquage`() {
         val two = listOf(AlertKind.HEAVY_FLOW, AlertKind.LONG_PERIOD)
         assertEquals(ContextCard.Alert(AlertKind.HEAVY_FLOW), everything(alerts = two))
         assertEquals(ContextCard.Alert(AlertKind.LONG_PERIOD), everything(alerts = two.drop(1)))
@@ -111,7 +111,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `tout masqué : aucune carte`() {
+    fun `tout masqué, aucune carte`() {
         assertNull(pickContextCard())
         assertNull(
             everything(
