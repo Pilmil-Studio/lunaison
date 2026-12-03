@@ -326,7 +326,7 @@ fun SettingsScreen(
                 )
             }
             SwitchRow(
-                tr("Mode grossesse (suivi SA / SG)", "Pregnancy mode (GA / weeks tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
+                tr("Mode grossesse (suivi semaine par semaine)", "Pregnancy mode (week-by-week tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
                 checked = settings.pregnancyMode,
                 onChange = { on ->
                     // L'activation passe par la saisie d'une date de départ ; la désactivation, par la date de fin.

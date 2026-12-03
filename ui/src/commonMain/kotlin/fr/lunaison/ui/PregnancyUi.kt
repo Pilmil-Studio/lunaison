@@ -122,6 +122,22 @@ internal fun pregnancyWeeksLabel(status: PregnancyStatus): String = tr(
     de = "${status.weeksSA} SSW + ${status.daysSA} T",
 )
 
+/**
+ * Comme [pregnancyWeeksLabel], mais avec l'abréviation écrite en entier en français : « 12 semaines d'aménorrhée (SA) + 3 j ».
+ * Pour l'accueil, où la personne ne connaît pas forcément « SA ». Le bilan garde la forme courte.
+ */
+internal fun pregnancyWeeksLabelFull(status: PregnancyStatus): String {
+    val semaines = if (status.weeksSA <= 1) "semaine" else "semaines"
+    return tr(
+        fr = "${status.weeksSA} $semaines d'aménorrhée (SA) + ${status.daysSA} j",
+        en = "${status.weeksSA} wk + ${status.daysSA} d",
+        pl = "${status.weeksSA} t. + ${status.daysSA} d.",
+        uk = "${status.weeksSA} тиж. + ${status.daysSA} дн.",
+        es = "${status.weeksSA} sem. + ${status.daysSA} d",
+        de = "${status.weeksSA} SSW + ${status.daysSA} T",
+    )
+}
+
 /** Détail de la tuile « Grossesse » du bilan : trimestre, date prévue et convention de terme. */
 internal fun pregnancyReportDetail(status: PregnancyStatus): String {
     val due = formatReportFullDate(status.estimatedDueDate)
@@ -296,7 +312,7 @@ internal fun PregnancyCard(
             style = MaterialTheme.typography.titleMedium,
             color = onContainer,
         )
-        Text(pregnancyWeeksLabel(status), style = MaterialTheme.typography.headlineMedium, color = onContainer)
+        Text(pregnancyWeeksLabelFull(status), style = MaterialTheme.typography.headlineMedium, color = onContainer)
         Text(trimesterLabel(status.trimester), style = MaterialTheme.typography.bodyLarge, color = onContainer)
         Text(dueLine(status), style = MaterialTheme.typography.bodyMedium, color = onContainer)
         Text(conventionNote(status.convention), style = MaterialTheme.typography.bodySmall, color = onContainer)
@@ -783,7 +799,7 @@ internal fun PregnancyDateDialog(
                     val due = Format.dayMonthYear(lmp.plusDays(convention.termDays))
                     Text(
                         tr(
-                            "Terme prévu le $due (${convention.termWeeks} SA).",
+                            "Terme prévu le $due (${convention.termWeeks} semaines d'aménorrhée, SA).",
                             "Due date: $due (${convention.termWeeks} weeks).",
                             pl = "Termin porodu: $due (${convention.termWeeks} tyg.).",
                             uk = "Очікувана дата пологів: $due (${convention.termWeeks} тиж.).",
