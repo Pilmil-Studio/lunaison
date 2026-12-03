@@ -64,6 +64,7 @@ class ImportNeverOverwritesTest {
         "Calendrier JSON direct" to previewPeriodCalendarJson(calendarDays),
         "CSV Lunaison" to previewAuto(csv.toByteArray()),
         "CSV Lunaison direct" to previewLunaisonCsv(csv),
+        "drip." to previewAuto("date,bleeding.value,bleeding.exclude\n2025-01-03,2,false\n2025-01-04,1,false".encodeToByteArray()),
         "Clue" to previewClueFile(clueJson.toByteArray()),
         "Health Connect" to HealthRecordsMapper.toPreview(healthData),
     )
@@ -129,6 +130,26 @@ class ImportNeverOverwritesTest {
             repo.applyImport(plan)
             assertEquals(late, repo.logsOnce().first { it.date == late.date }, name)
         }
+    }
+
+    @Test
+    fun `une journee saisie pendant la fusion ne peut pas etre remplacee`() = runBlocking {
+        val storage = InMemoryLunaisonDao()
+        val manual = LunaisonRepository(storage)
+        val late = saisie(3)
+        var confirming = false
+        val dao = object : LunaisonDao by storage {
+            override suspend fun logsOnce(): List<DayLogEntity> {
+                val snapshot = storage.logsOnce()
+                if (confirming) manual.save(late)
+                return snapshot
+            }
+        }
+        val repo = LunaisonRepository(dao)
+        val plan = repo.planImport(allPreviews().getValue("drip."))
+        confirming = true
+        assertEquals(1, repo.applyImport(plan))
+        assertEquals(late, manual.logsOnce().first())
     }
 
     @Test
