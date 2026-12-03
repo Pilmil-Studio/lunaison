@@ -5,21 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
@@ -32,11 +25,13 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import fr.lunaison.ui.backup.BackupHomeCards
+import fr.lunaison.ui.backup.BackupProblemCard
+import fr.lunaison.ui.backup.BackupReminder
+import fr.lunaison.ui.backup.BackupReminderCard
+import fr.lunaison.ui.backup.rememberAutoBackupStatus
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -49,10 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.Articles
 import fr.lunaison.core.content.DailyTip
@@ -141,6 +133,8 @@ fun HomeScreen(
 
     Page {
         ProfileSwitcher(state, actions)
+        // Le jour du cycle est celui du profil actif : on ne l'affiche pas quand une personne suivie est montrée en grand.
+        if (paused || effectivePartnerIndex == null) ActiveProfileDay(state)
         PageTitle(Format.weekday(state.today))
 
         if (showPregnancyDate) {
@@ -379,12 +373,12 @@ fun HomeScreen(
                         Text(
                             if (postpartum) {
                                 tr(
-                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, leur retour varie beaucoup. L'ovulation peut revenir avant les premières règles : une grossesse est possible dès ce moment. Parlez contraception avec une sage-femme ou un médecin.",
-                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period: pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
-                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką: ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
-                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних: вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
-                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla: el embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
-                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren: Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
+                                    "Prévisions en pause jusqu'à vos prochaines règles. Après une grossesse, le retour des règles varie beaucoup. L'ovulation peut revenir avant les premières règles. Une grossesse est alors possible. Parlez contraception avec une sage-femme ou un médecin.",
+                                    "Predictions paused until your next period. After a pregnancy, the return of periods varies a lot. Ovulation can return before the first period. Pregnancy is possible from then on. Talk about contraception with a midwife or doctor.",
+                                    pl = "Prognozy wstrzymane do czasu następnej miesiączki. Po ciąży powrót miesiączek bardzo się różni. Owulacja może wrócić przed pierwszą miesiączką. Ciąża jest wtedy możliwa. Porozmawiaj o antykoncepcji z położną lub lekarzem.",
+                                    uk = "Прогнози призупинено до наступних місячних. Після вагітності повернення місячних дуже різниться. Овуляція може відновитися ще до перших місячних. Вагітність тоді вже можлива. Поговоріть про контрацепцію з акушеркою або лікарем.",
+                                    es = "Previsiones en pausa hasta tu próxima regla. Después de un embarazo, la vuelta de la regla varía mucho. La ovulación puede volver antes de la primera regla. El embarazo es posible desde entonces. Habla de anticoncepción con una matrona o un médico.",
+                                    de = "Vorhersagen pausiert, bis deine nächste Periode kommt. Nach einer Schwangerschaft kehrt die Periode sehr unterschiedlich zurück. Der Eisprung kann vor der ersten Periode zurückkehren. Eine Schwangerschaft ist ab dann möglich. Sprich mit einer Hebamme oder Ärztin bzw. einem Arzt über Verhütung.",
                                 )
                             } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
@@ -458,139 +452,66 @@ fun HomeScreen(
                 if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
                     ProtectionTimer(state.settings)
                 }
-                if (postpartumReturn != null) {
-                    PostpartumReturnCard(
-                        onResume = { actions.updateSettings { it.resumeAfterPostpartum() } },
-                        onLater = { actions.updateSettings { it.postponePostpartumReturn(postpartumReturn) } },
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Le ruban des jours récents reste avec la saisie : il sert à noter ou corriger un jour proche.
                 RecentDaysStrip(
                     today = state.today,
                     state = state,
                     onDayClick = { date -> onLog(date, false) },
                 )
+            }
+
+            // Étage 3 : UNE seule carte contextuelle à la fois, choisie par pickContextCard (priorité et masquages).
+            val backupStatus = rememberAutoBackupStatus()
+            var backupSnoozed by rememberSaveable { mutableStateOf(false) }
+            val loggedDays = remember(state.logs) { state.logs.count { !it.isEmpty } }
             val lastLoggedDate = remember(state.logs, state.today) {
                 state.logs.filter { !it.isEmpty && !it.date.isAfter(state.today) }.maxOfOrNull { it.date }
             }
-            val daysSinceLastLog = lastLoggedDate?.daysTo(state.today)
-            if (shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = daysSinceLastLog)) {
-                LunaCard {
-                    Text(
-                        tr("Ravie de vous revoir", "Good to see you again", pl = "Miło Cię znowu widzieć", uk = "Раді знову вас бачити", es = "Me alegra verte de nuevo", de = "Schön, dich wiederzusehen"),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        tr(
-                            "Aucune saisie depuis quelques jours : c'est tout à fait normal. Notez simplement vos dernières règles si vous souhaitez recalibrer vos repères.",
-                            "No entries for a few days: that's completely fine. Just log your last period if you'd like to recalibrate your estimates.",
-                            pl = "Brak wpisów od kilku dni: to zupełnie normalne. Zanotuj po prostu ostatnią miesiączkę, jeśli chcesz zaktualizować prognozy.",
-                            uk = "Кілька днів без записів: це цілком нормально. Просто позначте останню менструацію, якщо хочете уточнити прогнози.",
-                            es = "Varios días sin anotar: es totalmente normal. Anota simplemente tu última regla si quieres reajustar tus previsiones.",
-                            de = "Seit ein paar Tagen keine Einträge: Das ist völlig in Ordnung. Trag einfach deine letzte Periode ein, wenn du die Vorhersagen anpassen möchtest.",
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onCalendar) {
-                            Text(tr("Mettre à jour au calendrier", "Update in calendar", pl = "Zaktualizuj w kalendarzu", uk = "Оновити в календарі", es = "Actualizar en el calendario", de = "Im Kalender aktualisieren"))
-                        }
-                    }
-                }
-            }
-
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (shouldShowDifficultDayCard(todayLog)) {
-                LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
-                    Text(
-                        tr("Journée difficile", "Tough day", pl = "Trudny dzień", uk = "Важкий день", es = "Día difícil", de = "Schwieriger Tag"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    Text(
-                        tr(
-                            "Prenez soin de vous aujourd'hui. Vous pouvez souffler un instant ou prévenir un proche.",
-                            "Take care of yourself today. You can take a breathing break or let someone close know.",
-                            pl = "Zadbaj dziś o siebie. Możesz chwilę odetchnąć albo dać znać bliskiej osobie.",
-                            uk = "Подбайте сьогодні про себе. Можна трохи перепочити або повідомити близьку людину.",
-                            es = "Cuídate hoy. Puedes tomarte un respiro o avisar a alguien cercano.",
-                            de = "Pass heute gut auf dich auf. Du kannst kurz durchatmen oder einer nahestehenden Person Bescheid geben.",
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    // Seul point d'entrée de l'accueil vers l'exercice de respiration (sinon : Comprendre).
-                    LunaButton(
-                        tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
-                        onClick = onBreathe,
-                        style = LunaButtonStyle.Outlined,
-                    )
-                }
-            }
-
-            // Ce qui demande une attention (retard, alerte, récap) passe avant le partage et le contenu éducatif.
-            if (!paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true) {
-                LunaCard {
-                    Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. En cas de rapport susceptible d'entraîner une grossesse, un test urinaire est fiable dès le premier jour de retard présumé (ou 3 semaines après le rapport).", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { actions.updateSettings { it.copy(pausePredictions = true) } }) {
-                            Text(tr("Mettre les prévisions en pause", "Pause predictions", pl = "Wstrzymaj prognozy", uk = "Призупинити прогнози", es = "Pausar previsiones", de = "Vorhersagen pausieren"))
-                        }
-                        TextButton(onClick = { onArticle("consulter") }) {
-                            Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren"))
-                        }
-                    }
-                }
-            }
-
-            state.alerts.forEach { alert ->
-                AlertCard(
-                    alert = alert,
-                    onRead = { onArticle(alert.articleId) },
+            val contextCard = pickContextCard(
+                alerts = state.alerts,
+                difficultDay = shouldShowDifficultDayCard(todayLog),
+                possiblePregnancy = !paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true,
+                postpartumReturn = postpartumReturn,
+                backupProblem = BackupReminder.problemToShow(backupStatus),
+                recap = state.recap,
+                backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
+                returnWelcome = shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = lastLoggedDate?.daysTo(state.today)),
+                discoverGuide = true,
+            )
+            when (contextCard) {
+                is ContextCard.Alert -> AlertCard(
+                    alert = contextCard.alert,
+                    onRead = { onArticle(contextCard.alert.articleId) },
                     onDismiss = {
-                        actions.updateSettings { it.copy(dismissedAlerts = it.dismissedAlerts + (alert to state.today)) }
+                        actions.updateSettings { it.copy(dismissedAlerts = it.dismissedAlerts + (contextCard.alert to state.today)) }
                     },
                 )
-            }
-
-            state.recap?.let { recap ->
-                RecapCard(
-                    recap = recap,
+                ContextCard.DifficultDay -> DifficultDayCard(onBreathe)
+                ContextCard.PossiblePregnancy -> PossiblePregnancyCard(
+                    onPause = { actions.updateSettings { it.copy(pausePredictions = true) } },
+                    onLearnMore = { onArticle("consulter") },
+                )
+                is ContextCard.PostpartumReturn -> PostpartumReturnCard(
+                    onResume = { actions.updateSettings { it.resumeAfterPostpartum() } },
+                    onLater = { actions.updateSettings { it.postponePostpartumReturn(contextCard.bleedingStart) } },
+                )
+                is ContextCard.BackupFailure -> BackupProblemCard(contextCard.problem, onOpenSettings = onBackupSettings)
+                is ContextCard.Recap -> RecapCard(
+                    recap = contextCard.recap,
                     onInsights = onInsights,
-                    onDismiss = { actions.updateSettings { it.copy(recapSeen = recap.record.start) } },
+                    onDismiss = { actions.updateSettings { it.copy(recapSeen = contextCard.recap.record.start) } },
                 )
-            }
-
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            BackupHomeCards(
-                loggedDays = state.logs.count { !it.isEmpty },
-                today = state.today,
-                onOpenSettings = onBackupSettings,
-            )
-            // Réservé aux adultes ; « Respirer » reste dans la carte « Journée difficile » et dans Comprendre.
-            if (state.settings.isAdult) {
-                val partner = state.settings.partner
-                val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
-                LunaButton(
-                    shareLabel,
-                    onClick = onShare,
-                    style = LunaButtonStyle.Outlined,
-                    icon = Icons.Filled.Share,
+                ContextCard.BackupReminder -> BackupReminderCard(
+                    today = state.today,
+                    onOpenSettings = onBackupSettings,
+                    onSnooze = { backupSnoozed = true },
                 )
+                ContextCard.ReturnWelcome -> ReturnWelcomeCard(onCalendar)
+                ContextCard.DiscoverGuide -> DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
+                null -> Unit
             }
 
-            }
-
+            // Étage 4 : le contenu de la phase, puis le partage (réservé aux adultes).
             if (!paused && cycle is CycleState.Known) {
                 val pages = listOf(
                     tr("Ma phase", "My phase", pl = "Moja faza", uk = "Моя фаза", es = "Mi fase", de = "Meine Phase"),
@@ -616,15 +537,101 @@ fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         when (page) {
                             0 -> PhaseCard(state, cycle, onArticle)
-                            1 -> UpcomingForecastCard(cycle)
+                            1 -> UpcomingFrieze(cycle)
                             else -> PhaseHormonesCard(cycle.phase, onArticle)
                         }
                     }
                 }
             }
 
+            // Réservé aux adultes ; « Respirer » reste dans la carte « Journée difficile » et dans Comprendre.
+            if (state.settings.isAdult) {
+                val partner = state.settings.partner
+                val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
+                LunaButton(
+                    shareLabel,
+                    onClick = onShare,
+                    style = LunaButtonStyle.Outlined,
+                    icon = Icons.Filled.Share,
+                )
+            }
+        }
+    }
+}
 
-            DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
+/** Carte « Ravie de vous revoir » : quelques jours sans saisie, sans reproche. */
+@Composable
+private fun ReturnWelcomeCard(onCalendar: () -> Unit) {
+    LunaCard {
+        Text(
+            tr("Ravie de vous revoir", "Good to see you again", pl = "Miło Cię znowu widzieć", uk = "Раді знову вас бачити", es = "Me alegra verte de nuevo", de = "Schön, dich wiederzusehen"),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            tr(
+                "Aucune saisie depuis quelques jours. C'est normal. Notez vos dernières règles si vous voulez recalibrer vos repères.",
+                "No entries for a few days. That's fine. Log your last period if you want to recalibrate your estimates.",
+                pl = "Brak wpisów od kilku dni. To zupełnie normalne. Zanotuj ostatnią miesiączkę, jeśli chcesz zaktualizować prognozy.",
+                uk = "Кілька днів без записів. Це цілком нормально. Позначте останню менструацію, якщо хочете уточнити прогнози.",
+                es = "Varios días sin anotar. Es normal. Anota tu última regla si quieres reajustar tus previsiones.",
+                de = "Seit ein paar Tagen keine Einträge. Das ist völlig in Ordnung. Trag deine letzte Periode ein, wenn du die Vorhersagen anpassen möchtest.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onCalendar) {
+                Text(tr("Mettre à jour au calendrier", "Update in calendar", pl = "Zaktualizuj w kalendarzu", uk = "Оновити в календарі", es = "Actualizar en el calendario", de = "Im Kalender aktualisieren"))
+            }
+        }
+    }
+}
+
+/** Carte « Journée difficile » : douleur forte notée aujourd'hui. Seul point d'entrée de l'accueil vers la respiration. */
+@Composable
+private fun DifficultDayCard(onBreathe: () -> Unit) {
+    LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+        Text(
+            tr("Journée difficile", "Tough day", pl = "Trudny dzień", uk = "Важкий день", es = "Día difícil", de = "Schwieriger Tag"),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        Text(
+            tr(
+                "Prenez soin de vous aujourd'hui. Vous pouvez souffler un instant ou prévenir un proche.",
+                "Take care of yourself today. You can take a breathing break or let someone close know.",
+                pl = "Zadbaj dziś o siebie. Możesz chwilę odetchnąć albo dać znać bliskiej osobie.",
+                uk = "Подбайте сьогодні про себе. Можна трохи перепочити або повідомити близьку людину.",
+                es = "Cuídate hoy. Puedes tomarte un respiro o avisar a alguien cercano.",
+                de = "Pass heute gut auf dich auf. Du kannst kurz durchatmen oder einer nahestehenden Person Bescheid geben.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        // Seul point d'entrée de l'accueil vers l'exercice de respiration (sinon : Comprendre).
+        LunaButton(
+            tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
+            onClick = onBreathe,
+            style = LunaButtonStyle.Outlined,
+        )
+    }
+}
+
+/** Carte « Retard prolongé » : un retard a plusieurs causes, dont une grossesse ; test, pause des prévisions, article. */
+@Composable
+private fun PossiblePregnancyCard(onPause: () -> Unit, onLearnMore: () -> Unit) {
+    LunaCard {
+        Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
+        Text(
+            tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. Si une grossesse est possible, un test urinaire est fiable dès le premier jour de retard présumé, ou 3 semaines après le rapport.", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onPause) {
+                Text(tr("Mettre les prévisions en pause", "Pause predictions", pl = "Wstrzymaj prognozy", uk = "Призупинити прогнози", es = "Pausar previsiones", de = "Vorhersagen pausieren"))
+            }
+            TextButton(onClick = onLearnMore) {
+                Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren"))
+            }
         }
     }
 }
@@ -818,58 +825,6 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
 }
 
 @Composable
-private fun UpcomingForecastCard(cycle: CycleState.Known) {
-    val forecasts = remember(cycle) { cycle.upcomingDayForecasts(7) }
-    SectionTitle(tr("Dans les 7 prochains jours", "In the next 7 days", pl = "W ciągu najbliższych 7 dni", uk = "Протягом наступних 7 днів", es = "En los próximos 7 días", de = "In den nächsten 7 Tagen"))
-    LunaCard {
-        Text(
-            tr("Phases estimées à partir de vos cycles notés ; elles peuvent varier.", "Phases estimated from the cycles you logged; they may vary.", pl = "Fazy szacowane na podstawie zapisanych cykli; mogą się zmieniać.", uk = "Фази оцінено за записаними циклами; вони можуть відрізнятися.", es = "Fases estimadas a partir de los ciclos anotados; pueden variar.", de = "Phasen geschätzt aus den eingetragenen Zyklen; sie können abweichen."),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // Largeur identique pour les 7 jours (elle suit la taille de police), hauteur commune : la rangée reste alignée et aucun texte n'est coupé.
-        val itemWidth = (140 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-                .height(IntrinsicSize.Max)
-                .horizontalScroll(rememberScrollState()),
-        ) {
-            forecasts.forEach { f ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (f.inLikelyPeriod) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .width(itemWidth)
-                        .fillMaxHeight()
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = forecastDescription(f.date, f.dayOfCycle, f.inLikelyPeriod, Format.phaseName(f.phase))
-                        },
-                ) {
-                    Column(
-                        Modifier.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(Format.dayOfWeek(f.date), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                        Text(Format.dayMonth(f.date), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
-                        Text(
-                            tr("Jour ${f.dayOfCycle} du cycle", "Cycle day ${f.dayOfCycle}", pl = "Dzień cyklu ${f.dayOfCycle}", uk = "День циклу ${f.dayOfCycle}", es = "Día ${f.dayOfCycle} del ciclo", de = "Zyklustag ${f.dayOfCycle}"),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                        )
-                        Text(forecastStateLabel(f.inLikelyPeriod, Format.phaseName(f.phase)), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
     val profile = remember(phase) { PhaseHormoneInfo.profile(phase) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -1017,8 +972,8 @@ private fun SetupOwnCycleDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     tr(
-                        "Vous suivez actuellement le cycle de votre partenaire. Vous pouvez également activer le suivi de votre propre cycle à tout moment.",
-                        "You are currently following your partner's cycle. You can also activate tracking for your own cycle at any time.",
+                        "Vous suivez le cycle de votre partenaire. Vous pouvez aussi activer le suivi de votre propre cycle à tout moment.",
+                        "You are following your partner's cycle. You can also turn on tracking for your own cycle at any time.",
                         pl = "Obecnie śledzisz cykl partnera. W każdej chwili możesz włączyć śledzenie własnego cyklu.",
                         uk = "Зараз ви стежите за циклом партнера. Ви також можете в будь-який момент увімкнути відстеження власного циклу.",
                         es = "Actualmente sigues el ciclo de tu pareja. También puedes activar el seguimiento de tu propio ciclo en cualquier momento.",
@@ -1130,10 +1085,6 @@ internal fun dayDescription(date: LocalDate, bleeding: Boolean, logged: Boolean)
     if (logged) parts += tr("journée notée", "day logged", pl = "dzień zapisany", uk = "день записано", es = "día anotado", de = "Tag eingetragen")
     return parts.joinToString(", ")
 }
-
-/** Libellé affiché sur la carte de prévision : « Règles probables » les jours de règles attendues, sinon le nom de la phase. */
-internal fun forecastStateLabel(likelyPeriod: Boolean, phaseName: String): String =
-    if (likelyPeriod) tr("Règles probables", "Period likely", pl = "Miesiączka prawdopodobna", uk = "Імовірні місячні", es = "Regla probable", de = "Periode wahrscheinlich") else phaseName
 
 /** « Mardi 17 novembre, jour 12, règles probables » : une seule phrase par carte de prévision. */
 internal fun forecastDescription(date: LocalDate, dayOfCycle: Int, likelyPeriod: Boolean, phaseName: String): String {
