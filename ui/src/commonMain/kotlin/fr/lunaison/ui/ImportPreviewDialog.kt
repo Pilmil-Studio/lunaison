@@ -23,6 +23,7 @@ internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
     ImportSource.CLUE -> tr("Clue (expérimental)", "Clue (experimental)", pl = "Clue (eksperymentalne)", uk = "Clue (експериментально)", es = "Clue (experimental)", de = "Clue (experimentell)")
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
+    ImportSource.DRIP_CSV -> "drip. (CSV)"
     ImportSource.LUNAISON_CSV -> "Lunaison (CSV)"
 }
 
@@ -94,7 +95,7 @@ internal fun importPlanLines(plan: ImportPlan): List<String> {
         )
     }
     val skipped = preview.skippedCount
-    if (skipped > 0 && preview.source == ImportSource.LUNAISON_CSV) {
+    if (skipped > 0 && (preview.source == ImportSource.LUNAISON_CSV || preview.source == ImportSource.DRIP_CSV)) {
         lines += tr(
             "Lignes ignorées (illisibles ou vides) : $skipped",
             "Skipped lines (unreadable or empty): $skipped",

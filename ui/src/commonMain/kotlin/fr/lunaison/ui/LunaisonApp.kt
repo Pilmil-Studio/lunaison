@@ -433,7 +433,7 @@ interface Actions {
     fun deleteProfile(id: String) {}
 
     /**
-     * Lit un fichier d'import (Calendrier des règles Zip ou JSON, CSV Lunaison) en mémoire sans rien écrire.
+     * Lit un fichier d'import (Calendrier des règles Zip ou JSON, CSV Lunaison ou drip.) en mémoire sans rien écrire.
      * Il n'existe aucune action qui écrive un import sans passer par [planImport] puis [applyImport].
      */
     suspend fun previewFile(bytes: ByteArray, password: String? = null): ImportPreview =
@@ -475,6 +475,12 @@ class RepositoryActions(
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
+
+    override suspend fun previewFile(bytes: ByteArray, password: String?): ImportPreview =
+        withContext(Dispatchers.Default) { previewAuto(bytes, password) }
+    override suspend fun previewClue(bytes: ByteArray, password: String?): ImportPreview = previewClueFile(bytes, password)
+    override suspend fun planImport(preview: ImportPreview): ImportPlan = repository.planImport(preview)
+    override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 
     /** La sauvegarde contient tous les profils. */
     override suspend fun exportBackup(): String = profiles.exportBackupJson()
