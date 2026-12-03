@@ -326,7 +326,7 @@ internal fun tables(conn: Connection): Map<String, List<String>> {
 /** Les requêtes CREATE TABLE d'un schéma exporté par Room, par nom de table. */
 internal fun createTablesSql(schema: File): Map<String, String> {
     assertTrue(schema.exists(), "Schéma Room absent : ${schema.path}. Lancer une compilation pour l'exporter.")
-    val regex = Regex("\"tableName\":\\s*\"([^\"]+)\",\\s*\"createSql\":\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+    val regex = Regex("\"tableName\":\\s*\"([^\"]+)\",\\s*\"createSql\":\\s*\"((?:[^\"\\\\]++|\\\\.)*+)\"")
     return regex.findAll(schema.readText()).associate { match ->
         val table = match.groupValues[1]
         table to match.groupValues[2].replace("\\\"", "\"").replace("\${TABLE_NAME}", table)
