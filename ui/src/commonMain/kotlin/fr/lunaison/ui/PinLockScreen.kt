@@ -193,13 +193,21 @@ fun PinUnlockScreen(
                 )
             }
             val keypad: @Composable () -> Unit = {
-                PinKeypad(
-                    enabled = inputEnabled,
-                    keySize = keySize,
-                    keyGap = keyGap,
-                    onDigit = { appendDigit(it) },
-                    onErase = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    PinKeypad(
+                        enabled = inputEnabled,
+                        keySize = keySize,
+                        keyGap = keyGap,
+                        onDigit = { appendDigit(it) },
+                        onErase = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
+                    )
+                    if (biometric != null) {
+                        Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+                        TextButton(onClick = { askBiometric() }, enabled = inputEnabled) {
+                            Text(DiscretionTexts.useBiometric, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
             }
             // Le défilement conserve la hauteur minimale de l'écran : le contenu reste centré tant qu'il tient.
             val scrollModifier = Modifier
@@ -223,12 +231,6 @@ fun PinUnlockScreen(
                 ) {
                     header(Modifier)
                     keypad()
-                }
-            }
-            if (biometric != null) {
-                Spacer(Modifier.height(16.dp))
-                TextButton(onClick = { askBiometric() }, enabled = !isBlocked) {
-                    Text(DiscretionTexts.useBiometric)
                 }
             }
         }
