@@ -357,7 +357,7 @@ internal object ArticlesEs {
                 "Posparto y lactancia",
                 listOf(
                     "Después del parto, el regreso de la regla varía mucho de una persona a otra. La lactancia materna exclusiva y frecuente suele retrasar la ovulación, aunque una primera ovulación puede ocurrir antes del primer sangrado.",
-                    "Durante el embarazo, la lactancia o una anticoncepción continua, puedes activar el modo Pausa en Ajustes. Cuando los ciclos vuelvan de forma irregular, activa el modo Ciclos naturalmente irregulares.",
+                    "Durante el embarazo, la lactancia o una anticoncepción continua, elige la situación correspondiente en Ajustes > Mi situación: las previsiones quedan entonces en pausa. Cuando los ciclos vuelvan de forma irregular, elige en su lugar «Ciclos irregulares».",
                 ),
             ),
         ),

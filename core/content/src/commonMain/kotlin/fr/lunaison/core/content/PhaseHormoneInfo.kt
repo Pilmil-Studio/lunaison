@@ -48,7 +48,7 @@ object PhaseHormoneInfo {
     fun profile(phase: Phase): PhaseProfile = when (phase) {
         Phase.MENSTRUAL -> PhaseProfile(
             phase = Phase.MENSTRUAL,
-            title = tr("Règles", "Period", pl = "Miesiączka", uk = "Менструація", es = "Regla", de = "Periode"),
+            title = PhaseLabels.title(Phase.MENSTRUAL),
             hormones = HormoneSnapshot(
                 estrogen = HormoneLevel.LOW,
                 progesterone = HormoneLevel.LOW,
@@ -80,7 +80,7 @@ object PhaseHormoneInfo {
 
         Phase.FOLLICULAR -> PhaseProfile(
             phase = Phase.FOLLICULAR,
-            title = tr("Phase folliculaire", "Follicular phase", pl = "Faza folikularna", uk = "Фолікулярна фаза", es = "Fase folicular", de = "Follikelphase"),
+            title = PhaseLabels.title(Phase.FOLLICULAR),
             hormones = HormoneSnapshot(
                 estrogen = HormoneLevel.RISING,
                 progesterone = HormoneLevel.LOW,
@@ -108,7 +108,7 @@ object PhaseHormoneInfo {
 
         Phase.OVULATION -> PhaseProfile(
             phase = Phase.OVULATION,
-            title = tr("Autour de l'ovulation", "Around ovulation", pl = "Wokół owulacji", uk = "Навколо овуляції", es = "En torno a la ovulación", de = "Rund um den Eisprung"),
+            title = PhaseLabels.title(Phase.OVULATION),
             hormones = HormoneSnapshot(
                 estrogen = HormoneLevel.PEAK,
                 progesterone = HormoneLevel.RISING,
@@ -139,7 +139,7 @@ object PhaseHormoneInfo {
 
         Phase.LUTEAL -> PhaseProfile(
             phase = Phase.LUTEAL,
-            title = tr("Phase lutéale", "Luteal phase", pl = "Faza lutealna", uk = "Лютеїнова фаза", es = "Fase lútea", de = "Lutealphase"),
+            title = PhaseLabels.title(Phase.LUTEAL),
             hormones = HormoneSnapshot(
                 estrogen = HormoneLevel.VARIABLE,
                 progesterone = HormoneLevel.DOMINANT,
@@ -155,11 +155,11 @@ object PhaseHormoneInfo {
                 ),
             ),
             strengths = listOf(
-                tr("Certaines études mesurent une dépense d'énergie au repos un peu plus élevée en phase lutéale. L'écart est petit et incertain.", "Some studies measure slightly higher resting energy expenditure in the luteal phase. The difference is small and uncertain.", pl = "Niektóre badania mierzą nieco wyższe zużycie energii w spoczynku w fazie lutealnej. Różnica jest niewielka i niepewna.", uk = "Деякі дослідження фіксують трохи вищі витрати енергії у спокої в лютеїновій фазі. Різниця невелика й невизначена.", es = "Algunos estudios miden un gasto de energía en reposo algo mayor en la fase lútea. La diferencia es pequeña e incierta.", de = "Einige Studien messen in der Lutealphase einen etwas höheren Energieverbrauch in Ruhe. Der Unterschied ist klein und unsicher."),
+                tr("Certaines études mesurent une dépense d'énergie au repos un peu plus élevée dans les jours avant les règles. L'écart est petit et incertain.", "Some studies measure slightly higher resting energy expenditure in the days before the period. The difference is small and uncertain.", pl = "Niektóre badania mierzą nieco wyższe zużycie energii w spoczynku w dniach przed miesiączką. Różnica jest niewielka i niepewna.", uk = "Деякі дослідження фіксують трохи вищі витрати енергії у спокої у дні перед менструацією. Різниця невелика й невизначена.", es = "Algunos estudios miden un gasto de energía en reposo algo mayor en los días previos a la regla. La diferencia es pequeña e incierta.", de = "Einige Studien messen in den Tagen vor der Periode einen etwas höheren Energieverbrauch in Ruhe. Der Unterschied ist klein und unsicher."),
             ),
             challenges = listOf(
                 tr("Une minorité de personnes ressent des changements d'humeur marqués avant les règles ; beaucoup n'en ressentent pas. Si cela vous pèse, parlez-en à un professionnel de santé.", "A minority of people experience marked mood changes before their period; many do not. If it weighs on you, talk to a health professional.", pl = "Mniejszość osób odczuwa wyraźne zmiany nastroju przed miesiączką, wiele osób ich nie odczuwa. Jeśli Cię to obciąża, porozmawiaj z pracownikiem ochrony zdrowia.", uk = "Меншість людей відчуває виразні зміни настрою перед менструацією, багато хто їх не відчуває. Якщо це вам дошкуляє, поговоріть із медичним працівником.", es = "Una minoría de personas nota cambios de humor marcados antes de la regla; muchas no los notan. Si te pesa, habla con un profesional de la salud.", de = "Eine Minderheit der Menschen erlebt vor der Periode deutliche Stimmungsschwankungen; viele nicht. Wenn es dich belastet, sprich mit einer medizinischen Fachperson."),
-                tr("L'appétit est parfois plus marqué en phase lutéale : une méta-analyse trouve un apport énergétique un peu plus élevé, avec des preuves limitées.", "Appetite is sometimes stronger in the luteal phase: a meta-analysis finds slightly higher energy intake, with limited evidence.", pl = "Apetyt bywa większy w fazie lutealnej: metaanaliza wskazuje na nieco wyższe spożycie energii, przy ograniczonych dowodach.", uk = "Апетит іноді сильніший у лютеїновій фазі: метааналіз виявляє дещо вище споживання енергії, за обмежених доказів.", es = "El apetito a veces es mayor en la fase lútea: un metaanálisis encuentra una ingesta de energía algo mayor, con evidencia limitada.", de = "Der Appetit ist in der Lutealphase manchmal stärker: Eine Metaanalyse findet eine etwas höhere Energiezufuhr, bei begrenzter Evidenz."),
+                tr("L'appétit est parfois plus marqué dans les jours avant les règles : une méta-analyse trouve un apport énergétique un peu plus élevé, avec des preuves limitées.", "Appetite is sometimes stronger in the days before the period: a meta-analysis finds slightly higher energy intake, with limited evidence.", pl = "Apetyt bywa większy w dniach przed miesiączką: metaanaliza wskazuje na nieco wyższe spożycie energii, przy ograniczonych dowodach.", uk = "Апетит іноді сильніший у дні перед менструацією: метааналіз виявляє дещо вище споживання енергії, за обмежених доказів.", es = "El apetito a veces es mayor en los días previos a la regla: un metaanálisis encuentra una ingesta de energía algo mayor, con evidencia limitada.", de = "Der Appetit ist in den Tagen vor der Periode manchmal stärker: Eine Metaanalyse findet eine etwas höhere Energiezufuhr, bei begrenzter Evidenz."),
             ),
             supportAdvice = listOf(
                 tr("Un apport suffisant en calcium peut atténuer les symptômes prémenstruels chez certaines personnes (preuves limitées).", "An adequate calcium intake may reduce premenstrual symptoms in some people (limited evidence).", pl = "Wystarczająca podaż wapnia może łagodzić objawy przedmiesiączkowe u niektórych osób (ograniczone dowody).", uk = "Достатнє надходження кальцію може пом'якшувати передменструальні симптоми в деяких людей (докази обмежені).", es = "Un aporte suficiente de calcio puede atenuar los síntomas premenstruales en algunas personas (evidencia limitada).", de = "Eine ausreichende Calciumzufuhr kann prämenstruelle Beschwerden bei manchen Menschen lindern (begrenzte Evidenz)."),

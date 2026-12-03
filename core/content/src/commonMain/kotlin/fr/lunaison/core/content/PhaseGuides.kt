@@ -48,12 +48,6 @@ data class Tip(
  */
 data class PhaseGuide(
     val phase: Phase,
-    private val nameFr: String,
-    private val nameEn: String,
-    private val namePl: String = nameEn,
-    private val nameUk: String = nameEn,
-    private val nameEs: String = nameEn,
-    private val nameDe: String = nameEn,
     private val whatHappensFr: String,
     private val whatHappensEn: String,
     private val whatHappensPl: String = whatHappensEn,
@@ -63,11 +57,12 @@ data class PhaseGuide(
     val tips: List<Tip>,
     val articleId: String,
 ) {
-    val name: String get() = tr(nameFr, nameEn, namePl, nameUk, nameEs, nameDe)
+    /** Titre complet de la phase, en langage courant (voir [PhaseLabels]). */
+    val name: String get() = PhaseLabels.title(phase)
     val whatHappens: String get() = tr(whatHappensFr, whatHappensEn, whatHappensPl, whatHappensUk, whatHappensEs, whatHappensDe)
 
     /** Les textes dans les deux langues, pour les tests. */
-    val allTexts: List<String> get() = listOf(nameFr, nameEn, whatHappensFr, whatHappensEn) + tips.flatMap { listOf(it.fr, it.en) }
+    val allTexts: List<String> get() = listOf(name, whatHappensFr, whatHappensEn) + tips.flatMap { listOf(it.fr, it.en) }
 }
 
 private val PAINFUL = setOf(Pain.MODERATE, Pain.SEVERE)
@@ -78,12 +73,6 @@ object PhaseGuides {
 
     val menstrual = PhaseGuide(
         phase = Phase.MENSTRUAL,
-        nameFr = "Règles",
-        nameEn = "Period",
-        namePl = "Miesiączka",
-        nameUk = "Менструація",
-        nameEs = "Menstruación",
-        nameDe = "Periode",
         whatHappensFr = "La paroi de l'utérus s'élimine et les hormones sont au plus bas. Fatigue et douleurs sont fréquentes les premiers jours.",
         whatHappensEn = "The lining of the uterus is shed and hormone levels are at their lowest. Tiredness and pain are common in the first days.",
         whatHappensPl = "Błona śluzowa macicy ulega złuszczeniu, a poziom hormonów jest najniższy. Zmęczenie i ból są częste w pierwszych dniach.",
@@ -149,12 +138,6 @@ object PhaseGuides {
 
     val follicular = PhaseGuide(
         phase = Phase.FOLLICULAR,
-        nameFr = "Phase folliculaire",
-        nameEn = "Follicular phase",
-        namePl = "Faza folikularna",
-        nameUk = "Фолікулярна фаза",
-        nameEs = "Fase folicular",
-        nameDe = "Follikelphase",
         whatHappensFr = "Les œstrogènes remontent pendant qu'un follicule mûrit dans un ovaire. Beaucoup de personnes se sentent plus en forme, d'autres ne remarquent aucune différence.",
         whatHappensEn = "Estrogen rises again while a follicle matures in an ovary. Many people feel more energetic, others notice no difference at all.",
         whatHappensPl = "Poziom estrogenów ponownie rośnie, podczas gdy w jajniku dojrzewa pęcherzyk. Wiele osób czuje przypływ energii, inne nie zauważają różnicy.",
@@ -200,12 +183,6 @@ object PhaseGuides {
 
     val ovulation = PhaseGuide(
         phase = Phase.OVULATION,
-        nameFr = "Autour de l'ovulation",
-        nameEn = "Around ovulation",
-        namePl = "Wokół owulacji",
-        nameUk = "Навколо овуляції",
-        nameEs = "En torno a la ovulación",
-        nameDe = "Rund um den Eisprung",
         whatHappensFr = "L'ovaire libère un ovule. Certaines personnes ressentent une petite douleur d'un côté du ventre ou remarquent des pertes plus fluides et filantes.",
         whatHappensEn = "The ovary releases an egg. Some people feel a slight pain on one side of the belly or notice clearer, stretchier discharge.",
         whatHappensPl = "Jajnik uwalnia komórkę jajową. Niektóre osoby odczuwają delikatny ból z jednej strony podbrzusza lub zauważają bardziej przejrzysty, rozciągliwy śluz.",
@@ -244,12 +221,6 @@ object PhaseGuides {
 
     val luteal = PhaseGuide(
         phase = Phase.LUTEAL,
-        nameFr = "Phase lutéale",
-        nameEn = "Luteal phase",
-        namePl = "Faza lutealna",
-        nameUk = "Лютеїнова фаза",
-        nameEs = "Fase lútea",
-        nameDe = "Lutealphase",
         whatHappensFr = "La progestérone domine. Dans les derniers jours, seins sensibles, ventre gonflé, fatigue ou humeur changeante sont fréquents.",
         whatHappensEn = "Progesterone dominates. In the last days, tender breasts, bloating, tiredness or changing moods are common.",
         whatHappensPl = "Dominuje progesteron. W ostatnich dniach częsta jest tkliwość piersi, wzdęcia, zmęczenie lub wahania nastroju.",
@@ -302,12 +273,6 @@ object PhaseGuides {
 
     val late = PhaseGuide(
         phase = Phase.LATE,
-        nameFr = "Règles en retard",
-        nameEn = "Period late",
-        namePl = "Spóźniona miesiączka",
-        nameUk = "Затримка менструації",
-        nameEs = "Retraso menstrual",
-        nameDe = "Periode verspätet",
         whatHappensFr = "Vos règles n'ont pas commencé dans la plage estimée. Stress, voyage, maladie, changement de poids, sport intense ou grossesse peuvent l'expliquer.",
         whatHappensEn = "Your period has not started within the estimated range. Stress, travel, illness, weight change, intense exercise or pregnancy can explain it.",
         whatHappensPl = "Miesiączka nie rozpoczęła się w przewidywanym przedziale. Przyczyną może być stres, podróż, infekcja, zmiana wagi, intensywny sport lub ciąża.",

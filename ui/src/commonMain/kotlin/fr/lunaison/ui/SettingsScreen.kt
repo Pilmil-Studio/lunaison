@@ -8,6 +8,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +58,7 @@ import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
+import fr.lunaison.core.data.withSituation
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
@@ -62,6 +66,7 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.designsystem.dynamicColorsSupported
 import fr.lunaison.core.model.AgeGroup
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.ThemePalette
 import kotlinx.coroutines.launch
 import fr.lunaison.core.model.tr
@@ -101,8 +106,12 @@ fun SettingsScreen(
     var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
     var showPostpartumOffer by rememberSaveable { mutableStateOf(false) }
     var showPregnancyEndDate by rememberSaveable { mutableStateOf(false) }
+    // Situation choisie pendant que la fin de grossesse attend sa date (nom de Situation), null pour « Terminer le suivi ».
+    var situationTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPostpartumDate by rememberSaveable { mutableStateOf(false) }
     var pregnancyEndedOnDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var showImportSourceDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogSectionsChoice by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val notifications = rememberNotificationAccess()
@@ -116,7 +125,87 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
-        ProfilesSection(state, actions)
+        SectionTitle(tr("Ma situation", "My situation", pl = "Moja sytuacja", uk = "Моя ситуація", es = "Mi situación", de = "Meine Situation"))
+        LunaCard {
+            Text(tr("Tranche d'âge", "Age group", pl = "Grupa wiekowa", uk = "Вікова група", es = "Grupo de edad", de = "Altersgruppe"), style = MaterialTheme.typography.titleSmall)
+            ChoiceChips(
+                options = AgeGroup.entries,
+                label = { if (it == AgeGroup.UNDER_18) tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "Молодше 18 років", es = "Menos de 18 años", de = "Unter 18") else tr("18 ans ou plus", "18 or over", pl = "18 lat lub więcej", uk = "18 років або більше", es = "18 años o más", de = "18 oder älter") },
+                isSelected = { it == settings.baseline.ageGroup },
+                onToggle = { group ->
+                    actions.updateSettings {
+                        // Le partage est réservé aux adultes : on l'efface si la tranche change.
+                        it.copy(baseline = it.baseline.copy(ageGroup = group), partner = if (group == AgeGroup.ADULT) it.partner else null, showFertility = it.showFertility && group == AgeGroup.ADULT)
+                    }
+                },
+            )
+            Muted(tr("Elle règle les repères de cycle normal et l'accès au partage.", "It sets the normal cycle ranges and access to sharing.", pl = "Określa typowe zakresy cyklu i dostęp do udostępniania.", uk = "Вона визначає звичні межі циклу та доступ до обміну.", es = "Define los intervalos habituales del ciclo y el acceso a compartir.", de = "Sie legt die üblichen Zyklusbereiche und den Zugang zum Teilen fest."))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(tr6("Situation", "Situation", "Sytuacja", "Ситуація", "Situación", "Situation"), style = MaterialTheme.typography.titleSmall)
+            SituationPicker(
+                selected = settings.situation,
+                onSelect = { target ->
+                    when {
+                        target == settings.situation -> Unit
+                        // Quitter la grossesse passe par la date de fin, comme avant.
+                        settings.situation == Situation.PREGNANT -> {
+                            situationTarget = target.name
+                            showPregnancyEndDate = true
+                        }
+                        // La grossesse demande sa date de départ, le post-partum la date de naissance ou de fin.
+                        target == Situation.PREGNANT -> showPregnancyDate = true
+                        target == Situation.POSTPARTUM -> showPostpartumDate = true
+                        else -> actions.updateSettings { it.withSituation(target) }
+                    }
+                },
+            )
+            if (settings.situation == Situation.PREGNANT) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showPregnancyDate = true }) {
+                        Text(tr6("Modifier la date de départ", "Change the start date", "Zmień datę początkową", "Змінити початкову дату", "Cambiar la fecha de inicio", "Startdatum ändern"))
+                    }
+                    TextButton(onClick = {
+                        situationTarget = null
+                        showPregnancyEndDate = true
+                    }) {
+                        Text(tr6("Terminer le suivi", "End tracking", "Zakończ śledzenie", "Завершити відстеження", "Terminar el seguimiento", "Begleitung beenden"))
+                    }
+                }
+            }
+            if (settings.situation == Situation.POSTPARTUM && settings.postpartumSince != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showPostpartumDate = true }) {
+                        Text(tr6("Modifier la date", "Change the date", "Zmień datę", "Змінити дату", "Cambiar la fecha", "Datum ändern"))
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Réglage réservé aux adultes, désactivé par défaut ; l'activation passe par un avertissement.
+            if (settings.isAdult) {
+                SwitchRow(
+                    tr("Afficher la fenêtre fertile estimée", "Show estimated fertile window", pl = "Pokaż szacowane dni płodne", uk = "Показувати орієнтовне фертильне вікно", es = "Mostrar la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster anzeigen"),
+                    checked = settings.showFertility,
+                    onChange = { on -> if (on) confirmFertility = true else actions.updateSettings { it.copy(showFertility = false) } },
+                )
+            }
+            SwitchRow(
+                tr("Suivre les signes d'ovulation (glaire cervicale, température)", "Track ovulation signs (cervical mucus, temperature)", pl = "Śledź oznaki owulacji (śluz szyjkowy, temperatura)", uk = "Стежити за ознаками овуляції (цервікальний слиз, температура)", es = "Seguir los signos de ovulación (moco cervical, temperatura)", de = "Eisprungzeichen verfolgen (Zervixschleim, Temperatur)"),
+                checked = settings.trackOvulationSigns,
+                onChange = { on -> actions.updateSettings { it.copy(trackOvulationSigns = on) } },
+            )
+            Muted(tr("Permet de noter chaque jour l'aspect de la glaire et la température basale au réveil pour repérer l'ovulation.", "Allows logging cervical mucus and morning basal temperature to track ovulation signs.", pl = "Pozwala codziennie zapisywać wygląd śluzu i podstawową temperaturę ciała po przebudzeniu, aby rozpoznać owulację.", uk = "Дає змогу щодня записувати вигляд слизу та базальну температуру після пробудження, щоб відстежувати овуляцію.", es = "Permite anotar cada día el aspecto del moco y la temperatura basal al despertar para detectar la ovulación.", de = "Ermöglicht es, jeden Tag das Aussehen des Zervixschleims und die Basaltemperatur nach dem Aufwachen einzutragen, um den Eisprung zu erkennen."))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Même fenêtre que le lien en bas de la saisie du jour.
+            LunaButton(chooseSectionsLabel(), onClick = { showLogSectionsChoice = true }, style = LunaButtonStyle.Outlined)
+            Muted(tr6(
+                "Choisissez les sections affichées dans la saisie du jour : symptômes, humeur, glaires, contraception, médicaments, poids...",
+                "Choose which sections the daily log shows: symptoms, mood, discharge, contraception, medications, weight...",
+                "Wybierz sekcje widoczne w zapisie dnia: objawy, nastrój, śluz, antykoncepcja, leki, waga...",
+                "Оберіть розділи, які показує запис дня: симптоми, настрій, виділення, контрацепція, ліки, вага...",
+                "Elige las secciones que muestra el registro del día: síntomas, ánimo, flujo, anticoncepción, medicamentos, peso...",
+                "Wähle die Bereiche, die der Tageseintrag zeigt: Symptome, Stimmung, Ausfluss, Verhütung, Medikamente, Gewicht...",
+            ))
+        }
 
         SectionTitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
         LunaCard {
@@ -280,66 +369,6 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle(tr("Mon cycle", "My cycle", pl = "Mój cykl", uk = "Мій цикл", es = "Mi ciclo", de = "Mein Zyklus"))
-        LunaCard {
-            Text(tr("Tranche d'âge", "Age group", pl = "Grupa wiekowa", uk = "Вікова група", es = "Grupo de edad", de = "Altersgruppe"), style = MaterialTheme.typography.titleSmall)
-            ChoiceChips(
-                options = AgeGroup.entries,
-                label = { if (it == AgeGroup.UNDER_18) tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "Молодше 18 років", es = "Menos de 18 años", de = "Unter 18") else tr("18 ans ou plus", "18 or over", pl = "18 lat lub więcej", uk = "18 років або більше", es = "18 años o más", de = "18 oder älter") },
-                isSelected = { it == settings.baseline.ageGroup },
-                onToggle = { group ->
-                    actions.updateSettings {
-                        // Le partage est réservé aux adultes : on l'efface si la tranche change.
-                        it.copy(baseline = it.baseline.copy(ageGroup = group), partner = if (group == AgeGroup.ADULT) it.partner else null, showFertility = it.showFertility && group == AgeGroup.ADULT)
-                    }
-                },
-            )
-            Muted(tr("Elle règle les repères de cycle normal et l'accès au partage.", "It sets the normal cycle ranges and access to sharing.", pl = "Określa typowe zakresy cyklu i dostęp do udostępniania.", uk = "Вона визначає звичні межі циклу та доступ до обміну.", es = "Define los intervalos habituales del ciclo y el acceso a compartir.", de = "Sie legt die üblichen Zyklusbereiche und den Zugang zum Teilen fest."))
-            // Réglage réservé aux adultes, désactivé par défaut ; l'activation passe par un avertissement.
-            if (settings.isAdult) {
-                SwitchRow(
-                    tr("Afficher la fenêtre fertile estimée", "Show estimated fertile window", pl = "Pokaż szacowane dni płodne", uk = "Показувати орієнтовне фертильне вікно", es = "Mostrar la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster anzeigen"),
-                    checked = settings.showFertility,
-                    onChange = { on -> if (on) confirmFertility = true else actions.updateSettings { it.copy(showFertility = false) } },
-                )
-            }
-            SwitchRow(
-                tr("Suivre les signes d'ovulation (glaire cervicale, température)", "Track ovulation signs (cervical mucus, temperature)", pl = "Śledź oznaki owulacji (śluz szyjkowy, temperatura)", uk = "Стежити за ознаками овуляції (цервікальний слиз, температура)", es = "Seguir los signos de ovulación (moco cervical, temperatura)", de = "Eisprungzeichen verfolgen (Zervixschleim, Temperatur)"),
-                checked = settings.trackOvulationSigns,
-                onChange = { on -> actions.updateSettings { it.copy(trackOvulationSigns = on) } },
-            )
-            Muted(tr("Permet de noter chaque jour l'aspect de la glaire et la température basale au réveil pour repérer l'ovulation.", "Allows logging cervical mucus and morning basal temperature to track ovulation signs.", pl = "Pozwala codziennie zapisywać wygląd śluzu i podstawową temperaturę ciała po przebudzeniu, aby rozpoznać owulację.", uk = "Дає змогу щодня записувати вигляд слизу та базальну температуру після пробудження, щоб відстежувати овуляцію.", es = "Permite anotar cada día el aspecto del moco y la temperatura basal al despertar para detectar la ovulación.", de = "Ermöglicht es, jeden Tag das Aussehen des Zervixschleims und die Basaltemperatur nach dem Aufwachen einzutragen, um den Eisprung zu erkennen."))
-            SwitchRow(
-                tr("Cycles naturellement irréguliers (périménopause, SOPK…)", "Naturally irregular cycles (perimenopause, PCOS…)", pl = "Naturalnie nieregularne cykle (perimenopauza, PCOS…)", uk = "Природно нерегулярні цикли (перименопауза, СПКЯ…)", es = "Ciclos naturalmente irregulares (perimenopausia, SOP…)", de = "Natürlich unregelmäßige Zyklen (Perimenopause, PCOS…)"),
-                checked = settings.irregularCyclesMode,
-                onChange = { on -> actions.updateSettings { it.copy(irregularCyclesMode = on) } },
-            )
-            Muted(tr("Élargit les plages prévisionnelles sans alertes de retard anxiogènes (syndrome des ovaires polykystiques, arrêt de pilule, périménopause).", "Widens predicted ranges without alarming alerts (polycystic ovary syndrome, post-pill, perimenopause).", pl = "Poszerza przedziały prognoz bez niepokojących alertów o opóźnieniu (zespół policystycznych jajników, odstawienie tabletek, perimenopauza).", uk = "Розширює діапазони прогнозів без тривожних сповіщень про затримку (синдром полікістозних яєчників, припинення прийому таблеток, перименопауза).", es = "Amplía los intervalos de previsión sin alertas de retraso que generen ansiedad (síndrome de ovario poliquístico, abandono de la píldora, perimenopausia).", de = "Erweitert die Vorhersagebereiche ohne beunruhigende Verspätungswarnungen (polyzystisches Ovarialsyndrom, nach dem Absetzen der Pille, Perimenopause)."))
-            // Pendant le mode grossesse la pause ne se lève pas : l'interrupteur est remplacé par une phrase.
-            if (settings.pregnancyMode) {
-                Muted(tr("Les prévisions restent en pause tant que le mode grossesse est actif.", "Predictions stay paused while pregnancy mode is on.", pl = "Prognozy pozostają wstrzymane, dopóki tryb ciąży jest włączony.", uk = "Прогнози залишаються призупиненими, поки ввімкнено режим вагітності.", es = "Las previsiones siguen en pausa mientras el modo embarazo esté activo.", de = "Die Vorhersagen bleiben pausiert, solange der Schwangerschaftsmodus aktiv ist."))
-            } else {
-                SwitchRow(
-                    tr("Mettre les prévisions en pause (grossesse, allaitement, contraception)", "Pause predictions (pregnancy, breastfeeding, contraception)", pl = "Wstrzymaj prognozy (ciąża, karmienie piersią, antykoncepcja)", uk = "Призупинити прогнози (вагітність, годування груддю, контрацепція)", es = "Pausar las previsiones (embarazo, lactancia, anticoncepción)", de = "Vorhersagen pausieren (Schwangerschaft, Stillzeit, Verhütung)"),
-                    checked = settings.pausePredictions,
-                    onChange = { on -> actions.updateSettings { it.copy(pausePredictions = on, postpartumSince = if (on) it.postpartumSince else null, postpartumReturnDismissed = if (on) it.postpartumReturnDismissed else null) } },
-                )
-            }
-            SwitchRow(
-                tr("Mode grossesse (suivi SA / SG)", "Pregnancy mode (GA / weeks tracking)", pl = "Tryb ciąży (śledzenie tygodni)", uk = "Режим вагітності (відстеження тижнів)", es = "Modo embarazo (seguimiento por semanas)", de = "Schwangerschaftsmodus (SSW-Verfolgung)"),
-                checked = settings.pregnancyMode,
-                onChange = { on ->
-                    // L'activation passe par la saisie d'une date de départ ; la désactivation, par la date de fin.
-                    if (on) {
-                        showPregnancyDate = true
-                    } else {
-                        showPregnancyEndDate = true
-                    }
-                },
-            )
-            Muted(tr("Pendant la grossesse, les prévisions de règles et la fenêtre fertile sont en pause.", "During pregnancy, period predictions and the fertile window are paused.", pl = "W czasie ciąży prognozy miesiączki i dni płodne są wstrzymane.", uk = "Під час вагітності прогнози місячних і фертильне вікно призупинено.", es = "Durante el embarazo, las previsiones de la regla y la ventana fértil están en pausa.", de = "In der Schwangerschaft sind die Periodenvorhersagen und das fruchtbare Fenster pausiert."))
-        }
-
         SectionTitle(tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"))
         LunaCard {
             Muted(
@@ -430,18 +459,6 @@ fun SettingsScreen(
                     "Auch bei entsperrtem Telefon zeigen Erinnerungen nur „Lunaison“ und „Du hast eine Erinnerung“, ohne Aktionsknopf, und das Widget zeigt den Zyklustag nicht mehr an.",
                 ),
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LunaButton(tr("Tout effacer", "Erase everything", pl = "Usuń wszystko", uk = "Стерти все", es = "Borrar todo", de = "Alles löschen"), onClick = { confirmErase = true }, style = LunaButtonStyle.Quiet)
-            Muted(
-                tr6(
-                    "Supprime définitivement tout ce que Lunaison a enregistré sur ce téléphone.",
-                    "Permanently deletes everything Lunaison has saved on this phone.",
-                    "Trwale usuwa wszystko, co Lunaison zapisała na tym telefonie.",
-                    "Остаточно видаляє все, що Lunaison зберегла на цьому телефоні.",
-                    "Borra para siempre todo lo que Lunaison ha guardado en este teléfono.",
-                    "Löscht endgültig alles, was Lunaison auf diesem Telefon gespeichert hat.",
-                ),
-            )
         }
 
         SectionTitle(tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"))
@@ -452,12 +469,12 @@ fun SettingsScreen(
                 if (cloudBackupOptIn) {
                     Text(
                         tr(
-                            fr = "Tout est enregistré sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien. Les options de sauvegarde sont dans la section « Sauvegarde automatique » ci-dessous.",
-                            en = "Everything is saved on this phone. Lunaison has no Internet access and sends nothing. The backup options are in the \"Automatic backup\" section below.",
-                            pl = "Wszystko jest zapisane na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Opcje kopii zapasowej są w sekcji „Automatyczna kopia zapasowa” poniżej.",
-                            uk = "Усе зберігається на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає. Параметри резервного копіювання містяться в розділі «Автоматична резервна копія» нижче.",
-                            es = "Todo se guarda en este teléfono. Lunaison no tiene acceso a Internet y no envía nada. Las opciones de copia están en la sección «Copia de seguridad automática» de abajo.",
-                            de = "Alles wird auf diesem Handy gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Die Sicherungsoptionen findest du unten im Abschnitt „Automatische Sicherung“.",
+                            fr = "Tout est enregistré sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien. Les options de sauvegarde sont dans le bloc « Sauvegarde » ci-dessous.",
+                            en = "Everything is saved on this phone. Lunaison has no Internet access and sends nothing. The backup options are in the \"Backup\" block below.",
+                            pl = "Wszystko jest zapisane na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Opcje kopii zapasowej są w bloku „Kopia zapasowa” poniżej.",
+                            uk = "Усе зберігається на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає. Параметри резервного копіювання містяться в блоці «Резервне копіювання» нижче.",
+                            es = "Todo se guarda en este teléfono. Lunaison no tiene acceso a Internet y no envía nada. Las opciones de copia están en el bloque «Copia de seguridad» de abajo.",
+                            de = "Alles wird auf diesem Handy gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Die Sicherungsoptionen findest du unten im Block „Sicherung“.",
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -492,30 +509,36 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (encryptedBackupAvailable) {
+            if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DataSubtitle(tr6("Ne rien perdre", "Don't lose anything", "Nie stracić niczego", "Нічого не втратити", "No perder nada", "Nichts verlieren"))
-                Muted(
-                    tr6(
-                        "Si vous perdez ou changez de téléphone, une sauvegarde permet de tout retrouver. C'est un fichier protégé par un mot de passe que vous choisissez : rangez-le ailleurs que sur ce téléphone (ordinateur, clé USB, messagerie).",
-                        "If you lose or change your phone, a backup lets you get everything back. It is a file protected by a password you choose: keep it somewhere other than this phone (computer, USB stick, email).",
-                        "Jeśli zgubisz lub zmienisz telefon, kopia zapasowa pozwoli odzyskać wszystko. To plik chroniony wybranym przez ciebie hasłem: przechowuj go poza tym telefonem (komputer, pendrive, poczta).",
-                        "Якщо ви загубите або зміните телефон, резервна копія дозволить усе відновити. Це файл, захищений обраним вами паролем: зберігайте його не на цьому телефоні (комп'ютер, флешка, пошта).",
-                        "Si pierdes o cambias de teléfono, una copia te permite recuperarlo todo. Es un archivo protegido con una contraseña que tú eliges: guárdalo fuera de este teléfono (ordenador, memoria USB, correo).",
-                        "Wenn du dein Telefon verlierst oder wechselst, bringt eine Sicherung alles zurück. Es ist eine Datei, geschützt durch ein Passwort deiner Wahl: Bewahre sie außerhalb dieses Telefons auf (Computer, USB-Stick, E-Mail).",
-                    ),
-                )
-                EncryptedBackupButton(
-                    label = tr6("Sauvegarder mes données", "Back up my data", "Zapisz kopię moich danych", "Зберегти мої дані", "Guardar mis datos", "Meine Daten sichern"),
-                    fileName = "lunaison.pilmil",
-                    onProducePayload = { actions.exportBackup() },
-                    onResult = { importResultMessage = it },
-                )
-                RestoreBackupButton(
-                    label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
-                    onRestore = { actions.restoreBackup(it) },
-                    onResult = { importResultMessage = it },
-                )
+                DataSubtitle(tr6("Sauvegarde", "Backup", "Kopia zapasowa", "Резервне копіювання", "Copia de seguridad", "Sicherung"))
+                if (encryptedBackupAvailable) {
+                    Muted(
+                        tr6(
+                            "Si vous perdez ou changez de téléphone, une sauvegarde permet de tout retrouver. C'est un fichier protégé par un mot de passe que vous choisissez : rangez-le ailleurs que sur ce téléphone (ordinateur, clé USB, messagerie).",
+                            "If you lose or change your phone, a backup lets you get everything back. It is a file protected by a password you choose: keep it somewhere other than this phone (computer, USB stick, email).",
+                            "Jeśli zgubisz lub zmienisz telefon, kopia zapasowa pozwoli odzyskać wszystko. To plik chroniony wybranym przez ciebie hasłem: przechowuj go poza tym telefonem (komputer, pendrive, poczta).",
+                            "Якщо ви загубите або зміните телефон, резервна копія дозволить усе відновити. Це файл, захищений обраним вами паролем: зберігайте його не на цьому телефоні (комп'ютер, флешка, пошта).",
+                            "Si pierdes o cambias de teléfono, una copia te permite recuperarlo todo. Es un archivo protegido con una contraseña que tú eliges: guárdalo fuera de este teléfono (ordenador, memoria USB, correo).",
+                            "Wenn du dein Telefon verlierst oder wechselst, bringt eine Sicherung alles zurück. Es ist eine Datei, geschützt durch ein Passwort deiner Wahl: Bewahre sie außerhalb dieses Telefons auf (Computer, USB-Stick, E-Mail).",
+                        ),
+                    )
+                    EncryptedBackupButton(
+                        label = tr6("Sauvegarder mes données", "Back up my data", "Zapisz kopię moich danych", "Зберегти мої дані", "Guardar mis datos", "Meine Daten sichern"),
+                        fileName = "lunaison.pilmil",
+                        onProducePayload = { actions.exportBackup() },
+                        onResult = { importResultMessage = it },
+                    )
+                    RestoreBackupButton(
+                        label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                        onRestore = { actions.restoreBackup(it) },
+                        onResult = { importResultMessage = it },
+                    )
+                }
+                // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
+                if (autoBackupAvailable && !actions.isDecoy) {
+                    AutoBackupSettings()
+                }
             }
             if (importAvailable) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -539,36 +562,39 @@ fun SettingsScreen(
             importResultMessage?.let { msg ->
                 Muted(msg)
             }
-            var moreDataOptions by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { moreDataOptions = !moreDataOptions }) {
-                Text(
-                    if (moreDataOptions) {
-                        tr6("Moins d'options", "Fewer options", "Mniej opcji", "Менше параметрів", "Menos opciones", "Weniger Optionen")
-                    } else {
-                        tr6("Plus d'options", "More options", "Więcej opcji", "Більше параметрів", "Más opciones", "Weitere Optionen")
-                    },
-                )
-            }
-            if (moreDataOptions) {
-                LunaButton(
-                    tr6("Exporter un tableau (CSV)", "Export a spreadsheet (CSV)", "Eksportuj arkusz (CSV)", "Експортувати таблицю (CSV)", "Exportar una tabla (CSV)", "Tabelle exportieren (CSV)"),
-                    onClick = { exportCsv(csvFileName(state.exportProfileName)) },
-                    style = LunaButtonStyle.Outlined,
-                )
-                Muted(
-                    tr6(
-                        "Toutes vos journées dans un tableau, à ouvrir avec un tableur. Ce fichier n'est pas protégé par un mot de passe : ne le partagez qu'en connaissance de cause.",
-                        "All your days in a table, to open with a spreadsheet. This file has no password: only share it knowingly.",
-                        "Wszystkie dni w tabeli do otwarcia w arkuszu kalkulacyjnym. Ten plik nie ma hasła: udostępniaj go świadomie.",
-                        "Усі ваші дні в таблиці, яку можна відкрити в табличному редакторі. Цей файл не має пароля: діліться ним свідомо.",
-                        "Todos tus días en una tabla, para abrir con una hoja de cálculo. Este archivo no tiene contraseña: compártelo solo sabiendo lo que haces.",
-                        "Alle deine Tage in einer Tabelle, zum Öffnen mit einer Tabellenkalkulation. Diese Datei hat kein Passwort: Teile sie nur bewusst.",
-                    ),
-                )
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LunaButton(
+                tr6("Exporter un tableau (CSV)", "Export a spreadsheet (CSV)", "Eksportuj arkusz (CSV)", "Експортувати таблицю (CSV)", "Exportar una tabla (CSV)", "Tabelle exportieren (CSV)"),
+                onClick = { exportCsv(csvFileName(state.exportProfileName)) },
+                style = LunaButtonStyle.Outlined,
+            )
+            Muted(
+                tr6(
+                    "Toutes vos journées dans un tableau, à ouvrir avec un tableur. Ce fichier n'est pas protégé par un mot de passe : ne le partagez qu'en connaissance de cause.",
+                    "All your days in a table, to open with a spreadsheet. This file has no password: only share it knowingly.",
+                    "Wszystkie dni w tabeli do otwarcia w arkuszu kalkulacyjnym. Ten plik nie ma hasła: udostępniaj go świadomie.",
+                    "Усі ваші дні в таблиці, яку можна відкрити в табличному редакторі. Цей файл не має пароля: діліться ним свідомо.",
+                    "Todos tus días en una tabla, para abrir con una hoja de cálculo. Este archivo no tiene contraseña: compártelo solo sabiendo lo que haces.",
+                    "Alle deine Tage in einer Tabelle, zum Öffnen mit einer Tabellenkalkulation. Diese Datei hat kein Passwort: Teile sie nur bewusst.",
+                ),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LunaButton(tr("Tout effacer", "Erase everything", pl = "Usuń wszystko", uk = "Стерти все", es = "Borrar todo", de = "Alles löschen"), onClick = { confirmErase = true }, style = LunaButtonStyle.Quiet)
+            Muted(
+                tr6(
+                    "Supprime définitivement tout ce que Lunaison a enregistré sur ce téléphone.",
+                    "Permanently deletes everything Lunaison has saved on this phone.",
+                    "Trwale usuwa wszystko, co Lunaison zapisała na tym telefonie.",
+                    "Остаточно видаляє все, що Lunaison зберегла на цьому телефоні.",
+                    "Borra para siempre todo lo que Lunaison ha guardado en este teléfono.",
+                    "Löscht endgültig alles, was Lunaison auf diesem Telefon gespeichert hat.",
+                ),
+            )
         }
 
-        SectionTitle(tr6("Apparence", "Appearance", "Wygląd", "Вигляд", "Apariencia", "Erscheinungsbild"))
+        ProfilesSection(state, actions)
+
+        SectionTitle(tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"))
         LunaCard {
             Text(tr("Palette de couleurs", "Color palette", pl = "Paleta kolorów", uk = "Колірна палітра", es = "Paleta de colores", de = "Farbpalette"), style = MaterialTheme.typography.titleSmall)
             @OptIn(ExperimentalLayoutApi::class)
@@ -613,73 +639,15 @@ fun SettingsScreen(
                     )
                 }
             }
-        }
-
-        if (autoBackupAvailable && !actions.isDecoy) {
-            SectionTitle(
-                tr(
-                    "Sauvegarde automatique",
-                    "Automatic backup",
-                    pl = "Automatyczna kopia zapasowa",
-                    uk = "Автоматична резервна копія",
-                    es = "Copia de seguridad automática",
-                    de = "Automatische Sicherung",
+            Muted(
+                tr6(
+                    "La langue de Lunaison suit celle de votre téléphone.",
+                    "Lunaison's language follows your phone's language.",
+                    "Język Lunaison jest taki sam jak język telefonu.",
+                    "Мова Lunaison збігається з мовою вашого телефона.",
+                    "El idioma de Lunaison sigue el de tu teléfono.",
+                    "Die Sprache von Lunaison folgt der Sprache deines Telefons.",
                 ),
-            )
-            LunaCard {
-                AutoBackupSettings()
-            }
-        }
-
-        SectionTitle(
-            tr(
-                "Dans la même démarche",
-                "In the same spirit",
-                pl = "W tym samym duchu",
-                uk = "У тому ж дусі",
-                es = "En la misma línea",
-                de = "Im gleichen Sinne",
-            ),
-        )
-        LunaCard {
-            Text(
-                tr(
-                    "Applications libres, 100 % hors-ligne et respectueuses de votre santé.",
-                    "Free, 100% offline apps that respect your health and attention.",
-                    pl = "Wolne, w 100% działające offline aplikacje szanujące Twoje zdrowie i uwagę.",
-                    uk = "Вільні, на 100% офлайн-програми, що поважають ваше здоров'я та увагу.",
-                    es = "Aplicaciones libres, 100 % sin conexión que respetan tu salud y atención.",
-                    de = "Freie, 100 % Offline-Apps, die Ihre Gesundheit und Aufmerksamkeit respektieren.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CompanionAppRow(
-                badge = "🌿",
-                name = "Respire",
-                description = tr(
-                    "Pause de respiration & anti-doomscrolling, libre et sans compte",
-                    "Breathing pause & anti-doomscrolling, free and offline",
-                    pl = "Pauza oddechowa i ochrona przed doomscrollingiem, bez konta i offline",
-                    uk = "Дихальна пауза та захист від думскролінгу, вільна та офлайн",
-                    es = "Pausa de respiración y anti-doomscrolling, libre y sin conexión",
-                    de = "Atempause & Anti-Doomscrolling, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/respire/") },
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CompanionAppRow(
-                badge = "🛏️",
-                name = "Sommelle",
-                description = tr(
-                    "Accompagnement de l'insomnie chronique par TCC-I, libre et sans compte",
-                    "CBT-I accompaniment for chronic insomnia, free and offline",
-                    pl = "Wsparcie w przewlekłej bezsenności metodą CBT-I, bez konta i offline",
-                    uk = "Супровід при хронічному безсонні за методом КПТ-Б, вільна та офлайн",
-                    es = "Acompañamiento del insomnio crónico con TCC-I, libre y sin conexión",
-                    de = "KVT-I-Begleitung bei chronischer Schlaflosigkeit, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/sommelle/") },
             )
         }
 
@@ -752,6 +720,47 @@ fun SettingsScreen(
                     )
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DataSubtitle(tr("Dans la même démarche", "In the same spirit", pl = "W tym samym duchu", uk = "У тому ж дусі", es = "En la misma línea", de = "Im gleichen Sinne"))
+            Text(
+                tr(
+                    "Applications libres, 100 % hors-ligne et respectueuses de votre santé.",
+                    "Free, 100% offline apps that respect your health and attention.",
+                    pl = "Wolne, w 100% działające offline aplikacje szanujące Twoje zdrowie i uwagę.",
+                    uk = "Вільні, на 100% офлайн-програми, що поважають ваше здоров'я та увагу.",
+                    es = "Aplicaciones libres, 100 % sin conexión que respetan tu salud y atención.",
+                    de = "Freie, 100 % Offline-Apps, die Ihre Gesundheit und Aufmerksamkeit respektieren.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            CompanionAppRow(
+                badge = "🌿",
+                name = "Respire",
+                description = tr(
+                    "Pause de respiration & anti-doomscrolling, libre et sans compte",
+                    "Breathing pause & anti-doomscrolling, free and offline",
+                    pl = "Pauza oddechowa i ochrona przed doomscrollingiem, bez konta i offline",
+                    uk = "Дихальна пауза та захист від думскролінгу, вільна та офлайн",
+                    es = "Pausa de respiración y anti-doomscrolling, libre y sin conexión",
+                    de = "Atempause & Anti-Doomscrolling, frei und offline",
+                ),
+                onClick = { openLink(context, "https://pilmil-studio.github.io/respire/") },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CompanionAppRow(
+                badge = "🛏️",
+                name = "Sommelle",
+                description = tr(
+                    "Accompagnement de l'insomnie chronique par TCC-I, libre et sans compte",
+                    "CBT-I accompaniment for chronic insomnia, free and offline",
+                    pl = "Wsparcie w przewlekłej bezsenności metodą CBT-I, bez konta i offline",
+                    uk = "Супровід при хронічному безсонні за методом КПТ-Б, вільна та офлайн",
+                    es = "Acompañamiento del insomnio crónico con TCC-I, libre y sin conexión",
+                    de = "KVT-I-Begleitung bei chronischer Schlaflosigkeit, frei und offline",
+                ),
+                onClick = { openLink(context, "https://pilmil-studio.github.io/sommelle/") },
+            )
             PilmilLegalBlock()
         }
     }
@@ -851,7 +860,7 @@ fun SettingsScreen(
         PregnancyDateDialog(
             today = state.today,
             convention = TermConvention.forCurrentLanguage(),
-            current = null,
+            current = settings.pregnancyLmpDate.takeIf { settings.pregnancyMode },
             onConfirm = { lmp ->
                 showPregnancyDate = false
                 actions.updateSettings { it.startPregnancy(lmp) }
@@ -869,11 +878,40 @@ fun SettingsScreen(
             onConfirm = { endedOn ->
                 showPregnancyEndDate = false
                 pregnancyEndedOnDay = endedOn.toEpochDay()
-                actions.updateSettings { it.endPregnancy() }
+                val target = Situation.fromName(situationTarget)
+                situationTarget = null
+                actions.updateSettings { current ->
+                    val ended = current.endPregnancy()
+                    when {
+                        // « Terminer le suivi » : comme avant, la pause est gardée puis la proposition de post-partum suit.
+                        target == null -> ended
+                        target == Situation.POSTPARTUM -> ended.keepPostpartumPause(endedOn)
+                        else -> ended.withSituation(target)
+                    }
+                }
                 scheduleProtectionReminder(context, null)
-                showPostpartumOffer = true
+                if (target == null) showPostpartumOffer = true
             },
-            onDismiss = { showPregnancyEndDate = false },
+            onDismiss = {
+                showPregnancyEndDate = false
+                situationTarget = null
+            },
+        )
+    }
+    if (showPostpartumDate) {
+        // Choisie dans la liste ou corrigée après coup : la date de fin de grossesse ou de naissance.
+        PregnancyEndDateDialog(
+            today = state.today,
+            lmp = null,
+            initial = settings.postpartumSince ?: state.today,
+            title = postpartumDateTitle(),
+            message = postpartumDateMessage(),
+            onConfirm = { endedOn ->
+                showPostpartumDate = false
+                actions.updateSettings { it.withSituation(Situation.POSTPARTUM, postpartumSince = endedOn) }
+                scheduleProtectionReminder(context, null)
+            },
+            onDismiss = { showPostpartumDate = false },
         )
     }
     if (showPostpartumOffer) {
@@ -893,6 +931,14 @@ fun SettingsScreen(
         actions = actions,
         onResult = { importResultMessage = it },
     )
+
+    if (showLogSectionsChoice) {
+        LogSectionsDialog(
+            state = state,
+            onUpdateSettings = { transform -> actions.updateSettings(transform) },
+            onDismiss = { showLogSectionsChoice = false },
+        )
+    }
 
     if (confirmFertility) {
         AlertDialog(
@@ -931,6 +977,33 @@ fun SettingsScreen(
 private fun pinMatchesAny(pin: String, vararg hashes: String?): Boolean =
     hashes.any { it != null && AppSettings.verifyPin(pin, it) }
 
+/**
+ * Choix unique de la situation : une ligne par situation (cible tactile de 56 dp), le texte explicatif court
+ * n'apparaît que sous le choix actif.
+ */
+@Composable
+private fun SituationPicker(selected: Situation, onSelect: (Situation) -> Unit) {
+    Column(Modifier.fillMaxWidth().selectableGroup()) {
+        SettingsSituations.forEach { situation ->
+            val isSelected = situation == selected
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(situation) }),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = isSelected, onClick = null)
+                Text(situation.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            }
+            if (isSelected) {
+                Muted(situation.explanation)
+            }
+        }
+    }
+}
+
 /** Intertitre d'une carte de réglages : nomme ce que la personne veut faire, pas un format de fichier. */
 @Composable
 private fun DataSubtitle(text: String) {
@@ -938,7 +1011,7 @@ private fun DataSubtitle(text: String) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     // Toute la ligne est l'interrupteur (56 dp) ; le Switch lui-même n'est pas annoncé une seconde fois.
     Row(
         Modifier
