@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v13) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v14) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../13.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../14.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 13.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 14.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "13.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "14.json" }
     }
 
     @Test
-    fun `migration de v1 a v13 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v14 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -77,6 +77,7 @@ class DatabaseMigrationTest {
             assertEquals(6, rs.getInt("cupHours"))
             assertEquals(6, rs.getInt("padHours"))
             assertNull(rs.getString("postpartumSince"))
+            assertEquals("USUAL", rs.getString("situation"))
         }
     }
 
@@ -111,6 +112,57 @@ class DatabaseMigrationTest {
             assertEquals(6, rs.getInt("padHours"))
             assertNull(rs.getString("postpartumSince"))
         }
+    }
+
+    @Test
+    fun `la migration 13 vers 14 deduit la situation des reglages existants sans rien modifier d'autre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 13 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        // (id, pregnancyMode, pausePredictions, irregularCyclesMode, postpartumSince) -> situation attendue
+        // Les lignes supplémentaires n'existent qu'ici : la table des réglages n'en a qu'une dans l'appli.
+        val cases = listOf(
+            Triple("usuel", listOf(0, 0, 0, null), "USUAL"),
+            Triple("irregulier", listOf(0, 0, 1, null), "IRREGULAR"),
+            Triple("pause", listOf(0, 1, 0, null), "CONTINUOUS_CONTRACEPTION"),
+            Triple("pause et irregulier", listOf(0, 1, 1, null), "CONTINUOUS_CONTRACEPTION"),
+            Triple("post-partum", listOf(0, 1, 0, "'2026-09-01'"), "POSTPARTUM"),
+            Triple("post-partum et irregulier", listOf(0, 1, 1, "'2026-09-01'"), "POSTPARTUM"),
+            Triple("grossesse", listOf(1, 1, 0, null), "PREGNANT"),
+            Triple("grossesse, tout active", listOf(1, 1, 1, "'2026-09-01'"), "PREGNANT"),
+            // Une date gardée sans pause ne fait pas un post-partum.
+            Triple("date sans pause", listOf(0, 0, 0, "'2026-09-01'"), "USUAL"),
+        )
+        cases.forEachIndexed { index, (_, v, _) ->
+            db.execSQL(
+                "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                    "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                    "partnerChannel, dismissedAlerts, pregnancyMode, pausePredictions, irregularCyclesMode, postpartumSince) " +
+                    "VALUES (${index + 1}, 1, 'ADULT', NULL, 31, NULL, 1, 2, 'EVENING', '20:30', NULL, NULL, NULL, '', " +
+                    "${v[0]}, ${v[1]}, ${v[2]}, ${v[3] ?: "NULL"})",
+            )
+        }
+
+        val step = LunaisonDatabase.MIGRATIONS.single { it.startVersion == 13 && it.endVersion == 14 }
+        step.statements.forEach(db::execSQL)
+
+        cases.forEachIndexed { index, (label, _, expected) ->
+            conn.query("SELECT situation, ageGroup, usualCycleLength, onboarded FROM settings WHERE id = ${index + 1}") { rs ->
+                assertTrue(rs.next(), label)
+                assertEquals(expected, rs.getString("situation"), label)
+                // Les autres colonnes n'ont pas bougé.
+                assertEquals("ADULT", rs.getString("ageGroup"), label)
+                assertEquals(31, rs.getInt("usualCycleLength"), label)
+                assertEquals(1, rs.getInt("onboarded"), label)
+            }
+        }
+    }
+
+    @Test
+    fun `la migration 13 vers 14 sur une base sans ligne de reglages ne casse rien`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 13 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 13 }.statements.forEach(db::execSQL)
+        conn.query("SELECT COUNT(*) FROM settings") { rs -> rs.next(); assertEquals(0, rs.getInt(1)) }
     }
 
     @Test
@@ -161,7 +213,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v13`() {
+    fun `la base migree correspond exactement au schema Room v14`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -177,8 +229,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..12).toList(), steps.map { it.startVersion })
-        assertEquals((2..13).toList(), steps.map { it.endVersion })
+        assertEquals((1..13).toList(), steps.map { it.startVersion })
+        assertEquals((2..14).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 

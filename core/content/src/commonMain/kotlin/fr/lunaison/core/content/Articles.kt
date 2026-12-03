@@ -382,7 +382,7 @@ internal object ArticlesFr {
                 "Post-partum et allaitement",
                 listOf(
                     "Après un accouchement, le retour de couches varie beaucoup d'une personne à l'autre. L'allaitement exclusif et fréquent freine souvent la reprise de l'ovulation, mais une première ovulation peut survenir avant même le retour des règles.",
-                    "Pendant une grossesse, l'allaitement ou une contraception en continu, vous pouvez activer le mode Pause dans les Réglages. Lorsque les cycles reprennent de façon irrégulière, activez plutôt le mode Cycles naturellement irréguliers.",
+                    "Pendant une grossesse, l'allaitement ou une contraception en continu, choisissez la situation correspondante dans Réglages > Ma situation : les prévisions sont alors mises en pause. Lorsque les cycles reprennent de façon irrégulière, choisissez plutôt « Cycles irréguliers ».",
                 ),
             ),
         ),

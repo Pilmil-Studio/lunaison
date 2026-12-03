@@ -68,6 +68,7 @@ class BackupDocumentTest {
         pregnancyLmpDate = "2026-01-20",
         decoyPinHash = "pbkdf2\$cc\$dd",
         wipePinHash = "pbkdf2\$ee\$ff",
+        situation = "PREGNANT",
     )
 
     /** Ce que la sauvegarde ne contient jamais : les trois empreintes de codes PIN. */
@@ -125,6 +126,34 @@ class BackupDocumentTest {
         val oldBack = LunaisonBackup.decode(old).settings
         assertEquals(false, oldBack?.pregnancyMode)
         assertNull(oldBack?.pregnancyLmpDate)
+    }
+
+    @Test
+    fun `la situation est sauvegardee et relue telle quelle`() {
+        val json = LunaisonBackup.encode(BackupContent(logs, settings.copy(situation = "UNSPECIFIED")))
+        assertTrue(json.contains("\"situation\":\"UNSPECIFIED\""))
+        assertEquals("UNSPECIFIED", LunaisonBackup.decode(json).settings?.situation)
+    }
+
+    @Test
+    fun `une sauvegarde sans situation la deduit des drapeaux`() {
+        fun decodeWithout(entity: SettingsEntity): String? {
+            val json = LunaisonBackup.encode(BackupContent(logs, entity)).replace(",\"situation\":\"${entity.situation}\"", "")
+            assertFalse(json.contains("situation"))
+            return LunaisonBackup.decode(json).settings?.situation
+        }
+        val base = settings.copy(pregnancyMode = false, pausePredictions = false, irregularCyclesMode = false, pregnancyLmpDate = null)
+        assertEquals("USUAL", decodeWithout(base))
+        assertEquals("IRREGULAR", decodeWithout(base.copy(irregularCyclesMode = true)))
+        assertEquals("CONTINUOUS_CONTRACEPTION", decodeWithout(base.copy(pausePredictions = true)))
+        assertEquals("POSTPARTUM", decodeWithout(base.copy(pausePredictions = true, postpartumSince = "2026-03-01")))
+        assertEquals("PREGNANT", decodeWithout(base.copy(pausePredictions = true, pregnancyMode = true, pregnancyLmpDate = "2026-01-20")))
+    }
+
+    @Test
+    fun `une situation inconnue est remplacee par celle des drapeaux`() {
+        val json = LunaisonBackup.encode(BackupContent(logs, settings)).replace("\"situation\":\"PREGNANT\"", "\"situation\":\"AUTRE\"")
+        assertEquals("PREGNANT", LunaisonBackup.decode(json).settings?.situation)
     }
 
     @Test

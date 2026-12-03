@@ -1,5 +1,6 @@
 package fr.lunaison.core.data
 
+import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -59,7 +60,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 13
+    const val SCHEMA_VERSION = 14
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -121,6 +122,7 @@ object LunaisonBackup {
                 "padHours" to s.padHours,
                 "postpartumSince" to s.postpartumSince,
                 "postpartumReturnDismissed" to s.postpartumReturnDismissed,
+                "situation" to s.situation,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -302,6 +304,14 @@ object LunaisonBackup {
                 padHours = intOrNull("padHours") ?: 6,
                 postpartumSince = dateOrNull("postpartumSince"),
                 postpartumReturnDismissed = dateOrNull("postpartumReturnDismissed"),
+                // Absente des sauvegardes écrites avant la version 14 (ou valeur inconnue) : déduite des drapeaux.
+                situation = stringOrNull("situation")?.takeIf { Situation.fromName(it) != null }
+                    ?: Situation.infer(
+                        pregnancyMode = boolOr("pregnancyMode", false),
+                        pausePredictions = bool("pausePredictions"),
+                        irregularCyclesMode = bool("irregularCyclesMode"),
+                        hasPostpartumDate = dateOrNull("postpartumSince") != null,
+                    ).name,
             )
         }
 
