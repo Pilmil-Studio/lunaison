@@ -1,14 +1,29 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.cycle.CycleConfig
+import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.withSituation
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
+import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
 
-/** Les cinq écrans de l'accueil, dans l'ordre. */
-enum class OnboardingStep { WELCOME, AGE, CYCLE, LOCK, REMINDERS }
+/** Les six écrans de l'accueil, dans l'ordre. */
+enum class OnboardingStep { WELCOME, AGE, SITUATION, CYCLE, LOCK, REMINDERS }
+
+/**
+ * Ce que l'accueil a recueilli. [situation] vaut null quand rien n'a été répondu et qu'une situation existe déjà
+ * (accueil rouvert depuis les réglages) : elle n'est alors pas touchée.
+ * [pregnancyLmp] accompagne [Situation.PREGNANT], [postpartumSince] accompagne [Situation.POSTPARTUM].
+ */
+data class OnboardingResult(
+    val baseline: Baseline,
+    val situation: Situation? = null,
+    val pregnancyLmp: LocalDate? = null,
+    val postpartumSince: LocalDate? = null,
+)
 
 /**
  * Logique pure de l'accueil du premier lancement : enchaînement des écrans, valeurs proposées, réglage final.
@@ -34,16 +49,23 @@ object OnboardingFlow {
      */
     fun shouldShow(onboarded: Boolean): Boolean = !onboarded
 
-    /** Écran suivant, ou null après le dernier. L'écran du cycle est sauté quand un historique est déjà là (import). */
-    fun next(step: OnboardingStep, hasHistory: Boolean): OnboardingStep? {
+    /**
+     * L'écran « Votre cycle habituel » n'a pas de sens avec un historique déjà là (import), pendant une grossesse
+     * ni avec une contraception en continu (aucune règle attendue).
+     */
+    fun skipsCycleScreen(hasHistory: Boolean, situation: Situation?): Boolean =
+        hasHistory || situation == Situation.PREGNANT || situation == Situation.CONTINUOUS_CONTRACEPTION
+
+    /** Écran suivant, ou null après le dernier. L'écran du cycle est sauté selon [skipsCycleScreen]. */
+    fun next(step: OnboardingStep, hasHistory: Boolean, situation: Situation? = null): OnboardingStep? {
         val following = OnboardingStep.entries.getOrNull(step.ordinal + 1) ?: return null
-        return if (following == OnboardingStep.CYCLE && hasHistory) next(following, hasHistory) else following
+        return if (following == OnboardingStep.CYCLE && skipsCycleScreen(hasHistory, situation)) next(following, hasHistory, situation) else following
     }
 
     /** Écran précédent, ou null depuis le premier. */
-    fun previous(step: OnboardingStep, hasHistory: Boolean): OnboardingStep? {
+    fun previous(step: OnboardingStep, hasHistory: Boolean, situation: Situation? = null): OnboardingStep? {
         val before = OnboardingStep.entries.getOrNull(step.ordinal - 1) ?: return null
-        return if (before == OnboardingStep.CYCLE && hasHistory) previous(before, hasHistory) else before
+        return if (before == OnboardingStep.CYCLE && skipsCycleScreen(hasHistory, situation)) previous(before, hasHistory, situation) else before
     }
 
     /**
@@ -79,4 +101,22 @@ object OnboardingFlow {
         usualCycleLength = usualCycleLength ?: existing.usualCycleLength,
         usualPeriodLength = usualPeriodLength ?: existing.usualPeriodLength,
     )
+
+    /**
+     * Réglages enregistrés à la fin de l'accueil : l'accueil est terminé, le réglage de départ est posé, puis la
+     * situation pilote les drapeaux du moteur ([withSituation]). Une grossesse ou un post-partum sans date n'a pas de
+     * sens (l'accueil la demande) : sans date, ni dans la réponse ni déjà enregistrée, la situation reste « Je préfère
+     * ne pas dire ».
+     */
+    fun finalSettings(settings: AppSettings, result: OnboardingResult): AppSettings {
+        val base = settings.copy(onboarded = true, baseline = result.baseline)
+        val situation = result.situation ?: return base
+        val hasDate = when (situation) {
+            Situation.PREGNANT -> (result.pregnancyLmp ?: settings.pregnancyLmpDate) != null
+            Situation.POSTPARTUM -> (result.postpartumSince ?: settings.postpartumSince) != null
+            else -> true
+        }
+        if (!hasDate) return base.withSituation(Situation.UNSPECIFIED)
+        return base.withSituation(situation, result.pregnancyLmp, result.postpartumSince)
+    }
 }

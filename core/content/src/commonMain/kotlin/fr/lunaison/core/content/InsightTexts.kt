@@ -53,12 +53,12 @@ object InsightTexts {
             de = "die Periode",
         )
         Phase.FOLLICULAR -> tr(
-            fr = "la phase folliculaire",
-            en = "the follicular phase",
-            pl = "faza folikularna",
-            uk = "фолікулярна фаза",
-            es = "la fase folicular",
-            de = "die Follikelphase",
+            fr = "la période après les règles",
+            en = "the time after your period",
+            pl = "okres po miesiączce",
+            uk = "період після менструації",
+            es = "el periodo posterior a la regla",
+            de = "die Zeit nach der Periode",
         )
         Phase.OVULATION -> tr(
             fr = "la période autour de l'ovulation",
@@ -69,12 +69,12 @@ object InsightTexts {
             de = "die Zeit um den Eisprung",
         )
         Phase.LUTEAL -> tr(
-            fr = "la phase lutéale",
-            en = "the luteal phase",
-            pl = "faza lutealna",
-            uk = "лютеїнова фаза",
-            es = "la fase lútea",
-            de = "die Lutealphase",
+            fr = "la période avant les règles",
+            en = "the time before your period",
+            pl = "okres przed miesiączką",
+            uk = "період перед менструацією",
+            es = "el periodo previo a la regla",
+            de = "die Zeit vor der Periode",
         )
         Phase.LATE -> tr(
             fr = "le retard des règles",

@@ -357,7 +357,7 @@ internal object ArticlesEn {
                 "Postpartum and breastfeeding",
                 listOf(
                     "After childbirth, the return of periods varies widely. Exclusive, frequent breastfeeding often delays ovulation, yet a first ovulation can happen before the first bleed returns.",
-                    "During pregnancy, breastfeeding or continuous contraception, you can enable Pause mode in Settings. When cycles resume irregularly, switch on Naturally irregular cycles mode instead.",
+                    "During pregnancy, breastfeeding or continuous contraception, choose the matching situation in Settings > My situation: predictions are then paused. When cycles resume irregularly, choose \"Irregular cycles\" instead.",
                 ),
             ),
         ),

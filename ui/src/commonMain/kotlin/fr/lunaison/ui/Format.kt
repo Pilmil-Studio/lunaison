@@ -4,6 +4,7 @@ import fr.lunaison.core.cycle.Confidence
 import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.FertilityStatus
+import fr.lunaison.core.content.PhaseLabels
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.model.Language
 import fr.lunaison.core.model.minusDays
@@ -93,6 +94,12 @@ object Format {
 
     fun narrowWeekday(date: LocalDate): String = current.narrowWeekdays[date.dayOfWeek.ordinal].toString().uppercase()
 
+    /** Jour de la semaine abrégé sur trois lettres (« Jeu », « Thu »), pour les frises étroites. */
+    fun shortWeekday(date: LocalDate): String = rawDayOfWeek(date, current).take(3).capitalized()
+
+    /** Jour de la semaine à l'intérieur d'une phrase (« jeudi » en français, « Donnerstag » en allemand). */
+    fun weekdayInSentence(date: LocalDate): String = rawDayOfWeek(date, current)
+
     fun dayMonth(date: LocalDate): String = rawDayMonth(date, current)
 
     /** Date complète avec l'année (« 5 décembre 2026 »), pour une échéance qui peut tomber l'an prochain. */
@@ -138,6 +145,16 @@ object Format {
         else -> weekday(date)
     }
 
+    /** Nom court de la phase en langage courant, pour les endroits serrés (anneau, légende, pastilles, calendrier). */
+    fun phaseShort(phase: Phase): String = PhaseLabels.short(phase)
+
+    /** Nom complet de la phase, avec le terme médical entre parenthèses, pour les titres de fiches et de cartes. */
+    fun phaseTitle(phase: Phase): String = PhaseLabels.title(phase)
+
+    /**
+     * Vocabulaire médical des phases, réservé au bilan pour un soignant (ReportDocument, HealthReportScreen).
+     * Ailleurs dans l'interface, utiliser [phaseShort] ou [phaseTitle].
+     */
     fun phaseName(phase: Phase): String = when (phase) {
         Phase.MENSTRUAL -> tr("Règles", "Period", "Miesiączka", "Менструація", "Menstruación", "Periode")
         Phase.FOLLICULAR -> tr("Phase folliculaire", "Follicular phase", "Faza folikularna", "Фолікулярна фаза", "Fase folicular", "Follikelphase")
