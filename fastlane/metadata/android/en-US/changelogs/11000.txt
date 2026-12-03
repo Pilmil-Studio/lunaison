@@ -1,0 +1,7 @@
+• Reorganised Home: one card at a time and the next 7 days.
+• Your situation in a single choice, settings sorted by need.
+• Choose what you log each day.
+• Cycle phases in plain language.
+• Import drip CSV exports without overwriting your entries.
+• More readable curves and a fix on the passcode screen.
+• Alpha version: your feedback is precious.

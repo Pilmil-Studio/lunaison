@@ -1,0 +1,7 @@
+• Neu geordnete Startseite: eine Karte auf einmal und die nächsten 7 Tage.
+• Deine Situation mit einer Auswahl, Einstellungen nach Bedarf sortiert.
+• Wähle, was du täglich einträgst.
+• Zyklusphasen in einfacher Sprache.
+• Import von drip-CSV-Dateien, ohne Einträge zu überschreiben.
+• Besser lesbare Kurven und Korrektur am Code-Bildschirm.
+• Alpha-Version: Dein Feedback ist willkommen.
