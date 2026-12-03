@@ -61,7 +61,7 @@ class UpcomingFriezeTest {
         assertEquals("Règles probables à partir de lundi", upcomingChangeText(UpcomingChange.PeriodLikely(LocalDate.of(2026, 11, 23))))
         assertEquals("Pas de changement de phase cette semaine", upcomingChangeText(UpcomingChange.NoChange))
         assertEquals(
-            "Phase folliculaire à partir de jeudi",
+            "À partir de jeudi : Après les règles",
             upcomingChangeText(UpcomingChange.PhaseChange(LocalDate.of(2026, 11, 19), Phase.FOLLICULAR)),
         )
     }
