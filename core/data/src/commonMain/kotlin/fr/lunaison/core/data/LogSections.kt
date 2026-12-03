@@ -1,7 +1,6 @@
 package fr.lunaison.core.data
 
 import fr.lunaison.core.model.AgeGroup
-import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.Situation
@@ -18,7 +17,7 @@ import kotlinx.datetime.LocalDate
  * ([defaultLogSections]) tant que la personne n'a pas fait de choix pour elle ([AppSettings.logSectionChoices]).
  */
 
-/** Fenêtre, en jours jusqu'à aujourd'hui compris, des habitudes de saisie (glaires inhabituelles, ordre d'usage). */
+/** Fenêtre, en jours jusqu'à aujourd'hui compris, des habitudes de saisie (ordre d'usage). */
 const val LOG_SECTIONS_LOOKBACK_DAYS = 60
 
 /** Vrai si [date] tombe dans les [LOG_SECTIONS_LOOKBACK_DAYS] derniers jours, aujourd'hui compris. */
@@ -27,8 +26,7 @@ private fun isRecent(date: LocalDate, today: LocalDate): Boolean =
 
 /**
  * Sections visibles par défaut, tant que la personne n'a rien choisi :
- * - Glaires / pertes : si le suivi des signes d'ovulation est actif, ou si des glaires « Inhabituelles » ont été notées
- *   dans les 60 derniers jours (un repère de santé qu'on ne veut pas perdre de vue) ;
+ * - Glaires / pertes : toujours visible (des pertes inhabituelles sont un repère de santé à ne pas perdre de vue) ;
  * - Température basale : si le suivi des signes d'ovulation est actif ;
  * - Contraception : en situation « contraception en continu », avec un rappel de pilule ou de traitement actif,
  *   ou si une contraception a déjà été notée ;
@@ -46,8 +44,8 @@ fun defaultLogSections(
 ): Set<LogSection> =
     LogSection.entries.filterTo(LinkedHashSet<LogSection>()) { section ->
         when (section) {
-            LogSection.MUCUS -> settings.trackOvulationSigns ||
-                logs.any { it.mucus == CervicalMucus.UNUSUAL && isRecent(it.date, today) }
+            // Toujours visible par défaut : des pertes inhabituelles sont un signal à repérer chaque jour.
+            LogSection.MUCUS -> true
             LogSection.TEMPERATURE -> settings.trackOvulationSigns
             LogSection.PILL -> settings.situation == Situation.CONTINUOUS_CONTRACEPTION ||
                 (remindersApply && settings.reminders.medicationReminder) ||
