@@ -96,7 +96,7 @@ fun InsightsScreen(
             SectionTitle(tr("Votre cycle, phase par phase", "Your cycle, phase by phase", pl = "Twój cykl, faza po fazie", uk = "Ваш цикл, фаза за фазою", es = "Tu ciclo, fase por fase", de = "Dein Zyklus, Phase für Phase"))
             phasePatterns.forEach { pattern ->
                 LunaCard {
-                    Text(Format.phaseName(pattern.phase), style = MaterialTheme.typography.titleMedium)
+                    Text(Format.phaseTitle(pattern.phase), style = MaterialTheme.typography.titleMedium)
                     Text(
                         tr("Revenu lors de vos derniers cycles pendant cette phase :", "Observed across your recent cycles during this phase:", pl = "Pojawiało się w ostatnich cyklach w tej fazie:", uk = "Траплялося в останніх циклах під час цієї фази:", es = "Se ha repetido en tus últimos ciclos durante esta fase:", de = "In deinen letzten Zyklen in dieser Phase aufgetreten:"),
                         style = MaterialTheme.typography.bodySmall,

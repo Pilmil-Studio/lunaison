@@ -66,7 +66,6 @@ import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.designsystem.LunaColors
-import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
@@ -337,15 +336,16 @@ private fun ProfileContent(
             // Le leurre ne propose jamais la restauration d'une vraie copie.
             value = if (firstLaunch && !decoy) readRestoreOffer(platformContext) else null
         }
-        fun finish(baseline: Baseline, log: Boolean) {
+        fun finish(result: OnboardingResult, log: Boolean) {
             if (log) localLink = LINK_LOG
             replayWelcome = false
-            actions.updateSettings { it.copy(onboarded = true, baseline = baseline) }
+            // Réglage de départ, puis situation : elle pilote la pause, le mode irrégulier et le mode grossesse.
+            actions.updateSettings { OnboardingFlow.finalSettings(it, result) }
         }
         OnboardingScreen(
             today = today,
-            onFinish = { baseline -> finish(baseline, log = false) },
-            onFinishAndLog = { baseline -> finish(baseline, log = true) },
+            onFinish = { result -> finish(result, log = false) },
+            onFinishAndLog = { result -> finish(result, log = true) },
             onFinishAsPartner = { snapshot ->
                 replayWelcome = false
                 actions.updateSettings {
@@ -433,7 +433,7 @@ interface Actions {
     fun deleteProfile(id: String) {}
 
     /**
-     * Lit un fichier d'import (Calendrier des règles Zip ou JSON, CSV Lunaison) en mémoire sans rien écrire.
+     * Lit un fichier d'import (Calendrier des règles Zip ou JSON, CSV Lunaison ou drip.) en mémoire sans rien écrire.
      * Il n'existe aucune action qui écrive un import sans passer par [planImport] puis [applyImport].
      */
     suspend fun previewFile(bytes: ByteArray, password: String? = null): ImportPreview =
@@ -475,6 +475,12 @@ class RepositoryActions(
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
+
+    override suspend fun previewFile(bytes: ByteArray, password: String?): ImportPreview =
+        withContext(Dispatchers.Default) { previewAuto(bytes, password) }
+    override suspend fun previewClue(bytes: ByteArray, password: String?): ImportPreview = previewClueFile(bytes, password)
+    override suspend fun planImport(preview: ImportPreview): ImportPlan = repository.planImport(preview)
+    override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 
     /** La sauvegarde contient tous les profils. */
     override suspend fun exportBackup(): String = profiles.exportBackupJson()
@@ -656,6 +662,7 @@ private fun MainScaffold(
                     },
                     onBack = { navController.popBackStack() },
                     onPersist = { log -> actions.save(log) },
+                    onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
             composable("fiche/{id}") { entry ->

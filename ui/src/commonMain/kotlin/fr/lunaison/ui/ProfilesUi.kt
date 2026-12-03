@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
@@ -141,6 +142,32 @@ fun ProfileSwitcher(state: AppState, actions: Actions, modifier: Modifier = Modi
             }
         }
     }
+}
+
+/** « Léa · jour 12 » : le prénom du profil actif et le jour du cycle, pour ne jamais confondre deux profils. */
+internal fun profileDayLabel(name: String, dayOfCycle: Int): String =
+    "$name · " + tr("jour $dayOfCycle", "day $dayOfCycle", pl = "dzień $dayOfCycle", uk = "день $dayOfCycle", es = "día $dayOfCycle", de = "Tag $dayOfCycle")
+
+/** Version dite en toutes lettres, pour les lecteurs d'écran (le point médian n'est pas lu de façon fiable). */
+internal fun profileDayDescription(name: String, dayOfCycle: Int): String =
+    tr("$name, jour $dayOfCycle du cycle", "$name, cycle day $dayOfCycle", pl = "$name, dzień cyklu $dayOfCycle", uk = "$name, день циклу $dayOfCycle", es = "$name, día $dayOfCycle del ciclo", de = "$name, Zyklustag $dayOfCycle")
+
+/**
+ * En tête de l'accueil, sous la pastille de sélection : prénom du profil actif et jour du cycle. Seulement avec au
+ * moins deux profils, et seulement quand un jour de cycle existe (ni pause, ni grossesse, ni cycle encore inconnu).
+ */
+@Composable
+fun ActiveProfileDay(state: AppState, modifier: Modifier = Modifier) {
+    if (!state.hasSeveralProfiles) return
+    val name = state.activeProfile?.name ?: return
+    if (state.settings.pausePredictions || state.settings.pregnancyMode) return
+    val day = (state.cycle as? CycleState.Known)?.dayOfCycle ?: return
+    Text(
+        profileDayLabel(name, day),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 2,
+        modifier = modifier.semantics { contentDescription = profileDayDescription(name, day) },
+    )
 }
 
 /** Ligne discrète des réglages d'un profil secondaire : les rappels restent ceux du profil principal. */
@@ -271,12 +298,12 @@ fun ProfilesSection(state: AppState, actions: Actions) {
         }
         Muted(
             tr(
-                "Les réglages « Mon cycle » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
-                "The \"My cycle\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
-                pl = "Ustawienia „Mój cykl” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
-                uk = "Налаштування «Мій цикл» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
-                es = "Los ajustes «Mi ciclo» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
-                de = "Die Einstellungen „Mein Zyklus“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
+                "Les réglages « Ma situation » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
+                "The \"My situation\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
+                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
+                uk = "Налаштування «Моя ситуація» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
+                es = "Los ajustes «Mi situación» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
+                de = "Die Einstellungen „Meine Situation“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
             ),
         )
     }

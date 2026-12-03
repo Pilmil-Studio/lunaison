@@ -127,6 +127,8 @@ fun LearnScreen(
 
         if (selectedCategory == LearnCategory.ALL && state != null) {
             val contextualIds = buildList {
+                // La fiche liée à la situation passe en premier.
+                situationGuideId(state.settings.situation, state.settings.baseline.ageGroup)?.let { add(it) }
                 val known = state.predictedKnown
                 when (known?.phase) {
                     Phase.MENSTRUAL -> {
@@ -326,6 +328,14 @@ private fun LearnEntryCard(id: String, onArticle: (String) -> Unit) {
         return
     }
     when (id) {
+        "contraception" -> LunaCard(modifier = Modifier.clickable(role = Role.Button) { onArticle("contraception") }) {
+            Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
+            Text(
+                contraceptionGuideSummary(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         "endometriose" -> LunaCard(modifier = Modifier.clickable(role = Role.Button) { onArticle("endometriose") }) {
             Text(tr("Endométriose & douleurs pelviennes", "Endometriosis & pelvic pain", pl = "Endometrioza i ból miednicy", uk = "Ендометріоз і тазовий біль", es = "Endometriosis y dolor pélvico", de = "Endometriose und Beckenschmerzen"), style = MaterialTheme.typography.titleMedium)
             Text(

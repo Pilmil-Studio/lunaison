@@ -153,7 +153,7 @@ fun CycleRingLegend(current: Phase, showFertility: Boolean, modifier: Modifier =
                 Box(Modifier.size(10.dp).clip(CircleShape).background(phaseColor(phase, colors)))
                 val style = MaterialTheme.typography.labelSmall
                 Text(
-                    Format.phaseName(phase),
+                    Format.phaseShort(phase),
                     style = if (phase == current) style.copy(fontWeight = FontWeight.ExtraBold) else style,
                 )
             }
@@ -196,7 +196,7 @@ internal fun ringDescription(cycle: CycleState.Known, showFertility: Boolean, ir
         es = "Día ${cycle.dayOfCycle} del ciclo",
         de = "Zyklustag ${cycle.dayOfCycle}",
     )
-    val parts = mutableListOf(day, Format.phaseName(cycle.phase))
+    val parts = mutableListOf(day, Format.phaseShort(cycle.phase))
     when {
         cycle.inPeriod -> Unit
         cycle.daysLate > 0 -> parts += Format.nextPeriod(cycle)
@@ -271,7 +271,7 @@ fun CycleRing(
             )
             Text("${cycle.dayOfCycle}", style = MaterialTheme.typography.numberLarge)
             Text(
-                Format.phaseName(cycle.phase),
+                Format.phaseShort(cycle.phase),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )

@@ -37,14 +37,19 @@ internal fun intimacySummary(log: DayLog) = joinSummary(
     IntimacyKind.entries.filter { it in log.intimacy }.map { it.label } + listOfNotNull(log.libido?.label),
 )
 
-internal fun measuresSummary(log: DayLog): String = joinSummary(
-    listOfNotNull(
+/** Poids et température basale (les médicaments ont leur propre section). */
+// Pas de joinSummary ici : sa mise en minuscule écrirait « °c ».
+internal fun measuresSummary(log: DayLog): String {
+    val items = listOfNotNull(
         log.weight?.let { "${ReportText.decimal(it.toDouble())} kg" },
         log.basalTemperature?.let { "${ReportText.decimal(it.toDouble())} °C" },
-    ) + MedicationKind.entries.filter { it in log.medications }.map { it.label },
-)
+    )
+    return if (items.isEmpty()) nothingLogged() else items.joinToString(", ")
+}
+
+internal fun medicationsSummary(log: DayLog) = joinSummary(MedicationKind.entries.filter { it in log.medications }.map { it.label })
 
 internal fun noteSummary(log: DayLog): String =
     if (log.note.isBlank()) nothingLogged() else log.note.trim().lineSequence().first()
 
-internal fun hasMeasures(log: DayLog) = log.weight != null || log.basalTemperature != null || log.medications.isNotEmpty()
+internal fun hasMeasures(log: DayLog) = log.weight != null || log.basalTemperature != null
