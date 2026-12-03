@@ -268,11 +268,11 @@ private fun MucusStageRow(stage: String, texture: String) {
 
 @Composable
 fun HormoneCurvesDiagram() {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val estrogenColor = if (isDark) Color(0xFF66C79F) else Color(0xFF2E7D5E)
-    val progesteroneColor = if (isDark) Color(0xFFF08A78) else Color(0xFFC04E3A)
-    val lhColor = if (isDark) Color(0xFFF4C554) else Color(0xFFD49B24)
-    val baselineColor = MaterialTheme.colorScheme.outlineVariant
+    val colors = MaterialTheme.colorScheme
+    val estrogenColor = colors.tertiary
+    val progesteroneColor = colors.secondary
+    val lhColor = colors.primary
+    val baselineColor = colors.outlineVariant
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionTitle(tr("La courbe des hormones (cycle de 28 jours)", "Hormone level curves (28-day cycle)", pl = "Krzywe hormonów (cykl 28-dniowy)", uk = "Криві гормонів (28-денний цикл)", es = "La curva de las hormonas (ciclo de 28 días)", de = "Die Hormonkurven (28-Tage-Zyklus)"))
@@ -331,7 +331,7 @@ fun HormoneCurvesDiagram() {
                     strokeWidth = 1.dp.toPx(),
                 )
 
-                // 1. Œstrogènes (Vert sauge / émeraude - Trait continu)
+                // 1. Œstrogènes (trait continu)
                 val estrogenPoints = listOf(
                     Offset(x(1f), y(0.12f)),
                     Offset(x(5f), y(0.16f)),
@@ -346,7 +346,7 @@ fun HormoneCurvesDiagram() {
                 )
                 drawSmoothCurve(estrogenPoints, estrogenColor, 3.dp.toPx())
 
-                // 2. Progestérone (Terracotta chaud - Trait tireté pour accessibilité daltonisme WCAG 1.4.1)
+                // 2. Progestérone (trait tireté)
                 val progesteronePoints = listOf(
                     Offset(x(1f), y(0.06f)),
                     Offset(x(12f), y(0.06f)),
@@ -361,7 +361,7 @@ fun HormoneCurvesDiagram() {
                 val progDash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 8f), 0f)
                 drawSmoothCurve(progesteronePoints, progesteroneColor, 3.dp.toPx(), pathEffect = progDash)
 
-                // 3. Pic de LH (Ambre doré - Trait pointillé)
+                // 3. Pic de LH (trait pointillé)
                 val lhPoints = listOf(
                     Offset(x(1f), y(0.08f)),
                     Offset(x(11f), y(0.08f)),
