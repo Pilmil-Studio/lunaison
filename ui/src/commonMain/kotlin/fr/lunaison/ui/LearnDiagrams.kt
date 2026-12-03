@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -273,6 +274,9 @@ fun HormoneCurvesDiagram() {
     val progesteroneColor = colors.secondary
     val lhColor = colors.primary
     val baselineColor = colors.outlineVariant
+    val density = LocalDensity.current
+    val progDash = with(density) { PathEffect.dashPathEffect(floatArrayOf(14.dp.toPx(), 8.dp.toPx())) }
+    val lhDots = with(density) { PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx())) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionTitle(tr("La courbe des hormones (cycle de 28 jours)", "Hormone level curves (28-day cycle)", pl = "Krzywe hormonów (cykl 28-dniowy)", uk = "Криві гормонів (28-денний цикл)", es = "La curva de las hormonas (ciclo de 28 días)", de = "Die Hormonkurven (28-Tage-Zyklus)"))
@@ -358,7 +362,6 @@ fun HormoneCurvesDiagram() {
                     Offset(x(26.5f), y(0.24f)),
                     Offset(x(28f), y(0.06f)),
                 )
-                val progDash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 8f), 0f)
                 drawSmoothCurve(progesteronePoints, progesteroneColor, 3.dp.toPx(), pathEffect = progDash)
 
                 // 3. Pic de LH (trait pointillé)
@@ -371,7 +374,6 @@ fun HormoneCurvesDiagram() {
                     Offset(x(16f), y(0.08f)),
                     Offset(x(28f), y(0.08f)),
                 )
-                val lhDots = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 6f), 0f)
                 drawSmoothCurve(lhPoints, lhColor, 2.5.dp.toPx(), pathEffect = lhDots)
             }
 
@@ -397,11 +399,13 @@ fun HormoneCurvesDiagram() {
             )
             HormoneLegendItem(
                 color = progesteroneColor,
+                pattern = progDash,
                 name = tr("Progestérone (Ligne tiretée)", "Progesterone (Dashed line)", pl = "Progesteron (linia przerywana)", uk = "Прогестерон (штрихова лінія)", es = "Progesterona (línea discontinua)", de = "Progesteron (gestrichelte Linie)"),
                 role = tr("Pic en milieu de phase lutéale (sécrétée par le corps jaune). Maintient l'endomètre réceptif pour une éventuelle nidation. Sa chute déclenche les règles.", "Peaks in mid-luteal phase (secreted by corpus luteum). Maintains endometrial readiness for implantation. Its drop triggers menstruation.", pl = "Szczyt w środku fazy lutealnej (wydzielany przez ciałko żółte). Utrzymuje endometrium gotowe na ewentualne zagnieżdżenie. Jego spadek wywołuje miesiączkę.", uk = "Пік у середині лютеїнової фази (виробляється жовтим тілом). Підтримує ендометрій готовим до можливої імплантації. Його падіння запускає менструацію.", es = "Pico a mitad de la fase lútea (secretada por el cuerpo lúteo). Mantiene el endometrio receptivo para una posible implantación. Su descenso desencadena la regla.", de = "Höhepunkt in der Mitte der Lutealphase (vom Gelbkörper gebildet). Hält die Gebärmutterschleimhaut für eine mögliche Einnistung aufnahmebereit. Sein Abfall löst die Periode aus."),
             )
             HormoneLegendItem(
                 color = lhColor,
+                pattern = lhDots,
                 name = tr("Pic de LH (Ligne pointillée)", "LH surge (Dotted line)", pl = "Szczyt LH (linia kropkowana)", uk = "Пік ЛГ (пунктирна лінія)", es = "Pico de LH (línea de puntos)", de = "LH-Gipfel (gepunktete Linie)"),
                 role = tr("Décharge brève et intense à J13-J14 qui déclenche l'expulsion de l'ovule par le follicule en 24 à 36 heures.", "Brief, intense surge at Days 13-14 that triggers egg release within 24 to 36 hours.", pl = "Krótki, intensywny wyrzut w dniach 13-14, który w ciągu 24 do 36 godzin powoduje uwolnienie komórki jajowej z pęcherzyka.", uk = "Короткий інтенсивний викид на 13-14-й день, що протягом 24-36 годин спричиняє вивільнення яйцеклітини з фолікула.", es = "Descarga breve e intensa en los días 13-14 que desencadena la expulsión del óvulo por el folículo en 24 a 36 horas.", de = "Kurze, intensive Ausschüttung an den Tagen 13 und 14, die innerhalb von 24 bis 36 Stunden die Freisetzung der Eizelle aus dem Follikel auslöst."),
             )
@@ -437,7 +441,7 @@ private fun DrawScope.drawSmoothCurve(
 }
 
 @Composable
-private fun HormoneLegendItem(color: Color, name: String, role: String) {
+private fun HormoneLegendItem(color: Color, name: String, role: String, pattern: PathEffect? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -445,12 +449,16 @@ private fun HormoneLegendItem(color: Color, name: String, role: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 5.dp)
-                .size(10.dp)
-                .background(color, CircleShape),
-        )
+        Canvas(Modifier.padding(top = 5.dp).size(width = 34.dp, height = 10.dp)) {
+            drawLine(
+                color = color,
+                start = Offset(2.dp.toPx(), center.y),
+                end = Offset(size.width - 2.dp.toPx(), center.y),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = pattern,
+            )
+        }
         Column {
             Text(name, style = MaterialTheme.typography.titleSmall)
             Text(role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
