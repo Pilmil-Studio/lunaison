@@ -89,6 +89,11 @@ data class SettingsEntity(
     val postpartumReturnDismissed: String? = null,
     /** Situation choisie ([fr.lunaison.core.model.Situation]) : elle pilote la pause, le mode irrégulier et le mode grossesse. */
     val situation: String = "USUAL",
+    /**
+     * Choix des sections de la saisie du jour, séparés par des virgules : « mucus » pour afficher, « -weight » pour
+     * masquer ([fr.lunaison.core.model.LogSection.id]). Vide : valeurs par défaut pour toutes les sections.
+     */
+    val logSections: String = "",
 )
 
 /**
@@ -161,7 +166,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 14, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 15, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -169,7 +174,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 14, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 15, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -272,6 +277,11 @@ abstract class LunaisonDatabase : RoomDatabase() {
                     "WHEN pausePredictions = 1 THEN 'CONTINUOUS_CONTRACEPTION' " +
                     "WHEN irregularCyclesMode = 1 THEN 'IRREGULAR' " +
                     "ELSE 'USUAL' END",
+            ),
+            // Version 15 : choix des sections de la saisie du jour (vide : valeurs par défaut, rien n'est masqué ni forcé).
+            SqlMigration(
+                14, 15,
+                "ALTER TABLE settings ADD COLUMN logSections TEXT NOT NULL DEFAULT ''",
             ),
         )
     }

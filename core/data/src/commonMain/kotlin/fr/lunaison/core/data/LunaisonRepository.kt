@@ -16,6 +16,7 @@ import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PartnerSnapshot
 import fr.lunaison.core.model.PillStatus
+import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.ThemePalette
@@ -114,6 +115,11 @@ data class AppSettings(
      * ([reconcileSituation], appliqué à chaque mise à jour des réglages).
      */
     val situation: Situation = Situation.USUAL,
+    /**
+     * Choix de la personne pour les sections de la saisie du jour (« Choisir ce que je note ») : vrai pour afficher,
+     * faux pour masquer. Une section absente suit sa valeur par défaut ([defaultLogSections]). Propre à chaque profil.
+     */
+    val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -506,6 +512,7 @@ internal fun SettingsEntity.toModel() = AppSettings(
     postpartumReturnDismissed = postpartumReturnDismissed?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     // Valeur absente ou inconnue : on la déduit des drapeaux, comme pour une base d'avant la version 14.
     situation = Situation.fromName(situation) ?: inferredSituation(),
+    logSectionChoices = LogSection.parseChoices(logSections),
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -550,6 +557,7 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     postpartumSince = postpartumSince?.toString(),
     postpartumReturnDismissed = postpartumReturnDismissed?.toString(),
     situation = situation.name,
+    logSections = LogSection.encodeChoices(logSectionChoices),
 )
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */

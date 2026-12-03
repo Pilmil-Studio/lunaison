@@ -60,7 +60,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 14
+    const val SCHEMA_VERSION = 15
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -123,6 +123,7 @@ object LunaisonBackup {
                 "postpartumSince" to s.postpartumSince,
                 "postpartumReturnDismissed" to s.postpartumReturnDismissed,
                 "situation" to s.situation,
+                "logSections" to s.logSections,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -312,6 +313,8 @@ object LunaisonBackup {
                         irregularCyclesMode = bool("irregularCyclesMode"),
                         hasPostpartumDate = dateOrNull("postpartumSince") != null,
                     ).name,
+                // Absent des sauvegardes écrites avant la version 15 : valeurs par défaut. Les jetons inconnus sont ignorés à la lecture.
+                logSections = stringOrNull("logSections") ?: "",
             )
         }
 

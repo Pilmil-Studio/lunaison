@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v14) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v15) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../14.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../15.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 14.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 15.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "14.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "15.json" }
     }
 
     @Test
-    fun `migration de v1 a v14 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v15 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -78,6 +78,7 @@ class DatabaseMigrationTest {
             assertEquals(6, rs.getInt("padHours"))
             assertNull(rs.getString("postpartumSince"))
             assertEquals("USUAL", rs.getString("situation"))
+            assertEquals("", rs.getString("logSections"))
         }
     }
 
@@ -166,6 +167,46 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun `la migration 14 vers 15 ajoute les choix de saisie vides sans rien modifier d'autre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 14 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL("INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) VALUES ('2026-10-01', 'LIGHT', NULL, 'FATIGUE', '', 'Avant')")
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts, trackOvulationSigns) VALUES (0, 1, 'ADULT', NULL, 31, NULL, 1, 2, 'EVENING', " +
+                "'20:30', NULL, NULL, NULL, '', 1)",
+        )
+
+        val step = LunaisonDatabase.MIGRATIONS.single { it.startVersion == 14 && it.endVersion == 15 }
+        step.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM day_logs WHERE date = '2026-10-01'") { rs ->
+            assertTrue(rs.next())
+            assertEquals("FATIGUE", rs.getString("symptoms"))
+            assertEquals("Avant", rs.getString("note"))
+        }
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            // Vide : toutes les sections suivent leurs valeurs par défaut, aucun choix n'est inventé.
+            assertEquals("", rs.getString("logSections"))
+            // Les autres colonnes n'ont pas bougé.
+            assertEquals("ADULT", rs.getString("ageGroup"))
+            assertEquals(31, rs.getInt("usualCycleLength"))
+            assertEquals(1, rs.getInt("trackOvulationSigns"))
+            assertEquals("USUAL", rs.getString("situation"))
+        }
+    }
+
+    @Test
+    fun `la migration 14 vers 15 sur une base sans ligne de reglages ne casse rien`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 14 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 14 }.statements.forEach(db::execSQL)
+        conn.query("SELECT COUNT(*) FROM settings") { rs -> rs.next(); assertEquals(0, rs.getInt(1)) }
+    }
+
+    @Test
     fun `la migration 9 vers 10 ajoute le registre des profils sans toucher aux donnees`() = withDatabase { conn, db ->
         createV1(db)
         LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 9 }.forEach { step -> step.statements.forEach(db::execSQL) }
@@ -213,7 +254,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v14`() {
+    fun `la base migree correspond exactement au schema Room v15`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -229,8 +270,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..13).toList(), steps.map { it.startVersion })
-        assertEquals((2..14).toList(), steps.map { it.endVersion })
+        assertEquals((1..14).toList(), steps.map { it.startVersion })
+        assertEquals((2..15).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 
