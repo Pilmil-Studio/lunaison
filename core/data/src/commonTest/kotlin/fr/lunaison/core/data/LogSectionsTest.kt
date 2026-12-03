@@ -30,8 +30,8 @@ class LogSectionsTest {
     // Valeurs par défaut
 
     @Test
-    fun `par defaut un adulte sans suivi voit l'essentiel, sans glaires, contraception, temperature ni poids`() {
-        assertEquals(always + LogSection.INTIMACY, defaultLogSections(adult, emptyList(), today))
+    fun `par defaut un adulte sans suivi voit l'essentiel et les glaires, sans contraception, temperature ni poids`() {
+        assertEquals(always + LogSection.INTIMACY + LogSection.MUCUS, defaultLogSections(adult, emptyList(), today))
     }
 
     @Test
@@ -41,15 +41,8 @@ class LogSectionsTest {
     }
 
     @Test
-    fun `des glaires inhabituelles dans les 60 derniers jours gardent Glaires visible sans le suivi`() {
-        fun visible(daysAgo: Int, mucus: CervicalMucus) =
-            LogSection.MUCUS in defaultLogSections(adult, listOf(log(daysAgo) { copy(mucus = mucus) }), today)
-        assertTrue(visible(0, CervicalMucus.UNUSUAL))
-        assertTrue(visible(59, CervicalMucus.UNUSUAL))
-        assertFalse(visible(60, CervicalMucus.UNUSUAL))
-        // Seules les glaires inhabituelles comptent, pas les autres aspects.
-        assertFalse(visible(3, CervicalMucus.DRY))
-        assertFalse(visible(3, CervicalMucus.EGG_WHITE))
+    fun `les glaires sont visibles par defaut meme sans le suivi`() {
+        assertTrue(LogSection.MUCUS in defaultLogSections(adult, emptyList(), today))
     }
 
     @Test
@@ -111,7 +104,7 @@ class LogSectionsTest {
         assertFalse(LogSection.MOOD in chosen)
         // Les sections sans choix suivent toujours les valeurs par défaut.
         assertTrue(LogSection.SYMPTOMS in chosen)
-        assertFalse(LogSection.MUCUS in chosen)
+        assertFalse(LogSection.TEMPERATURE in chosen)
     }
 
     @Test
@@ -154,7 +147,7 @@ class LogSectionsTest {
     fun `sans rien de note l'ordre actuel est conserve`() {
         assertEquals(LogSection.entries, logSectionsByUsage(emptyList(), today))
         assertEquals(
-            listOf(LogSection.SYMPTOMS, LogSection.MOOD, LogSection.INTIMACY, LogSection.MEDICATIONS, LogSection.CONTEXT, LogSection.NOTE),
+            listOf(LogSection.SYMPTOMS, LogSection.MOOD, LogSection.MUCUS, LogSection.INTIMACY, LogSection.MEDICATIONS, LogSection.CONTEXT, LogSection.NOTE),
             visibleLogSections(adult, emptyList(), today),
         )
     }
