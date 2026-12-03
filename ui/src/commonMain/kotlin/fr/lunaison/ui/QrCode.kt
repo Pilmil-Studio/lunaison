@@ -279,7 +279,7 @@ fun PartnerSnapshotCard(
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
             if (cycle != null) {
-                tr("Cycle de ${snapshot.partnerName} · Jour ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", "${snapshot.partnerName}'s cycle · Day ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", pl = "Cykl: ${snapshot.partnerName} · Dzień ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", uk = "Цикл: ${snapshot.partnerName} · День ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", es = "Ciclo de ${snapshot.partnerName} · Día ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})", de = "Zyklus von ${snapshot.partnerName} · Tag ${cycle.dayOfCycle} (${Format.phaseName(cycle.phase)})")
+                tr("Cycle de ${snapshot.partnerName} · Jour ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})", "${snapshot.partnerName}'s cycle · Day ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})", pl = "Cykl: ${snapshot.partnerName} · Dzień ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})", uk = "Цикл: ${snapshot.partnerName} · День ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})", es = "Ciclo de ${snapshot.partnerName} · Día ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})", de = "Zyklus von ${snapshot.partnerName} · Tag ${cycle.dayOfCycle} (${Format.phaseShort(cycle.phase)})")
             } else {
                 tr("Partage de ${snapshot.partnerName}", "Shared by ${snapshot.partnerName}", pl = "Udostępnia: ${snapshot.partnerName}", uk = "Передає: ${snapshot.partnerName}", es = "Compartido por ${snapshot.partnerName}", de = "Geteilt von ${snapshot.partnerName}")
             },

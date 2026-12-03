@@ -92,11 +92,17 @@ class FormatTest {
     @Test
     fun phaseNamesAndConfidenceAreLocalized() {
         Locale.setDefault(Locale.forLanguageTag("en"))
-        assertEquals("Period", Format.phaseName(Phase.MENSTRUAL))
+        assertEquals("Period", Format.phaseShort(Phase.MENSTRUAL))
+        assertEquals("After your period", Format.phaseShort(Phase.FOLLICULAR))
+        assertEquals("Ovulation", Format.phaseShort(Phase.OVULATION))
+        assertEquals("Before your period", Format.phaseShort(Phase.LUTEAL))
+        assertEquals("Period late", Format.phaseShort(Phase.LATE))
+        assertEquals("After your period (follicular phase)", Format.phaseTitle(Phase.FOLLICULAR))
+        assertEquals("Around ovulation (ovulatory phase)", Format.phaseTitle(Phase.OVULATION))
+        assertEquals("Before your period (luteal phase)", Format.phaseTitle(Phase.LUTEAL))
+        // Le bilan pour un soignant garde le vocabulaire médical.
         assertEquals("Follicular phase", Format.phaseName(Phase.FOLLICULAR))
-        assertEquals("Around ovulation", Format.phaseName(Phase.OVULATION))
         assertEquals("Luteal phase", Format.phaseName(Phase.LUTEAL))
-        assertEquals("Period late", Format.phaseName(Phase.LATE))
         assertTrue(Format.reliability(Confidence.PROVISIONAL, 0).isNotBlank())
         assertTrue(Format.reliability(Confidence.LOW, 0).isNotBlank())
         assertTrue(Format.reliability(Confidence.GOOD, 0).isNotBlank())
