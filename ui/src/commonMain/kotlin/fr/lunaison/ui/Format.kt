@@ -93,6 +93,12 @@ object Format {
 
     fun narrowWeekday(date: LocalDate): String = current.narrowWeekdays[date.dayOfWeek.ordinal].toString().uppercase()
 
+    /** Jour de la semaine abrégé sur trois lettres (« Jeu », « Thu »), pour les frises étroites. */
+    fun shortWeekday(date: LocalDate): String = rawDayOfWeek(date, current).take(3).capitalized()
+
+    /** Jour de la semaine à l'intérieur d'une phrase (« jeudi » en français, « Donnerstag » en allemand). */
+    fun weekdayInSentence(date: LocalDate): String = rawDayOfWeek(date, current)
+
     fun dayMonth(date: LocalDate): String = rawDayMonth(date, current)
 
     /** Date complète avec l'année (« 5 décembre 2026 »), pour une échéance qui peut tomber l'an prochain. */
