@@ -14,6 +14,7 @@ enum class ImportSource {
     CLUE,
     PERIOD_CALENDAR,
     LUNAISON_CSV,
+    DRIP_CSV,
 }
 
 /**
@@ -103,18 +104,18 @@ suspend fun LunaisonRepository.planImport(preview: ImportPreview): ImportPlan =
     ImportMerger.plan(preview, logsOnce(), settingsOnce().baseline)
 
 /**
- * Écrit la fusion confirmée. Le plan est recalculé au moment d'écrire, pour ne jamais écraser
- * une journée saisie entre l'aperçu et la confirmation. Les repères de cycle de la source ne remplissent
+ * Écrit la fusion confirmée. Le plan est recalculé à la confirmation et chaque insertion préserve
+ * les journées déjà en base, y compris si une saisie arrive pendant la fusion. Les repères de cycle de la source ne remplissent
  * que les champs encore vides. Renvoie le nombre de journées écrites.
  */
 suspend fun LunaisonRepository.applyImport(plan: ImportPlan): Int {
     val fresh = ImportMerger.plan(plan.preview, logsOnce()).toWrite
-    for (log in fresh) save(log)
+    val written = insertImportedLogs(fresh)
     val imported = plan.preview.baseline
     if (imported != null) {
         updateSettings { current -> current.copy(baseline = mergeBaseline(current.baseline, imported)) }
     }
-    return fresh.size
+    return written
 }
 
 /** Le fichier n'est pas un JSON lisible ou n'a pas la forme attendue. */
