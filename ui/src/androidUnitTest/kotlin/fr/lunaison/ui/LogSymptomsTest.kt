@@ -35,6 +35,7 @@ class LogSummaryTest {
         val empty = fr.lunaison.core.model.DayLog(day)
         assertEquals(nothingLogged(), symptomsSummary(empty))
         assertEquals(nothingLogged(), measuresSummary(empty))
+        assertEquals(nothingLogged(), medicationsSummary(empty))
         assertFalse(hasMeasures(empty))
     }
 
