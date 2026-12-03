@@ -78,7 +78,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             label = { tab ->
                 when (tab) {
                     ShareTab.MESSAGE -> tr("Message", "Message", pl = "Wiadomość", uk = "Повідомлення", es = "Mensaje", de = "Nachricht")
-                    ShareTab.SYNC -> tr("QR Code / Synchro", "QR Code / Sync", pl = "QR Code / Synchro", uk = "QR-код / Синхро", es = "QR / Sincronizar", de = "QR-Code / Sync")
+                    ShareTab.SYNC -> tr("Mise à jour du suivi", "Tracking update", pl = "Aktualizacja śledzenia", uk = "Оновлення відстеження", es = "Actualización del seguimiento", de = "Aktualisierung des Trackings")
                 }
             },
             isSelected = { it == activeTab },
@@ -389,12 +389,12 @@ private fun QrSyncSection(
             )
             Text(
                 tr(
-                    "Ce même QR Code (ou code SMS) sert aussi bien la première fois que pour mettre à jour le calendrier de votre partenaire au cycle suivant : les cycles déjà connus sont fusionnés sans doublon. Vos notes personnelles ne sont jamais incluses.",
-                    "This same QR Code (or SMS code) works both the first time and to update your partner's calendar next cycle: already-known cycles are merged without duplicates. Your personal notes are never included.",
-                    pl = "Ten sam kod QR (albo kod SMS) służy zarówno przy pierwszym połączeniu, jak i do aktualizacji kalendarza partnera w kolejnym cyklu: znane cykle są łączone bez duplikatów. Twoje osobiste notatki nigdy nie są dołączane.",
-                    uk = "Цей самий QR-код (або SMS-код) підходить як для першого разу, так і для оновлення календаря партнера в наступному циклі: відомі цикли об\'єднуються без дублікатів. Ваші особисті нотатки ніколи не передаються.",
-                    es = "Este mismo código QR (o código SMS) sirve tanto la primera vez como para actualizar el calendario de tu pareja en el siguiente ciclo: los ciclos ya conocidos se combinan sin duplicados. Tus notas personales nunca se incluyen.",
-                    de = "Derselbe QR-Code (oder SMS-Code) funktioniert sowohl beim ersten Mal als auch zur Aktualisierung des Kalenders deines Partners im nächsten Zyklus: Bekannte Zyklen werden ohne Duplikate zusammengeführt. Deine persönlichen Notizen werden niemals übertragen.",
+                    "Ce même QR Code (ou code SMS) sert la première fois, puis pour mettre à jour le calendrier de votre partenaire au cycle suivant. Les cycles déjà connus sont fusionnés sans doublon. Vos notes personnelles ne sont jamais incluses.",
+                    "This same QR Code (or SMS code) works the first time, then to update your partner's calendar next cycle. Already-known cycles are merged without duplicates. Your personal notes are never included.",
+                    pl = "Ten sam kod QR (albo kod SMS) służy zarówno przy pierwszym połączeniu, jak i do aktualizacji kalendarza partnera w kolejnym cyklu. Znane cykle są łączone bez duplikatów. Twoje osobiste notatki nigdy nie są dołączane.",
+                    uk = "Цей самий QR-код (або SMS-код) підходить як для першого разу, так і для оновлення календаря партнера в наступному циклі. Відомі цикли об\'єднуються без дублікатів. Ваші особисті нотатки ніколи не передаються.",
+                    es = "Este mismo código QR (o código SMS) sirve tanto la primera vez como para actualizar el calendario de tu pareja en el siguiente ciclo. Los ciclos ya conocidos se combinan sin duplicados. Tus notas personales nunca se incluyen.",
+                    de = "Derselbe QR-Code (oder SMS-Code) funktioniert sowohl beim ersten Mal als auch zur Aktualisierung des Kalenders deines Partners im nächsten Zyklus. Bekannte Zyklen werden ohne Duplikate zusammengeführt. Deine persönlichen Notizen werden niemals übertragen.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -433,7 +433,7 @@ private fun QrSyncSection(
                 }
                 Muted(
                     tr(
-                        "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours et le terme estimé, vers le ${Format.dayMonthYear(dueDate)}.",
+                        "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours, avec le terme estimé vers le ${Format.dayMonthYear(dueDate)}.",
                         "Sensitive information, never sent without your choice. When on, it only says that a pregnancy is in progress and the estimated due date, around ${Format.dayMonthYear(dueDate)}.",
                         pl = "Informacja wrażliwa, nigdy niewysyłana bez Twojego wyboru. Po włączeniu pokazuje tylko, że ciąża trwa, i szacowany termin, około ${Format.dayMonthYear(dueDate)}.",
                         uk = "Чутлива інформація, яка ніколи не передається без вашого вибору. Якщо ввімкнено, вказується лише, що триває вагітність, і орієнтовний термін, близько ${Format.dayMonthYear(dueDate)}.",
@@ -458,12 +458,12 @@ private fun QrSyncSection(
                 }
                 Muted(
                     tr(
-                        "Le code ne contient alors aucune règle passée, seulement la plage estimée des prochaines règles et la durée habituelle de votre cycle. Sans fenêtre fertile ni phase détaillée.",
-                        "The code then holds no past period, only the estimated range of your next period and your usual cycle length. No fertile window or detailed phase.",
-                        pl = "Kod nie zawiera wtedy żadnych minionych miesiączek, tylko szacowany przedział następnej miesiączki i zwykłą długość cyklu. Bez dni płodnych i szczegółowej fazy.",
-                        uk = "Тоді код не містить жодних минулих місячних, лише орієнтовний проміжок наступних місячних і звичну тривалість циклу. Без фертильного вікна та докладної фази.",
-                        es = "El código no contiene entonces ninguna regla pasada, solo el rango estimado de la próxima regla y la duración habitual de tu ciclo. Sin ventana fértil ni fase detallada.",
-                        de = "Der Code enthält dann keine vergangene Periode, nur den geschätzten Zeitraum der nächsten Periode und die übliche Zykluslänge. Ohne fruchtbares Fenster und ohne detaillierte Phase.",
+                        "Le code ne contient alors aucune règle passée. Il garde seulement la plage estimée des prochaines règles et la durée habituelle de votre cycle. Sans fenêtre fertile ni phase détaillée.",
+                        "The code then holds no past period. It only has the estimated range of your next period and your usual cycle length. No fertile window or detailed phase.",
+                        pl = "Kod nie zawiera wtedy żadnych minionych miesiączek. Zawiera tylko szacowany przedział następnej miesiączki i zwykłą długość cyklu. Bez dni płodnych i szczegółowej fazy.",
+                        uk = "Тоді код не містить жодних минулих місячних. У ньому лише орієнтовний проміжок наступних місячних і звичну тривалість циклу. Без фертильного вікна та докладної фази.",
+                        es = "El código no contiene entonces ninguna regla pasada. Solo lleva el rango estimado de la próxima regla y la duración habitual de tu ciclo. Sin ventana fértil ni fase detallada.",
+                        de = "Der Code enthält dann keine vergangene Periode. Er enthält nur den geschätzten Zeitraum der nächsten Periode und die übliche Zykluslänge. Ohne fruchtbares Fenster und ohne detaillierte Phase.",
                     ),
                 )
             }
@@ -508,7 +508,7 @@ private fun QrSyncSection(
                 }
                 Muted(
                     tr(
-                        "Sur le téléphone de votre partenaire : appuyez sur « Mettre à jour (QR / SMS) » sur l'accueil, ou ouvrez Partager > Scanner un QR Code.",
+                        "Sur le téléphone de votre partenaire, appuyez sur « Mettre à jour (QR / SMS) » sur l'accueil. Vous pouvez aussi ouvrir Partager > Scanner un QR Code.",
                         "On your partner's phone: tap 'Update (QR / SMS)' on the home screen, or open Share > Scan a QR Code.",
                         pl = "Na telefonie partnera: naciśnij „Aktualizuj (QR / SMS)” na ekranie głównym lub otwórz Udostępnij > Zeskanuj kod QR.",
                         uk = "На телефоні партнера: натисніть «Оновити (QR / SMS)» на головному екрані або відкрийте Поділитися > Сканувати QR-код.",
@@ -590,7 +590,7 @@ private fun QrSyncSection(
             )
             Text(
                 tr(
-                    "Scannez le QR Code affiché sur le téléphone de votre partenaire ou collez le SMS reçu pour afficher ses estimations et les conseils de soutien.",
+                    "Scannez le QR Code affiché sur le téléphone de votre partenaire, ou collez le SMS reçu. Vous verrez ses estimations et les conseils de soutien.",
                     "Scan the QR Code shown on your partner's phone or paste the SMS received to view their estimates and support tips.",
                     pl = "Zeskanuj kod QR na telefonie partnera lub wklej otrzymany SMS, aby wyświetlić prognozy i wskazówki wsparcia.",
                     uk = "Відскануйте QR-код на телефоні партнера або вставте отримане SMS, щоб переглядати оцінки та поради щодо підтримки.",
