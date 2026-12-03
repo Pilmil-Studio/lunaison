@@ -1,34 +1,80 @@
 # Feuille de route : Lunaison
 
-> Dernière mise à jour : décembre 2026. Détails iOS : [documentation/ios.md](documentation/ios.md).
+> Mise à jour : décembre 2026. Cette feuille de route distingue les fonctions déjà présentes, les travaux en cours et les pistes à valider. Les priorités produit ci-dessous sont des orientations à confirmer par des tests utilisateurs ; elles ne supposent pas de collecte de données de santé.
+>
+> Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md).
 
-## 1. Fonctionnalités à venir
-- **En cours** (branche `temperature` ; `core/cycle` compilé et testé, le reste pas encore) : la température basale sert au moteur (montée « 3 au-dessus de 6 », phase lutéale personnelle après 2 cycles, date des prochaines règles affinée) ; la longueur du cycle est prévue par `AdaptiveCyclePredictor` (récence, cycles atypiques, a priori doux) à la place de la médiane ; fenêtre fertile proposée après 3 cycles notés, avec la raison quand elle est masquée ; fiche symptothermie complétée.
-- **v1.x** :
-  - Tout nouveau format d'import doit produire un `ImportPreview` et passer par `applyImport` (aperçu, confirmation, aucune journée notée écrasée) ; un test garde-fou le vérifie.
-  - Imports, par ordre de priorité : Flo (export JSON demandé au support), export Apple Santé (`export.zip`, utile pour passer d'iPhone à Android), Health Connect étendu (température basale, glaire, test d'ovulation, saignement entre les règles), drip (CSV documenté), Natural Cycles (seulement avec un export réel pour valider le format).
-  - Fait sur cette branche (non compilé hors `core/cycle`) : rappel de changement de protection (désactivé par défaut, bouton « Protection mise » pendant les règles, 6 h pour tampon et coupe d'après l'Anses, Android par AlarmManager, iOS non testé) ; étiquettes du jour (saisie, CSV, sauvegarde, bilan, exclusion des relevés de température faussés) ; partage partenaire en format `v4` (plage seule, pause, grossesse sur option explicite, date du partage visible) ; post-partum (pause jusqu'au premier saignement noté, puis reprise proposée avec le mode cycles irréguliers) ; bouton « Je ne m'en souviens pas » à l'accueil.
-  - Grossesse, d'après les attentes relevées : fin de grossesse datée (fait : date de fin modifiable jusqu'au retour des règles, l'issue n'est volontairement jamais enregistrée), texte neutre pendant l'attente du retour des règles (fait), aucun rappel de règles ni de protection pendant la grossesse ni après la fin du mode (fait), alertes de cycle qui ne comparent pas le premier cycle d'après à ceux d'avant (fait) ; reste à faire : saisie de grossesses passées, effacement séparé des données de grossesse.
-  - Plus tard, si demandé : glaire en deux critères (sensation, aspect).
-  - Import depuis HealthKit sur iOS : l'interface commune (`HealthDataSource`) est prête, l'implémentation iOS reste à écrire.
-  - Valider l'import Clue (aujourd'hui expérimental) sur un vrai export, puis ajuster `ClueKeyMapping`.
-  - Intégration de `pilmil-core` (`BackupVault` `.pilmil` AES-256-GCM) pour mutualiser l'export chiffré.
+## Principes produit
 
-## 2. Aspect visuel & UX
-- ~~Couleurs du calendrier : `tertiary` défini dans les 8 jeux, contour sur les « traces », rôles sémantiques regroupés dans `CalendarColors`~~ (fait sur la branche `couleurs`, non compilé).
-- ~~Étendre `ThemeContrastTest` : `tertiary`, contour des traces, mélange alpha~~ (fait sur la branche `couleurs`, non exécuté ; thème dynamique Android à contrôler sur appareil).
-- Respecter le réglage système « réduire les animations » (durées d'animation nommées et centralisées).
-- Audit visuel des écrans secondaires en mode nuit et avec grandes polices système (TalkBack / contraste AA-AAA).
-- Maintien des captures d'écran Paparazzi à jour pour les fiches stores (6 langues).
+- **La confidentialité est une fonction centrale** : pas de publicité, de traceur ni de monétisation des données de santé. Toute option de sauvegarde ou de partage reste explicite et compréhensible.
+- **La simplicité avant l'accumulation** : rendre le suivi de base rapide, puis laisser chaque personne activer les fonctions avancées dont elle a besoin.
+- **Des informations de santé prudentes et vérifiables** : expliquer l'incertitude, distinguer les observations personnelles des repères généraux et ne jamais présenter l'application comme un diagnostic ou une contraception.
+- **Pas de culpabilisation** : pas de série quotidienne à maintenir ; les oublis et les interruptions doivent rester des parcours normaux.
 
-## 3. Qualité de code & sécurité
-- **En cours** (branche `chiffrement-base`) : base Room chiffrée au repos par SQLCipher sur Android, conversion des bases existantes, protection de fichier sur iOS, sauvegarde automatique du fichier `.pilmil` vers un dossier choisi, restauration au premier lancement, copie facultative de ce seul fichier dans le compte Google ([documentation/chiffrement.md](documentation/chiffrement.md)). Reste : sauvegarde automatique et pilote chiffré pour iOS.
-- Sauvegarde système Android : `allowBackup` actif, l'agent de sauvegarde applique le choix de la personne. Rien ne part dans le compte Google sans son accord, jamais sans chiffrement de bout en bout, et seul le dernier fichier `.pilmil` chiffré par sa phrase secrète est concerné (jamais la base ni les clés) ; le transfert direct vers un nouveau téléphone emporte ce même fichier.
-- Renforcement des tests unitaires sur les parcours critiques (verrou PIN, temporisation `PinThrottle`, import/export, calculs de cycle) et suivi `lintDebug` en CI.
-- À faire : ajouter `ktlint` (detekt tourne déjà en CI) et déplacer les tests sans `java.util.Locale` vers `commonTest`.
+## 1. Priorité produit : simplifier la prise en main
 
-## 4. Feuille de route iOS
-- **État actuel** : tous les modules KMP (`core:model`, `core:cycle`, `core:content`, `core:data` avec Room 2.7, `core:designsystem`, `ui`) compilent pour iOS en CI.
-- **Ce qu'il reste** :
-  1. Implémenter le pont natif encore absent dans `iosMain` : le déverrouillage biométrique.
-  2. Vérifier VoiceOver, texte dynamique et réglage d'exclusion iCloud sur appareil réel, puis publier via TestFlight / App Store.
+- **En cours — audit de lisibilité** : terminer et relire les lots de refonte de l'accueil, du vocabulaire, de la situation de la personne, des réglages et de la saisie personnalisable (PR #54 à #57). Vérifier que les migrations et les sauvegardes restent compatibles avant fusion.
+- Faire tester les parcours essentiels par des personnes aux profils variés : première utilisation, historique importé, cycles irréguliers, jeune utilisatrice, grossesse/post-partum et usage avec plusieurs profils.
+- Garder une action principale évidente sur l'accueil : noter la journée ou déclarer le début des règles. N'afficher les informations contextuelles qu'en fonction de leur utilité et sans créer de cartes redondantes.
+- Maintenir une saisie courte par défaut : règles et douleur accessibles immédiatement ; sections avancées activables, personnalisables et jamais masquées si elles contiennent déjà une donnée.
+- Regrouper les réglages par intention (« Ma situation », « Rappels », « Discrétion », « Mes données », « Apparence ») et expliquer les conséquences avant de demander une permission système.
+- Vérifier les écrans sur appareil avec grandes tailles de texte, contraste renforcé et lecteurs d'écran ; respecter le réglage système de réduction des animations.
+- Garder les captures Paparazzi et les fiches des stores représentatives des parcours réels et des six langues.
+
+## 2. Priorité produit : confiance et qualité des contenus
+
+- Organiser une relecture des contenus médicaux par des personnes qualifiées, en particulier les repères liés aux alertes, à la grossesse et au post-partum, à la température et à la symptothermie.
+- Faire relire par des personnes natives les traductions polonaises, ukrainiennes, espagnoles et allemandes ; mesurer séparément la couverture des textes de l'application, du site et de la politique de confidentialité.
+- Afficher et maintenir les sources et dates de vérification des contenus sensibles ; prévoir un canal simple pour signaler une erreur ou une traduction ambiguë.
+- Avant chaque publication, contrôler la cohérence entre le comportement effectif des sauvegardes, les textes de l'application, la politique de confidentialité et les fiches des stores.
+- Conserver les limites médicales visibles et compréhensibles : les prévisions sont des estimations ; l'application n'est ni un dispositif médical ni une méthode de contraception.
+
+## 3. Priorité produit : continuité Android / iOS
+
+- **État à confirmer avant publication** : le dépôt annonce un socle et une interface Kotlin Multiplatform, mais les capacités natives et la publication iOS ne sont pas encore nécessairement au même niveau qu'Android.
+- Établir une matrice de parité à jour pour les rappels, QR Code, PDF, imports, sélection de contacts, biométrie, sauvegardes et accessibilité ; signaler clairement dans l'interface ce qui est indisponible sur une plateforme.
+- Terminer les fonctions natives iOS prioritaires : notifications locales, QR Code, export PDF et déverrouillage biométrique, selon le périmètre et les choix de publication retenus.
+- Vérifier VoiceOver, le texte dynamique, la protection des fichiers et le comportement de la sauvegarde iCloud sur un appareil réel.
+- Clarifier la décision de publication iOS, les exigences de compte Apple Developer et le budget récurrent avant d'annoncer une date ou une disponibilité iOS.
+- **Avant publication iOS** : mettre à jour la politique de confidentialité et les pages de distribution pour refléter précisément la sauvegarde iCloud et les choix proposés.
+
+## 4. Priorité produit : migration et portabilité des données
+
+- Tout nouvel import doit produire un `ImportPreview` et passer par `applyImport` : aperçu, confirmation, fusion non destructive et aucune journée déjà saisie écrasée. Ajouter un test garde-fou pour chaque nouveau format.
+- Valider l'import Clue (expérimental) sur des exports réels et ajuster `ClueKeyMapping` sans envoyer de fichier à un serveur.
+- Prioriser les nouveaux formats selon les demandes confirmées : export Flo si disponible, export Apple Santé pour faciliter le passage d'iOS à Android, puis extension de Health Connect.
+- Implémenter l'import HealthKit sur iOS via `HealthDataSource` lorsque le parcours et les permissions sont prêts.
+- Étudier l'import de température basale et des autres données de santé avec consentement explicite et permissions minimales ; ne lire aucune donnée sans action de la personne.
+- Intégrer `pilmil-core` (`BackupVault`, format `.pilmil` AES-256-GCM) si cela réduit la duplication sans fragiliser la compatibilité des sauvegardes existantes.
+- Maintenir des tests de migration entre versions, de sauvegardes anciennes et nouvelles, et de restauration interrompue ; expliquer clairement les différences entre sauvegarde chiffrée, CSV et sauvegarde système.
+
+## 5. Priorité produit : faire connaître Lunaison sans compromettre la confiance
+
+- Renforcer les pages d'aide et de présentation pour expliquer en termes simples la confidentialité, les prévisions, l'import, le rapport médical et les limites de l'application.
+- Proposer le rapport de consultation et les guides aux sages-femmes, médecins, associations et structures de santé pour obtenir des retours volontaires ; aucun partenaire ne reçoit les données individuelles.
+- Étudier des canaux de financement compatibles avec le produit : dons volontaires, subventions, mécénat ou partenariats de diffusion avec indépendance éditoriale. Ne pas introduire de publicité ni de vente ou partage de données de santé.
+- Expliquer publiquement comment sont financés la maintenance, la relecture médicale et les traductions, même si le financement reste principalement assuré par le studio.
+- Valider toute nouvelle fonction par un besoin utilisateur identifié et la capacité réelle de la maintenir, de la traduire et d'en vérifier les contenus.
+
+## 6. Pistes fonctionnelles à prioriser selon les retours
+
+- **Réalisé selon le dépôt** : température basale prise en compte par le moteur, prédiction adaptative, rappel de changement de protection facultatif, parcours grossesse et post-partum, partage avec options explicites, imports avec aperçu et confirmation. Vérifier les versions publiées et la documentation associée avant de replanifier ces éléments.
+- Importer de nouveaux formats uniquement si les demandes le justifient et si un export d'exemple peut être testé de façon sûre.
+- Glaire cervicale en deux critères (sensation et aspect) : à envisager seulement si des personnes suivant une méthode symptothermique le demandent.
+- Ne pas ajouter de suivi ou de notification par défaut au seul motif qu'il est techniquement possible ; chaque nouvelle collecte doit avoir un bénéfice expliqué et une option de désactivation claire.
+
+## 7. Qualité, sécurité et accessibilité
+
+- Renforcer les tests des parcours critiques : verrou PIN et `PinThrottle`, code leurre et effacement, sauvegarde/restauration, imports, migrations et calculs de cycle.
+- Vérifier sur appareils réels les conversions de base existantes, les restaurations, les rappels et les parcours de discrétion ; une compilation CI ne remplace pas ces essais.
+- Maintenir `detekt` et `lintDebug` en CI ; ajouter `ktlint` si son coût d'adoption reste raisonnable.
+- Déplacer vers `commonTest` les tests qui ne dépendent pas de `java.util.Locale`, afin de tester davantage de logique commune sur les cibles multiplateformes.
+- Compléter l'audit accessibilité : TalkBack et VoiceOver, grandes polices, contrastes AA/AAA, cibles tactiles et réglage système de réduction des animations.
+- Documenter les limites des mécanismes de sécurité et éviter de promettre une protection absolue, notamment pour l'effacement sur stockage flash et les sauvegardes du système.
+
+## 8. Mesure du progrès, sans télémétrie de santé
+
+- Évaluer les parcours par des tests d'utilisabilité consentis : réussite de la première saisie, compréhension de la plage de prévision, import sans écrasement et création du rapport.
+- Suivre la durée des tâches et les problèmes observés en étude, sans enregistrer le cycle, les symptômes, les humeurs ou d'autres données de santé.
+- Suivre la parité des fonctions par plateforme, les erreurs de traduction signalées, les problèmes d'accessibilité corrigés et les retours volontaires sur le rapport.
+- Ne pas ajouter d'analytique embarquée ou de suivi d'usage qui contredirait la promesse de confidentialité ; documenter les méthodes de recherche utilisateur employées.
