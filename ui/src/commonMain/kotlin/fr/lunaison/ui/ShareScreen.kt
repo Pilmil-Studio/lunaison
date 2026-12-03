@@ -78,7 +78,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             label = { tab ->
                 when (tab) {
                     ShareTab.MESSAGE -> tr("Message", "Message", pl = "Wiadomość", uk = "Повідомлення", es = "Mensaje", de = "Nachricht")
-                    ShareTab.SYNC -> tr("QR Code / Synchro", "QR Code / Sync", pl = "QR Code / Synchro", uk = "QR-код / Синхро", es = "QR / Sincronizar", de = "QR-Code / Sync")
+                    ShareTab.SYNC -> tr("Mise à jour du suivi", "Tracking update", pl = "Aktualizacja śledzenia", uk = "Оновлення відстеження", es = "Actualización del seguimiento", de = "Aktualisierung des Trackings")
                 }
             },
             isSelected = { it == activeTab },
