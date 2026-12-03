@@ -10,7 +10,7 @@ core/cycle         prédiction du cycle
 core/content       fiches de contenu (sourcées, docs/sources.html)
 core/data          Room ; schémas exportés dans core/data/schemas/
 core/designsystem, ui, app   interface
-screenshots/       captures Paparazzi (sortie dans docs/captures)
+screenshots/       captures Paparazzi (sortie dans screenshots/src/test/snapshots/images, copiée dans docs/captures par screenshots.yml)
 docs/              site multilingue (fr, de, en, es, pl, uk) ; scripts/couverture-langues.py
 specs/             spécifications
 ```
@@ -18,7 +18,8 @@ specs/             spécifications
 ## Vérification
 
 ```sh
-./gradlew :core:cycle:jvmTest                     # ciblé (adapter le module)
+./gradlew :core:cycle:jvmTest                     # ciblé : core:model, core:cycle, core:content
+./gradlew :core:data:testDebugUnitTest            # ciblé : core:data, core:designsystem, ui
 ./gradlew test jvmTest --continue                  # comme la CI
 ./gradlew detekt :app:lintDebug
 ```
@@ -30,6 +31,7 @@ Publication : étiquette `vX.Y.Z`, uniquement sur demande.
 - Changement de schéma Room : incrémenter la version, écrire la migration et son test, exporter le schéma. Ne jamais éditer un JSON de `core/data/schemas/` à la main.
 - Tests et captures sur données fabriquées uniquement.
 - Toute affirmation de santé ajoutée au contenu cite sa source.
+- `docs/references.html` est généré depuis `documentation/sources.md` par `python3 scripts/site-sources.py` : ne pas l'éditer à la main.
 - Captures : régénérées par `:screenshots:recordPaparazziDebug`, pas à la main.
 
 ## Règles du dépôt
