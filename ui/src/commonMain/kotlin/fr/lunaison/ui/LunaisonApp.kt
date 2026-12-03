@@ -628,7 +628,7 @@ private fun MainScaffold(
                 )
             }
             composable(Tab.LEARN.route) {
-                LearnScreen(state = state, onArticle = openArticle)
+                LearnScreen(state = state, onArticle = openArticle, actions = actions, onBreathe = { navController.navigate("respirer") })
             }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
@@ -636,7 +636,6 @@ private fun MainScaffold(
                     actions = actions,
                     versionName = versionName,
                     onArticle = openArticle,
-                    onHealthReport = { navController.navigate("bilan") },
                     onReplayWelcome = onReplayWelcome,
                 )
             }

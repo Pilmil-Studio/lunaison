@@ -154,7 +154,7 @@ fun CalendarScreen(
 
     Page {
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
-        // Les deux autres onglets mènent aux écrans « cycles » et « bilan » : ils restent atteignables depuis l'accueil et les réglages.
+        // Les deux autres onglets mènent aux écrans « cycles » (Analyse) et « bilan » (Bilan, avec PDF) : c'est leur seul point d'entrée, avec le rappel de l'écran Analyse.
         SegmentedTabs(
             tabs = CalendarTab.entries,
             selected = CalendarTab.CALENDAR,

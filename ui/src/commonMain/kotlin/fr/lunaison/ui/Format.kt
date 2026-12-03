@@ -216,31 +216,60 @@ object Format {
         de = "Geschätztes fruchtbares Fenster: ${dayMonth(state.fertileWindow.start)} bis ${dayMonth(state.fertileWindow.endInclusive)} (geschätzter Eisprung um den ${dayMonth(state.ovulationDate)}).",
     )
 
-    fun confidence(confidence: Confidence): String = when (confidence) {
-        Confidence.PROVISIONAL -> tr(
-            fr = "Estimation provisoire : elle s'affinera dès vos prochains cycles.",
-            en = "Provisional estimate: it will get more precise with your next cycles.",
-            pl = "Szacunek wstępny: stanie się dokładniejszy z kolejnymi cyklami.",
-            uk = "Попередня оцінка: вона стане точнішою з наступними циклами.",
-            es = "Estimación provisional: se afinará con tus próximos ciclos.",
-            de = "Vorläufige Schätzung: wird mit den nächsten Zyklen genauer.",
-        )
-        Confidence.LOW -> tr(
-            fr = "Estimation encore approximative : elle s'appuie sur peu de cycles.",
-            en = "Still a rough estimate: it is based on only a few cycles.",
-            pl = "Szacunek orientacyjny: opiera się na niewielu cyklach.",
-            uk = "Ще приблизна оцінка: базується лише на кількох циклах.",
-            es = "Estimación aún aproximada: se basa en pocos ciclos.",
-            de = "Noch ungefähre Schätzung: basiert auf wenigen Zyklen.",
-        )
-        Confidence.GOOD -> tr(
-            fr = "Estimation fondée sur vos derniers cycles.",
-            en = "Estimate based on your recent cycles.",
-            pl = "Szacunek oparty na Twoich ostatnich cyklach.",
-            uk = "Оцінка на основі ваших останніх циклів.",
-            es = "Estimación basada en tus últimos ciclos.",
-            de = "Schätzung auf Basis deiner letzten Zyklen.",
-        )
+    /**
+     * Une seule phrase de fiabilité : niveau de confiance et nombre de cycles notés ([cycles]).
+     * Sans cycle noté, la phrase ne cite aucun nombre.
+     */
+    fun reliability(confidence: Confidence, cycles: Int): String {
+        val n = cycles
+        val one = n == 1
+        return when (confidence) {
+            Confidence.PROVISIONAL -> if (n <= 0) tr(
+                fr = "Estimation provisoire : elle s'affinera dès vos prochains cycles.",
+                en = "Provisional estimate: it will get more precise with your next cycles.",
+                pl = "Szacunek wstępny: stanie się dokładniejszy z kolejnymi cyklami.",
+                uk = "Попередня оцінка: вона стане точнішою з наступними циклами.",
+                es = "Estimación provisional: se afinará con tus próximos ciclos.",
+                de = "Vorläufige Schätzung: wird mit den nächsten Zyklen genauer.",
+            ) else tr(
+                fr = "Estimation provisoire, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} : elle se fiabilise à chaque cycle.",
+                en = "Provisional estimate, based on $n logged cycle${if (one) "" else "s"}: it becomes more reliable with each cycle.",
+                pl = "Szacunek wstępny, oparty na $n zapisanych cyklach: z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Попередня оцінка на основі $n записаних циклів: з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación provisional, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}: se vuelve más fiable con cada ciclo.",
+                de = "Vorläufige Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}: wird mit jedem Zyklus verlässlicher.",
+            )
+            Confidence.LOW -> if (n <= 0) tr(
+                fr = "Estimation encore approximative : elle s'appuie sur peu de cycles.",
+                en = "Still a rough estimate: it is based on only a few cycles.",
+                pl = "Szacunek orientacyjny: opiera się na niewielu cyklach.",
+                uk = "Ще приблизна оцінка: базується лише на кількох циклах.",
+                es = "Estimación aún aproximada: se basa en pocos ciclos.",
+                de = "Noch ungefähre Schätzung: basiert auf wenigen Zyklen.",
+            ) else tr(
+                fr = "Estimation encore approximative, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} : elle se fiabilise à chaque cycle.",
+                en = "Still a rough estimate, based on $n logged cycle${if (one) "" else "s"}: it becomes more reliable with each cycle.",
+                pl = "Szacunek orientacyjny, oparty na $n zapisanych cyklach: z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Ще приблизна оцінка на основі $n записаних циклів: з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación aún aproximada, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}: se vuelve más fiable con cada ciclo.",
+                de = "Noch ungefähre Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}: wird mit jedem Zyklus verlässlicher.",
+            )
+            Confidence.GOOD -> if (n <= 0) tr(
+                fr = "Estimation fondée sur vos derniers cycles.",
+                en = "Estimate based on your recent cycles.",
+                pl = "Szacunek oparty na Twoich ostatnich cyklach.",
+                uk = "Оцінка на основі ваших останніх циклів.",
+                es = "Estimación basada en tus últimos ciclos.",
+                de = "Schätzung auf Basis deiner letzten Zyklen.",
+            ) else tr(
+                fr = "Estimation fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} ; elle se fiabilise à chaque cycle.",
+                en = "Estimate based on $n logged cycle${if (one) "" else "s"}; it becomes more reliable with each cycle.",
+                pl = "Szacunek oparty na $n zapisanych cyklach; z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Оцінка на основі $n записаних циклів; з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}; se vuelve más fiable con cada ciclo.",
+                de = "Schätzung auf Basis von $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}; wird mit jedem Zyklus verlässlicher.",
+            )
+        }
     }
 
     /** Vrai si la fenêtre fertile et ses repères (anneau, calendrier) sont affichés : réglage actif, estimation disponible, cycles réguliers. */
@@ -289,23 +318,9 @@ object Format {
         }
     }
 
-    /** Transparence de la prévision : sur quoi elle repose et comment la température l'a précisée. */
+    /** Transparence de la prévision : comment la température l'a précisée (la fiabilité par nombre de cycles est dans [reliability]). */
     /** [showOvulation] : réglage de la fenêtre fertile actif et adulte ; sinon, aucune date d'ovulation n'est montrée. */
     fun forecastBasis(state: CycleState.Known, showOvulation: Boolean): List<String> = buildList {
-        val n = state.stats.completedCycles
-        if (n > 0) {
-            val one = n == 1
-            add(
-                tr(
-                    fr = "Fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} ; elle se fiabilise à chaque cycle.",
-                    en = "Based on $n logged cycle${if (one) "" else "s"}; it becomes more reliable with each cycle.",
-                    pl = "Oparta na $n zapisanych cyklach; z każdym cyklem staje się wiarygodniejsza.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
-                    uk = "Ґрунтується на $n записаних циклах; з кожним циклом стає надійнішою.".let { if (one) it.replace("записаних циклах", "записаному циклі") else it },
-                    es = "Basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}; se vuelve más fiable con cada ciclo.",
-                    de = "Beruht auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}; wird mit jedem Zyklus verlässlicher.",
-                ),
-            )
-        }
         if (state.stats.temperatureAnchored && !showOvulation) {
             add(
                 tr(
