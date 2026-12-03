@@ -97,8 +97,24 @@ class FormatTest {
         assertEquals("Around ovulation", Format.phaseName(Phase.OVULATION))
         assertEquals("Luteal phase", Format.phaseName(Phase.LUTEAL))
         assertEquals("Period late", Format.phaseName(Phase.LATE))
-        assertTrue(Format.confidence(Confidence.PROVISIONAL).isNotBlank())
-        assertTrue(Format.confidence(Confidence.LOW).isNotBlank())
-        assertTrue(Format.confidence(Confidence.GOOD).isNotBlank())
+        assertTrue(Format.reliability(Confidence.PROVISIONAL, 0).isNotBlank())
+        assertTrue(Format.reliability(Confidence.LOW, 0).isNotBlank())
+        assertTrue(Format.reliability(Confidence.GOOD, 0).isNotBlank())
+    }
+
+    @Test
+    fun reliabilityMergesConfidenceAndCycleCountInOneSentence() {
+        Locale.setDefault(Locale.forLanguageTag("fr"))
+        assertEquals(
+            "Estimation fondée sur 3 cycles notés ; elle se fiabilise à chaque cycle.",
+            Format.reliability(Confidence.GOOD, 3),
+        )
+        assertTrue(Format.reliability(Confidence.PROVISIONAL, 1).contains("1 cycle noté :"))
+        assertTrue(Format.reliability(Confidence.LOW, 2).startsWith("Estimation encore approximative"))
+        Locale.setDefault(Locale.forLanguageTag("en"))
+        assertEquals(
+            "Estimate based on 1 logged cycle; it becomes more reliable with each cycle.",
+            Format.reliability(Confidence.GOOD, 1),
+        )
     }
 }

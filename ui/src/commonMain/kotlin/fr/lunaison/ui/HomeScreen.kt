@@ -2,7 +2,9 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -59,7 +61,6 @@ import fr.lunaison.core.content.PhaseGuides
 import fr.lunaison.core.content.PhaseHormoneInfo
 import fr.lunaison.core.content.ShareMessages
 import fr.lunaison.core.cycle.AlertKind
-import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleRecap
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
@@ -520,6 +521,12 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
+                    // Seul point d'entrée de l'accueil vers l'exercice de respiration (sinon : Comprendre).
+                    LunaButton(
+                        tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
+                        onClick = onBreathe,
+                        style = LunaButtonStyle.Outlined,
+                    )
                 }
             }
 
@@ -568,41 +575,15 @@ fun HomeScreen(
                 today = state.today,
                 onOpenSettings = onBackupSettings,
             )
+            // Réservé aux adultes ; « Respirer » reste dans la carte « Journée difficile » et dans Comprendre.
             if (state.settings.isAdult) {
                 val partner = state.settings.partner
                 val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LunaButton(
-                        tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
-                        onClick = onBreathe,
-                        style = LunaButtonStyle.Outlined,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LunaButton(
-                        shareLabel,
-                        onClick = onShare,
-                        style = LunaButtonStyle.Outlined,
-                        icon = Icons.Filled.Share,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                // Partenaires déjà suivi(e)s : on passe de l'un(e) à l'autre par les pastilles en haut de l'écran.
-                if (followedList.isEmpty()) {
-                    LunaButton(
-                        tr("Suivre un cycle partenaire", "Follow a partner's cycle", pl = "Śledź cykl partnerki", uk = "Стежити за циклом партнерки", es = "Seguir el ciclo de tu pareja", de = "Zyklus der Partnerin verfolgen"),
-                        onClick = {
-                            scannerTargetIndex = null
-                            showPartnerScanner = true
-                        },
-                        style = LunaButtonStyle.Quiet,
-                        icon = Icons.Filled.Favorite,
-                    )
-                }
-            } else {
                 LunaButton(
-                    tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
-                    onClick = onBreathe,
+                    shareLabel,
+                    onClick = onShare,
                     style = LunaButtonStyle.Outlined,
+                    icon = Icons.Filled.Share,
                 )
             }
 
@@ -610,8 +591,8 @@ fun HomeScreen(
 
             if (!paused && cycle is CycleState.Known) {
                 val pages = listOf(
-                    tr("Aujourd'hui", "Today", pl = "Dziś", uk = "Сьогодні", es = "Hoy", de = "Heute"),
-                    tr("7 prochains jours", "Next 7 days", pl = "Kolejne 7 dni", uk = "Наступні 7 днів", es = "Próximos 7 días", de = "Nächste 7 Tage"),
+                    tr("Ma phase", "My phase", pl = "Moja faza", uk = "Моя фаза", es = "Mi fase", de = "Meine Phase"),
+                    tr("À venir", "Coming up", pl = "Wkrótce", uk = "Незабаром", es = "Próximos días", de = "Demnächst"),
                     tr("Hormones", "Hormones", pl = "Hormony", uk = "Гормони", es = "Hormonas", de = "Hormone"),
                 )
                 val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -637,9 +618,6 @@ fun HomeScreen(
                             else -> PhaseHormonesCard(cycle.phase, onArticle)
                         }
                     }
-                }
-                if (cycle.stats.completedCycles >= CycleConfig.MIN_CYCLES_FOR_STATS) {
-                    LunaButton(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onClick = onInsights, style = LunaButtonStyle.Quiet, icon = Icons.Filled.DateRange)
                 }
             }
 
@@ -785,8 +763,17 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
             }
             if (predicting) {
-                TextButton(onClick = { onArticle("previsions") }) {
-                    Text(tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"))
+                // Lien discret : texte secondaire, marges réduites, cible tactile d'au moins 48 dp.
+                TextButton(
+                    onClick = { onArticle("previsions") },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                ) {
+                    Text(
+                        tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
                 if (showWindow) {
                     Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
@@ -805,7 +792,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                     textAlign = TextAlign.Center,
                 )
             }
-            Text(Format.confidence(cycle.stats.confidence), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Format.forecastBasis(cycle, showOvulation = showFertility).forEach {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }

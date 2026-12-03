@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -92,11 +94,14 @@ private enum class LearnCategory {
         }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LearnScreen(
     onArticle: (String) -> Unit,
     state: AppState? = null,
+    /** Modifie les réglages (pays des droits et aides) ; absent, le sélecteur de pays n'est pas proposé. */
+    actions: Actions? = null,
+    /** Ouvre l'exercice de respiration. */
+    onBreathe: () -> Unit = {},
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf(LearnCategory.ALL) }
 
@@ -106,9 +111,10 @@ fun LearnScreen(
             subtitle = tr("Des fiches courtes, relues et sourcées pour mieux vivre son cycle.", "Short, reviewed and referenced guides to better understand your cycle.", pl = "Krótkie, sprawdzone i opatrzone źródłami artykuły, które pomagają lepiej przeżywać cykl.", uk = "Короткі, перевірені та підкріплені джерелами статті, щоб краще проживати свій цикл.", es = "Fichas breves, revisadas y con fuentes para vivir mejor tu ciclo.", de = "Kurze, geprüfte und mit Quellen belegte Artikel, um den eigenen Zyklus besser zu erleben."),
         )
 
-        FlowRow(
+        // Une seule rangée défilante : les quatre filtres ne prennent plus trois lignes.
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LearnCategory.entries.forEach { category ->
                 FilterChip(
@@ -278,6 +284,21 @@ fun LearnScreen(
         healthArticles.forEach { article ->
             ArticleCard(article, onArticle)
         }
+        LunaCard(modifier = Modifier.clickable(role = Role.Button) { onBreathe() }) {
+            Text(tr6("Exercice de respiration", "Breathing exercise", "Ćwiczenie oddechowe", "Дихальна вправа", "Ejercicio de respiración", "Atemübung"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                tr6(
+                    "Quelques minutes de respiration guidée pour apaiser la douleur, le stress ou l'envie de scroller.",
+                    "A few minutes of guided breathing to ease pain, stress or the urge to scroll.",
+                    "Kilka minut oddychania z przewodnikiem, by złagodzić ból, stres lub chęć przewijania.",
+                    "Кілька хвилин дихання з підказками, щоб полегшити біль, стрес або бажання гортати стрічку.",
+                    "Unos minutos de respiración guiada para calmar el dolor, el estrés o las ganas de hacer scroll.",
+                    "Ein paar Minuten geführtes Atmen, um Schmerz, Stress oder den Drang zum Scrollen zu lindern.",
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         }
 
@@ -292,7 +313,7 @@ fun LearnScreen(
 
         // Droits et aides : propres à un pays, distincts de la langue.
         if (selectedCategory == LearnCategory.ALL || selectedCategory == LearnCategory.LIFE) {
-            RightsSection(state, onArticle)
+            RightsSection(state, actions, onArticle)
         }
 
         Muted(tr("Ces fiches informent et ne remplacent pas l'avis d'un professionnel de santé.", "These guides inform you and do not replace the advice of a health professional.", pl = "Te artykuły informują i nie zastępują porady osoby z personelu medycznego.", uk = "Ці статті інформують і не замінюють консультацію медичного працівника.", es = "Estas fichas informan y no sustituyen la opinión de un profesional sanitario.", de = "Diese Artikel informieren und ersetzen nicht die Einschätzung von medizinischem Fachpersonal."))
@@ -324,24 +345,84 @@ private fun LearnEntryCard(id: String, onArticle: (String) -> Unit) {
     }
 }
 /** Fiches de droits du pays choisi (ou de la région du téléphone), ou une phrase honnête s'il n'y en a pas. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RightsSection(state: AppState?, onArticle: (String) -> Unit) {
-    val country = Country.resolve(state?.settings?.country ?: Country.AUTO)
+private fun RightsSection(state: AppState?, actions: Actions?, onArticle: (String) -> Unit) {
+    val setting = state?.settings?.country ?: Country.AUTO
+    val country = Country.resolve(setting)
     val sheets = RightsSheets.forCountry(country)
+    val name = country?.let { Country.displayName(it) }
     if (sheets.isNotEmpty() && country != null) {
-        val name = Country.displayName(country)
         SectionTitle(tr("Vos droits ($name)", "Your rights ($name)", pl = "Twoje prawa ($name)", uk = "Ваші права ($name)", es = "Tus derechos ($name)", de = "Deine Rechte ($name)"))
-        sheets.forEach { ArticleCard(it.article, onArticle) }
     } else {
         SectionTitle(tr("Vos droits", "Your rights", pl = "Twoje prawa", uk = "Ваші права", es = "Tus derechos", de = "Deine Rechte"))
+    }
+    // Sélecteur compact : le même réglage de pays qu'auparavant dans les réglages, au plus près de son effet.
+    if (actions != null && state != null) {
+        var choosing by rememberSaveable { mutableStateOf(false) }
+        val currentLabel = when (setting) {
+            Country.OTHER -> tr6("Un autre pays", "Another country", "Inny kraj", "Інша країна", "Otro país", "Ein anderes Land")
+            else -> name ?: tr6("non reconnu", "not recognised", "nierozpoznany", "не визначено", "no reconocido", "nicht erkannt")
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tr6("Pays : $currentLabel", "Country: $currentLabel", "Kraj: $currentLabel", "Країна: $currentLabel", "País: $currentLabel", "Land: $currentLabel"),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { choosing = !choosing }) {
+                Text(
+                    if (choosing) tr6("Fermer", "Close", "Zamknij", "Закрити", "Cerrar", "Schließen")
+                    else tr6("Changer", "Change", "Zmień", "Змінити", "Cambiar", "Ändern"),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+        if (choosing) {
+            val detectedName = Country.resolve(Country.AUTO)?.let { Country.displayName(it) }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val choices = listOf(
+                    Country.AUTO to (
+                        tr6("Selon le téléphone", "Same as phone", "Jak w telefonie", "Як у телефоні", "Según el teléfono", "Wie am Telefon") +
+                            (detectedName?.let { " ($it)" } ?: "")
+                        ),
+                ) + Country.supported.map { it to Country.displayName(it) } +
+                    listOf(Country.OTHER to tr6("Un autre pays", "Another country", "Inny kraj", "Інша країна", "Otro país", "Ein anderes Land"))
+                choices.forEach { (code, label) ->
+                    FilterChip(
+                        selected = setting == code,
+                        onClick = { actions.updateSettings { it.copy(country = code) } },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
+            }
+            Muted(
+                tr6(
+                    "Sert seulement à afficher les remboursements et aides de ce pays. Rien n'est envoyé.",
+                    "Only used to show that country's reimbursements and support. Nothing is sent.",
+                    "Służy tylko do pokazania refundacji i pomocy w tym kraju. Nic nie jest wysyłane.",
+                    "Використовується лише для показу відшкодувань і допомоги цієї країни. Нічого не надсилається.",
+                    "Solo sirve para mostrar los reembolsos y ayudas de ese país. No se envía nada.",
+                    "Dient nur dazu, Erstattungen und Hilfen dieses Landes anzuzeigen. Es wird nichts gesendet.",
+                ),
+            )
+        }
+    }
+    if (sheets.isNotEmpty() && country != null) {
+        sheets.forEach { ArticleCard(it.article, onArticle) }
+    } else {
         Muted(
             tr(
-                "Les remboursements et l'accès gratuit à la contraception dépendent du pays. Renseignez-vous auprès de votre système de santé, d'une pharmacie ou d'un centre de santé sexuelle. Vous pouvez choisir un pays dans les réglages.",
-                "Reimbursements and free access to contraception depend on the country. Ask your health system, a pharmacy or a sexual health centre. You can choose a country in the settings.",
-                pl = "Refundacje i bezpłatny dostęp do antykoncepcji zależą od kraju. Zapytaj w swoim systemie opieki zdrowotnej, w aptece lub w ośrodku zdrowia seksualnego. Kraj możesz wybrać w ustawieniach.",
-                uk = "Відшкодування та безкоштовний доступ до контрацепції залежать від країни. Дізнайтеся у своїй системі охорони здоров'я, в аптеці чи центрі сексуального здоров'я. Країну можна обрати в налаштуваннях.",
-                es = "Los reembolsos y el acceso gratuito a la anticoncepción dependen del país. Infórmate en tu sistema de salud, en una farmacia o en un centro de salud sexual. Puedes elegir un país en los ajustes.",
-                de = "Erstattungen und kostenloser Zugang zu Verhütung hängen vom Land ab. Frag bei deinem Gesundheitssystem, in einer Apotheke oder einem Zentrum für sexuelle Gesundheit nach. Ein Land kannst du in den Einstellungen wählen.",
+                "Les remboursements et l'accès gratuit à la contraception dépendent du pays. Renseignez-vous auprès de votre système de santé, d'une pharmacie ou d'un centre de santé sexuelle. Vous pouvez choisir un autre pays ci-dessus.",
+                "Reimbursements and free access to contraception depend on the country. Ask your health system, a pharmacy or a sexual health centre. You can choose another country above.",
+                pl = "Refundacje i bezpłatny dostęp do antykoncepcji zależą od kraju. Zapytaj w swoim systemie opieki zdrowotnej, w aptece lub w ośrodku zdrowia seksualnego. Inny kraj możesz wybrać powyżej.",
+                uk = "Відшкодування та безкоштовний доступ до контрацепції залежать від країни. Дізнайтеся у своїй системі охорони здоров'я, в аптеці чи центрі сексуального здоров'я. Іншу країну можна обрати вище.",
+                es = "Los reembolsos y el acceso gratuito a la anticoncepción dependen del país. Infórmate en tu sistema de salud, en una farmacia o en un centro de salud sexual. Puedes elegir otro país más arriba.",
+                de = "Erstattungen und kostenloser Zugang zu Verhütung hängen vom Land ab. Frag bei deinem Gesundheitssystem, in einer Apotheke oder einem Zentrum für sexuelle Gesundheit nach. Ein anderes Land kannst du oben wählen.",
             ),
         )
     }
