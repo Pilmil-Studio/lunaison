@@ -69,6 +69,7 @@ class BackupDocumentTest {
         decoyPinHash = "pbkdf2\$cc\$dd",
         wipePinHash = "pbkdf2\$ee\$ff",
         situation = "PREGNANT",
+        logSections = "mucus,-intimacy,weight",
     )
 
     /** Ce que la sauvegarde ne contient jamais : les trois empreintes de codes PIN. */
@@ -154,6 +155,31 @@ class BackupDocumentTest {
     fun `une situation inconnue est remplacee par celle des drapeaux`() {
         val json = LunaisonBackup.encode(BackupContent(logs, settings)).replace("\"situation\":\"PREGNANT\"", "\"situation\":\"AUTRE\"")
         assertEquals("PREGNANT", LunaisonBackup.decode(json).settings?.situation)
+    }
+
+    @Test
+    fun `les choix de saisie sont sauvegardes et relus tels quels`() {
+        val json = LunaisonBackup.encode(BackupContent(logs, settings))
+        assertTrue(json.contains("\"logSections\":\"mucus,-intimacy,weight\""))
+        assertEquals("mucus,-intimacy,weight", LunaisonBackup.decode(json).settings?.logSections)
+    }
+
+    @Test
+    fun `une sauvegarde d'avant la version 15 sans choix de saisie reste importable avec les valeurs par defaut`() {
+        val json = LunaisonBackup.encode(BackupContent(logs, settings))
+            .replace("\"schemaVersion\":${LunaisonBackup.SCHEMA_VERSION}", "\"schemaVersion\":14")
+            .replace(",\"logSections\":\"mucus,-intimacy,weight\"", "")
+        assertFalse(json.contains("logSections"))
+        val back = LunaisonBackup.decode(json)
+        assertEquals("", back.settings?.logSections)
+        // Le reste des réglages est lu comme avant.
+        assertEquals(settings.copy(logSections = "").withoutPins(), back.settings)
+    }
+
+    @Test
+    fun `la version du schema ecrite est la 15`() {
+        assertEquals(15, LunaisonBackup.SCHEMA_VERSION)
+        assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":15"))
     }
 
     @Test
