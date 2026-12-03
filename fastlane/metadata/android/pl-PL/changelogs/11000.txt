@@ -1,0 +1,7 @@
+• Nowy układ ekranu głównego: jedna karta naraz i najbliższe 7 dni.
+• Twoja sytuacja w jednym wyborze, ustawienia według potrzeb.
+• Wybierz, co zapisujesz codziennie.
+• Fazy cyklu prostym językiem.
+• Import plików CSV z drip bez nadpisywania wpisów.
+• Czytelniejsze wykresy i poprawka ekranu kodu.
+• Wersja alfa: Twoje opinie są cenne.

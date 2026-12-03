@@ -1,0 +1,7 @@
+• Inicio reorganizado: una tarjeta a la vez y los próximos 7 días.
+• Tu situación en una sola elección, ajustes ordenados por necesidad.
+• Elige lo que anotas cada día.
+• Fases del ciclo en lenguaje sencillo.
+• Importa exportaciones CSV de drip sin sobrescribir tus registros.
+• Curvas más legibles y corrección en la pantalla del código.
+• Versión alfa: tus comentarios son muy valiosos.
