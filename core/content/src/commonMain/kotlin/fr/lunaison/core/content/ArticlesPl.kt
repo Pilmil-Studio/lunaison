@@ -357,7 +357,7 @@ internal object ArticlesPl {
                 "Połóg i karmienie piersią",
                 listOf(
                     "Po porodzie powrót miesiączki przebiega bardzo różnie. Wyłączne i częste karmienie piersią często opóźnia owulację, ale pierwsza owulacja może pojawić się jeszcze przed pierwszym krwawieniem.",
-                    "W czasie ciąży, karmienia piersią lub ciągłej antykoncepcji możesz włączyć tryb Pauzy w Ustawieniach. Gdy cykle wrócą nieregularnie, włącz tryb Naturalnie nieregularnych cykli.",
+                    "W czasie ciąży, karmienia piersią lub ciągłej antykoncepcji wybierz odpowiednią sytuację w Ustawienia > Moja sytuacja: prognozy zostaną wtedy wstrzymane. Gdy cykle wrócą nieregularnie, wybierz zamiast tego „Nieregularne cykle”.",
                 ),
             ),
         ),

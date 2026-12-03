@@ -87,6 +87,8 @@ data class SettingsEntity(
     val postpartumSince: String? = null,
     /** Saignement écarté par « Pas encore » sur la carte de retour des règles (format ISO). */
     val postpartumReturnDismissed: String? = null,
+    /** Situation choisie ([fr.lunaison.core.model.Situation]) : elle pilote la pause, le mode irrégulier et le mode grossesse. */
+    val situation: String = "USUAL",
 )
 
 /**
@@ -159,7 +161,7 @@ interface LunaisonDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 13, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 14, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -167,7 +169,7 @@ abstract class LunaisonDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 13, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 14, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -258,6 +260,18 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 "ALTER TABLE settings ADD COLUMN padHours INTEGER NOT NULL DEFAULT 6",
                 "ALTER TABLE settings ADD COLUMN postpartumSince TEXT",
                 "ALTER TABLE settings ADD COLUMN postpartumReturnDismissed TEXT",
+            ),
+            // Version 14 : situation en choix unique. Elle est déduite des réglages existants : grossesse, puis pause
+            // (post-partum si une date de fin de grossesse est gardée), puis cycles irréguliers, puis cycle habituel.
+            SqlMigration(
+                13, 14,
+                "ALTER TABLE settings ADD COLUMN situation TEXT NOT NULL DEFAULT 'USUAL'",
+                "UPDATE settings SET situation = CASE " +
+                    "WHEN pregnancyMode = 1 THEN 'PREGNANT' " +
+                    "WHEN pausePredictions = 1 AND postpartumSince IS NOT NULL THEN 'POSTPARTUM' " +
+                    "WHEN pausePredictions = 1 THEN 'CONTINUOUS_CONTRACEPTION' " +
+                    "WHEN irregularCyclesMode = 1 THEN 'IRREGULAR' " +
+                    "ELSE 'USUAL' END",
             ),
         )
     }

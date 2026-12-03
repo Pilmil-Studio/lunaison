@@ -15,6 +15,7 @@ import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PartnerPeriod
 import fr.lunaison.core.model.PartnerSnapshot
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.ThemePalette
@@ -204,12 +205,15 @@ class LunaisonRepositoryTest {
             biometricUnlock = true,
             discreetNotifications = true,
             country = "FR",
+            situation = Situation.CONTINUOUS_CONTRACEPTION,
         )
 
         val restored = settings.toEntity().toModel()
         assertEquals(settings, restored)
         assertNotNull(restored.followedPartner)
         assertNull(AppSettings().toEntity().toModel().partner)
+        // Une valeur de situation inconnue en base est remplacée par celle que disent les drapeaux.
+        assertEquals(Situation.CONTINUOUS_CONTRACEPTION, settings.toEntity().copy(situation = "AUTRE").toModel().situation)
 
         val malformed = settings.toEntity().copy(
             articleLastShown = "spm@2026-04-12,bad,@2026-04-01,cycle@not-a-date",
@@ -236,6 +240,25 @@ class LunaisonRepositoryTest {
         assertTrue(lines[3].endsWith(";'-2*3;"))  // colonne tags vide en fin de ligne
         assertTrue(lines[4].endsWith(";'@SUM(A1);"))  // colonne tags vide en fin de ligne
         assertTrue(lines[5].endsWith(";RAS;"))  // colonne tags vide en fin de ligne
+    }
+
+    @Test
+    fun `updateSettings remet la situation d'accord avec un drapeau modifie seul`() = runBlocking {
+        val repo = LunaisonRepository(InMemoryLunaisonDao())
+        assertEquals(Situation.USUAL, repo.settingsOnce().situation)
+        repo.updateSettings { it.copy(pausePredictions = true) }
+        assertEquals(Situation.CONTINUOUS_CONTRACEPTION, repo.settingsOnce().situation)
+        repo.updateSettings { it.copy(pausePredictions = false, irregularCyclesMode = true) }
+        assertEquals(Situation.IRREGULAR, repo.settingsOnce().situation)
+        // Une mise à jour qui ne touche aucun drapeau laisse la situation choisie, même « Je préfère ne pas dire ».
+        repo.updateSettings { it.withSituation(Situation.UNSPECIFIED) }
+        repo.updateSettings { it.copy(myShareName = "Camille") }
+        assertEquals(Situation.UNSPECIFIED, repo.settingsOnce().situation)
+        // Un changement de situation fait par l'écran n'est pas écrasé par la déduction.
+        repo.updateSettings { it.withSituation(Situation.POSTPARTUM, postpartumSince = LocalDate.of(2026, 3, 1)) }
+        val postpartum = repo.settingsOnce()
+        assertEquals(Situation.POSTPARTUM, postpartum.situation)
+        assertTrue(postpartum.pausePredictions)
     }
 
     @Test
