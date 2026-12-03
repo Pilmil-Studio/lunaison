@@ -1,0 +1,7 @@
+• Accueil réorganisé : une carte à la fois et les 7 prochains jours.
+• Votre situation en un seul choix, réglages rangés par besoin.
+• Choisissez ce que vous notez chaque jour.
+• Vocabulaire des phases en langage courant.
+• Import des exports CSV de drip, sans écraser vos saisies.
+• Courbes plus lisibles et écran du code corrigé.
+• Appli en version alpha : vos retours sont précieux.
