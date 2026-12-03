@@ -214,6 +214,7 @@ fun LogScreen(
         }
 
         Section("mucus", tr("Glaires / pertes", "Discharge / mucus", pl = "Śluz / upławy", uk = "Виділення / слиз", es = "Flujo / moco", de = "Ausfluss / Schleim"), mucusSummary(draft), draft.mucus != null) {
+            Muted(tr("Le liquide qui sort du vagin. Son aspect change au fil du cycle.", "The fluid that comes out of the vagina. How it looks changes through the cycle.", pl = "Płyn, który wypływa z pochwy. Jego wygląd zmienia się w trakcie cyklu.", uk = "Рідина, що виділяється з піхви. Її вигляд змінюється впродовж циклу.", es = "El líquido que sale de la vagina. Su aspecto cambia a lo largo del ciclo.", de = "Die Flüssigkeit, die aus der Scheide kommt. Ihr Aussehen verändert sich im Lauf des Zyklus."))
             ChoiceChips(
                 options = CervicalMucus.entries,
                 label = { it.label },

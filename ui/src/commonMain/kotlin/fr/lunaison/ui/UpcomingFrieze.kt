@@ -85,14 +85,14 @@ internal fun upcomingChangeText(change: UpcomingChange): String = when (change) 
     }
     is UpcomingChange.PhaseChange -> {
         val day = Format.weekdayInSentence(change.from)
-        val phase = Format.phaseName(change.phase)
+        val phase = Format.phaseShort(change.phase)
         tr(
-            "$phase à partir de $day",
-            "$phase from $day",
-            pl = "$phase od dnia: $day",
-            uk = "$phase з дня: $day",
-            es = "$phase a partir del $day",
-            de = "$phase ab $day",
+            "À partir de $day : $phase",
+            "From $day: $phase",
+            pl = "Od dnia $day: $phase",
+            uk = "З дня $day: $phase",
+            es = "A partir del $day: $phase",
+            de = "Ab $day: $phase",
         )
     }
     UpcomingChange.NoChange -> tr(
@@ -142,7 +142,7 @@ internal fun UpcomingFrieze(cycle: CycleState.Known) {
                 Column(
                     modifier = (if (fitsScreen) Modifier.weight(1f) else Modifier.width(itemWidth))
                         .semantics(mergeDescendants = true) {
-                            contentDescription = forecastDescription(f.date, f.dayOfCycle, f.inLikelyPeriod, Format.phaseName(f.phase))
+                            contentDescription = forecastDescription(f.date, f.dayOfCycle, f.inLikelyPeriod, Format.phaseShort(f.phase))
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -182,7 +182,7 @@ internal fun UpcomingFrieze(cycle: CycleState.Known) {
             }
         }
         Text(
-            tr("Phases estimées à partir de vos cycles notés ; elles peuvent varier.", "Phases estimated from the cycles you logged; they may vary.", pl = "Fazy szacowane na podstawie zapisanych cykli; mogą się zmieniać.", uk = "Фази оцінено за записаними циклами; вони можуть відрізнятися.", es = "Fases estimadas a partir de los ciclos anotados; pueden variar.", de = "Phasen geschätzt aus den eingetragenen Zyklen; sie können abweichen."),
+            tr("Phases estimées d'après vos cycles notés. Elles peuvent varier.", "Phases estimated from the cycles you logged. They may vary.", pl = "Fazy szacowane na podstawie zapisanych cykli. Mogą się zmieniać.", uk = "Фази оцінено за записаними циклами. Вони можуть відрізнятися.", es = "Fases estimadas a partir de los ciclos anotados. Pueden variar.", de = "Phasen geschätzt aus den eingetragenen Zyklen. Sie können abweichen."),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
