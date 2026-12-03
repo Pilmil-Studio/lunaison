@@ -41,13 +41,13 @@ class UpcomingFriezeTest {
     }
 
     @Test
-    fun `déjà en règles probables aujourd'hui : pas de changement annoncé`() {
+    fun `déjà en règles probables aujourd'hui, pas de changement annoncé`() {
         val f = week(*Array(7) { Phase.MENSTRUAL to true })
         assertEquals(UpcomingChange.NoChange, upcomingChange(Phase.MENSTRUAL, true, f))
     }
 
     @Test
-    fun `fin des règles : la phase suivante est nommée`() {
+    fun `fin des règles, la phase suivante est nommée`() {
         val f = week(
             Phase.MENSTRUAL to false, Phase.MENSTRUAL to false, Phase.FOLLICULAR to false,
             Phase.FOLLICULAR to false, Phase.FOLLICULAR to false, Phase.FOLLICULAR to false, Phase.FOLLICULAR to false,
