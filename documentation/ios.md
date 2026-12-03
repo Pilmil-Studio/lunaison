@@ -1,49 +1,84 @@
 # Préparation d'une version iOS
 
-État au 10 novembre 2026. Aucune version iOS n'est publiée ni prévue tant que la question du compte Apple Developer (nom légal affiché, 99 €/an) n'est pas réglée. Cette page décrit ce qui est prêt côté technique.
+État au 3 décembre 2026. Le socle Kotlin Multiplatform compile pour Android et iOS, mais la publication sur l'App Store reste conditionnée à la résolution du compte Apple Developer et à ses essais sur appareil réel.
 
-**À faire avant publication iOS : mettre à jour la politique de confidentialité.** La page `docs/confidentialite.html` (et sa version anglaise) dit « pas de sauvegarde dans le nuage », ce qui est exact sur Android mais faux sur iOS dès que la sauvegarde iCloud est incluse par défaut (voir plus bas). Une copie Google facultative à l'étude aurait le même effet. La page n'est pas modifiée tant que seule la version Android est publiée.
+## État fonctionnel Android / iOS
 
-## Ce qui est fait
-
-Tout le code de l'appli, hors entrée système, est en Kotlin Multiplatform et compile pour Android et pour iOS (simulateur et appareil) :
-
-| Module | Contenu | Cibles |
+| Domaine | Android | iOS |
 |---|---|---|
-| `core:model` | modèle, langue, partage QR et SMS | JVM (Android), iOS |
-| `core:cycle` | moteur du cycle, alertes, rappels | JVM (Android), iOS |
-| `core:content` | fiches, conseils, textes en six langues | JVM (Android), iOS |
-| `core:data` | base Room multiplateforme, dépôt, export CSV | Android, iOS |
-| `core:designsystem` | thème, composants, police Atkinson (Compose Multiplatform) | Android, iOS |
-| `ui` | tous les écrans et la navigation (Compose Multiplatform) | Android, iOS |
+| Moteur du cycle, contenus, profils | Disponible | Disponible |
+| Interface Compose | Disponible | Disponible |
+| Rappels locaux | Disponible | Disponible, à vérifier sur appareil |
+| QR Code encoder/lecteur | Disponible | Disponible |
+| Rapport PDF | Disponible | Disponible |
+| Import de fichiers | Disponible | Disponible |
+| Sauvegarde `.pilmil` chiffrée | Disponible | Non connecté dans l'interface |
+| Restauration `.pilmil` | Disponible | Non connectée dans l'interface |
+| Sauvegarde automatique vers un dossier | Disponible | Hors périmètre initial |
+| Déverrouillage biométrique | Disponible | À implémenter |
+| Sélecteur de contacts | Disponible | Disponible |
+| Publication App Store | Disponible | À préparer |
 
-- Les dates passent par `kotlinx-datetime`. `core/model/.../DateCompat.kt` reprend les noms de `java.time` utilisés par le moteur (`plusDays`, `toEpochDay`, `LocalDate.of`…) pour garder le code lisible. Les noms de mois et de jours sont écrits en dur dans `Format.kt` (six langues), donc identiques sur les deux plateformes.
-- Le code de partage `LUNA1:...` (Base64 URL, CRC32, UTF-8 strict) est écrit en Kotlin commun dans `Codec.kt`. Le format est inchangé : un code produit sur Android reste lisible sur iOS, et inversement.
-- Room 2.7 : même fichier `lunaison.db` et même schéma sur Android (SQLite du système). Sur iOS, SQLite embarqué (`BundledSQLiteDriver`), base dans `Application Support/Lunaison`.
-- **Sauvegarde iCloud** : incluse par défaut sur iOS, car elle reste sous le contrôle de la personne et de son compte Apple. Un réglage (Réglages, section données) permet de l'exclure : il pose l'attribut « exclu de la sauvegarde » sur le dossier de la base (`DatabaseIos.kt`). La mention de confidentialité du même écran est adaptée sur iOS.
-- Tout ce qui dépend du système passe par `ui/src/commonMain/.../Platform.kt` (`expect`), avec une implémentation dans `androidMain` et une dans `iosMain` : ouverture de liens, notifications, export CSV, partage, contacts, NFC, import, PDF, QR Code.
-- La CI compile tout pour le simulateur iOS sur un runner macOS (job `ios` de `ci.yml`). Les captures d'écran (Paparazzi) et les tests unitaires restent côté Android.
+## Priorité actuelle : sauvegarde chiffrée iOS
 
-## Ce qui manque sur iOS (aujourd'hui désactivé ou vide)
+Cette première passe iOS doit rapprocher les parcours critiques Android et iOS sans modifier le format `.pilmil` ni la logique métier des sauvegardes.
 
-- **QR Code** : pas encore d'encodeur ni de lecteur (`encodeQr` renvoie `null`, `rememberScanner` n'a pas de caméra). Le code se partage par message. À faire : encodeur en Kotlin commun (testé contre ZXing sur Android) ou CoreImage, lecteur AVFoundation.
-- **Rappels** : l'autorisation de notifications est demandée, mais rien n'est encore planifié (Android passe par WorkManager). À faire : notifications locales `UNCalendarNotificationTrigger`.
-- **PDF du bilan** : dessiné avec les API graphiques d'Android, bouton masqué sur iOS. À faire : rendu PDF avec UIKit.
-- **Import d'autres applis** (Period Calendar) et **sélecteur de contacts** : masqués ou absents. L'import CSV Lunaison suit le même contrat qu'Android : aperçu, confirmation, puis fusion qui conserve les journées déjà notées.
-- **Verrou par code** : écran commun, mais pas de déverrouillage biométrique.
-- **Fiche App Store** : le bouton « Laisser un avis » est masqué tant que l'appli n'a pas d'identifiant App Store.
+### Inclus
 
-## Ce qui reste à faire pour une appli iOS
+1. Activer `encryptedBackupAvailable` sur iOS.
+2. Exporter toutes les données du gestionnaire de profils dans un fichier `.pilmil` protégé par une phrase secrète compatible avec Android.
+3. Importer un fichier depuis l'application Fichiers via le sélecteur documentaire iOS.
+4. Vérifier avant restauration : signature `PILMIL`, structure, version et intégrité du conteneur.
+5. Demander la phrase secrète puis, si les données actuelles seront remplacées, une confirmation explicite.
+6. Déchiffrer le fichier hors du fil principal avec `IosBackupVault` déjà disponible dans `pilmil-core`.
+7. Valider le JSON Lunaison avant tout remplacement de la base.
+8. Conserver les codes PIN, codes leurre et réglages locaux du téléphone lorsque le document restauré ne les contient pas.
+9. Préserver les données existantes en cas de mot de passe incorrect, fichier altéré ou version inconnue.
+10. Ne jamais proposer une restauration depuis le mode leurre.
 
-1. **Projet Xcode** (`iosApp/`) qui héberge `ui` (point d'entrée `ComposeUIViewController`), l'icône et les autorisations, avec un job de CI qui construit l'appli sur macOS.
-2. **Fonctions manquantes** de la liste ci-dessus, dans l'ordre : rappels, QR Code, PDF.
-3. **Accessibilité** : essai VoiceOver et texte dynamique sur un iPhone ou le simulateur dès le premier écran.
-4. **Tests partagés** : déplacer les tests de `ui/src/androidUnitTest` et de `jvmTest` vers `commonTest` quand ils n'utilisent plus `java.util.Locale`, pour les faire tourner aussi sur iOS.
-5. **Publication** : compte Apple Developer, puis TestFlight et App Store.
+### Hors périmètre de cette passe
 
-## Points de vigilance
+- Synchronisation iCloud automatique ; iCloud reste un choix de sauvegarde système contrôlé par la personne.
+- Sauvegarde automatique quotidienne dans un dossier iOS.
+- Biométrie Face ID / Touch ID, qui nécessite une PR séparée.
+- Publication TestFlight / App Store.
 
-- Les caractères de format Unicode hors plan de base sont listés à la main dans `Codec.kt` (Unicode 15), car Kotlin commun ne les catégorise pas.
-- `Math.round` devient `roundToInt` : même arrondi (les moitiés vont vers le haut).
-- Sans Mac, la vérification iOS passe uniquement par la CI : elle prouve que le code compile, pas que l'interface se comporte bien sur un iPhone.
-- La police Atkinson est copiée deux fois (`androidMain/res/font` pour Android et Paparazzi, `commonMain/composeResources/font` pour iOS) ; garder les deux jeux identiques.
+## Contrat technique
+
+- Le conteneur reste au format `.pilmil` v1 : GZIP, PBKDF2-HMAC-SHA256, AES-256-GCM.
+- `IosBackupVault` doit rester strictement compatible avec `AndroidBackupVault`.
+- Le document JSON intérieur reste vérifié par `LunaisonBackup.decode` avant toute écriture.
+- Une restauration complète peut remplacer les profils secondaires ; une ancienne sauvegarde sans la clé `profiles` restaure uniquement le profil principal.
+- Les erreurs fonctionnelles doivent rester lisibles et ne jamais exposer la phrase, le chemin du fichier ou le contenu des données.
+
+## Tests attendus
+
+- Sauvegarde créée sur Android, restauration sur iOS.
+- Sauvegarde créée sur iOS, restauration sur Android.
+- Mot de passe incorrect.
+- Fichier tronqué, fichier modifié et fichier avec une version inconnue.
+- Ancienne sauvegarde sans profils.
+- Sauvegarde récente avec profils multiples.
+- Conservation du code PIN du téléphone après restauration.
+- Annulation du sélecteur de fichier.
+- Annulation ou désactivation de la confirmation de remplacement.
+- Aucun changement de base avant validation complète du JSON.
+
+## Vérifications sur appareil
+
+- Sélecteur de fichiers, ouverture sécurisée des ressources, sauvegarde dans Fichiers.
+- Visualisation VoiceOver du dialogue de phrase secrète.
+- Texte dynamique et clavier, notamment sur iPhone réduit.
+- Sortie d'application pendant le déchiffrement ou la restauration.
+- Restauration avec une grande sauvegarde proche des limites définies.
+- Exclusion ou inclusion iCloud et comportement après restauration du téléphone.
+
+## Publication iOS
+
+Avant une publication réelle :
+
+1. Vérifier toutes les permissions et descriptions dans `Info.plist`.
+2. Mettre à jour la politique de confidentialité pour distinguer données locales, sauvegarde `.pilmil`, sauvegarde iCloud facultative et partage par les messageries.
+3. Vérifier les mentions App Store, TestFlight, identifiant de bundle et compte Apple Developer.
+4. Terminer les essais VoiceOver et texte dynamique.
+5. Ajouter les tests d'interopérabilité `.pilmil` à la CI macOS.
