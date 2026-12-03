@@ -6,15 +6,17 @@ Lunaison est une application de suivi du cycle menstruel et de santé gynécolog
 
 ## 1. Premier lancement (`OnboardingScreen`)
 
-L'accueil se déroule en **5 étapes** :
-1. **Bienvenue** (`WELCOME`) : présentation du fonctionnement local (zéro serveur, zéro traceur) et rappel que Lunaison n'est ni un dispositif médical ni un moyen de contraception. Trois entrées possibles :
-   - *Commencer (suivre mon cycle)* ;
-   - *J'ai déjà des données : importer* (CSV Lunaison ou sauvegarde ZIP chiffrée / JSON de *Calendrier des règles*) ;
+L'accueil se déroule en **6 étapes** :
+1. **Bienvenue** (`WELCOME`) : une phrase de confidentialité (*« Vos données restent sur ce téléphone : pas de compte, pas de serveur. »*) suivie de *En savoir plus*, qui déplie les trois puces détaillées. L'avertissement « ni un dispositif médical ni une méthode de contraception » reste visible sans dépliage, en petit. Puis la question *« Que voulez-vous faire ? »* avec trois grands choix :
+   - *Suivre mon cycle* ;
+   - *J'ai déjà des données*, qui ouvre un petit choix entre *importer depuis une autre appli* (CSV Lunaison ou sauvegarde ZIP chiffrée / JSON de *Calendrier des règles*) et *restaurer une sauvegarde* Lunaison (`.pilmil`) ;
    - *Je suis partenaire* (scan d'un QR Code ou lecture d'un jeton `LUNA1:...` par SMS).
+   Une sauvegarde retrouvée automatiquement sur le téléphone reste proposée d'emblée (*Restaurer la sauvegarde retrouvée*).
 2. **Âge** (`AGE`) : *Moins de 18 ans* ou *18 ans ou plus* (adapte les repères de durée normale de cycle — 21 à 45 j à l'adolescence vs 24 à 38 j à l'âge adulte — et réserve le partage partenaire aux personnes majeures).
-3. **Cycle habituel** (`CYCLE`) : date des dernières règles (jusqu'à 120 jours en arrière), durée habituelle du cycle (18–60 j, défaut 28 j) et des règles (2–10 j, défaut 5 j), avec option *« Je ne sais pas »*. Sans date, un bouton *« Je ne m'en souviens pas »* passe l'étape (comme *« Passer »*) ; l'accueil invite alors à noter les prochaines règles.
-4. **Verrouillage par code PIN** (`LOCK`) : création facultative d'un code à 4 chiffres (`PinSetupDialog`). Lorsqu'il est actif, les captures d'écran et l'aperçu dans les applications récentes sont bloqués (`FLAG_SECURE`).
-5. **Rappels** (`REMINDERS`) : activation des notifications locales discrètes (intitulé neutre « Lunaison » sur écran verrouillé).
+3. **Situation** (`SITUATION`, facultative) : choix unique entre *Cycle habituel*, *Cycles irréguliers (périménopause, SOPK, arrêt de pilule)*, *Contraception en continu (pas de règles attendues)*, *Enceinte*, *Après une naissance ou allaitement* et *Je préfère ne pas dire*. *Passer* vaut *Je préfère ne pas dire* au premier lancement. Avant 18 ans, seuls *Cycle habituel*, *Cycles irréguliers*, *Contraception en continu* et *Je préfère ne pas dire* sont proposés, avec la phrase *« Les premières années, des cycles de 21 à 45 jours sont courants. »* (la plage du moteur pour les moins de 18 ans). *Enceinte* demande la date de départ (dernières règles ou date prévue), *Après une naissance ou allaitement* la date de la naissance ou de la fin de grossesse. *Enceinte* et *Contraception en continu* sautent l'écran suivant, comme un historique importé.
+4. **Cycle habituel** (`CYCLE`) : date des dernières règles (jusqu'à 120 jours en arrière), durée habituelle du cycle (18–60 j, défaut 28 j) et des règles (2–10 j, défaut 5 j), avec option *« Je ne sais pas »*. Sans date, un bouton *« Je ne m'en souviens pas »* passe l'étape (comme *« Passer »*) ; l'accueil invite alors à noter les prochaines règles.
+5. **Verrouillage par code PIN** (`LOCK`) : création facultative d'un code à 4 chiffres (`PinSetupDialog`). Lorsqu'il est actif, les captures d'écran et l'aperçu dans les applications récentes sont bloqués (`FLAG_SECURE`).
+6. **Rappels** (`REMINDERS`) : activation des notifications locales discrètes (intitulé neutre « Lunaison » sur écran verrouillé).
 
 ---
 
@@ -44,11 +46,14 @@ L'accueil se déroule en **5 étapes** :
 - **Vos droits** : fiches du pays choisi, avec un sélecteur compact en tête (*« Pays : France »*, *« Changer »* ; options *« Selon le téléphone »*, pays pris en charge, *« Un autre pays »*). Rien n'est envoyé.
 
 ### 4. Réglages (`SettingsScreen`)
+- **Ma situation** (en tête des réglages) : tranche d'âge, puis la **situation**, en choix unique, qui remplace les anciens interrupteurs « cycles naturellement irréguliers », « mettre les prévisions en pause » et « mode grossesse ». Le texte explicatif court s'affiche sous le choix actif. *Enceinte* demande la date de départ (dernières règles ou date prévue donnée par l'échographie) et propose ensuite *Modifier la date de départ* et *Terminer le suivi* ; quitter *Enceinte* passe par la date de fin, comme avant. *Après une naissance ou allaitement* demande la date de naissance ou de fin de grossesse (modifiable) et garde les prévisions en pause jusqu'au premier saignement noté, où l'accueil propose de les reprendre en mode cycles irréguliers. Viennent ensuite l'affichage de la fenêtre fertile (adultes) et le suivi des signes d'ovulation (glaire + température basale).
 - **Rappels** : alerte avant les règles (0 à 7 j), rappel de notation, rappel pilule/traitement.
 - **Protections périodiques** : rappel de changement de protection (désactivé par défaut), durée réglable de 2 à 12 h pour le tampon, la coupe ou disque et la serviette ; rappel de la recommandation de l'Anses et lien vers la fiche sur le choc toxique.
-- **Mon cycle** : tranche d'âge, affichage fenêtre fertile, suivi symptothermique (glaire + température basale), **mode cycles naturellement irréguliers** (SOPK, périménopause, arrêt de pilule), mise en pause des prévisions (grossesse/allaitement/contraception continue), **mode grossesse** (saisie de la date des dernières règles ou de la date prévue donnée par l'échographie ; active aussi la pause des prévisions).
-- **Apparence et sécurité** : 4 thèmes (*Prune*, *Sauge*, *Océan*, *Terracotta*) et gestion du code PIN. Avec un code actif : **code leurre** (ouvre 4 cycles factices dans une base en mémoire, sans profils ni sauvegarde automatique, oubliés au verrouillage) et **code d'effacement rapide** (même effet que « Tout effacer », tous profils compris, sans confirmation à la saisie ; une explication est à confirmer avant de le choisir). Les trois codes doivent être différents ; couper le code principal coupe les deux autres.
-- **Données** : export CSV (`lunaison.csv`), **sauvegarde chiffrée (`.pilmil`)**, **sauvegarde automatique** vers un dossier de votre choix (phrase secrète, jamais envoyée nulle part), import de sauvegardes (`.pilmil`, CSV, ZIP chiffré), et suppression totale irréversible.
+- **Discrétion** : code PIN et déverrouillage biométrique ; avec un code actif, **code leurre** (ouvre 4 cycles factices dans une base en mémoire, sans profils ni sauvegarde automatique, oubliés au verrouillage) et **code d'effacement rapide** (même effet que « Tout effacer », tous profils compris, sans confirmation à la saisie ; une explication est à confirmer avant de le choisir). Les trois codes doivent être différents ; couper le code principal coupe les deux autres. Notifications et widget discrets.
+- **Mes données** : un seul bloc **Sauvegarde** (sauvegarde chiffrée `.pilmil` et sa restauration, puis sauvegarde automatique vers un dossier de votre choix avec une phrase secrète jamais envoyée nulle part), puis *Venir d'une autre appli* (import CSV, ZIP chiffré, `.pilmil`), l'export CSV (`lunaison.csv`) et, en dernier, *Tout effacer* (irréversible).
+- **Profils** : liste, ajout, renommage, suppression.
+- **Apparence et langue** : 4 thèmes (*Prune*, *Sauge*, *Océan*, *Terracotta*) ; la langue suit celle du téléphone.
+- **À propos** : version, licence, liens, revoir l'accueil, et *Dans la même démarche* (Respire, Sommelle).
 
 ---
 
