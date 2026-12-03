@@ -111,7 +111,7 @@ TEMPLATE = """<!doctype html>
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <p>Lunaison n'est ni un dispositif médical ni une méthode de contraception. Elle ne remplace pas l'avis d'un professionnel de santé.</p>
+      <p>Ceci n'est ni un dispositif médical, ni une méthode de contraception. Lunaison ne remplace pas l'avis d'un professionnel de santé.</p>
       <div class="footer-links">
         <a href="./">L'appli</a>
         <a href="fonctionnement.html">Comment ça marche</a>
