@@ -271,12 +271,12 @@ fun ProfilesSection(state: AppState, actions: Actions) {
         }
         Muted(
             tr(
-                "Les réglages « Mon cycle » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
-                "The \"My cycle\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
-                pl = "Ustawienia „Mój cykl” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
-                uk = "Налаштування «Мій цикл» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
-                es = "Los ajustes «Mi ciclo» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
-                de = "Die Einstellungen „Mein Zyklus“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
+                "Les réglages « Ma situation » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
+                "The \"My situation\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
+                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
+                uk = "Налаштування «Моя ситуація» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
+                es = "Los ajustes «Mi situación» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
+                de = "Die Einstellungen „Meine Situation“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
             ),
         )
     }

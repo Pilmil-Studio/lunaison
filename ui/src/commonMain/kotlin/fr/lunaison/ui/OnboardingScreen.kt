@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
@@ -37,17 +39,20 @@ import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.PartnerSnapshot
+import fr.lunaison.core.model.Situation
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import fr.lunaison.ui.backup.RestoreReason
 import kotlinx.datetime.LocalDate
 
 /**
- * Accueil du premier lancement, en cinq écrans courts (voir [OnboardingFlow]) :
- * bienvenue et confidentialité, âge, cycle habituel, verrouillage, rappels. Tout est facultatif sauf l'âge.
+ * Accueil du premier lancement, en six écrans courts (voir [OnboardingFlow]) :
+ * bienvenue et confidentialité, âge, situation, cycle habituel, verrouillage, rappels. Tout est facultatif sauf l'âge.
  *
  * @param current réglage déjà connu quand l'accueil est rouvert depuis les réglages (null au premier lancement).
- * @param hasHistory un historique existe déjà (import) : l'écran du cycle est sauté.
+ * @param hasHistory un historique existe déjà (import) : l'écran du cycle est sauté (comme pour une grossesse ou une contraception en continu).
  * @param actions donne accès à l'import dès l'accueil ; sans elles, le bouton d'import n'est pas affiché.
  * @param onClose rouvert depuis les réglages : ferme l'accueil sans rien changer (null au premier lancement).
  */
@@ -55,9 +60,9 @@ import kotlinx.datetime.LocalDate
 @Composable
 fun OnboardingScreen(
     today: LocalDate,
-    onFinish: (Baseline) -> Unit,
+    onFinish: (OnboardingResult) -> Unit,
     onFinishAsPartner: (PartnerSnapshot) -> Unit = {},
-    onFinishAndLog: (Baseline) -> Unit = onFinish,
+    onFinishAndLog: (OnboardingResult) -> Unit = onFinish,
     current: Baseline? = null,
     hasHistory: Boolean = false,
     pinEnabled: Boolean = false,
@@ -66,13 +71,23 @@ fun OnboardingScreen(
     onClose: (() -> Unit)? = null,
     /** Quelque chose à restaurer au premier lancement : copie retrouvée sur le téléphone, ou base venue d'un autre téléphone. */
     restoreOffer: RestoreOffer? = null,
+    /** Écran de départ : toujours le premier, sauf pour les captures d'écran de la documentation. */
+    startStep: OnboardingStep = OnboardingStep.WELCOME,
 ) {
-    var stepIndex by rememberSaveable { mutableIntStateOf(OnboardingStep.WELCOME.ordinal) }
+    var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
     var ageGroup by rememberSaveable { mutableStateOf(current?.ageGroup) }
     var lastStart by rememberSaveable { mutableStateOf<String?>(null) }
     var usualLength by rememberSaveable { mutableStateOf<Int?>(null) }
     var periodLength by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Situation choisie (nom de Situation) et dates qui l'accompagnent (jours depuis l'époque).
+    var situationName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pregnancyLmpDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var postpartumDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showPregnancyDate by rememberSaveable { mutableStateOf(false) }
+    var showPostpartumDate by rememberSaveable { mutableStateOf(false) }
+    var showPrivacyDetails by rememberSaveable { mutableStateOf(false) }
+    var showExistingData by rememberSaveable { mutableStateOf(false) }
     var showPartnerScanner by rememberSaveable { mutableStateOf(false) }
     var showImport by rememberSaveable { mutableStateOf(false) }
     var importMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -81,13 +96,27 @@ fun OnboardingScreen(
     val notifications = rememberNotificationAccess(onAnswered = { notificationsAsked = true })
     val notificationsOn = notifications.allowed
 
+    val situation = Situation.fromName(situationName)
     fun baseline() = OnboardingFlow.finalBaseline(current ?: Baseline(AgeGroup.UNDER_18), ageGroup, lastStart?.let { LocalDate.parse(it) }, usualLength, periodLength)
-    fun goNext() {
-        OnboardingFlow.next(step, hasHistory)?.let { stepIndex = it.ordinal }
+    fun result() = OnboardingResult(
+        baseline = baseline(),
+        situation = situation,
+        pregnancyLmp = pregnancyLmpDay?.let { LocalDate.ofEpochDay(it) }.takeIf { situation == Situation.PREGNANT },
+        postpartumSince = postpartumDay?.let { LocalDate.ofEpochDay(it) }.takeIf { situation == Situation.POSTPARTUM },
+    )
+    // [chosen] : la situation qui vient d'être choisie, pas encore relue depuis l'état (elle décide de sauter ou non l'écran du cycle).
+    fun goNext(chosen: Situation? = situation) {
+        OnboardingFlow.next(step, hasHistory, chosen)?.let { stepIndex = it.ordinal }
     }
     fun goBack() {
-        val before = OnboardingFlow.previous(step, hasHistory)
+        val before = OnboardingFlow.previous(step, hasHistory, situation)
         if (before != null) stepIndex = before.ordinal else onClose?.invoke()
+    }
+    fun chooseSituation(chosen: Situation) {
+        situationName = chosen.name
+        if (chosen != Situation.PREGNANT) pregnancyLmpDay = null
+        if (chosen != Situation.POSTPARTUM) postpartumDay = null
+        goNext(chosen)
     }
     val back: (() -> Unit)? = if (step != OnboardingStep.WELCOME || onClose != null) ::goBack else null
     BackHandler(enabled = back != null) { goBack() }
@@ -101,12 +130,36 @@ fun OnboardingScreen(
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
                 Text(tr("Pour suivre votre cycle, comprendre ce qui se passe et savoir quand vos règles arrivent.", "To track your cycle, understand what is happening and know when your period is coming.", pl = "Aby śledzić cykl, rozumieć, co się dzieje, i wiedzieć, kiedy nadejdzie miesiączka.", uk = "Щоб стежити за циклом, розуміти, що відбувається, і знати, коли настануть місячні.", es = "Para seguir tu ciclo, entender lo que pasa y saber cuándo llega tu regla.", de = "Um deinen Zyklus zu begleiten, zu verstehen, was passiert, und zu wissen, wann deine Periode kommt."), style = MaterialTheme.typography.bodyLarge)
-                LunaCard {
-                    Text(tr("Vos données restent sur ce téléphone", "Your data stays on this phone", pl = "Twoje dane zostają w tym telefonie", uk = "Ваші дані залишаються на цьому телефоні", es = "Tus datos se quedan en este teléfono", de = "Deine Daten bleiben auf diesem Handy"), style = MaterialTheme.typography.titleMedium)
-                    Bullet(tr("Pas de compte, pas de serveur, pas de publicité, pas de traceur. Lunaison n'a même pas accès à Internet.", "No account, no server, no ads, no trackers. Lunaison does not even have Internet access.", pl = "Bez konta, bez serwera, bez reklam, bez śledzenia. Lunaison nie ma nawet dostępu do Internetu.", uk = "Без облікового запису, без сервера, без реклами, без трекерів. Lunaison навіть не має доступу до Інтернету.", es = "Sin cuenta, sin servidor, sin anuncios, sin rastreadores. Lunaison ni siquiera tiene acceso a Internet.", de = "Kein Konto, kein Server, keine Werbung, keine Tracker. Lunaison hat nicht einmal Internetzugriff."))
-                    Bullet(tr("Aucune sauvegarde dans le nuage, sauf si vous l'activez vous-même. Rien n'est partagé sans que vous l'ayez choisi.", "No cloud backup unless you turn it on yourself. Nothing is shared unless you chose it.", pl = "Bez kopii zapasowej w chmurze, dopóki jej nie włączysz. Nic nie jest udostępniane bez Twojego wyboru.", uk = "Жодних копій у хмарі, доки ви самі їх не ввімкнете. Нічого не передається без вашого вибору.", es = "Sin copia en la nube salvo que tú la actives. No se comparte nada sin que lo elijas.", de = "Keine Cloud-Sicherung, solange du sie nicht selbst einschaltest. Nichts wird geteilt, was du nicht selbst gewählt hast."))
-                    Bullet(tr("Un code à 4 chiffres facultatif verrouille l'appli. Vous pouvez tout effacer en un geste.", "An optional 4-digit PIN locks the app. You can erase everything in one tap.", pl = "Opcjonalny 4-cyfrowy kod blokuje aplikację. Możesz wszystko usunąć jednym dotknięciem.", uk = "Необов'язковий 4-значний код блокує застосунок. Ви можете стерти все одним дотиком.", es = "Un código opcional de 4 dígitos bloquea la aplicación. Puedes borrarlo todo con un toque.", de = "Ein optionaler 4-stelliger Code sperrt die App. Du kannst alles mit einem Tippen löschen."))
+                // Une phrase, puis le détail à la demande : les trois puces d'avant se déplient sous « En savoir plus ».
+                Text(
+                    tr6(
+                        "Vos données restent sur ce téléphone : pas de compte, pas de serveur.",
+                        "Your data stays on this phone: no account, no server.",
+                        "Twoje dane zostają w tym telefonie: bez konta, bez serwera.",
+                        "Ваші дані залишаються на цьому телефоні: без облікового запису, без сервера.",
+                        "Tus datos se quedan en este teléfono: sin cuenta, sin servidor.",
+                        "Deine Daten bleiben auf diesem Handy: kein Konto, kein Server.",
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                TextButton(onClick = { showPrivacyDetails = !showPrivacyDetails }) {
+                    Text(
+                        if (showPrivacyDetails) {
+                            tr6("Moins de détails", "Fewer details", "Mniej szczegółów", "Менше подробиць", "Menos detalles", "Weniger Details")
+                        } else {
+                            tr6("En savoir plus", "Learn more", "Dowiedz się więcej", "Дізнатися більше", "Saber más", "Mehr erfahren")
+                        },
+                    )
                 }
+                if (showPrivacyDetails) {
+                    LunaCard {
+                        Text(tr("Vos données restent sur ce téléphone", "Your data stays on this phone", pl = "Twoje dane zostają w tym telefonie", uk = "Ваші дані залишаються на цьому телефоні", es = "Tus datos se quedan en este teléfono", de = "Deine Daten bleiben auf diesem Handy"), style = MaterialTheme.typography.titleMedium)
+                        Bullet(tr("Pas de compte, pas de serveur, pas de publicité, pas de traceur. Lunaison n'a même pas accès à Internet.", "No account, no server, no ads, no trackers. Lunaison does not even have Internet access.", pl = "Bez konta, bez serwera, bez reklam, bez śledzenia. Lunaison nie ma nawet dostępu do Internetu.", uk = "Без облікового запису, без сервера, без реклами, без трекерів. Lunaison навіть не має доступу до Інтернету.", es = "Sin cuenta, sin servidor, sin anuncios, sin rastreadores. Lunaison ni siquiera tiene acceso a Internet.", de = "Kein Konto, kein Server, keine Werbung, keine Tracker. Lunaison hat nicht einmal Internetzugriff."))
+                        Bullet(tr("Aucune sauvegarde dans le nuage, sauf si vous l'activez vous-même. Rien n'est partagé sans que vous l'ayez choisi.", "No cloud backup unless you turn it on yourself. Nothing is shared unless you chose it.", pl = "Bez kopii zapasowej w chmurze, dopóki jej nie włączysz. Nic nie jest udostępniane bez Twojego wyboru.", uk = "Жодних копій у хмарі, доки ви самі їх не ввімкнете. Нічого не передається без вашого вибору.", es = "Sin copia en la nube salvo que tú la actives. No se comparte nada sin que lo elijas.", de = "Keine Cloud-Sicherung, solange du sie nicht selbst einschaltest. Nichts wird geteilt, was du nicht selbst gewählt hast."))
+                        Bullet(tr("Un code à 4 chiffres facultatif verrouille l'appli. Vous pouvez tout effacer en un geste.", "An optional 4-digit PIN locks the app. You can erase everything in one tap.", pl = "Opcjonalny 4-cyfrowy kod blokuje aplikację. Możesz wszystko usunąć jednym dotknięciem.", uk = "Необов'язковий 4-значний код блокує застосунок. Ви можете стерти все одним дотиком.", es = "Un código opcional de 4 dígitos bloquea la aplicación. Puedes borrarlo todo con un toque.", de = "Ein optionaler 4-stelliger Code sperrt die App. Du kannst alles mit einem Tippen löschen."))
+                    }
+                }
+                // Visible sans dépliage, en petit : jamais cachée derrière « En savoir plus ».
                 Muted(tr("Lunaison est un outil de suivi : ses prévisions sont des estimations. Ce n'est ni un dispositif médical ni une méthode de contraception.", "Lunaison is a tracking tool: its predictions are estimates. It is neither a medical device nor a method of contraception.", pl = "Lunaison to narzędzie do śledzenia cyklu: jego prognozy to szacunki. Nie jest wyrobem medycznym ani metodą antykoncepcji.", uk = "Lunaison є інструментом для відстеження: його прогнози є оцінками. Це не медичний виріб і не метод контрацепції.", es = "Lunaison es una herramienta de seguimiento: sus previsiones son estimaciones. No es un dispositivo médico ni un método anticonceptivo.", de = "Lunaison ist ein Werkzeug zum Begleiten des Zyklus: Die Vorhersagen sind Schätzungen. Es ist weder ein Medizinprodukt noch eine Verhütungsmethode."))
                 if (hasHistory) {
                     Muted(tr("Un historique est déjà présent : Lunaison l'utilisera pour ses estimations.", "A history is already here: Lunaison will use it for its estimates.", pl = "Historia jest już zapisana: Lunaison użyje jej do szacunków.", uk = "Історія вже є: Lunaison використає її для оцінок.", es = "Ya hay un historial: Lunaison lo usará para sus estimaciones.", de = "Ein Verlauf ist schon vorhanden: Lunaison nutzt ihn für die Schätzungen."))
@@ -116,52 +169,68 @@ fun OnboardingScreen(
                 if (canRestore && restoreOffer != null) {
                     LunaCard { Text(restoreExplanation(restoreOffer.reason), style = MaterialTheme.typography.bodyMedium) }
                 }
-                LunaButton(tr("Commencer (suivre mon cycle)", "Get started (track my cycle)", pl = "Zaczynamy (śledzę swój cykl)", uk = "Почати (стежити за своїм циклом)", es = "Empezar (seguir mi ciclo)", de = "Los geht's (meinen Zyklus begleiten)"), onClick = { goNext() })
-                if (canRestore && actions != null) {
-                    val found = restoreOffer?.file
-                    if (found != null) {
-                        RestoreBackupButton(
-                            label = tr(
-                                "Restaurer la sauvegarde retrouvée",
-                                "Restore the backup found",
-                                pl = "Przywróć znalezioną kopię",
-                                uk = "Відновити знайдену копію",
-                                es = "Restaurar la copia encontrada",
-                                de = "Gefundene Sicherung wiederherstellen",
-                            ),
-                            onRestore = { actions.restoreBackup(it) },
-                            onResult = { importMessage = it },
-                            preselected = found,
-                            replacesData = false,
-                            primary = true,
-                        )
-                    }
+                // Une sauvegarde retrouvée sur le téléphone reste proposée d'emblée, avant la question.
+                val found = restoreOffer?.file
+                if (canRestore && actions != null && found != null) {
                     RestoreBackupButton(
-                        label = if (found != null) {
-                            tr("Restaurer un autre fichier", "Restore another file", pl = "Przywróć z innego pliku", uk = "Відновити з іншого файлу", es = "Restaurar otro archivo", de = "Andere Datei wiederherstellen")
-                        } else {
-                            tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")
-                        },
+                        label = tr(
+                            "Restaurer la sauvegarde retrouvée",
+                            "Restore the backup found",
+                            pl = "Przywróć znalezioną kopię",
+                            uk = "Відновити знайдену копію",
+                            es = "Restaurar la copia encontrada",
+                            de = "Gefundene Sicherung wiederherstellen",
+                        ),
                         onRestore = { actions.restoreBackup(it) },
                         onResult = { importMessage = it },
+                        preselected = found,
                         replacesData = false,
+                        primary = true,
                     )
                 }
-                if (actions != null && importAvailable) {
+
+                SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
+                LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
+                // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
+                val canImport = actions != null && importAvailable
+                if (canImport || canRestore) {
                     LunaButton(
-                        tr("J'ai déjà des données : importer", "I already have data: import", pl = "Mam już dane: importuj", uk = "Маю дані: імпортувати", es = "Ya tengo datos: importar", de = "Ich habe schon Daten: importieren"),
-                        onClick = { showImport = true },
+                        tr6("J'ai déjà des données", "I already have data", "Mam już dane", "Маю дані", "Ya tengo datos", "Ich habe schon Daten"),
+                        onClick = { showExistingData = !showExistingData },
                         style = LunaButtonStyle.Outlined,
                     )
+                    if (showExistingData) {
+                        LunaCard {
+                            if (canImport) {
+                                LunaButton(
+                                    tr6("Importer depuis une autre appli", "Import from another app", "Importuj z innej aplikacji", "Імпортувати з іншого застосунку", "Importar desde otra aplicación", "Aus einer anderen App importieren"),
+                                    onClick = { showImport = true },
+                                    style = LunaButtonStyle.Outlined,
+                                )
+                            }
+                            if (canRestore && actions != null) {
+                                RestoreBackupButton(
+                                    label = if (found != null) {
+                                        tr("Restaurer un autre fichier", "Restore another file", pl = "Przywróć z innego pliku", uk = "Відновити з іншого файлу", es = "Restaurar otro archivo", de = "Andere Datei wiederherstellen")
+                                    } else {
+                                        tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")
+                                    },
+                                    onRestore = { actions.restoreBackup(it) },
+                                    onResult = { importMessage = it },
+                                    replacesData = false,
+                                )
+                            }
+                        }
+                    }
                 }
                 LunaButton(
                     tr(
-                        "Je suis partenaire (scanner un QR Code ou SMS)",
-                        "I am a partner (scan a QR Code or SMS)",
-                        pl = "Wspieram bliską osobę (kod QR lub SMS)",
-                        uk = "Підтримую близьку людину (QR-код або SMS)",
-                        es = "Soy pareja (código QR o SMS)",
-                        de = "Ich begleite eine nahestehende Person (QR-Code oder SMS)",
+                        "Je suis partenaire",
+                        "I am a partner",
+                        pl = "Wspieram bliską osobę",
+                        uk = "Підтримую близьку людину",
+                        es = "Soy pareja",
+                        de = "Ich begleite eine nahestehende Person",
                     ),
                     onClick = { showPartnerScanner = true },
                     style = LunaButtonStyle.Outlined,
@@ -190,10 +259,92 @@ fun OnboardingScreen(
                     tr("Les repères d'un cycle normal ne sont pas les mêmes les premières années après les premières règles. Votre réponse reste sur ce téléphone.", "What counts as a normal cycle is different in the first years after your first period. Your answer stays on this phone.", pl = "To, co uznaje się za normalny cykl, wygląda inaczej w pierwszych latach po pierwszej miesiączce. Twoja odpowiedź zostaje w tym telefonie.", uk = "Те, що вважається нормальним циклом, відрізняється в перші роки після першої менструації. Ваша відповідь залишається на цьому телефоні.", es = "Lo que se considera un ciclo normal es distinto en los primeros años tras la primera regla. Tu respuesta se queda en este teléfono.", de = "Was als normaler Zyklus gilt, ist in den ersten Jahren nach der ersten Periode anders. Deine Antwort bleibt auf diesem Handy."),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                LunaButton(tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "До 18 років", es = "Menos de 18 años", de = "Unter 18"), onClick = { ageGroup = AgeGroup.UNDER_18; goNext() }, style = LunaButtonStyle.Outlined)
+                LunaButton(tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "До 18 років", es = "Menos de 18 años", de = "Unter 18"), onClick = {
+                    ageGroup = AgeGroup.UNDER_18
+                    // Grossesse et post-partum ne sont pas proposés avant 18 ans à l'accueil : une réponse déjà donnée est oubliée.
+                    val kept = situation?.takeIf { it in onboardingSituations(AgeGroup.UNDER_18) }
+                    if (kept == null) {
+                        situationName = null
+                        pregnancyLmpDay = null
+                        postpartumDay = null
+                    }
+                    goNext(kept)
+                }, style = LunaButtonStyle.Outlined)
                 LunaButton(tr("18 ans ou plus", "18 or over", pl = "18 lat lub więcej", uk = "18 років або більше", es = "18 años o más", de = "18 oder älter"), onClick = { ageGroup = AgeGroup.ADULT; goNext() }, style = LunaButtonStyle.Outlined)
                 if (OnboardingFlow.canSkip(step, ageAnswered = ageGroup != null)) {
                     LunaButton(skip, onClick = { goNext() }, style = LunaButtonStyle.Quiet)
+                }
+            }
+            OnboardingStep.SITUATION -> {
+                PageTitle(tr6("Votre situation", "Your situation", "Twoja sytuacja", "Ваша ситуація", "Tu situación", "Deine Situation"), onBack = back)
+                Text(
+                    tr6(
+                        "Facultatif. Cela adapte les prévisions et ce que Lunaison affiche. Vous pourrez le changer dans les réglages.",
+                        "Optional. It adapts the predictions and what Lunaison shows. You can change it in the settings.",
+                        "Opcjonalne. Dostosowuje prognozy i to, co pokazuje Lunaison. Możesz to zmienić w ustawieniach.",
+                        "Необов'язково. Це підлаштовує прогнози та те, що показує Lunaison. Це можна змінити в налаштуваннях.",
+                        "Opcional. Adapta las previsiones y lo que muestra Lunaison. Puedes cambiarlo en los ajustes.",
+                        "Optional. Das passt die Vorhersagen und die Anzeige von Lunaison an. Du kannst es in den Einstellungen ändern.",
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (ageGroup == AgeGroup.UNDER_18) {
+                    // Même plage que le moteur pour les moins de 18 ans (CycleConfig.normalCycleRange).
+                    LunaCard { Text(underEighteenReassurance(), style = MaterialTheme.typography.bodyMedium) }
+                }
+                onboardingSituations(ageGroup).forEach { option ->
+                    LunaButton(
+                        option.label,
+                        onClick = {
+                            when (option) {
+                                // Ces deux situations demandent une date, comme sur l'accueil et dans les réglages.
+                                Situation.PREGNANT -> showPregnancyDate = true
+                                Situation.POSTPARTUM -> showPostpartumDate = true
+                                else -> chooseSituation(option)
+                            }
+                        },
+                        style = LunaButtonStyle.Outlined,
+                    )
+                }
+                // « Passer » vaut « Je préfère ne pas dire » au premier lancement ; rouvert depuis les réglages, il ne change rien.
+                LunaButton(
+                    skip,
+                    onClick = {
+                        if (current == null) {
+                            chooseSituation(Situation.UNSPECIFIED)
+                        } else {
+                            goNext()
+                        }
+                    },
+                    style = LunaButtonStyle.Quiet,
+                )
+                if (showPregnancyDate) {
+                    PregnancyDateDialog(
+                        today = today,
+                        convention = TermConvention.forCurrentLanguage(),
+                        current = null,
+                        onConfirm = { lmp ->
+                            showPregnancyDate = false
+                            pregnancyLmpDay = lmp.toEpochDay()
+                            chooseSituation(Situation.PREGNANT)
+                        },
+                        onDismiss = { showPregnancyDate = false },
+                    )
+                }
+                if (showPostpartumDate) {
+                    PregnancyEndDateDialog(
+                        today = today,
+                        lmp = null,
+                        initial = today,
+                        title = postpartumDateTitle(),
+                        message = postpartumDateMessage(),
+                        onConfirm = { since ->
+                            showPostpartumDate = false
+                            postpartumDay = since.toEpochDay()
+                            chooseSituation(Situation.POSTPARTUM)
+                        },
+                        onDismiss = { showPostpartumDate = false },
+                    )
                 }
             }
             OnboardingStep.CYCLE -> {
@@ -309,12 +460,12 @@ fun OnboardingScreen(
                 val finishButtons: @Composable () -> Unit = {
                     LunaButton(
                         tr("Découvrir l'accueil", "Go to the home screen", pl = "Przejdź do ekranu głównego", uk = "Перейти на головний екран", es = "Ir a la pantalla de inicio", de = "Zum Startbildschirm"),
-                        onClick = { onFinish(baseline()) },
+                        onClick = { onFinish(result()) },
                         icon = Icons.Filled.Check,
                     )
                     LunaButton(
                         tr("Noter ma journée maintenant", "Log my day now", pl = "Zanotuj mój dzień teraz", uk = "Записати мій день зараз", es = "Anotar mi día ahora", de = "Meinen Tag jetzt eintragen"),
-                        onClick = { onFinishAndLog(baseline()) },
+                        onClick = { onFinishAndLog(result()) },
                         style = LunaButtonStyle.Outlined,
                     )
                 }
@@ -342,7 +493,7 @@ fun OnboardingScreen(
                             tr("Autoriser les notifications", "Allow notifications", pl = "Zezwól na powiadomienia", uk = "Дозволити сповіщення", es = "Permitir notificaciones", de = "Benachrichtigungen erlauben"),
                             onClick = notifications.request,
                         )
-                        LunaButton(later, onClick = { onFinish(baseline()) }, style = LunaButtonStyle.Quiet)
+                        LunaButton(later, onClick = { onFinish(result()) }, style = LunaButtonStyle.Quiet)
                     }
                 }
             }

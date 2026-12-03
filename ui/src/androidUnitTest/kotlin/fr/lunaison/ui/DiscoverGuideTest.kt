@@ -1,7 +1,9 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.cycle.Phase
+import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -94,5 +96,49 @@ class DiscoverGuideTest {
             articleLastShown = history,
         )
         assertEquals("alimentation", pick.id)
+    }
+
+    private fun pickFor(situation: Situation, ageGroup: AgeGroup = AgeGroup.ADULT, recentStrongPain: Boolean = false, shown: Map<String, LocalDate> = emptyMap()) =
+        pickDiscoverGuide(
+            today = today,
+            recentStrongPain = recentStrongPain,
+            irregularCyclesMode = false,
+            todayPain = Pain.NONE,
+            knownPhase = Phase.LUTEAL,
+            articleLastShown = shown,
+            situation = situation,
+            ageGroup = ageGroup,
+        )
+
+    @Test
+    fun theGuideFollowsTheSituation() {
+        assertEquals("perimenopause", pickFor(Situation.IRREGULAR).id)
+        assertEquals("contraception", pickFor(Situation.CONTINUOUS_CONTRACEPTION).id)
+        assertEquals("transitions", pickFor(Situation.POSTPARTUM).id)
+        assertTrue(pickFor(Situation.IRREGULAR).isContextual)
+    }
+
+    @Test
+    fun underEighteenGetsTheFirstYearsGuide() {
+        assertEquals("transitions", pickFor(Situation.USUAL, AgeGroup.UNDER_18).id)
+        assertEquals("transitions", pickFor(Situation.UNSPECIFIED, AgeGroup.UNDER_18).id)
+        // Pour une ado aux cycles irréguliers : les premières années, pas la périménopause.
+        assertEquals("transitions", pickFor(Situation.IRREGULAR, AgeGroup.UNDER_18).id)
+    }
+
+    @Test
+    fun usualAdultsAndPregnancyKeepTheUsualPick() {
+        // Cycle habituel et grossesse : aucune fiche de situation, le signal du moment (phase lutéale) reste prioritaire.
+        assertEquals("spm", pickFor(Situation.USUAL).id)
+        assertEquals("spm", pickFor(Situation.UNSPECIFIED).id)
+        assertEquals("spm", pickFor(Situation.PREGNANT).id)
+        assertEquals(null, situationGuideId(Situation.PREGNANT, AgeGroup.ADULT))
+    }
+
+    @Test
+    fun strongRepeatedPainStillComesFirstAndTheCooldownApplies() {
+        assertEquals("endometriose", pickFor(Situation.CONTINUOUS_CONTRACEPTION, recentStrongPain = true).id)
+        val shown = mapOf("contraception" to today.minusDays(2))
+        assertNotEquals("contraception", pickFor(Situation.CONTINUOUS_CONTRACEPTION, shown = shown).id)
     }
 }

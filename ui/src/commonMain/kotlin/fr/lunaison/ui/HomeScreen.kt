@@ -75,8 +75,10 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.daysTo
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.tr
@@ -643,6 +645,9 @@ internal fun pickDiscoverGuide(
     knownPhase: Phase?,
     articleLastShown: Map<String, LocalDate>,
     cooldownDays: Long = AppSettings.ARTICLE_COOLDOWN_DAYS,
+    /** Situation choisie : la fiche qui lui correspond passe avant les autres signaux (sauf des douleurs fortes et répétées). */
+    situation: Situation = Situation.USUAL,
+    ageGroup: AgeGroup = AgeGroup.ADULT,
 ): DiscoverGuidePick {
     fun isEligible(id: String): Boolean {
         val last = articleLastShown[id] ?: return true
@@ -652,6 +657,7 @@ internal fun pickDiscoverGuide(
 
     val contextualIds = buildList {
         if (recentStrongPain) add("endometriose")
+        situationGuideId(situation, ageGroup)?.let { add(it) }
         if (irregularCyclesMode) add("perimenopause")
         if (todayPain == Pain.MODERATE || todayPain == Pain.SEVERE) add("douleurs")
         if (knownPhase == Phase.LUTEAL) add("spm")
@@ -681,6 +687,8 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
         todayPain = todayLog.pain,
         knownPhase = knownPhase,
         articleLastShown = state.settings.articleLastShown,
+        situation = state.settings.situation,
+        ageGroup = state.settings.baseline.ageGroup,
     )
 
     LaunchedEffect(pick.id, state.today) {
@@ -696,6 +704,15 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
     }
 
     when (pick.id) {
+        "contraception" -> LunaCard(modifier = Modifier.clickable { onArticle("contraception") }) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+            Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
+            Text(
+                contraceptionGuideSummary(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         "endometriose" -> LunaCard(modifier = Modifier.clickable { onArticle("endometriose") }) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(tr("Comprendre l'endométriose", "Understanding endometriosis", pl = "Zrozumieć endometriozę", uk = "Розуміння ендометріозу", es = "Entender la endometriosis", de = "Endometriose verstehen"), style = MaterialTheme.typography.titleMedium)
