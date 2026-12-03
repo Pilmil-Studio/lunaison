@@ -33,7 +33,9 @@
 
 - **État à confirmer avant publication** : le dépôt annonce un socle et une interface Kotlin Multiplatform, mais les capacités natives et la publication iOS ne sont pas encore nécessairement au même niveau qu'Android.
 - Établir une matrice de parité à jour pour les rappels, QR Code, PDF, imports, sélection de contacts, biométrie, sauvegardes et accessibilité ; signaler clairement dans l'interface ce qui est indisponible sur une plateforme.
-- Terminer les fonctions natives iOS prioritaires : notifications locales, QR Code, export PDF et déverrouillage biométrique, selon le périmètre et les choix de publication retenus.
+- Vérifier sur appareil les rappels locaux, les QR codes, l’export PDF et l’import de fichiers déjà raccordés sur iOS.
+- Raccorder en priorité l’export et la restauration manuels de fichiers chiffrés `.pilmil` sur iOS. Vérifier les échanges dans les deux sens avec Android et les échecs sans écriture avant d’exposer les boutons. Suivre la matrice et les essais décrits dans [la préparation iOS](documentation/ios.md).
+- Traiter ensuite le déverrouillage Face ID et Touch ID. Étudier séparément la sauvegarde automatique vers un dossier.
 - Vérifier VoiceOver, le texte dynamique, la protection des fichiers et le comportement de la sauvegarde iCloud sur un appareil réel.
 - Clarifier la décision de publication iOS, les exigences de compte Apple Developer et le budget récurrent avant d'annoncer une date ou une disponibilité iOS.
 - **Avant publication iOS** : mettre à jour la politique de confidentialité et les pages de distribution pour refléter précisément la sauvegarde iCloud et les choix proposés.
