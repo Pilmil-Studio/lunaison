@@ -64,7 +64,6 @@ import fr.lunaison.core.designsystem.dynamicColorsSupported
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.ThemePalette
 import kotlinx.coroutines.launch
-import fr.lunaison.core.model.Country
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.plusHours
 import fr.lunaison.core.model.minusHours
@@ -87,7 +86,6 @@ fun SettingsScreen(
     actions: Actions,
     versionName: String,
     onArticle: (String) -> Unit,
-    onHealthReport: () -> Unit = {},
     onReplayWelcome: () -> Unit = {},
 ) {
     val context = rememberPlatformContext()
@@ -519,23 +517,6 @@ fun SettingsScreen(
                     onResult = { importResultMessage = it },
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DataSubtitle(tr6("Préparer un rendez-vous", "Prepare an appointment", "Przygotować wizytę", "Підготуватися до прийому", "Preparar una cita", "Einen Termin vorbereiten"))
-            Muted(
-                tr6(
-                    "Une page claire avec vos derniers cycles, vos jours de douleur et les repères médicaux, à montrer ou à imprimer.",
-                    "A clear page with your recent cycles, painful days and medical benchmarks, to show or print.",
-                    "Przejrzysta strona z ostatnimi cyklami, dniami bólu i punktami odniesienia, do pokazania lub wydruku.",
-                    "Зрозуміла сторінка з останніми циклами, днями болю та медичними орієнтирами, щоб показати або надрукувати.",
-                    "Una página clara con tus últimos ciclos, tus días de dolor y las referencias médicas, para enseñar o imprimir.",
-                    "Eine übersichtliche Seite mit deinen letzten Zyklen, Schmerztagen und medizinischen Richtwerten, zum Zeigen oder Drucken.",
-                ),
-            )
-            LunaButton(
-                tr6("Voir le bilan pour un soignant", "See the report for a clinician", "Zobacz raport dla lekarza", "Переглянути звіт для лікаря", "Ver el informe para un profesional", "Bericht für Fachpersonal ansehen"),
-                onClick = onHealthReport,
-                style = LunaButtonStyle.Outlined,
-            )
             if (importAvailable) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DataSubtitle(tr6("Venir d'une autre appli", "Coming from another app", "Przejście z innej aplikacji", "Перехід з іншого застосунку", "Venir de otra aplicación", "Von einer anderen App wechseln"))
@@ -632,41 +613,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(tr6("Pays pour les droits et aides", "Country for rights and support", "Kraj praw i pomocy", "Країна для прав і допомоги", "País para derechos y ayudas", "Land für Rechte und Hilfen"), style = MaterialTheme.typography.titleSmall)
-            val detected = Country.resolve(Country.AUTO)
-            val detectedName = detected?.let { Country.displayName(it) }
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                val choices = listOf(
-                    Country.AUTO to (
-                        tr6("Selon le téléphone", "Same as phone", "Jak w telefonie", "Як у телефоні", "Según el teléfono", "Wie am Telefon") +
-                            (detectedName?.let { " ($it)" } ?: "")
-                        ),
-                ) + Country.supported.map { it to Country.displayName(it) } +
-                    listOf(Country.OTHER to tr6("Un autre pays", "Another country", "Inny kraj", "Інша країна", "Otro país", "Ein anderes Land"))
-                choices.forEach { (code, label) ->
-                    FilterChip(
-                        selected = settings.country == code,
-                        onClick = { actions.updateSettings { it.copy(country = code) } },
-                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-            }
-            Muted(
-                tr6(
-                    "Sert seulement à afficher les remboursements et aides de ce pays dans « Comprendre ». Rien n'est envoyé.",
-                    "Only used to show that country's reimbursements and support in \"Learn\". Nothing is sent.",
-                    "Służy tylko do pokazania refundacji i pomocy w tym kraju w zakładce „Wiedza”. Nic nie jest wysyłane.",
-                    "Використовується лише для показу відшкодувань і допомоги цієї країни в «Довіднику». Нічого не надсилається.",
-                    "Solo sirve para mostrar los reembolsos y ayudas de ese país en «Aprender». No se envía nada.",
-                    "Dient nur dazu, Erstattungen und Hilfen dieses Landes unter „Wissen“ anzuzeigen. Es wird nichts gesendet.",
-                ),
-            )
         }
 
         if (autoBackupAvailable && !actions.isDecoy) {
