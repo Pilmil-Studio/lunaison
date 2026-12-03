@@ -828,7 +828,7 @@ private fun UpcomingForecastCard(cycle: CycleState.Known) {
                         .width(itemWidth)
                         .fillMaxHeight()
                         .semantics(mergeDescendants = true) {
-                            contentDescription = forecastDescription(f.date, f.dayOfCycle, f.inLikelyPeriod, Format.phaseName(f.phase))
+                            contentDescription = forecastDescription(f.date, f.dayOfCycle, f.inLikelyPeriod, Format.phaseShort(f.phase))
                         },
                 ) {
                     Column(
@@ -844,7 +844,7 @@ private fun UpcomingForecastCard(cycle: CycleState.Known) {
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center,
                         )
-                        Text(forecastStateLabel(f.inLikelyPeriod, Format.phaseName(f.phase)), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                        Text(forecastStateLabel(f.inLikelyPeriod, Format.phaseShort(f.phase)), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                     }
                 }
             }

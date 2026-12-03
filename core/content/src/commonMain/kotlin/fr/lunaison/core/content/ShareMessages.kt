@@ -102,14 +102,7 @@ object ShareMessages {
 
     fun partnerGuide(phase: Phase): PartnerSupportGuide = when (phase) {
         Phase.MENSTRUAL -> PartnerSupportGuide(
-            phaseTitle = tr(
-                fr = "Pendant les règles",
-                en = "During the period",
-                pl = "Podczas miesiączki",
-                uk = "Під час менструації",
-                es = "Durante la regla",
-                de = "Während der Periode",
-            ),
+            phaseTitle = PhaseLabels.title(Phase.MENSTRUAL),
             whatPartnerShouldKnow = tr(
                 fr = "Les hormones sont au plus bas et l'utérus se contracte. La fatigue et les crampes peuvent être intenses les premiers jours.",
                 en = "Hormones are at their lowest and the uterus contracts. Fatigue and cramps can be intense in the first days.",
@@ -146,14 +139,7 @@ object ShareMessages {
             ),
         )
         Phase.FOLLICULAR -> PartnerSupportGuide(
-            phaseTitle = tr(
-                fr = "Phase folliculaire",
-                en = "Follicular phase",
-                pl = "Faza folikularna",
-                uk = "Фолікулярна фаза",
-                es = "Fase folicular",
-                de = "Follikelphase",
-            ),
+            phaseTitle = PhaseLabels.title(Phase.FOLLICULAR),
             whatPartnerShouldKnow = tr(
                 fr = "Après les règles, les œstrogènes remontent progressivement. L'énergie et l'élan reviennent souvent pendant cette période.",
                 en = "After the period, estrogen gradually rises. Energy and drive often return during this time.",
@@ -190,14 +176,7 @@ object ShareMessages {
             ),
         )
         Phase.OVULATION -> PartnerSupportGuide(
-            phaseTitle = tr(
-                fr = "Autour de l'ovulation",
-                en = "Around ovulation",
-                pl = "Wokół owulacji",
-                uk = "Навколо овуляції",
-                es = "En torno a la ovulación",
-                de = "Rund um den Eisprung",
-            ),
+            phaseTitle = PhaseLabels.title(Phase.OVULATION),
             whatPartnerShouldKnow = tr(
                 fr = "Les œstrogènes atteignent leur pic au milieu du cycle. Une gêne passagère d'un côté du bas-ventre est possible.",
                 en = "Estrogen reaches its peak mid-cycle. Mild temporary discomfort on one side of the lower belly is possible.",
@@ -234,14 +213,7 @@ object ShareMessages {
             ),
         )
         Phase.LUTEAL -> PartnerSupportGuide(
-            phaseTitle = tr(
-                fr = "Phase lutéale (avant les règles)",
-                en = "Luteal phase (before the period)",
-                pl = "Faza lutealna (przed miesiączką)",
-                uk = "Лютеїнова фаза (перед менструацією)",
-                es = "Fase lútea (antes de la regla)",
-                de = "Lutealphase (vor der Periode)",
-            ),
+            phaseTitle = PhaseLabels.title(Phase.LUTEAL),
             whatPartnerShouldKnow = tr(
                 fr = "La progestérone domine puis chute avant les règles. Fatigue, seins sensibles, sommeil perturbé ou irritabilité (SPM) sont fréquents en fin de cycle.",
                 en = "Progesterone dominates and then drops before the period. Fatigue, tender breasts, poor sleep or irritability (PMS) are common late in the cycle.",
@@ -278,14 +250,7 @@ object ShareMessages {
             ),
         )
         Phase.LATE -> PartnerSupportGuide(
-            phaseTitle = tr(
-                fr = "Règles en retard",
-                en = "Period late",
-                pl = "Spóźniająca się miesiączka",
-                uk = "Затримка менструації",
-                es = "Regla con retraso",
-                de = "Verspätete Periode",
-            ),
+            phaseTitle = PhaseLabels.title(Phase.LATE),
             whatPartnerShouldKnow = tr(
                 fr = "Les règles dépassent la plage attendue. Cela peut venir du stress, d'un changement de rythme ou d'une grossesse.",
                 en = "The period is past the expected range. This can come from stress, a change in routine or pregnancy.",
