@@ -36,6 +36,8 @@ private fun isRecent(date: LocalDate, today: LocalDate): Boolean =
  *
  * Les rappels sont ceux du profil principal : [remindersApply] est faux pour un autre profil, qui n'a pas de rappel à lui.
  */
+// [today] est gardé pour une signature commune avec les autres fonctions de la saisie.
+@Suppress("UnusedParameter")
 fun defaultLogSections(
     settings: AppSettings,
     logs: List<DayLog>,
