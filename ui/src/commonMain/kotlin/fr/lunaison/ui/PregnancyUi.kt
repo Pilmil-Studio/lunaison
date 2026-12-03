@@ -29,10 +29,13 @@ import fr.lunaison.core.cycle.PregnancyMilestone
 import fr.lunaison.core.cycle.PregnancyStatus
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
+import fr.lunaison.core.data.inferredSituation
+import fr.lunaison.core.data.withSituation
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.model.Situation
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.ofEpochDay
@@ -47,22 +50,24 @@ import kotlinx.datetime.LocalDate
  */
 
 /** Réglages à l'activation du mode : les prévisions de règles, la fenêtre fertile et leurs alertes sont mises en pause. */
-internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings =
-    copy(pregnancyMode = true, pregnancyLmpDate = lmp, pausePredictions = true, postpartumSince = null, postpartumReturnDismissed = null)
+internal fun AppSettings.startPregnancy(lmp: LocalDate): AppSettings = withSituation(Situation.PREGNANT, pregnancyLmp = lmp)
 
 /**
  * Réglages à la fin du suivi, quel que soit le motif : rien n'est enregistré sur le choix fait.
  * Les prévisions restent en pause jusqu'au retour des règles (bouton « Réactiver les prévisions »).
  */
-internal fun AppSettings.endPregnancy(): AppSettings =
-    copy(pregnancyMode = false, pregnancyLmpDate = null, pausePredictions = true)
+internal fun AppSettings.endPregnancy(): AppSettings {
+    val ended = copy(pregnancyMode = false, pregnancyLmpDate = null, pausePredictions = true)
+    // Sans date de fin gardée, c'est une simple pause : « post-partum » n'est posé qu'avec la date (keepPostpartumPause).
+    return ended.copy(situation = ended.inferredSituation())
+}
 
 /**
  * Après la fin de la grossesse, quelle qu'en soit l'issue : les prévisions restent en pause (déjà le cas, voir [endPregnancy])
  * et la date est gardée pour adapter l'accueil jusqu'au retour des règles. Rien ne suppose une naissance ni un allaitement.
  */
 internal fun AppSettings.keepPostpartumPause(endedOn: LocalDate): AppSettings =
-    copy(pausePredictions = true, postpartumSince = endedOn, postpartumReturnDismissed = null)
+    copy(pausePredictions = true, postpartumSince = endedOn, postpartumReturnDismissed = null, situation = Situation.POSTPARTUM)
 
 /** Pourquoi une date de fin n'est pas acceptée. */
 internal enum class EndDateIssue { FUTURE, BEFORE_LMP }
@@ -98,7 +103,7 @@ internal fun postpartumReturnCandidate(settings: AppSettings, logs: List<fr.luna
 
 /** Reprise des prévisions : les premiers cycles étant souvent irréguliers, le mode cycles irréguliers est activé. */
 internal fun AppSettings.resumeAfterPostpartum(): AppSettings =
-    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null, postpartumReturnDismissed = null)
+    copy(pausePredictions = false, irregularCyclesMode = true, postpartumSince = null, postpartumReturnDismissed = null, situation = Situation.IRREGULAR)
 
 /** « Pas encore » : l'offre ne revient qu'avec un saignement noté après cette date. */
 internal fun AppSettings.postponePostpartumReturn(seen: LocalDate): AppSettings = copy(postpartumReturnDismissed = seen)
@@ -564,6 +569,16 @@ internal fun PregnancyEndDateDialog(
     initial: LocalDate,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    /** Titre et phrase d'aide : ceux de la fin de grossesse par défaut, adaptés quand la date est celle d'un post-partum choisi. */
+    title: String = tr("Date de fin", "End date", pl = "Data zakończenia", uk = "Дата завершення", es = "Fecha de finalización", de = "Enddatum"),
+    message: String = tr(
+        "Modifiez-la si c'était un jour antérieur.",
+        "Change it if it was an earlier day.",
+        pl = "Zmień ją, jeśli to był wcześniejszy dzień.",
+        uk = "Змініть її, якщо це було раніше.",
+        es = "Cámbiala si fue un día anterior.",
+        de = "Ändere es, wenn es ein früherer Tag war.",
+    ),
 ) {
     var pickedDay by rememberSaveable { mutableStateOf(initial.toEpochDay()) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
@@ -572,18 +587,11 @@ internal fun PregnancyEndDateDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Date de fin", "End date", pl = "Data zakończenia", uk = "Дата завершення", es = "Fecha de finalización", de = "Enddatum")) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    tr(
-                        "Modifiez-la si c'était un jour antérieur.",
-                        "Change it if it was an earlier day.",
-                        pl = "Zmień ją, jeśli to był wcześniejszy dzień.",
-                        uk = "Змініть її, якщо це було раніше.",
-                        es = "Cámbiala si fue un día anterior.",
-                        de = "Ändere es, wenn es ein früherer Tag war.",
-                    ),
+                    message,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val shown = Format.dayMonthYear(picked)

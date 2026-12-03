@@ -1,8 +1,10 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.cycle.CycleConfig
+import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
+import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,8 +18,11 @@ import fr.lunaison.core.model.of
 class OnboardingFlowTest {
 
     @Test
-    fun hasAtMostFiveScreens() {
-        assertEquals(5, OnboardingStep.entries.size)
+    fun hasSixScreensWithTheSituationRightAfterTheAge() {
+        assertEquals(6, OnboardingStep.entries.size)
+        assertEquals(OnboardingStep.SITUATION, OnboardingFlow.next(OnboardingStep.AGE, hasHistory = false))
+        assertEquals(OnboardingStep.AGE, OnboardingFlow.previous(OnboardingStep.SITUATION, hasHistory = false))
+        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false))
     }
 
     @Test
@@ -36,10 +41,29 @@ class OnboardingFlowTest {
 
     @Test
     fun skipsTheCycleScreenWhenAHistoryIsAlreadyThere() {
-        assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.AGE, hasHistory = true))
-        assertEquals(OnboardingStep.AGE, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = true))
-        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.AGE, hasHistory = false))
+        assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = true))
+        assertEquals(OnboardingStep.SITUATION, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = true))
+        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false))
         assertEquals(OnboardingStep.CYCLE, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = false))
+    }
+
+    @Test
+    fun skipsTheCycleScreenForPregnancyAndContinuousContraception() {
+        listOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION).forEach { situation ->
+            assertTrue(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
+            assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
+            assertEquals(OnboardingStep.SITUATION, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = false, situation = situation), situation.name)
+        }
+    }
+
+    @Test
+    fun keepsTheCycleScreenForEveryOtherSituation() {
+        val others = Situation.entries - setOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION)
+        others.forEach { situation ->
+            assertFalse(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
+            assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
+        }
+        assertFalse(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = null))
     }
 
     @Test
@@ -53,7 +77,7 @@ class OnboardingFlowTest {
         assertFalse(OnboardingFlow.canSkip(OnboardingStep.WELCOME, ageAnswered = false))
         assertFalse(OnboardingFlow.canSkip(OnboardingStep.AGE, ageAnswered = false))
         assertTrue(OnboardingFlow.canSkip(OnboardingStep.AGE, ageAnswered = true))
-        listOf(OnboardingStep.CYCLE, OnboardingStep.LOCK, OnboardingStep.REMINDERS).forEach {
+        listOf(OnboardingStep.SITUATION, OnboardingStep.CYCLE, OnboardingStep.LOCK, OnboardingStep.REMINDERS).forEach {
             assertTrue(OnboardingFlow.canSkip(it, ageAnswered = true), it.name)
         }
     }
@@ -112,5 +136,76 @@ class OnboardingFlowTest {
         // Une réponse remplace seulement ce qu'elle concerne.
         val updated = OnboardingFlow.finalBaseline(known, AgeGroup.ADULT, null, 31, null)
         assertEquals(Baseline(AgeGroup.ADULT, LocalDate.of(2026, 10, 6), 31, 4), updated)
+    }
+
+    private val baseline = Baseline(AgeGroup.ADULT, LocalDate.of(2026, 10, 6), 29, 5)
+
+    @Test
+    fun finishMarksTheOnboardingAsDoneAndKeepsTheSituationWhenNoneWasAnswered() {
+        val before = AppSettings(situation = Situation.IRREGULAR, irregularCyclesMode = true)
+        val after = OnboardingFlow.finalSettings(before, OnboardingResult(baseline))
+        assertTrue(after.onboarded)
+        assertEquals(baseline, after.baseline)
+        assertEquals(Situation.IRREGULAR, after.situation)
+        assertTrue(after.irregularCyclesMode)
+    }
+
+    @Test
+    fun theChosenSituationDrivesTheFlags() {
+        val irregular = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.IRREGULAR))
+        assertTrue(irregular.irregularCyclesMode)
+        assertFalse(irregular.pausePredictions)
+
+        val continuous = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.CONTINUOUS_CONTRACEPTION))
+        assertTrue(continuous.pausePredictions)
+        assertFalse(continuous.pregnancyMode)
+
+        val unspecified = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.UNSPECIFIED))
+        assertEquals(Situation.UNSPECIFIED, unspecified.situation)
+        assertFalse(unspecified.pausePredictions)
+        assertFalse(unspecified.irregularCyclesMode)
+    }
+
+    @Test
+    fun pregnancyKeepsItsStartDateAndPostpartumItsEndDate() {
+        val lmp = LocalDate.of(2026, 9, 1)
+        val pregnant = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.PREGNANT, pregnancyLmp = lmp))
+        assertTrue(pregnant.pregnancyMode)
+        assertTrue(pregnant.pausePredictions)
+        assertEquals(lmp, pregnant.pregnancyLmpDate)
+
+        val since = LocalDate.of(2026, 10, 1)
+        val postpartum = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.POSTPARTUM, postpartumSince = since))
+        assertEquals(Situation.POSTPARTUM, postpartum.situation)
+        assertTrue(postpartum.pausePredictions)
+        assertEquals(since, postpartum.postpartumSince)
+    }
+
+    @Test
+    fun aPregnancyOrPostpartumWithoutDateFallsBackToNoAnswer() {
+        val pregnant = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.PREGNANT))
+        assertEquals(Situation.UNSPECIFIED, pregnant.situation)
+        assertFalse(pregnant.pregnancyMode)
+        val postpartum = OnboardingFlow.finalSettings(AppSettings(), OnboardingResult(baseline, Situation.POSTPARTUM))
+        assertEquals(Situation.UNSPECIFIED, postpartum.situation)
+        assertFalse(postpartum.pausePredictions)
+    }
+
+    @Test
+    fun underEighteenSeesOnlyFourSituationsAndAdultsSeeSix() {
+        assertEquals(
+            listOf(Situation.USUAL, Situation.IRREGULAR, Situation.CONTINUOUS_CONTRACEPTION, Situation.UNSPECIFIED),
+            onboardingSituations(AgeGroup.UNDER_18),
+        )
+        assertEquals(6, onboardingSituations(AgeGroup.ADULT).size)
+        assertEquals(6, onboardingSituations(null).size)
+    }
+
+    @Test
+    fun theUnderEighteenReassuranceUsesTheEngineRange() {
+        assertEquals(CycleConfig.normalCycleRange(AgeGroup.UNDER_18), UnderEighteenCycleRange)
+        assertEquals(21..45, UnderEighteenCycleRange)
+        val sentence = underEighteenReassurance()
+        assertTrue("21" in sentence && "45" in sentence, sentence)
     }
 }
