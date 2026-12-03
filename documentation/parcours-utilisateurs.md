@@ -15,7 +15,7 @@ Novembre 2026. Ce document formalise les parcours utilisateurs de **Lunaison** (
 | **5. Fin d'un cycle** | Savoir si le cycle écoulé était dans ses habitudes | Carte de bilan du cycle terminé (affichée pendant 7 jours au début du nouveau cycle, puis masquée une fois lue) | `CycleInsights.kt`, `HomeScreen.kt` |
 | **6. Oubli de saisie ou retard** | Corriger après coup sans fausser les calculs ni recevoir d'alerte rouge | Saisie rétroactive en 1 appui dans le calendrier ; exclusion automatique des écarts `< 15 j` ou `> 90 j` ; encart posé après 5 jours de retard rappelant le délai de fiabilité d'un test urinaire | `CalendarScreen.kt`, `CycleAnalyzer.kt`, `HomeScreen.kt` |
 | **7. Changements de vie** | Adapter l'application à une grossesse, un allaitement, une contraception continue, un SOPK ou la périménopause | **Mode Pause des prévisions** (continue le journal sans prédire de règles) et **Mode Cycles naturellement irréguliers** (élargit l'affichage sans alerte inutile) | `SettingsScreen.kt`, `HomeScreen.kt` |
-| **8. Consultation médicale** | Montrer un résumé clair d'une page à son médecin, gynécologue ou sage-femme | **Bilan pour un soignant** (synthèse sur une page A4 : repères FIGO/ACOG/NHS, 6 derniers cycles, jours de douleur forte, saignements intermenstruels) + export PDF/impression et export CSV | `HealthReportScreen.kt` |
+| **8. Consultation médicale** | Montrer un résumé clair d'une page à son médecin, gynécologue ou sage-femme | **Bilan pour un soignant** (synthèse sur une page A4 : repères FIGO/ACOG/NHS, 6 derniers cycles, jours de douleur forte, saignements intermenstruels) + export PDF/impression et export CSV ; point d'entrée unique : Calendrier > Bilan | `HealthReportScreen.kt` |
 
 ---
 
@@ -28,6 +28,7 @@ Lunaison distingue deux usages partenaires complémentaires :
    - **Un seul QR Code universel** (*« Afficher mon QR Code (partage ou mise à jour) »*) et son équivalent texte `LUNA1:...` qui embarque uniquement les dates et durées des 6 dernières règles (aucune note personnelle, aucun symptôme, aucune humeur).
 2. **Depuis le téléphone du ou de la partenaire (`OnboardingScreen.kt`, `HomeScreen.kt`, `QrCode.kt`) :**
    - **Entrée directe dès l'écran de bienvenue :** bouton *« Je suis partenaire (scanner un QR Code ou SMS) »* qui ouvre immédiatement le scanner sans poser les questions sur ses propres règles.
+   - **Depuis l'appli d'une personne qui suit son propre cycle :** Partager > *« Suivre le cycle d'un ou d'une partenaire »* > *« Scanner un QR Code (ou SMS) »* (`ShareScreen.kt`). L'accueil ne propose plus de bouton dédié ; une fois un ou une partenaire suivi(e), les pastilles en haut de l'accueil permettent d'en ajouter d'autres (+) ou d'en changer.
    - **Tableau de bord Partenaire sur l'accueil :** lorsque le partenaire ne suit pas son propre cycle (`partnerOnlyMode`), l'accueil masque les boutons de saisie de règles personnelles et affiche directement en haut :
      - la carte du cycle de sa partenaire (jour du cycle, phase estimée, plage des prochaines règles, fenêtre fertile si partagée) ;
      - la carte complète *« Comprendre sa phase actuelle »* et les conseils concrets de soutien du jour ;
