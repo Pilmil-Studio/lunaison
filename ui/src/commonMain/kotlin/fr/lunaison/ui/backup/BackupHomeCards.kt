@@ -8,10 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.model.tr
@@ -66,85 +63,93 @@ fun backupProblemMessage(problem: BackupProblem): String = when (problem) {
 }
 
 /**
- * Accueil : signale un problème de sauvegarde automatique, et rappelle sans insister que les données ne sont que
- * sur ce téléphone tant qu'aucune sauvegarde n'est configurée. Pas de notification.
+ * Accueil : état de la sauvegarde automatique, lu une fois par l'accueil. [AutoBackupStatus.Unavailable] tant que la
+ * lecture n'est pas finie et sur les plateformes sans sauvegarde automatique : aucune carte n'est alors proposée.
  */
 @Composable
-fun BackupHomeCards(loggedDays: Int, today: LocalDate, onOpenSettings: () -> Unit) {
-    if (!autoBackupAvailable) return
+fun rememberAutoBackupStatus(): AutoBackupStatus {
+    if (!autoBackupAvailable) return AutoBackupStatus.Unavailable
     val context = rememberPlatformContext()
     val status by produceState<AutoBackupStatus>(AutoBackupStatus.Unavailable, context) { value = readAutoBackupStatus(context) }
-    var snoozed by rememberSaveable { mutableStateOf(false) }
+    return status
+}
 
-    BackupReminder.problemToShow(status)?.let { problem ->
-        LunaCard(container = MaterialTheme.colorScheme.errorContainer) {
-            Text(
-                tr(
-                    "La sauvegarde automatique a un problème",
-                    "Automatic backup has a problem",
-                    pl = "Automatyczna kopia ma problem",
-                    uk = "Автоматична копія має проблему",
-                    es = "La copia automática tiene un problema",
-                    de = "Die automatische Sicherung hat ein Problem",
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(backupProblemMessage(problem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onOpenSettings) {
-                    Text(
-                        tr("Ouvrir les réglages", "Open settings", pl = "Otwórz ustawienia", uk = "Відкрити налаштування", es = "Abrir los ajustes", de = "Einstellungen öffnen"),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                }
+/** Accueil, cas urgent : la sauvegarde automatique a échoué. Pas de notification. */
+@Composable
+fun BackupProblemCard(problem: BackupProblem, onOpenSettings: () -> Unit) {
+    LunaCard(container = MaterialTheme.colorScheme.errorContainer) {
+        Text(
+            tr(
+                "La sauvegarde automatique a un problème",
+                "Automatic backup has a problem",
+                pl = "Automatyczna kopia ma problem",
+                uk = "Автоматична копія має проблему",
+                es = "La copia automática tiene un problema",
+                de = "Die automatische Sicherung hat ein Problem",
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(backupProblemMessage(problem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onOpenSettings) {
+                Text(
+                    tr("Ouvrir les réglages", "Open settings", pl = "Otwórz ustawienia", uk = "Відкрити налаштування", es = "Abrir los ajustes", de = "Einstellungen öffnen"),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
             }
         }
     }
+}
 
-    if (!snoozed && BackupReminder.shouldShowReminder(status, loggedDays, today)) {
-        LunaCard {
-            Text(
-                tr(
-                    "Vos données n'existent que sur ce téléphone",
-                    "Your data only exists on this phone",
-                    pl = "Twoje dane istnieją tylko na tym telefonie",
-                    uk = "Ваші дані існують лише на цьому телефоні",
-                    es = "Tus datos solo existen en este teléfono",
-                    de = "Deine Daten gibt es nur auf diesem Handy",
-                ),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                tr(
-                    "Si vous perdez ou changez de téléphone, votre historique est perdu, sauf si vous avez exporté un fichier. Une sauvegarde automatique chiffrée, dans un dossier de votre choix, règle cela sans compte ni Internet.",
-                    "If you lose or change your phone, your history is lost unless you exported a file. An encrypted automatic backup in a folder of your choice fixes this, with no account and no Internet.",
-                    pl = "Jeśli zgubisz telefon albo go zmienisz, historia przepadnie, chyba że wyeksportujesz plik. Zaszyfrowana automatyczna kopia w wybranym folderze rozwiązuje to bez konta i internetu.",
-                    uk = "Якщо ви загубите телефон або заміните його, історію буде втрачено, якщо ви не експортували файл. Зашифрована автоматична копія у вибраній теці розв'язує це без облікового запису й інтернету.",
-                    es = "Si pierdes o cambias de teléfono, tu historial se pierde, salvo que hayas exportado un archivo. Una copia automática cifrada en una carpeta que elijas lo resuelve, sin cuenta ni Internet.",
-                    de = "Wenn du dein Handy verlierst oder wechselst, ist dein Verlauf weg, außer du hast eine Datei exportiert. Eine verschlüsselte automatische Sicherung in einem Ordner deiner Wahl löst das, ohne Konto und ohne Internet.",
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = {
-                    hideBackupCardUntil(context, BackupReminder.hiddenUntilAfterLater(today))
-                    snoozed = true
-                }) {
-                    Text(tr("Plus tard", "Later", pl = "Później", uk = "Пізніше", es = "Más tarde", de = "Später"))
-                }
-                TextButton(onClick = onOpenSettings) {
-                    Text(
-                        tr(
-                            "Configurer une sauvegarde",
-                            "Set up a backup",
-                            pl = "Skonfiguruj kopię zapasową",
-                            uk = "Налаштувати резервну копію",
-                            es = "Configurar una copia",
-                            de = "Sicherung einrichten",
-                        ),
-                    )
-                }
+/**
+ * Accueil, simple rappel : les données ne sont que sur ce téléphone tant qu'aucune sauvegarde n'est configurée.
+ * « Plus tard » masque la carte (voir [BackupReminder.HIDDEN_DAYS]) puis appelle [onSnooze] pour qu'elle laisse la place.
+ */
+@Composable
+fun BackupReminderCard(today: LocalDate, onOpenSettings: () -> Unit, onSnooze: () -> Unit) {
+    val context = rememberPlatformContext()
+    LunaCard {
+        Text(
+            tr(
+                "Vos données n'existent que sur ce téléphone",
+                "Your data only exists on this phone",
+                pl = "Twoje dane istnieją tylko na tym telefonie",
+                uk = "Ваші дані існують лише на цьому телефоні",
+                es = "Tus datos solo existen en este teléfono",
+                de = "Deine Daten gibt es nur auf diesem Handy",
+            ),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            tr(
+                "Si vous perdez ou changez de téléphone, votre historique est perdu, sauf si vous avez exporté un fichier. Une sauvegarde automatique chiffrée, dans un dossier de votre choix, règle cela sans compte ni Internet.",
+                "If you lose or change your phone, your history is lost unless you exported a file. An encrypted automatic backup in a folder of your choice fixes this, with no account and no Internet.",
+                pl = "Jeśli zgubisz telefon albo go zmienisz, historia przepadnie, chyba że wyeksportujesz plik. Zaszyfrowana automatyczna kopia w wybranym folderze rozwiązuje to bez konta i internetu.",
+                uk = "Якщо ви загубите телефон або заміните його, історію буде втрачено, якщо ви не експортували файл. Зашифрована автоматична копія у вибраній теці розв'язує це без облікового запису й інтернету.",
+                es = "Si pierdes o cambias de teléfono, tu historial se pierde, salvo que hayas exportado un archivo. Una copia automática cifrada en una carpeta que elijas lo resuelve, sin cuenta ni Internet.",
+                de = "Wenn du dein Handy verlierst oder wechselst, ist dein Verlauf weg, außer du hast eine Datei exportiert. Eine verschlüsselte automatische Sicherung in einem Ordner deiner Wahl löst das, ohne Konto und ohne Internet.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = {
+                hideBackupCardUntil(context, BackupReminder.hiddenUntilAfterLater(today))
+                onSnooze()
+            }) {
+                Text(tr("Plus tard", "Later", pl = "Później", uk = "Пізніше", es = "Más tarde", de = "Später"))
+            }
+            TextButton(onClick = onOpenSettings) {
+                Text(
+                    tr(
+                        "Configurer une sauvegarde",
+                        "Set up a backup",
+                        pl = "Skonfiguruj kopię zapasową",
+                        uk = "Налаштувати резервну копію",
+                        es = "Configurar una copia",
+                        de = "Sicherung einrichten",
+                    ),
+                )
             }
         }
     }
