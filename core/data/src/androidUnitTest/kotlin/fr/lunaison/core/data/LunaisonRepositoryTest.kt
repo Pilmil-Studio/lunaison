@@ -55,6 +55,18 @@ internal class InMemoryLunaisonDao : LunaisonDao {
         logsMap.value = logsMap.value + (log.date to log)
     }
 
+    override suspend fun insertLogsIfAbsent(logs: List<DayLogEntity>): List<Long> {
+        val next = logsMap.value.toMutableMap()
+        val rowIds = logs.map { log ->
+            if (log.date in next) -1L else {
+                next[log.date] = log
+                next.size.toLong()
+            }
+        }
+        logsMap.value = next
+        return rowIds
+    }
+
     override suspend fun deleteLog(date: String) {
         logsMap.value = logsMap.value - date
     }

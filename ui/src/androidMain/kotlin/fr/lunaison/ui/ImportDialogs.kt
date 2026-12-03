@@ -292,17 +292,17 @@ actual fun ImportDialogs(
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                tr("Lunaison (CSV)", "Lunaison (CSV)", pl = "Lunaison (CSV)", uk = "Lunaison (CSV)", es = "Lunaison (CSV)", de = "Lunaison (CSV)"),
+                                "Lunaison / drip. (CSV)",
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
                                 tr(
-                                    fr = "Fichier .csv exporté depuis Lunaison, quelle que soit la langue utilisée à l'export.",
-                                    en = "A .csv file exported from Lunaison, whatever language was used for the export.",
-                                    pl = "Plik .csv wyeksportowany z Lunaison, w dowolnym języku eksportu.",
-                                    uk = "Файл .csv, експортований із Lunaison, якою б мовою не робили експорт.",
-                                    es = "Archivo .csv exportado desde Lunaison, en cualquier idioma de exportación.",
-                                    de = "Aus Lunaison exportierte .csv-Datei, in welcher Sprache auch immer exportiert.",
+                                    fr = "Fichier .csv exporté depuis Lunaison ou drip.",
+                                    en = "A .csv file exported from Lunaison or drip.",
+                                    pl = "Plik .csv wyeksportowany z Lunaison lub drip.",
+                                    uk = "Файл .csv, експортований із Lunaison або drip.",
+                                    es = "Archivo .csv exportado desde Lunaison o drip.",
+                                    de = "Aus Lunaison oder drip. exportierte .csv-Datei.",
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -310,12 +310,12 @@ actual fun ImportDialogs(
                     }
                     Text(
                         tr(
-                            fr = "D'autres applications (Flo, Drip...) seront ajoutées dans les prochaines mises à jour.",
-                            en = "Other applications (Flo, Drip...) will be added in upcoming updates.",
-                            pl = "Kolejne aplikacje (Flo, Drip...) zostaną dodane w następnych aktualizacjach.",
-                            uk = "Інші застосунки (Flo, Drip...) буде додано в наступних оновленнях.",
-                            es = "Se añadirán otras aplicaciones (Flo, Drip...) en próximas actualizaciones.",
-                            de = "Weitere Apps (Flo, Drip...) werden in kommenden Updates hinzugefügt.",
+                            fr = "D'autres applications (Flo…) seront ajoutées dans les prochaines mises à jour.",
+                            en = "Other applications (Flo…) will be added in upcoming updates.",
+                            pl = "Kolejne aplikacje (Flo…) zostaną dodane w następnych aktualizacjach.",
+                            uk = "Інші застосунки (Flo…) буде додано в наступних оновленнях.",
+                            es = "Se añadirán otras aplicaciones (Flo…) en próximas actualizaciones.",
+                            de = "Weitere Apps (Flo…) werden in kommenden Updates hinzugefügt.",
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

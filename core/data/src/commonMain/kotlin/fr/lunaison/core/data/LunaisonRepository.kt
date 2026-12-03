@@ -222,6 +222,9 @@ class LunaisonRepository(private val dao: LunaisonDao) {
         if (log.isEmpty) dao.deleteLog(log.date.toString()) else dao.upsertLog(log.toEntity())
     }
 
+    internal suspend fun insertImportedLogs(logs: List<DayLog>): Int =
+        dao.insertLogsIfAbsent(logs.map(DayLog::toEntity)).count { it != -1L }
+
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
         settingsMutex.withLock {
             val before = settingsOnce()

@@ -23,10 +23,10 @@ fun previewPeriodCalendarZip(bytes: ByteArray, password: String? = null): Import
 fun previewPeriodCalendarJson(jsonContent: String): ImportPreview =
     PeriodCalendarImporter.importFromTexts(dayEntriesJson = jsonContent).toPreview()
 
-/** Reconnaît le format (Zip Calendrier, JSON Calendrier ou CSV Lunaison) et en fait un aperçu, sans rien écrire. */
+/** Reconnaît le format (Zip ou JSON Calendrier, CSV Lunaison ou drip.) et en fait un aperçu, sans rien écrire. */
 actual fun previewAuto(bytes: ByteArray, password: String?): ImportPreview {
     if (PeriodCalendarImporter.isZip(bytes)) return previewPeriodCalendarZip(bytes, password)
     val text = String(bytes, Charsets.UTF_8).trim()
     if (text.startsWith("{") || text.startsWith("[")) return previewPeriodCalendarJson(text)
-    return previewLunaisonCsv(text)
+    return previewCsv(text)
 }
