@@ -4,6 +4,15 @@
 >
 > Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md).
 
+## Backlog de consolidation
+
+- P1 : [sauvegardes Android/iOS](https://github.com/Pilmil-Studio/lunaison/issues/64), [recette UX](https://github.com/Pilmil-Studio/lunaison/issues/65), [parité iOS](https://github.com/Pilmil-Studio/lunaison/issues/66), [sécurité et migrations](https://github.com/Pilmil-Studio/lunaison/issues/67).
+- P2 : [contenus et traductions](https://github.com/Pilmil-Studio/lunaison/issues/68), [imports](https://github.com/Pilmil-Studio/lunaison/issues/69).
+- Maintenance : [branches historiques](https://github.com/Pilmil-Studio/lunaison/issues/70).
+- P3 : [diffusion et financement](https://github.com/Pilmil-Studio/lunaison/issues/71).
+
+La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issues suivent les validations restantes ; une fusion ne vaut pas recette sur appareil réel.
+
 ## Principes produit
 
 - **La confidentialité est une fonction centrale** : pas de publicité, de traceur ni de monétisation des données de santé. Toute option de sauvegarde ou de partage reste explicite et compréhensible.
@@ -13,7 +22,7 @@
 
 ## 1. Priorité produit : simplifier la prise en main
 
-- **En cours — audit de lisibilité** : terminer et relire les lots de refonte de l'accueil, du vocabulaire, de la situation de la personne, des réglages et de la saisie personnalisable (PR #54 à #57). Vérifier que les migrations et les sauvegardes restent compatibles avant fusion.
+- **Implémentation fusionnée le 3 décembre 2026 — audit de lisibilité** : les PR #54 à #57 sont intégrées à `main`. La recette sur appareils, l’accessibilité et la compatibilité des migrations restent à valider (issue #65).
 - Faire tester les parcours essentiels par des personnes aux profils variés : première utilisation, historique importé, cycles irréguliers, jeune utilisatrice, grossesse/post-partum et usage avec plusieurs profils.
 - Garder une action principale évidente sur l'accueil : noter la journée ou déclarer le début des règles. N'afficher les informations contextuelles qu'en fonction de leur utilité et sans créer de cartes redondantes.
 - Maintenir une saisie courte par défaut : règles et douleur accessibles immédiatement ; sections avancées activables, personnalisables et jamais masquées si elles contiennent déjà une donnée.
