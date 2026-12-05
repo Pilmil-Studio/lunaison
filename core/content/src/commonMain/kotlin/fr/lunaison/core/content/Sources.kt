@@ -9,6 +9,10 @@ object Sources {
         "Munro MG et al. (FIGO), The two FIGO systems for normal and abnormal uterine bleeding symptoms, Int J Gynaecol Obstet, 2018",
         "https://doi.org/10.1002/ijgo.12666",
     )
+    val FIGO_2023 = Source(
+        "Jain V, Munro MG, Critchley HOD, Contemporary evaluation of women and girls with abnormal uterine bleeding: FIGO Systems 1 and 2, Int J Gynaecol Obstet, 2023",
+        "https://doi.org/10.1002/ijgo.14946",
+    )
     val BULL_2019 = Source(
         "Bull JR et al., Real-world menstrual cycle characteristics of more than 600,000 menstrual cycles, npj Digital Medicine, 2019",
         "https://doi.org/10.1038/s41746-019-0152-7",
@@ -95,7 +99,7 @@ object Sources {
     )
 
     val all: List<Source> = listOf(
-        FIGO_2018, BULL_2019, ACOG_ADOLESCENTS_2015, ACOG_DYSMENORRHEA_2018,
+        FIGO_2018, FIGO_2023, BULL_2019, ACOG_ADOLESCENTS_2015, ACOG_DYSMENORRHEA_2018,
         ESHRE_ENDOMETRIOSIS_2022, PTGIP_ENDOMETRIOSIS_2024, AWMF_DGGG_ENDOMETRIOSIS_2020,
         SANIDAD_ES_ENDOMETRIOSIS_2013, MOZ_UA_ENDOMETRIOSIS_2016,
         COCHRANE_NSAIDS_2015, COCHRANE_EXERCISE_2019, HEAT_2018, GINGER_2015,

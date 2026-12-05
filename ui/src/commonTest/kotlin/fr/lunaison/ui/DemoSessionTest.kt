@@ -53,5 +53,6 @@ class DemoSessionTest {
         assertTrue(state.settings.irregularCyclesMode)
         assertEquals(FertilityStatus.IRREGULAR_CYCLES, cycle.fertilityStatus)
         assertNull(cycle.fertileWindow)
+        assertEquals(listOf(25, 39, 27, 38), assertNotNull(state.recordedBleeding).periods.mapNotNull { it.intervalSincePreviousStart })
     }
 }

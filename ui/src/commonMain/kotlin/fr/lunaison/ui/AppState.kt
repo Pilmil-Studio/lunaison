@@ -7,6 +7,7 @@ import fr.lunaison.core.cycle.CycleAnalyzer
 import fr.lunaison.core.cycle.CycleInsights
 import fr.lunaison.core.cycle.CycleRecap
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.RecordedBleeding
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.model.DayLog
@@ -34,6 +35,7 @@ data class AppState(
     /** Tous les profils de ce téléphone (le principal en tête). Un seul élément : pas de sélecteur. */
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: String = Profile.MAIN_ID,
+    val recordedBleeding: RecordedBleeding? = null,
 ) {
     /**
      * Le cycle à projeter (phase, prévisions, fenêtre fertile) : rien pendant la pause des prévisions, qui couvre
@@ -96,7 +98,12 @@ data class AppState(
                     partnerCycle?.let { snap to it }
                 }.getOrNull()
             }
-            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, profiles, activeProfileId)
+            val recordedBleeding = if (settings.irregularCyclesMode && !settings.pausePredictions && !settings.pregnancyMode) {
+                RecordedBleeding.summarize(logs, today)
+            } else {
+                null
+            }
+            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, profiles, activeProfileId, recordedBleeding)
         }
     }
 }

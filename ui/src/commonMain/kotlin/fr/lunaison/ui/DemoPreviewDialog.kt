@@ -112,11 +112,16 @@ internal fun DemoPreviewDialog(today: LocalDate, onDismiss: () -> Unit) {
                                         es = "Las anotaciones se borran al salir o cambiar de escenario.",
                                         de = "Einträge werden beim Verlassen oder Wechseln des Szenarios gelöscht.",
                                     ))
-                                    state.predictedKnown?.let { cycle ->
-                                        LunaCard {
-                                            CycleRing(cycle, showFertility = false, irregular = state.settings.irregularCyclesMode)
-                                            Text(Format.nextPeriod(cycle))
-                                            if (cycle.daysLate == 0) Text(Format.range(cycle))
+                                    val diary = state.recordedBleeding
+                                    if (diary != null) {
+                                        RecordedBleedingCard(diary, onHistory = { tab = DemoTab.INSIGHTS })
+                                    } else {
+                                        state.predictedKnown?.let { cycle ->
+                                            LunaCard {
+                                                CycleRing(cycle, showFertility = false, irregular = false)
+                                                Text(Format.nextPeriod(cycle))
+                                                if (cycle.daysLate == 0) Text(Format.range(cycle))
+                                            }
                                         }
                                     }
                                     LunaButton(tr("Noter ma journée", "Log my day", pl = "Zapisz mój dzień", uk = "Записати мій день", es = "Registrar mi día", de = "Meinen Tag eintragen"), onClick = { logDate = state.today })
