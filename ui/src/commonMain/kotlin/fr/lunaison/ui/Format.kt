@@ -224,14 +224,17 @@ object Format {
         )
     }
 
-    fun fertileWindow(state: CycleState.Known): String = tr(
-        fr = "Fenêtre fertile estimée : du ${dayMonth(state.fertileWindow.start)} au ${dayMonth(state.fertileWindow.endInclusive)} (ovulation estimée vers le ${dayMonth(state.ovulationDate)}).",
-        en = "Estimated fertile window: ${dayMonth(state.fertileWindow.start)} to ${dayMonth(state.fertileWindow.endInclusive)} (estimated ovulation around ${dayMonth(state.ovulationDate)}).",
-        pl = "Szacowane dni płodne: od ${dayMonth(state.fertileWindow.start)} do ${dayMonth(state.fertileWindow.endInclusive)} (szacowana owulacja około ${dayMonth(state.ovulationDate)}).",
-        uk = "Орієнтовне фертильне вікно: з ${dayMonth(state.fertileWindow.start)} до ${dayMonth(state.fertileWindow.endInclusive)} (овуляція близько ${dayMonth(state.ovulationDate)}).",
-        es = "Ventana fértil estimada: del ${dayMonth(state.fertileWindow.start)} al ${dayMonth(state.fertileWindow.endInclusive)} (ovulación estimada hacia el ${dayMonth(state.ovulationDate)}).",
-        de = "Geschätztes fruchtbares Fenster: ${dayMonth(state.fertileWindow.start)} bis ${dayMonth(state.fertileWindow.endInclusive)} (geschätzter Eisprung um den ${dayMonth(state.ovulationDate)}).",
-    )
+    fun fertileWindow(state: CycleState.Known): String? {
+        val window = state.fertileWindow ?: return null
+        return tr(
+            fr = "Fenêtre fertile estimée : du ${dayMonth(window.start)} au ${dayMonth(window.endInclusive)} (ovulation estimée vers le ${dayMonth(state.ovulationDate)}).",
+            en = "Estimated fertile window: ${dayMonth(window.start)} to ${dayMonth(window.endInclusive)} (estimated ovulation around ${dayMonth(state.ovulationDate)}).",
+            pl = "Szacowane dni płodne: od ${dayMonth(window.start)} do ${dayMonth(window.endInclusive)} (szacowana owulacja około ${dayMonth(state.ovulationDate)}).",
+            uk = "Орієнтовне фертильне вікно: з ${dayMonth(window.start)} до ${dayMonth(window.endInclusive)} (овуляція близько ${dayMonth(state.ovulationDate)}).",
+            es = "Ventana fértil estimada: del ${dayMonth(window.start)} al ${dayMonth(window.endInclusive)} (ovulación estimada hacia el ${dayMonth(state.ovulationDate)}).",
+            de = "Geschätztes fruchtbares Fenster: ${dayMonth(window.start)} bis ${dayMonth(window.endInclusive)} (geschätzter Eisprung um den ${dayMonth(state.ovulationDate)}).",
+        )
+    }
 
     /**
      * Une seule phrase de fiabilité : niveau de confiance et nombre de cycles notés ([cycles]).
@@ -242,19 +245,19 @@ object Format {
         val one = n == 1
         return when (confidence) {
             Confidence.PROVISIONAL -> if (n <= 0) tr(
-                fr = "Estimation provisoire : elle s'affinera dès vos prochains cycles.",
-                en = "Provisional estimate: it will get more precise with your next cycles.",
-                pl = "Szacunek wstępny: stanie się dokładniejszy z kolejnymi cyklami.",
-                uk = "Попередня оцінка: вона стане точнішою з наступними циклами.",
-                es = "Estimación provisional: se afinará con tus próximos ciclos.",
-                de = "Vorläufige Schätzung: wird mit den nächsten Zyklen genauer.",
+                fr = "Estimation provisoire sans cycle complet noté.",
+                en = "Provisional estimate without a complete logged cycle.",
+                pl = "Wstępny szacunek bez zapisanego pełnego cyklu.",
+                uk = "Попередня оцінка без записаного повного циклу.",
+                es = "Estimación provisional sin ningún ciclo completo anotado.",
+                de = "Vorläufige Schätzung ohne vollständig erfassten Zyklus.",
             ) else tr(
-                fr = "Estimation provisoire, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} : elle se fiabilise à chaque cycle.",
-                en = "Provisional estimate, based on $n logged cycle${if (one) "" else "s"}: it becomes more reliable with each cycle.",
-                pl = "Szacunek wstępny, oparty na $n zapisanych cyklach: z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
-                uk = "Попередня оцінка на основі $n записаних циклів: з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
-                es = "Estimación provisional, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}: se vuelve más fiable con cada ciclo.",
-                de = "Vorläufige Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}: wird mit jedem Zyklus verlässlicher.",
+                fr = "Estimation provisoire, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"}.",
+                en = "Provisional estimate, based on $n logged cycle${if (one) "" else "s"}.",
+                pl = "Szacunek wstępny, oparty na $n zapisanych cyklach.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Попередня оцінка на основі $n записаних циклів.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación provisional, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}.",
+                de = "Vorläufige Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}.",
             )
             Confidence.LOW -> if (n <= 0) tr(
                 fr = "Estimation encore approximative : elle s'appuie sur peu de cycles.",
@@ -264,12 +267,12 @@ object Format {
                 es = "Estimación aún aproximada: se basa en pocos ciclos.",
                 de = "Noch ungefähre Schätzung: basiert auf wenigen Zyklen.",
             ) else tr(
-                fr = "Estimation encore approximative, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} : elle se fiabilise à chaque cycle.",
-                en = "Still a rough estimate, based on $n logged cycle${if (one) "" else "s"}: it becomes more reliable with each cycle.",
-                pl = "Szacunek orientacyjny, oparty na $n zapisanych cyklach: z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
-                uk = "Ще приблизна оцінка на основі $n записаних циклів: з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
-                es = "Estimación aún aproximada, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}: se vuelve más fiable con cada ciclo.",
-                de = "Noch ungefähre Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}: wird mit jedem Zyklus verlässlicher.",
+                fr = "Estimation encore approximative, fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"}.",
+                en = "Still a rough estimate, based on $n logged cycle${if (one) "" else "s"}.",
+                pl = "Szacunek orientacyjny, oparty na $n zapisanych cyklach.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Ще приблизна оцінка на основі $n записаних циклів.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación aún aproximada, basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}.",
+                de = "Noch ungefähre Schätzung, basierend auf $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}.",
             )
             Confidence.GOOD -> if (n <= 0) tr(
                 fr = "Estimation fondée sur vos derniers cycles.",
@@ -279,30 +282,31 @@ object Format {
                 es = "Estimación basada en tus últimos ciclos.",
                 de = "Schätzung auf Basis deiner letzten Zyklen.",
             ) else tr(
-                fr = "Estimation fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"} ; elle se fiabilise à chaque cycle.",
-                en = "Estimate based on $n logged cycle${if (one) "" else "s"}; it becomes more reliable with each cycle.",
-                pl = "Szacunek oparty na $n zapisanych cyklach; z każdym cyklem staje się wiarygodniejszy.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
-                uk = "Оцінка на основі $n записаних циклів; з кожним циклом вона стає надійнішою.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
-                es = "Estimación basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}; se vuelve más fiable con cada ciclo.",
-                de = "Schätzung auf Basis von $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}; wird mit jedem Zyklus verlässlicher.",
+                fr = "Estimation fondée sur $n cycle${if (one) "" else "s"} noté${if (one) "" else "s"}.",
+                en = "Estimate based on $n logged cycle${if (one) "" else "s"}.",
+                pl = "Szacunek oparty na $n zapisanych cyklach.".let { if (one) it.replace("zapisanych cyklach", "zapisanym cyklu") else it },
+                uk = "Оцінка на основі $n записаних циклів.".let { if (one) it.replace("записаних циклів", "записаного циклу") else it },
+                es = "Estimación basada en $n ciclo${if (one) "" else "s"} anotado${if (one) "" else "s"}.",
+                de = "Schätzung auf Basis von $n eingetragenen ${if (one) "Zyklus" else "Zyklen"}.",
             )
         }
     }
 
     /** Vrai si la fenêtre fertile et ses repères (anneau, calendrier) sont affichés : réglage actif, estimation disponible, cycles réguliers. */
     fun showsFertileWindow(state: CycleState.Known, showFertility: Boolean, irregular: Boolean): Boolean =
-        showFertility && !irregular && state.fertilityStatus == FertilityStatus.AVAILABLE
+        showFertility && state.fertilityStatus(irregular) == FertilityStatus.AVAILABLE
 
     /** Pourquoi la fenêtre fertile n'est pas affichée, ou ce qui la remplace ; null si elle est affichée. */
-    fun fertilityNote(state: CycleState.Known, irregular: Boolean): String? = when (state.fertilityStatus) {
-        FertilityStatus.AVAILABLE -> if (irregular) tr(
+    fun fertilityNote(state: CycleState.Known, irregular: Boolean): String? = when (state.fertilityStatus(irregular)) {
+        FertilityStatus.AVAILABLE -> null
+        FertilityStatus.IRREGULAR_CYCLES -> tr(
             fr = "Fenêtre fertile masquée : avec des cycles irréguliers, elle serait trop incertaine.",
             en = "Fertile window hidden: with irregular cycles, it would be too uncertain.",
             pl = "Okno płodne ukryte: przy nieregularnych cyklach byłoby zbyt niepewne.",
             uk = "Фертильне вікно приховано: за нерегулярних циклів воно було б надто непевним.",
             es = "Ventana fértil oculta: con ciclos irregulares sería demasiado incierta.",
             de = "Fruchtbares Fenster ausgeblendet: bei unregelmäßigen Zyklen wäre es zu unsicher.",
-        ) else null
+        )
         FertilityStatus.NEEDS_MORE_CYCLES -> {
             val missing = (CycleConfig.MIN_CYCLES_FOR_FERTILITY - state.stats.completedCycles).coerceAtLeast(1)
             tr(
@@ -322,55 +326,38 @@ object Format {
             es = "Ventana fértil oculta: la regla se retrasa y la estimación de este ciclo ya no es válida.",
             de = "Fruchtbares Fenster ausgeblendet: Deine Periode ist verspätet, die Schätzung für diesen Zyklus gilt nicht mehr.",
         )
-        FertilityStatus.OVULATION_CONFIRMED -> {
+        FertilityStatus.THERMAL_SHIFT_DETECTED -> {
             val date = dayMonth(state.ovulationDate)
             tr(
-                fr = "Ovulation probable vers le $date, d'après votre température.",
-                en = "Ovulation likely around $date, based on your temperature.",
-                pl = "Owulacja prawdopodobnie około $date, według Twojej temperatury.",
-                uk = "Овуляція, ймовірно, близько $date, за вашою температурою.",
-                es = "Ovulación probable hacia el $date, según tu temperatura.",
-                de = "Eisprung wahrscheinlich um den $date, laut deiner Temperatur.",
+                fr = "Montée de température compatible avec une ovulation vers le $date. La fenêtre fertile reste indéterminée.",
+                en = "The temperature rise is consistent with ovulation around $date. The fertile window remains undetermined.",
+                pl = "Wzrost temperatury może wskazywać na owulację około $date. Okno płodne pozostaje nieokreślone.",
+                uk = "Підвищення температури може вказувати на овуляцію близько $date. Фертильне вікно залишається невизначеним.",
+                es = "La subida de temperatura es compatible con una ovulación hacia el $date. La ventana fértil sigue sin determinarse.",
+                de = "Der Temperaturanstieg ist mit einem Eisprung um den $date vereinbar. Das fruchtbare Fenster bleibt unbestimmt.",
             )
         }
     }
 
-    /** Transparence de la prévision : comment la température l'a précisée (la fiabilité par nombre de cycles est dans [reliability]). */
-    /** [showOvulation] : réglage de la fenêtre fertile actif et adulte ; sinon, aucune date d'ovulation n'est montrée. */
-    fun forecastBasis(state: CycleState.Known, showOvulation: Boolean): List<String> = buildList {
-        if (state.stats.temperatureAnchored && !showOvulation) {
-            add(
-                tr(
-                    fr = "Date affinée par la montée de votre température ; elle se précisera encore au fil des cycles avec relevés.",
-                    en = "Date refined by the rise in your temperature; it will get more precise over cycles with readings.",
-                    pl = "Data doprecyzowana dzięki wzrostowi temperatury; z kolejnymi cyklami z pomiarami będzie jeszcze dokładniejsza.",
-                    uk = "Дату уточнено за підвищенням вашої температури; з кожним циклом із вимірюваннями вона ставатиме точнішою.",
-                    es = "Fecha afinada por la subida de tu temperatura; se precisará más con los ciclos con registros.",
-                    de = "Datum anhand des Temperaturanstiegs präzisiert; mit weiteren Zyklen mit Messwerten wird es noch genauer.",
-                ),
-            )
-        }
-        if (state.stats.temperatureAnchored && showOvulation) {
-            val date = dayMonth(state.ovulationDate)
-            val l = state.lutealDays
-            val k = state.lutealCyclesObserved
-            val measured = k >= CycleConfig.MIN_CYCLES_FOR_PERSONAL_LUTEAL
-            add(
-                tr(
-                    fr = "Date affinée par votre température : ovulation probable vers le $date, règles en général $l jours plus tard. " +
-                        if (measured) "(valeur mesurée sur vos $k derniers cycles)" else "($l jours est une valeur moyenne ; elle deviendra la vôtre après 2 cycles avec des relevés de température.)",
-                    en = "Date refined by your temperature: ovulation likely around $date, period usually $l days later. " +
-                        if (measured) "(value measured over your last $k cycles)" else "($l days is an average value; it will become yours after 2 cycles with temperature readings.)",
-                    pl = "Data doprecyzowana na podstawie temperatury: owulacja prawdopodobnie około $date, miesiączka zwykle $l dni później. " +
-                        if (measured) "(wartość zmierzona na podstawie Twoich ostatnich $k cykli)" else "($l dni to wartość średnia; stanie się Twoją po 2 cyklach z pomiarami temperatury.)",
-                    uk = "Дату уточнено за вашою температурою: овуляція, ймовірно, близько $date, місячні зазвичай через $l днів. " +
-                        if (measured) "(значення виміряно за вашими останніми $k циклами)" else "($l днів — усереднене значення; воно стане вашим після 2 циклів із записами температури.)",
-                    es = "Fecha afinada con tu temperatura: ovulación probable hacia el $date, la regla suele llegar $l días después. " +
-                        if (measured) "(valor medido en tus últimos $k ciclos)" else "($l días es un valor medio; pasará a ser el tuyo tras 2 ciclos con registros de temperatura.)",
-                    de = "Datum anhand deiner Temperatur präzisiert: Eisprung wahrscheinlich um den $date, Periode meist $l Tage später. " +
-                        if (measured) "(gemessen an deinen letzten $k Zyklen)" else "($l Tage ist ein Durchschnittswert; nach 2 Zyklen mit Temperaturwerten wird es dein eigener Wert.)",
-                ),
-            )
-        }
+    /** Hypothèse utilisée pour la date des règles lorsque la prévision est ancrée sur la température. */
+    fun forecastBasis(state: CycleState.Known): String? {
+        if (!state.stats.temperatureAnchored) return null
+        val days = state.lutealDays
+        val cycles = state.lutealCyclesObserved
+        return if (cycles >= CycleConfig.MIN_CYCLES_FOR_PERSONAL_LUTEAL) tr(
+            fr = "La prévision utilise la montée de température et un délai estimé de $days jours, d'après $cycles cycles notés.",
+            en = "The forecast uses the temperature rise and an estimated interval of $days days, based on $cycles logged cycles.",
+            pl = "Prognoza uwzględnia wzrost temperatury i szacowany odstęp $days dni na podstawie $cycles zapisanych cykli.",
+            uk = "Прогноз враховує підвищення температури й орієнтовний проміжок у $days днів за $cycles записаними циклами.",
+            es = "La previsión usa la subida de temperatura y un intervalo estimado de $days días, basado en $cycles ciclos anotados.",
+            de = "Die Vorhersage berücksichtigt den Temperaturanstieg und einen geschätzten Abstand von $days Tagen anhand von $cycles eingetragenen Zyklen.",
+        ) else tr(
+            fr = "La prévision utilise la montée de température et un délai de référence de $days jours.",
+            en = "The forecast uses the temperature rise and a reference interval of $days days.",
+            pl = "Prognoza uwzględnia wzrost temperatury i orientacyjny odstęp $days dni.",
+            uk = "Прогноз враховує підвищення температури й орієнтовний проміжок у $days днів.",
+            es = "La previsión usa la subida de temperatura y un intervalo de referencia de $days días.",
+            de = "Die Vorhersage berücksichtigt den Temperaturanstieg und einen Richtwert von $days Tagen.",
+        )
     }
 }

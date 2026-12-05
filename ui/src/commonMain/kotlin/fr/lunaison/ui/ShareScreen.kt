@@ -350,6 +350,7 @@ private fun QrSyncSection(
             else -> PartnerMode.CYCLE
         }
         val usualLength = known?.stats?.cycleLength ?: 28
+        val canShareFertility = known != null && Format.showsFertileWindow(known, settings.isAdult, settings.irregularCyclesMode)
         val shareName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") }
         val snapshot = when (mode) {
             PartnerMode.CYCLE -> PartnerSnapshot(
@@ -357,7 +358,7 @@ private fun QrSyncSection(
                 sharedAt = state.today,
                 periods = allPeriods,
                 usualCycleLength = usualLength,
-                showFertility = includeFertility,
+                showFertility = includeFertility && canShareFertility,
                 pain = if (includePain) painTendency?.toPartnerPain() else null,
             )
             // Aucune règle passée : seulement la plage calculée ici, la durée habituelle et, au choix, la douleur.
@@ -467,7 +468,7 @@ private fun QrSyncSection(
                     ),
                 )
             }
-            if (mode == PartnerMode.CYCLE) Row(
+            if (mode == PartnerMode.CYCLE && canShareFertility) Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
