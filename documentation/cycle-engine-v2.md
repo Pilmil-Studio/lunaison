@@ -10,7 +10,8 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 - [x] Conservation de la dispersion historique pour les cycles projetés au-delà de l’ancrage thermique courant.
 - [x] Fenêtre fertile indéterminée selon l’historique, le mode irrégulier, le retard ou l’indice thermique, avec textes dans les six langues.
 - [ ] Relecture native et scientifique de ces textes.
-- [ ] Calibration des intervalles et confiance tenant compte de la dispersion.
+- [x] Confiance faible lorsque la dispersion historique atteint le plafond de la marge, y compris si un indice thermique resserre la plage du cycle en cours.
+- [ ] Calibration des intervalles selon la qualité des données et la couverture mesurée.
 - [ ] Détection des changements persistants, distinction des absences de saisie.
 - [x] Backtesting chronologique des dates de règles, comparaison à la version main.
 - [x] Rejeu journalier avec spotting, mesures thermiques perturbées et entrées futures.
