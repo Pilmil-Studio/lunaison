@@ -64,6 +64,8 @@ data class CycleStats(
     val confidence: Confidence,
     /** Vrai si la date des prochaines règles s'appuie sur une montée de température du cycle en cours. */
     val temperatureAnchored: Boolean = false,
+    /** Marge issue de l'historique, sans l'ancrage propre au cycle en cours. */
+    val historicalSpread: Int = spread,
 )
 
 /** Pourquoi la fenêtre fertile est, ou n'est pas, proposée. */
@@ -169,8 +171,9 @@ sealed interface CycleState {
 
         /** Prévisions suivantes, pour le calendrier. La marge s'élargit à chaque cycle. */
         fun upcoming(count: Int): List<Prediction> = (0 until count).map { index ->
+            if (index == 0) return@map next
             val start = next.start.plusDays((index * stats.cycleLength).toLong())
-            val spread = (stats.spread + index * 2).coerceAtMost(CycleConfig.MAX_SPREAD + 4).toLong()
+            val spread = (stats.historicalSpread + index * 2).coerceAtMost(CycleConfig.MAX_SPREAD + 4).toLong()
             Prediction(start, start.minusDays(spread), start.plusDays(spread), stats.periodLength)
         }
     }
@@ -236,7 +239,10 @@ object CycleAnalyzer {
             inPeriod = inPeriod,
             next = next,
             daysLate = daysLate,
-            stats = CycleStats(forecast.historicalCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence, temperatureAnchored = forecast.usedLutealAnchor),
+            stats = CycleStats(
+                forecast.historicalCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence,
+                temperatureAnchored = forecast.usedLutealAnchor, historicalSpread = forecast.historicalSpreadDays,
+            ),
             periods = periods,
             cycles = cycles,
             spotting = detection.spotting,
