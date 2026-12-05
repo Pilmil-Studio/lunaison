@@ -125,6 +125,17 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
+        // La démonstration ne doit jamais être proposée dans une session de leurre.
+        if (!actions.isDecoy) {
+            var showDemo by remember { mutableStateOf(false) }
+            LunaButton(
+                tr6("Découvrir avec des données fictives", "Explore with sample data", "Wypróbuj na przykładowych danych", "Переглянути приклад", "Explorar con datos ficticios", "Mit Beispieldaten entdecken"),
+                onClick = { showDemo = true },
+                style = LunaButtonStyle.Outlined,
+            )
+            if (showDemo) DemoPreviewDialog(state.today, onDismiss = { showDemo = false })
+        }
+
         SectionTitle(tr("Ma situation", "My situation", pl = "Moja sytuacja", uk = "Моя ситуація", es = "Mi situación", de = "Meine Situation"))
         LunaCard {
             Text(tr("Tranche d'âge", "Age group", pl = "Grupa wiekowa", uk = "Вікова група", es = "Grupo de edad", de = "Altersgruppe"), style = MaterialTheme.typography.titleSmall)
