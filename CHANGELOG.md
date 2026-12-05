@@ -1,0 +1,7 @@
+# Journal des changements
+
+## Prochaine version · brouillon d’intégration
+
+- La restauration multiprofil prépare les données avant de remplacer les profils actifs. La restauration d’une ancienne sauvegarde conserve les profils secondaires et le téléphone conserve ses codes de verrouillage.
+- La fenêtre fertile reste indéterminée quand l’historique est insuffisant, que les cycles sont irréguliers ou que les règles sont en retard. Une montée de température est présentée comme un indice. Les projections des cycles suivants conservent la variabilité de l’historique.
+- La démonstration propose trois historiques fictifs depuis l’accueil initial ou les réglages. Elle permet de parcourir le calendrier et l’analyse, et de tester la saisie dans une session temporaire.
