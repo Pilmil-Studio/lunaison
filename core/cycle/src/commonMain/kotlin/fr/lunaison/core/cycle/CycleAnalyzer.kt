@@ -280,9 +280,10 @@ object CycleAnalyzer {
             else -> dayOfCycle <= periodLength
         }
 
-        val luteal = TemperatureShift.personalLuteal(logs, cycles)
+        val observedLogs = logs.filter { !it.date.isAfter(today) }
+        val luteal = TemperatureShift.personalLuteal(observedLogs, cycles)
         // La montée de température du cycle en cours ancre la prévision sur l'ovulation ; aucune montée n'est cherchée pendant les règles.
-        val shift = if (inPeriod) null else TemperatureShift.detect(logs, lastStart, today.plusDays(1))
+        val shift = if (inPeriod) null else TemperatureShift.detect(observedLogs, lastStart, today.plusDays(1))
         val observedOvulation = shift?.ovulationDay
         val forecast = AdaptiveCyclePredictor.predict(
             lastStart = lastStart,
@@ -309,7 +310,7 @@ object CycleAnalyzer {
             inPeriod = inPeriod,
             next = next,
             daysLate = daysLate,
-            stats = CycleStats(forecast.predictedCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence, temperatureAnchored = forecast.usedLutealAnchor),
+            stats = CycleStats(forecast.historicalCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence, temperatureAnchored = forecast.usedLutealAnchor),
             periods = periods,
             cycles = cycles,
             spotting = detection.spotting,
