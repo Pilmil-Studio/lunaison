@@ -1,7 +1,6 @@
 package fr.lunaison.ui
 
 import fr.lunaison.core.cycle.Phase
-import fr.lunaison.core.cycle.PregnancyOdds
 import fr.lunaison.core.cycle.UpcomingDayForecast
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -22,7 +21,7 @@ class UpcomingFriezeTest {
 
     private fun week(vararg days: Pair<Phase, Boolean>): List<UpcomingDayForecast> =
         days.mapIndexed { i, (phase, likely) ->
-            UpcomingDayForecast(today.plusDays(i + 1L), dayOfCycle = 10 + i, phase = phase, odds = PregnancyOdds.LOW, inLikelyPeriod = likely)
+            UpcomingDayForecast(today.plusDays(i + 1L), dayOfCycle = 10 + i, phase = phase, inLikelyPeriod = likely)
         }
 
     @Test
