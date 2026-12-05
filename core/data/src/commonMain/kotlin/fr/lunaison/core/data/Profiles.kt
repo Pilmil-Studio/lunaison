@@ -5,7 +5,10 @@ import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlin.random.Random
 
@@ -78,8 +82,8 @@ interface SecondaryStoreFactory {
     /** Supprime la base de ce profil (fichier principal, -wal, -shm, -journal). */
     fun delete(id: String)
 
-    /** Supprime toutes les bases secondaires présentes sur le disque, même celles que le registre ne connaît plus. */
-    fun deleteAll()
+    /** Supprime les bases secondaires hors de [retainedIds], y compris les fichiers absents du registre. */
+    fun deleteAllExcept(retainedIds: Set<String>)
 }
 
 /** Réglages communs à toute l'appli : lus et écrits dans la base principale, jamais dans celle d'un profil. */
@@ -109,7 +113,6 @@ interface ProfileManagerProvider {
 
 class ProfileManager(
     val main: LunaisonRepository,
-    private val registry: ProfileDao,
     private val factory: SecondaryStoreFactory,
     private val scope: CoroutineScope,
     private val closeDelayMs: Long = CLOSE_DELAY_MS,
@@ -117,6 +120,7 @@ class ProfileManager(
     /** Ouvre une base EN MÉMOIRE pour le code PIN leurre ; null quand la plateforme n'en fournit pas. */
     private val decoyFactory: (() -> SecondaryStore)? = null,
 ) {
+    private val registry = main.profileRegistry
     private val lock = Mutex()
     private val open = mutableMapOf<String, SecondaryStore>()
     private val repositories = mutableMapOf<String, LunaisonRepository>()
@@ -228,7 +232,7 @@ class ProfileManager(
         lock.withLock {
             _active.value = ActiveProfile(Profile.MAIN_ID, main)
             open.keys.toList().forEach { closeLocked(it) }
-            factory.deleteAll()
+            factory.deleteAllExcept(emptySet())
             registry.deleteProfiles()
         }
         main.eraseAll()
@@ -268,17 +272,18 @@ class ProfileManager(
     }
 
     /** Sauvegarde de tous les profils (voir [LunaisonBackup]). */
-    suspend fun exportBackupJson(): String {
+    suspend fun exportBackupJson(): String = lock.withLock {
         val rows = registry.profilesOnce()
         val others = rows.map { row ->
-            val (dao, temporary) = acquire(row.id)
+            val existing = open[row.id]
+            val store = existing ?: factory.open(row.id)
             try {
-                BackupProfile(row.id, row.name, row.colorIndex, row.position, dao.logsOnce(), dao.settingsOnce())
+                BackupProfile(row.id, row.name, row.colorIndex, row.position, store.dao.logsOnce(), store.dao.settingsOnce())
             } finally {
-                temporary?.close()
+                if (existing == null) store.close()
             }
         }
-        return LunaisonBackup.encode(main.backupContent().copy(profiles = others))
+        LunaisonBackup.encode(main.backupContent().copy(profiles = others))
     }
 
     /**
@@ -290,28 +295,40 @@ class ProfileManager(
         val content = LunaisonBackup.decode(json)
         val profiles = content.profiles
         if (profiles == null) return main.restoreContent(content)
-        lock.withLock {
-            _active.value = ActiveProfile(Profile.MAIN_ID, main)
-            open.keys.toList().forEach { closeLocked(it) }
-        }
-        val mainSummary = main.restoreContent(content)
-        lock.withLock {
-            factory.deleteAll()
-            registry.deleteProfiles()
-            for (profile in profiles) {
-                val store = factory.open(profile.id)
-                try {
-                    store.dao.replaceAll(profile.logs, profile.settings?.copy(pinHash = null, decoyPinHash = null, wipePinHash = null))
-                } finally {
-                    store.close()
+        return lock.withLock {
+            val previousIds = registry.profilesOnce().map { it.id }
+            val reservedIds = (previousIds + profiles.map { it.id }).toMutableSet()
+            val staged = mutableListOf<ProfileEntity>()
+            var committed = false
+            try {
+                for (profile in profiles) {
+                    // Si l'identifiant existe sur ce téléphone, préparer un autre fichier sans toucher à l'ancien.
+                    var id = profile.id
+                    if (id in previousIds) {
+                        do { id = idGenerator() } while (!Profile.isValidSecondaryId(id) || !reservedIds.add(id))
+                    }
+                    staged += ProfileEntity(id, profile.name, profile.colorIndex, profile.position)
+                    val store = factory.open(id)
+                    try {
+                        store.dao.replaceAll(profile.logs, profile.settings?.copy(pinHash = null, decoyPinHash = null, wipePinHash = null, biometricUnlock = false))
+                    } finally {
+                        store.close()
+                    }
                 }
-                registry.upsertProfile(ProfileEntity(profile.id, profile.name, profile.colorIndex, profile.position))
+                currentCoroutineContext().ensureActive()
+                // Publier le registre et le profil principal ensemble, puis basculer le profil affiché.
+                withContext(NonCancellable) {
+                    val summary = main.restoreContent(content, staged)
+                    committed = true
+                    _active.value = ActiveProfile(Profile.MAIN_ID, main)
+                    open.keys.toList().forEach { id -> runCatching { closeLocked(id) } }
+                    runCatching { factory.deleteAllExcept(staged.map { it.id }.toSet()) }
+                    summary.copy(daysCount = summary.daysCount + profiles.sumOf { it.logs.size }, profilesCount = profiles.size)
+                }
+            } finally {
+                if (!committed) staged.forEach { profile -> runCatching { factory.delete(profile.id) } }
             }
         }
-        return mainSummary.copy(
-            daysCount = mainSummary.daysCount + profiles.sumOf { it.logs.size },
-            profilesCount = profiles.size,
-        )
     }
 
     /** Attend la fermeture des bases devenues inactives (tests). */
@@ -328,12 +345,6 @@ class ProfileManager(
             val store = open.getOrPut(id) { factory.open(id) }
             LunaisonRepository(store.dao)
         }
-    }
-
-    /** Base ouverte du profil, ou ouverte pour un instant : dans ce cas l'appelant ferme le second élément. */
-    private suspend fun acquire(id: String): Pair<LunaisonDao, SecondaryStore?> = lock.withLock {
-        val existing = open[id]
-        if (existing != null) existing.dao to null else factory.open(id).let { it.dao to it }
     }
 
     private fun scheduleClose(id: String) {

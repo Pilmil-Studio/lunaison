@@ -130,7 +130,7 @@ interface ProfileDao {
 }
 
 @Dao
-interface LunaisonDao {
+interface LunaisonDao : ProfileDao {
     @Query("SELECT * FROM day_logs ORDER BY date")
     fun logs(): Flow<List<DayLogEntity>>
 
@@ -163,11 +163,15 @@ interface LunaisonDao {
 
     /** Remplace tout le contenu de la base en une seule transaction : tout est remplacé, ou rien. */
     @Transaction
-    suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?) {
+    suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?, profiles: List<ProfileEntity>? = null) {
         deleteLogs()
         deleteSettings()
         logs.forEach { upsertLog(it) }
         if (settings != null) upsertSettings(settings)
+        if (profiles != null) {
+            deleteProfiles()
+            profiles.forEach { upsertProfile(it) }
+        }
     }
 }
 
@@ -175,7 +179,6 @@ interface LunaisonDao {
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
-    abstract fun profileDao(): ProfileDao
 
     companion object {
         /**

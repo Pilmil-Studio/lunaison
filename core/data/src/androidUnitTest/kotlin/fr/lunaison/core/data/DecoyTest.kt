@@ -19,7 +19,6 @@ class DecoyTest {
 
     private fun manager(scope: CoroutineScope, mainDao: InMemoryLunaisonDao, decoy: (() -> SecondaryStore)?) = ProfileManager(
         main = LunaisonRepository(mainDao),
-        registry = InMemoryProfileDao(),
         factory = FakeStoreFactory(),
         scope = scope,
         closeDelayMs = 0,
