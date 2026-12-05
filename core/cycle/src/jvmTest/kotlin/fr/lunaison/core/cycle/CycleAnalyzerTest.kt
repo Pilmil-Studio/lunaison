@@ -3,6 +3,7 @@ package fr.lunaison.core.cycle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
@@ -17,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -396,22 +398,20 @@ class ReminderPlannerTest {
     }
 
     @Test
-    fun `les probabilites de grossesse et les previsions a 7 jours suivent la fenetre fertile`() {
+    fun `la fenetre de calendrier est estimee sur un historique regulier`() {
         val lastStart = D0.plusDays(28L * 4)
-        val logs = history(28, 28, 28, 28)
-        // Ovulation estimée = 28 - 13 = 15 jours après le début des règles
-        val stateAtOvulation = known(CycleAnalyzer.analyze(logs, null, lastStart.plusDays(15)))
-        assertEquals(PregnancyOdds.PEAK, stateAtOvulation.todayPregnancyOdds)
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28, 28), null, lastStart.plusDays(15)))
+        assertEquals(lastStart.plusDays(10)..lastStart.plusDays(16), state.fertileWindow)
+        assertTrue(state.inFertileWindow)
+        assertEquals(FertilityStatus.IRREGULAR_CYCLES, state.fertilityStatus(irregularCycles = true))
+    }
 
-        val stateAtFollicular = known(CycleAnalyzer.analyze(logs, null, lastStart.plusDays(7)))
-        assertEquals(PregnancyOdds.LOW, stateAtFollicular.todayPregnancyOdds)
-
-        val stateInPeriod = known(CycleAnalyzer.analyze(logs, null, lastStart.plusDays(2)))
-        assertEquals(PregnancyOdds.VERY_LOW, stateInPeriod.todayPregnancyOdds)
-
-        val forecasts = stateAtFollicular.upcomingDayForecasts(7)
-        assertEquals(7, forecasts.size)
-        assertTrue(forecasts.any { it.odds in setOf(PregnancyOdds.MEDIUM, PregnancyOdds.HIGH, PregnancyOdds.PEAK) })
+    @Test
+    fun `la fenetre reste indeterminee avec un historique variable`() {
+        val state = known(CycleAnalyzer.analyze(history(28, 40, 28), null, D0.plusDays(28 + 40 + 28 + 12)))
+        assertEquals(FertilityStatus.IRREGULAR_CYCLES, state.fertilityStatus)
+        assertNull(state.fertileWindow)
+        assertFalse(state.inFertileWindow)
     }
 }
 
@@ -439,7 +439,8 @@ class TemperatureAnalysisTest {
         assertEquals(start.plusDays(14 + CycleConfig.LUTEAL_DAYS), state.next.start)
         assertEquals(CycleConfig.MIN_SPREAD, state.stats.spread)
         assertTrue(state.stats.temperatureAnchored)
-        assertEquals(FertilityStatus.OVULATION_CONFIRMED, state.fertilityStatus)
+        assertEquals(FertilityStatus.THERMAL_SHIFT_DETECTED, state.fertilityStatus)
+        assertNull(state.fertileWindow)
         assertFalse(state.inFertileWindow)
         assertEquals(Phase.LUTEAL, state.phase)
     }
@@ -454,10 +455,46 @@ class TemperatureAnalysisTest {
     }
 
     @Test
+    fun `l ancrage thermique resserre uniquement la plage des prochaines regles`() {
+        val history = history(26, 34, 24)
+        val today = start.plusDays(20)
+        val plain = known(CycleAnalyzer.analyze(history, null, today))
+        val anchored = known(CycleAnalyzer.analyze(history + temperatures(start, 17), null, today))
+
+        assertTrue(anchored.stats.temperatureAnchored)
+        assertTrue(anchored.next.uncertaintyDays < plain.next.uncertaintyDays)
+        assertEquals(anchored.next, anchored.upcoming(2).first())
+        assertEquals(plain.upcoming(2)[1].uncertaintyDays, anchored.upcoming(2)[1].uncertaintyDays)
+        assertEquals(anchored.next.start.plusDays(plain.stats.cycleLength.toLong()), anchored.upcoming(2)[1].start)
+    }
+
+    @Test
+    fun `le rejeu journalier ignore les saisies futures les traces et les temperatures perturbees`() {
+        val past = history(28, 28, 28)
+        val current = temperatures(start, 14)
+        val spotted = start.plusDays(10)
+        val logs = past + current.map { if (it.date == spotted) it.copy(flow = Flow.SPOTTING) else it } + period(84 + 28)
+
+        val beforeThirdHigh = known(CycleAnalyzer.analyze(logs, null, start.plusDays(16)))
+        val atThirdHigh = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        val disturbed = logs.map {
+            if (it.date == start.plusDays(17)) it.copy(tags = setOf(DayTag.ILLNESS)) else it
+        }
+        val withDisturbance = known(CycleAnalyzer.analyze(disturbed, null, start.plusDays(17)))
+
+        assertEquals(start, atThirdHigh.lastStart)
+        assertEquals(listOf(spotted), atThirdHigh.spotting)
+        assertFalse(beforeThirdHigh.stats.temperatureAnchored)
+        assertTrue(atThirdHigh.stats.temperatureAnchored)
+        assertFalse(withDisturbance.stats.temperatureAnchored)
+    }
+
+    @Test
     fun `deux cycles complets sans temperature - la fenetre fertile demande plus de cycles`() {
         val state = known(CycleAnalyzer.analyze(history(28, 28), null, D0.plusDays(56 + 10)))
         assertEquals(2, state.stats.completedCycles)
         assertEquals(FertilityStatus.NEEDS_MORE_CYCLES, state.fertilityStatus)
+        assertNull(state.fertileWindow)
         assertFalse(state.inFertileWindow)
     }
 
@@ -465,6 +502,7 @@ class TemperatureAnalysisTest {
     fun `en retard, la fenetre fertile est masquee pour cette raison`() {
         val state = known(CycleAnalyzer.analyze(history(28, 28, 28), null, start.plusDays(33)))
         assertEquals(FertilityStatus.LATE, state.fertilityStatus)
+        assertNull(state.fertileWindow)
         assertFalse(state.inFertileWindow)
     }
 
