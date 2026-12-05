@@ -129,7 +129,7 @@ fun SettingsScreen(
         if (!actions.isDecoy) {
             var showDemo by remember { mutableStateOf(false) }
             LunaButton(
-                tr6("Découvrir avec des données fictives", "Explore with sample data", "Wypróbuj na przykładowych danych", "Переглянути приклад", "Explorar con datos ficticios", "Mit Beispieldaten entdecken"),
+                demoLauncherLabel(),
                 onClick = { showDemo = true },
                 style = LunaButtonStyle.Outlined,
             )
