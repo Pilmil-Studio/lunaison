@@ -116,11 +116,12 @@ private class IosSecondaryStoreFactory : SecondaryStoreFactory {
         removeFiles("lunaison-$id.db")
     }
 
-    override fun deleteAll() {
+    override fun deleteAllExcept(retainedIds: Set<String>) {
+        val retainedNames = retainedIds.map { "lunaison-$it.db" }.toSet()
         val names = NSFileManager.defaultManager.contentsOfDirectoryAtPath(directory, error = null)
             ?.filterIsInstance<String>()
             .orEmpty()
-        names.filter { it.startsWith("lunaison-") && it.endsWith(".db") }.forEach { removeFiles(it) }
+        names.filter { it.startsWith("lunaison-") && it.endsWith(".db") && it !in retainedNames }.forEach { removeFiles(it) }
     }
 
     private fun removeFiles(baseName: String) {
@@ -147,7 +148,6 @@ fun ProfileManager.Companion.create(scope: CoroutineScope): ProfileManager {
     val database = LunaisonDatabase.create()
     return ProfileManager(
         main = LunaisonRepository(database.dao()),
-        registry = database.profileDao(),
         factory = IosSecondaryStoreFactory(),
         scope = scope,
         decoyFactory = ::openDecoyStore,

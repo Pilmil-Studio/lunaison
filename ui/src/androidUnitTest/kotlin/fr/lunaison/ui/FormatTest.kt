@@ -86,7 +86,8 @@ class FormatTest {
         val midCycle = assertIs<CycleState.Known>(CycleAnalyzer.analyze(emptyList(), baseline, start.plusDays(10)))
         assertTrue(Format.nextPeriod(midCycle).contains("18 jours"))
         assertTrue(Format.range(midCycle).contains("Plage probable"))
-        assertTrue(Format.fertileWindow(midCycle).contains("Fenêtre fertile estimée"))
+        assertEquals(null, Format.fertileWindow(midCycle))
+        assertTrue(Format.fertilityNote(midCycle, irregular = false).orEmpty().contains("3 cycles notés"))
     }
 
     @Test
@@ -112,14 +113,14 @@ class FormatTest {
     fun reliabilityMergesConfidenceAndCycleCountInOneSentence() {
         Locale.setDefault(Locale.forLanguageTag("fr"))
         assertEquals(
-            "Estimation fondée sur 3 cycles notés ; elle se fiabilise à chaque cycle.",
+            "Estimation fondée sur 3 cycles notés.",
             Format.reliability(Confidence.GOOD, 3),
         )
-        assertTrue(Format.reliability(Confidence.PROVISIONAL, 1).contains("1 cycle noté :"))
+        assertTrue(Format.reliability(Confidence.PROVISIONAL, 1).contains("1 cycle noté"))
         assertTrue(Format.reliability(Confidence.LOW, 2).startsWith("Estimation encore approximative"))
         Locale.setDefault(Locale.forLanguageTag("en"))
         assertEquals(
-            "Estimate based on 1 logged cycle; it becomes more reliable with each cycle.",
+            "Estimate based on 1 logged cycle.",
             Format.reliability(Confidence.GOOD, 1),
         )
     }

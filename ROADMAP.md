@@ -15,6 +15,7 @@
 
 - **En cours — audit de lisibilité** : terminer et relire les lots de refonte de l'accueil, du vocabulaire, de la situation de la personne, des réglages et de la saisie personnalisable (PR #54 à #57). Vérifier que les migrations et les sauvegardes restent compatibles avant fusion.
 - Faire tester les parcours essentiels par des personnes aux profils variés : première utilisation, historique importé, cycles irréguliers, jeune utilisatrice, grossesse/post-partum et usage avec plusieurs profils.
+- La démonstration accessible depuis l’accueil initial et les réglages propose trois historiques fictifs. L’accueil, le calendrier, l’analyse et la saisie y fonctionnent avec une session en mémoire qui se ferme en arrière-plan. Vérifier les transitions et la lisibilité sur appareil (#65, #79).
 - Garder une action principale évidente sur l'accueil : noter la journée ou déclarer le début des règles. N'afficher les informations contextuelles qu'en fonction de leur utilité et sans créer de cartes redondantes.
 - Maintenir une saisie courte par défaut : règles et douleur accessibles immédiatement ; sections avancées activables, personnalisables et jamais masquées si elles contiennent déjà une donnée.
 - Regrouper les réglages par intention (« Ma situation », « Rappels », « Discrétion », « Mes données », « Apparence ») et expliquer les conséquences avant de demander une permission système.
@@ -49,6 +50,7 @@
 - Étudier l'import de température basale et des autres données de santé avec consentement explicite et permissions minimales ; ne lire aucune donnée sans action de la personne.
 - Intégrer `pilmil-core` (`BackupVault`, format `.pilmil` AES-256-GCM) si cela réduit la duplication sans fragiliser la compatibilité des sauvegardes existantes.
 - Maintenir des tests de migration entre versions, de sauvegardes anciennes et nouvelles, et de restauration interrompue ; expliquer clairement les différences entre sauvegarde chiffrée, CSV et sauvegarde système.
+- La restauration multiprofil prépare les bases secondaires avant de remplacer les données actives. Les tests injectent un échec et une annulation pendant la préparation. Les interruptions du processus et les échanges `.pilmil` entre appareils Android et iOS restent à vérifier (#64).
 
 ## 5. Priorité produit : faire connaître Lunaison sans compromettre la confiance
 
@@ -70,6 +72,8 @@
 - Renforcer les tests des parcours critiques : verrou PIN et `PinThrottle`, code leurre et effacement, sauvegarde/restauration, imports, migrations et calculs de cycle.
 - Vérifier sur appareils réels les conversions de base existantes, les restaurations, les rappels et les parcours de discrétion ; une compilation CI ne remplace pas ces essais.
 - Maintenir `detekt` et `lintDebug` en CI ; ajouter `ktlint` si son coût d'adoption reste raisonnable.
+- Le [plan moteur V2](documentation/cycle-engine-v2.md) trace les mesures synthétiques, les conditions d’affichage de la fenêtre fertile et les validations encore ouvertes (#80).
+- Pour les branches historiques de #70, les guides, pages de droits, canonique, sitemap et tests d’import Period Calendar sont déjà présents sur `main`. Les anciennes captures et la structure Android antérieure restent dans les branches historiques.
 - Déplacer vers `commonTest` les tests qui ne dépendent pas de `java.util.Locale`, afin de tester davantage de logique commune sur les cibles multiplateformes.
 - Compléter l'audit accessibilité : TalkBack et VoiceOver, grandes polices, contrastes AA/AAA, cibles tactiles et réglage système de réduction des animations.
 - Documenter les limites des mécanismes de sécurité et éviter de promettre une protection absolue, notamment pour l'effacement sur stockage flash et les sauvegardes du système.

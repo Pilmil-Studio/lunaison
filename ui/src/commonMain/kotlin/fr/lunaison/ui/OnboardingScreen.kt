@@ -73,6 +73,7 @@ fun OnboardingScreen(
     restoreOffer: RestoreOffer? = null,
     /** Écran de départ : toujours le premier, sauf pour les captures d'écran de la documentation. */
     startStep: OnboardingStep = OnboardingStep.WELCOME,
+    onDemo: (() -> Unit)? = null,
 ) {
     var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
@@ -191,6 +192,7 @@ fun OnboardingScreen(
 
                 SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
+                if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
                 val canImport = actions != null && importAvailable
                 if (canImport || canRestore) {

@@ -85,9 +85,10 @@ private class AndroidSecondaryStoreFactory(private val appContext: Context) : Se
         deleteDatabaseFiles(secondaryDatabaseName(id))
     }
 
-    override fun deleteAll() {
+    override fun deleteAllExcept(retainedIds: Set<String>) {
+        val retainedNames = retainedIds.map(::secondaryDatabaseName).toSet()
         appContext.databaseList()
-            .filter { it.startsWith("lunaison-") && it.endsWith(".db") }
+            .filter { it.startsWith("lunaison-") && it.endsWith(".db") && it !in retainedNames }
             .forEach { deleteDatabaseFiles(it) }
     }
 
@@ -117,7 +118,6 @@ fun ProfileManager.Companion.create(context: Context, scope: CoroutineScope): Pr
     val database = LunaisonDatabase.create(appContext)
     return ProfileManager(
         main = LunaisonRepository(database.dao()),
-        registry = database.profileDao(),
         factory = AndroidSecondaryStoreFactory(appContext),
         scope = scope,
         decoyFactory = { openDecoyStore(appContext) },

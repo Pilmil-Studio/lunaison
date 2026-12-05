@@ -5,6 +5,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.ThemePalette
 import fr.lunaison.core.model.of
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow as CoroutineFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,9 +46,11 @@ internal class FakeStoreFactory : SecondaryStoreFactory {
     val files = mutableMapOf<String, InMemoryLunaisonDao>()
     val opened = mutableListOf<String>()
     val closed = mutableListOf<String>()
+    var beforeOpen: (String) -> Unit = {}
 
     override fun open(id: String): SecondaryStore {
         require(Profile.isValidSecondaryId(id)) { "Identifiant invalide : $id" }
+        beforeOpen(id)
         opened += id
         val dao = files.getOrPut(id) { InMemoryLunaisonDao() }
         return object : SecondaryStore {
@@ -62,8 +65,8 @@ internal class FakeStoreFactory : SecondaryStoreFactory {
         files.remove(id)
     }
 
-    override fun deleteAll() {
-        files.clear()
+    override fun deleteAllExcept(retainedIds: Set<String>) {
+        files.keys.retainAll(retainedIds)
     }
 }
 
@@ -71,12 +74,11 @@ class ProfilesTest {
 
     private class Env(scope: CoroutineScope, ids: List<String> = emptyList()) {
         val mainDao = InMemoryLunaisonDao()
-        val registry = InMemoryProfileDao()
+        val registry get() = mainDao
         val factory = FakeStoreFactory()
         private val queue = ids.toMutableList()
         val manager = ProfileManager(
             main = LunaisonRepository(mainDao),
-            registry = registry,
             factory = factory,
             scope = scope,
             closeDelayMs = 0,
@@ -411,6 +413,47 @@ class ProfilesTest {
         assertEquals(before, env.manager.profilesOnce())
         assertEquals(listOf("principal"), env.manager.main.logsOnce().map { it.note })
         assertEquals(2, env.factory.files.size)
+    }
+
+    @Test
+    fun `une restauration interrompue conserve les donnees meme si un identifiant existe deja`() = runBlocking {
+        val source = Env(this, listOf("lea00001", "zoe00002"))
+        filled(source)
+        val json = source.manager.exportBackupJson()
+
+        val target = Env(this, listOf("lea00001", "staged01", "staged02"))
+        target.manager.main.save(DayLog(day, note = "Principal du téléphone"))
+        val oldId = target.manager.addProfile("Profil du téléphone", AgeGroup.ADULT)!!
+        target.manager.switchTo(oldId)
+        val oldProfile = target.manager.active.value
+        oldProfile.repository.save(DayLog(day, note = "Saisie du téléphone"))
+        val before = target.manager.exportBackupJson()
+
+        for (error in listOf(IllegalStateException("Écriture indisponible"), CancellationException("Restauration annulée"))) {
+            target.factory.beforeOpen = { id -> if (id == "zoe00002") throw error }
+            val failure = runCatching { target.manager.restoreBackupJson(json) }.exceptionOrNull()
+            assertEquals(error, failure)
+            assertEquals(before, target.manager.exportBackupJson())
+            assertEquals(oldProfile, target.manager.active.value)
+            assertEquals(setOf(oldId), target.factory.files.keys)
+        }
+    }
+
+    @Test
+    fun `une restauration remplace les fichiers apres validation meme si un identifiant existe deja`() = runBlocking {
+        val source = Env(this, listOf("lea00001", "zoe00002"))
+        filled(source)
+        val target = Env(this, listOf("lea00001", "zoe00002", "restored"))
+        val oldId = target.manager.addProfile("Profil du téléphone", AgeGroup.ADULT)!!
+        target.manager.switchTo(oldId)
+
+        target.manager.restoreBackupJson(source.manager.exportBackupJson())
+
+        assertEquals(Profile.MAIN_ID, target.manager.active.value.id)
+        assertEquals(listOf(Profile.MAIN_ID, "restored", "zoe00002"), target.manager.profilesOnce().map { it.id })
+        assertEquals(setOf("restored", "zoe00002"), target.factory.files.keys)
+        target.manager.switchTo("restored")
+        assertEquals(listOf("Léa"), target.manager.active.value.repository.logsOnce().map { it.note })
     }
 
     @Test

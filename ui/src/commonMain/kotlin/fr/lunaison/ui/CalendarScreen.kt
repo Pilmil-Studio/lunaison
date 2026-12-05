@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import fr.lunaison.core.cycle.CycleConfig
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.designsystem.CalendarColors
 import fr.lunaison.core.designsystem.LunaCard
@@ -77,7 +76,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
-import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.minusMonths
 import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.plusMonths
@@ -125,7 +123,7 @@ fun CalendarScreen(
     state: AppState,
     onDay: (LocalDate) -> Unit,
     onInsights: () -> Unit = {},
-    onHealthReport: () -> Unit = {},
+    onHealthReport: (() -> Unit)? = {},
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(state.today).toString()) }
     val month = YearMonth.parse(monthText)
@@ -137,9 +135,7 @@ fun CalendarScreen(
     val showFertility = state.settings.showFertility && state.settings.isAdult
     // Même condition que l'accueil : pas de fenêtre tant que l'estimation n'est pas disponible, ni en cycles irréguliers.
     val showWindow = projected != null && Format.showsFertileWindow(projected, showFertility, state.settings.irregularCyclesMode)
-    val fertile = remember(predictions, showWindow, projected?.lutealDays) {
-        if (showWindow) predictions.flatMap { fertileDays(it.start, projected?.lutealDays ?: CycleConfig.LUTEAL_DAYS) }.toSet() else emptySet()
-    }
+    val fertile = if (showWindow) projected?.fertileWindow else null
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 
     fun markOf(date: LocalDate): DayMark {
@@ -156,12 +152,12 @@ fun CalendarScreen(
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
         // Les deux autres onglets mènent aux écrans « cycles » (Analyse) et « bilan » (Bilan, avec PDF) : c'est leur seul point d'entrée, avec le rappel de l'écran Analyse.
         SegmentedTabs(
-            tabs = CalendarTab.entries,
+            tabs = if (onHealthReport == null) CalendarTab.entries.filterNot { it == CalendarTab.REPORT } else CalendarTab.entries,
             selected = CalendarTab.CALENDAR,
             onSelect = { tab ->
                 when (tab) {
                     CalendarTab.INSIGHTS -> onInsights()
-                    CalendarTab.REPORT -> onHealthReport()
+                    CalendarTab.REPORT -> onHealthReport?.invoke() ?: Unit
                     CalendarTab.CALENDAR -> Unit
                 }
             },
@@ -204,12 +200,6 @@ fun CalendarScreen(
     }
 }
 
-/** Jours de la fenêtre fertile estimée pour des règles prévues à `start` (mêmes repères que l'accueil). */
-private fun fertileDays(start: LocalDate, lutealDays: Int): List<LocalDate> {
-    val ovulation = start.minusDays(lutealDays.toLong())
-    return (-5..1).map { ovulation.plusDays(it.toLong()) }
-}
-
 @Composable
 private fun MonthHeader(month: YearMonth, onChange: (YearMonth) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -239,7 +229,7 @@ private fun MonthGrid(
     today: LocalDate,
     markOf: (LocalDate) -> DayMark,
     logged: Set<LocalDate>,
-    fertile: Set<LocalDate>,
+    fertile: ClosedRange<LocalDate>?,
     onDay: (LocalDate) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -272,7 +262,7 @@ private fun MonthGrid(
                             val info = CellInfo(
                                 mark = mark,
                                 logged = date in logged,
-                                fertile = date in fertile,
+                                fertile = fertile?.contains(date) == true,
                                 joinStart = banded && column > 0 && index > 0 && markOf(first.plusDays((index - 1).toLong())) == mark,
                                 joinEnd = banded && column < 6 && index < length - 1 && markOf(first.plusDays((index + 1).toLong())) == mark,
                                 column = column,

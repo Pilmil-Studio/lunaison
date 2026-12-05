@@ -106,21 +106,14 @@ private enum class Tab(
     val label: String get() = tr(fr, en, pl, uk, es, de)
 }
 
-/**
- * Libellé d'onglet toujours sur une seule ligne : si le mot ne tient pas (écran étroit, grande taille de police),
- * la police rétrécit par paliers au lieu de renvoyer la dernière lettre à la ligne.
- */
+/** Respecte la taille de police choisie, avec deux lignes si nécessaire. */
 @Composable
 private fun TabLabel(text: String) {
-    val base = MaterialTheme.typography.labelMedium
-    var scale by remember(text) { mutableStateOf(1f) }
     Text(
         text,
-        style = base.copy(fontSize = base.fontSize * scale),
-        maxLines = 1,
-        softWrap = false,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (it.hasVisualOverflow && scale > 0.7f) scale -= 0.05f },
     )
 }
 
@@ -331,6 +324,7 @@ private fun ProfileContent(
     // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
     if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
+        var showDemo by remember { mutableStateOf(false) }
         val platformContext = rememberPlatformContext()
         val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
             // Le leurre ne propose jamais la restauration d'une vraie copie.
@@ -366,7 +360,9 @@ private fun ProfileContent(
             actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
             restoreOffer = restoreOffer,
+            onDemo = if (decoy) null else ({ showDemo = true }),
         )
+        if (showDemo && !decoy) DemoPreviewDialog(today, onDismiss = { showDemo = false })
         return
     }
 
