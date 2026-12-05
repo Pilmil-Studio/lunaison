@@ -10,7 +10,8 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 - [ ] Fertilité indéterminée et revue des textes dans six langues.
 - [ ] Calibration des intervalles et confiance tenant compte de la dispersion.
 - [ ] Détection des changements persistants, distinction des absences de saisie.
-- [ ] Backtesting chronologique du moteur Kotlin, comparaison à la version main.
+- [x] Backtesting chronologique des dates de règles, comparaison à la version main.
+- [ ] Rejeu de la détection thermique avec relevés perturbés et des situations de suspension des prévisions.
 - [ ] Explication des prévisions, tendances et symptômes avec couverture minimale.
 - [ ] Revue scientifique, CI Android/iOS et validation appareil.
 
@@ -18,3 +19,17 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 Pour chaque historique synthétique, prédire le cycle suivant uniquement à partir des cycles terminés précédents. Séparer scénarios de réglage et de validation, utiliser des graines fixes. Comparer MAE, erreur médiane, biais signé, couverture et largeur des intervalles, par scénario (régulier, irrégulier, rupture durable, atypique isolé, données manquantes). Tester séparément la détection thermique avec relevés perturbés et les situations où les prévisions doivent être suspendues. Les simulations ne prouvent pas la validité clinique. Ne pas adopter de nouveaux paramètres sans résultats reproductibles.
 
 Références à vérifier avant publication : Bull et al. 2019, Frank-Herrmann et al. 2007, documentation/sources.md. Ne pas déduire une probabilité individuelle de grossesse d'un calendrier.
+
+## Mesures de référence sur historiques synthétiques
+
+Lancer `./gradlew :core:cycle:jvmTest --tests '*AdaptiveCycleBacktestTest' --info` pour reproduire les mesures. Les jeux de réglage (`20261205`) et de validation (`20261206`) utilisent chacun huit historiques de 32 cycles par scénario. Le rejeu appelle le prédicteur Kotlin à chaque début de règles saisi, avec les cycles déjà terminés. Pour le scénario avec saisies manquantes, il masque quatre débuts par historique et compare chaque prévision au début réel suivant dans la simulation, même lorsque celui-ci a été masqué.
+
+Les mesures des deux jeux sont identiques sur `main` (`61e4d533`) et sur le brouillon d’intégration (`c7a3f2b9`) pour ce rejeu sans température. Le tableau présente le jeu de validation. Le biais est la date prévue moins la date réelle. La largeur est l’écart entre les deux bornes, en jours. La couverture est la part des dates réelles comprises entre les bornes, incluses.
+
+| Scénario | Prévisions | Erreur absolue moyenne (j) | Erreur absolue médiane (j) | Biais (j) | Couverture | Largeur moyenne (j) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Régulier | 256 | 1,18 | 1 | +0,25 | 98,4 % | 5,84 |
+| Irrégulier | 256 | 4,93 | 5 | +0,25 | 64,5 % | 11,85 |
+| Rupture durable | 256 | 2,69 | 2 | −2,19 | 80,9 % | 7,34 |
+| Atypique isolé | 256 | 1,74 | 1 | −0,24 | 96,1 % | 6,78 |
+| Données manquantes | 224 | 1,38 | 1 | +0,84 | 99,6 % | 11,08 |
