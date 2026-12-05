@@ -800,7 +800,9 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                     )
                 }
                 if (showWindow) {
-                    Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    Format.fertileWindow(cycle)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    }
                 }
             }
             if (showFertility && !cycle.inPeriod) {
@@ -817,7 +819,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 )
             }
             Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            Format.forecastBasis(cycle, showOvulation = showFertility).forEach {
+            Format.forecastBasis(cycle)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }

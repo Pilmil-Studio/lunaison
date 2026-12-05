@@ -7,7 +7,8 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 
 ## Lots
 - [x] Cohérence de durée ancrée et historique, validation des ancrages, tests de régression ajoutés.
-- [ ] Fertilité indéterminée et revue des textes dans six langues.
+- [x] Fenêtre fertile indéterminée selon l’historique, le mode irrégulier, le retard ou l’indice thermique, avec textes dans les six langues.
+- [ ] Relecture native et scientifique de ces textes.
 - [ ] Calibration des intervalles et confiance tenant compte de la dispersion.
 - [ ] Détection des changements persistants, distinction des absences de saisie.
 - [x] Backtesting chronologique des dates de règles, comparaison à la version main.
