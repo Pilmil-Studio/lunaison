@@ -136,7 +136,7 @@ abstract class LocalizedScreens(private val locale: Locale) {
     @Test
     fun captures() {
         val state = Sample.state()
-        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}) }
+        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
         shot("situation") { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
