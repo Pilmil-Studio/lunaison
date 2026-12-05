@@ -49,6 +49,7 @@ Cette première passe iOS doit rapprocher les parcours critiques Android et iOS 
 - `IosBackupVault` doit rester strictement compatible avec `AndroidBackupVault`.
 - Le document JSON intérieur reste vérifié par `LunaisonBackup.decode` avant toute écriture.
 - Une restauration complète peut remplacer les profils secondaires ; une ancienne sauvegarde sans la clé `profiles` restaure uniquement le profil principal.
+- La restauration complète prépare les bases secondaires avant de remplacer ensemble, dans une transaction Room, les données principales et le registre. Une annulation ou une erreur pendant cette préparation conserve les profils actifs. Une fermeture forcée peut laisser un fichier temporairement hors registre. L’effacement intégral ou la prochaine restauration complète supprime ces fichiers.
 - Les erreurs fonctionnelles doivent rester lisibles et ne jamais exposer la phrase, le chemin du fichier ou le contenu des données.
 
 ## Tests attendus

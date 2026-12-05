@@ -49,6 +49,7 @@
 - Étudier l'import de température basale et des autres données de santé avec consentement explicite et permissions minimales ; ne lire aucune donnée sans action de la personne.
 - Intégrer `pilmil-core` (`BackupVault`, format `.pilmil` AES-256-GCM) si cela réduit la duplication sans fragiliser la compatibilité des sauvegardes existantes.
 - Maintenir des tests de migration entre versions, de sauvegardes anciennes et nouvelles, et de restauration interrompue ; expliquer clairement les différences entre sauvegarde chiffrée, CSV et sauvegarde système.
+- La restauration multiprofil prépare les bases secondaires avant de remplacer les données actives. Les tests injectent un échec et une annulation pendant la préparation. Les interruptions du processus et les échanges `.pilmil` entre appareils Android et iOS restent à vérifier (#64).
 
 ## 5. Priorité produit : faire connaître Lunaison sans compromettre la confiance
 

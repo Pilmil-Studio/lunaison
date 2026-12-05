@@ -208,6 +208,7 @@ data class AppSettings(
 
 /** Seule source de données de l'appli. Tout reste sur le téléphone. */
 class LunaisonRepository(private val dao: LunaisonDao) {
+    internal val profileRegistry: ProfileDao get() = dao
 
     private val settingsMutex = Mutex()
 
@@ -255,7 +256,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
      */
     suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
 
-    internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
+    internal suspend fun restoreContent(content: BackupContent, profiles: List<ProfileEntity>? = null): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
             // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout ses codes PIN.
@@ -265,7 +266,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
                 wipePinHash = current?.wipePinHash,
                 biometricUnlock = current?.biometricUnlock ?: false,
             ) ?: current
-            dao.replaceAll(content.logs, settings)
+            dao.replaceAll(content.logs, settings, profiles)
         }
         return BackupRestoreSummary(daysCount = content.logs.size, settingsRestored = content.settings != null)
     }
