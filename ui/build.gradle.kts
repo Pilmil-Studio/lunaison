@@ -37,6 +37,9 @@ kotlin {
             implementation(libs.jb.lifecycle.runtime.compose)
             implementation(libs.kotlinx.coroutines.core)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         androidMain.dependencies {
             implementation("fr.pilmil.core:core-platform:0.1.0")
             implementation(libs.androidx.core.ktx)
@@ -54,11 +57,7 @@ kotlin {
             implementation(libs.zxing.core)
         }
         iosTest.dependencies {
-            implementation(kotlin("test"))
             implementation("fr.pilmil.core:core-platform:0.1.0")
-        }
-        androidUnitTest.dependencies {
-            implementation(kotlin("test"))
         }
     }
 }

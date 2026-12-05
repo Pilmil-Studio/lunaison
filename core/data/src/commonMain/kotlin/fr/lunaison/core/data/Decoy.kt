@@ -33,15 +33,17 @@ object DecoyData {
     private val flows = listOf(Flow.MEDIUM, Flow.MEDIUM, Flow.MEDIUM, Flow.LIGHT, Flow.LIGHT)
 
     /** Premier jour de chaque règle, de la plus ancienne à la plus récente. */
-    internal fun periodStarts(today: LocalDate): List<LocalDate> {
+    internal fun periodStarts(today: LocalDate, lengths: List<Int> = CYCLE_LENGTHS): List<LocalDate> {
         val last = today.minusDays(DAYS_SINCE_LAST_PERIOD)
         val starts = mutableListOf(last)
-        for (length in CYCLE_LENGTHS.asReversed()) starts += starts.last().minusDays(length.toLong())
+        for (length in lengths.asReversed()) starts += starts.last().minusDays(length.toLong())
         return starts.asReversed()
     }
 
-    fun logs(today: LocalDate): List<DayLog> =
-        periodStarts(today).flatMapIndexed { index, start ->
+    fun logs(today: LocalDate): List<DayLog> = logs(today, CYCLE_LENGTHS)
+
+    fun logs(today: LocalDate, cycleLengths: List<Int>): List<DayLog> =
+        periodStarts(today, cycleLengths).flatMapIndexed { index, start ->
             (0 until PERIOD_DAYS).map { day ->
                 // Une douleur légère le premier jour de quelques règles seulement.
                 val pain = if (day == 0 && index % 2 == 1) Pain.MILD else null

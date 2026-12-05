@@ -125,7 +125,7 @@ fun CalendarScreen(
     state: AppState,
     onDay: (LocalDate) -> Unit,
     onInsights: () -> Unit = {},
-    onHealthReport: () -> Unit = {},
+    onHealthReport: (() -> Unit)? = {},
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(state.today).toString()) }
     val month = YearMonth.parse(monthText)
@@ -156,12 +156,12 @@ fun CalendarScreen(
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
         // Les deux autres onglets mènent aux écrans « cycles » (Analyse) et « bilan » (Bilan, avec PDF) : c'est leur seul point d'entrée, avec le rappel de l'écran Analyse.
         SegmentedTabs(
-            tabs = CalendarTab.entries,
+            tabs = if (onHealthReport == null) CalendarTab.entries.filterNot { it == CalendarTab.REPORT } else CalendarTab.entries,
             selected = CalendarTab.CALENDAR,
             onSelect = { tab ->
                 when (tab) {
                     CalendarTab.INSIGHTS -> onInsights()
-                    CalendarTab.REPORT -> onHealthReport()
+                    CalendarTab.REPORT -> onHealthReport?.invoke() ?: Unit
                     CalendarTab.CALENDAR -> Unit
                 }
             },
