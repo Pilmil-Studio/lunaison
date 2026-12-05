@@ -220,6 +220,8 @@ class LunaisonRepositoryTest {
             country = "FR",
             situation = Situation.CONTINUOUS_CONTRACEPTION,
             logSectionChoices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false),
+            showReadingSuggestions = false,
+            suggestionLastShown = mapOf("cycle" to LocalDate.of(2026, 4, 10)),
         )
 
         val restored = settings.toEntity().toModel()

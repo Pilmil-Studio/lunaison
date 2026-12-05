@@ -44,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.Articles
@@ -67,7 +70,6 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
-import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Situation
@@ -76,7 +78,6 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
-import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.ofEpochDay
 import fr.lunaison.core.model.toEpochDay
 
@@ -461,7 +462,7 @@ fun HomeScreen(
                 backupProblem = BackupReminder.problemToShow(backupStatus),
                 recap = state.recap.takeIf { recordedBleeding == null },
                 backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
-                discoverGuide = recordedBleeding == null,
+                discoverGuide = recordedBleeding == null && state.settings.showReadingSuggestions,
             )
             when (contextCard) {
                 is ContextCard.Alert -> AlertCard(
@@ -580,79 +581,86 @@ private fun PossiblePregnancyCard(onPause: () -> Unit, onLearnMore: () -> Unit) 
     }
 }
 
-internal data class DiscoverGuidePick(val id: String, val isContextual: Boolean)
-
 internal fun shouldShowDifficultDayCard(todayLog: DayLog): Boolean =
     todayLog.pain == Pain.SEVERE
 
+private const val SUGGESTION_WINDOW_DAYS = 7L
+private const val SUGGESTIONS_PER_WINDOW = 2
+private const val SUGGESTION_REPEAT_DAYS = 28L
+
 internal fun pickDiscoverGuide(
     today: LocalDate,
+    settings: AppSettings,
     recentStrongPain: Boolean,
-    irregularCyclesMode: Boolean,
     todayPain: Pain?,
     knownPhase: Phase?,
-    articleLastShown: Map<String, LocalDate>,
-    cooldownDays: Long = AppSettings.ARTICLE_COOLDOWN_DAYS,
-    /** Situation choisie : la fiche qui lui correspond passe avant les autres signaux (sauf des douleurs fortes et répétées). */
-    situation: Situation = Situation.USUAL,
-    ageGroup: AgeGroup = AgeGroup.ADULT,
-): DiscoverGuidePick {
-    fun isEligible(id: String): Boolean {
-        val last = articleLastShown[id] ?: return true
-        if (last == today || last.isAfter(today)) return true
-        return last.plusDays(cooldownDays) <= today
-    }
+): String? {
+    if (!settings.showReadingSuggestions) return null
 
-    val contextualIds = buildList {
+    val situation = settings.situation
+    val ageGroup = settings.baseline.ageGroup
+    val candidates = buildList {
         if (recentStrongPain) add("endometriose")
         situationGuideId(situation, ageGroup)?.let { add(it) }
-        if (irregularCyclesMode && situation != Situation.IRREGULAR) situationGuideId(Situation.IRREGULAR, ageGroup)?.let { add(it) }
+        if (settings.irregularCyclesMode && situation != Situation.IRREGULAR) {
+            situationGuideId(Situation.IRREGULAR, ageGroup)?.let { add(it) }
+        }
         if (todayPain == Pain.MODERATE || todayPain == Pain.SEVERE) add("douleurs")
-        if (knownPhase == Phase.LUTEAL) add("spm")
-        if (knownPhase == Phase.MENSTRUAL) add("protections")
+        when (knownPhase) {
+            Phase.MENSTRUAL -> add("protections")
+            Phase.LUTEAL -> add("spm")
+            Phase.FOLLICULAR, Phase.OVULATION -> add("cycle")
+            Phase.LATE -> add("previsions")
+            null -> Unit
+        }
+        if (settings.trackOvulationSigns) add("symptothermie")
     }
-    contextualIds.firstOrNull(::isEligible)?.let { return DiscoverGuidePick(it, isContextual = true) }
 
-    val featuredIds = listOf("cycle", "protections", "douleurs", "spm", "symptothermie", "transitions", "alimentation", "entourage")
-    val startIndex = ((today.toEpochDays() % featuredIds.size) + featuredIds.size).toInt() % featuredIds.size
-    val rotated = featuredIds.indices.map { offset -> featuredIds[(startIndex + offset) % featuredIds.size] }
-    rotated.firstOrNull(::isEligible)?.let { return DiscoverGuidePick(it, isContextual = false) }
+    val shown = settings.suggestionLastShown
+    // Une seule nouvelle fiche par jour, même si les données changent après son affichage.
+    val shownToday = shown.filterValues { it == today }.keys
+    if (shownToday.isNotEmpty()) return candidates.firstOrNull { it in shownToday }
 
-    val oldest = (contextualIds + rotated).distinct().minByOrNull { articleLastShown[it] ?: LocalDate(1970, 1, 1) }
-        ?: featuredIds.first()
-    return DiscoverGuidePick(oldest, isContextual = oldest in contextualIds)
+    val startOfWindow = today.minusDays(SUGGESTION_WINDOW_DAYS - 1)
+    if (shown.values.count { it in startOfWindow..today } >= SUGGESTIONS_PER_WINDOW) return null
+
+    val repeatCutoff = today.minusDays(SUGGESTION_REPEAT_DAYS)
+    return candidates.firstOrNull { id ->
+        listOfNotNull(shown[id], settings.articleLastShown[id]).none { it > repeatCutoff && it <= today }
+    }
 }
 
 @Composable
 private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (String) -> Unit) {
-    val todayLog = state.logFor(state.today)
-    val recentStrongPain = state.logs.takeLast(14).count { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE } >= 3
+    val today = state.today
+    val todayPain = state.logFor(today).pain
+    val recentDates = today.minusDays(13)..today
+    val recentStrongPain = state.logs.count {
+        it.date in recentDates && (it.pain == Pain.MODERATE || it.pain == Pain.SEVERE)
+    } >= 3
     val knownPhase = state.predictedKnown?.phase.takeIf { state.recordedBleeding == null }
-    val pick = pickDiscoverGuide(
-        today = state.today,
-        recentStrongPain = recentStrongPain,
-        irregularCyclesMode = state.settings.irregularCyclesMode,
-        todayPain = todayLog.pain,
-        knownPhase = knownPhase,
-        articleLastShown = state.settings.articleLastShown,
-        situation = state.settings.situation,
-        ageGroup = state.settings.baseline.ageGroup,
-    )
+    val id = pickDiscoverGuide(today, state.settings, recentStrongPain, todayPain, knownPhase) ?: return
 
-    LaunchedEffect(pick.id, state.today) {
-        if (state.settings.articleLastShown[pick.id] != state.today) {
-            actions.updateSettings { it.copy(articleLastShown = it.articleLastShown + (pick.id to state.today)) }
+    var visible by remember(state.activeProfileId, id, today) { mutableStateOf(false) }
+    LaunchedEffect(state.activeProfileId, id, today, visible) {
+        if (visible && state.settings.suggestionLastShown[id] != today) {
+            actions.updateSettings { current ->
+                if (pickDiscoverGuide(today, current, recentStrongPain, todayPain, knownPhase) == id) {
+                    current.copy(suggestionLastShown = current.suggestionLastShown + (id to today))
+                } else {
+                    current
+                }
+            }
         }
     }
 
-    val label = if (pick.isContextual) {
-        tr("Lecture recommandée", "Recommended reading", pl = "Polecana lektura", uk = "Рекомендоване читання", es = "Lectura recomendada", de = "Leseempfehlung")
-    } else {
-        tr("À découvrir", "Good to know", pl = "Warto wiedzieć", uk = "Варто знати", es = "Para descubrir", de = "Gut zu wissen")
-    }
+    val modifier = Modifier
+        .onGloballyPositioned { if (!it.boundsInWindow().isEmpty) visible = true }
+        .clickable(role = Role.Button) { onArticle(id) }
+    val label = tr("À découvrir", "Good to know", pl = "Warto wiedzieć", uk = "Варто знати", es = "Para descubrir", de = "Gut zu wissen")
 
-    when (pick.id) {
-        "contraception" -> LunaCard(modifier = Modifier.clickable { onArticle("contraception") }) {
+    when (id) {
+        "contraception" -> LunaCard(modifier = modifier) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -661,7 +669,7 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        "endometriose" -> LunaCard(modifier = Modifier.clickable { onArticle("endometriose") }) {
+        "endometriose" -> LunaCard(modifier = modifier) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(tr("Comprendre l'endométriose", "Understanding endometriosis", pl = "Zrozumieć endometriozę", uk = "Розуміння ендометріозу", es = "Entender la endometriosis", de = "Endometriose verstehen"), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -671,8 +679,8 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
             )
         }
         else -> {
-            val article = Articles.byId(pick.id) ?: return
-            LunaCard(modifier = Modifier.clickable { onArticle(article.id) }) {
+            val article = Articles.byId(id) ?: return
+            LunaCard(modifier = modifier) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 Text(article.title, style = MaterialTheme.typography.titleMedium)
                 Text(article.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
