@@ -117,11 +117,6 @@ object AdaptiveCyclePredictor {
         }
         val stdDev = sqrt(variance)
 
-        val confidence = when {
-            n >= 3 -> Confidence.GOOD
-            else -> Confidence.LOW
-        }
-
         val predictedLen = posteriorMean.roundToInt()
             .coerceIn(CycleConfig.MIN_PLAUSIBLE_CYCLE, CycleConfig.MAX_PLAUSIBLE_CYCLE)
 
@@ -140,6 +135,7 @@ object AdaptiveCyclePredictor {
             else -> CycleConfig.PROVISIONAL_SPREAD
         }
         val spread = if (usedLuteal) CycleConfig.MIN_SPREAD else historicalSpread
+        val confidence = if (n >= 3 && historicalSpread < CycleConfig.MAX_SPREAD) Confidence.GOOD else Confidence.LOW
 
         return AdaptiveCyclePrediction(
             predictedCycleLength = daysBetween(lastStart, start),
