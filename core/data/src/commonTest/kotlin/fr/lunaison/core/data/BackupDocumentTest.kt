@@ -177,6 +177,19 @@ class BackupDocumentTest {
     }
 
     @Test
+    fun `les suggestions masquees et leur historique survivent a une restauration`() {
+        val history = "spm@2026-03-05"
+        val entity = settings.copy(showReadingSuggestions = false, suggestionLastShown = history)
+        val json = LunaisonBackup.encode(BackupContent(logs, entity))
+        assertEquals(entity.withoutPins(), LunaisonBackup.decode(json).settings)
+
+        val olderJson = json
+            .replace(",\"showReadingSuggestions\":false", "")
+            .replace(",\"suggestionLastShown\":\"$history\"", "")
+        assertEquals(settings.withoutPins(), LunaisonBackup.decode(olderJson).settings)
+    }
+
+    @Test
     fun `la version du schema ecrite est la 15`() {
         assertEquals(15, LunaisonBackup.SCHEMA_VERSION)
         assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":15"))

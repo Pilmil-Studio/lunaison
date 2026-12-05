@@ -662,6 +662,31 @@ fun SettingsScreen(
             )
         }
 
+        LunaCard {
+            SwitchRow(
+                label = tr6(
+                    "Suggestions de lecture",
+                    "Reading suggestions",
+                    "Propozycje lektur",
+                    "Пропозиції для читання",
+                    "Sugerencias de lectura",
+                    "Lesevorschläge",
+                ),
+                checked = settings.showReadingSuggestions,
+                onChange = { show -> actions.updateSettings { it.copy(showReadingSuggestions = show) } },
+            )
+            Muted(
+                tr6(
+                    "Affiche de temps en temps une fiche en lien avec votre situation sur l’accueil.",
+                    "Occasionally shows a guide related to your situation on the home screen.",
+                    "Od czasu do czasu pokazuje na ekranie głównym artykuł związany z Twoją sytuacją.",
+                    "Час від часу показує на головному екрані статтю, пов’язану з вашою ситуацією.",
+                    "Muestra de vez en cuando en el inicio una ficha relacionada con tu situación.",
+                    "Zeigt gelegentlich einen Artikel passend zu deiner Situation auf der Startseite.",
+                ),
+            )
+        }
+
         SectionTitle(tr("À propos", "About", pl = "O aplikacji", uk = "Про застосунок", es = "Acerca de", de = "Über die App"))
         LunaCard {
             Text("Lunaison $versionName", style = MaterialTheme.typography.titleSmall)

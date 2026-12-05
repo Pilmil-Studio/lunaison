@@ -124,6 +124,8 @@ object LunaisonBackup {
                 "postpartumReturnDismissed" to s.postpartumReturnDismissed,
                 "situation" to s.situation,
                 "logSections" to s.logSections,
+                "showReadingSuggestions" to s.showReadingSuggestions,
+                "suggestionLastShown" to s.suggestionLastShown,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -315,6 +317,8 @@ object LunaisonBackup {
                     ).name,
                 // Absent des sauvegardes écrites avant la version 15 : valeurs par défaut. Les jetons inconnus sont ignorés à la lecture.
                 logSections = stringOrNull("logSections") ?: "",
+                showReadingSuggestions = boolOr("showReadingSuggestions", default = true),
+                suggestionLastShown = stringOrNull("suggestionLastShown") ?: "",
             )
         }
 

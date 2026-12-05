@@ -96,6 +96,8 @@ data class SettingsEntity(
      * masquer ([fr.lunaison.core.model.LogSection.id]). Vide : valeurs par défaut pour toutes les sections.
      */
     val logSections: String = "",
+    val showReadingSuggestions: Boolean = true,
+    val suggestionLastShown: String = "",
 )
 
 /**
@@ -175,14 +177,14 @@ interface LunaisonDao : ProfileDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 15, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 16, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 15, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 16, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -290,6 +292,11 @@ abstract class LunaisonDatabase : RoomDatabase() {
             SqlMigration(
                 14, 15,
                 "ALTER TABLE settings ADD COLUMN logSections TEXT NOT NULL DEFAULT ''",
+            ),
+            SqlMigration(
+                15, 16,
+                "ALTER TABLE settings ADD COLUMN showReadingSuggestions INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE settings ADD COLUMN suggestionLastShown TEXT NOT NULL DEFAULT ''",
             ),
         )
     }
