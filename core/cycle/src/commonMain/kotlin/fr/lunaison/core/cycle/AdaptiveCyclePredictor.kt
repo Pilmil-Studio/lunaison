@@ -25,6 +25,7 @@ data class AdaptiveCyclePrediction(
     val outlierCyclesCount: Int,
     val usedLutealAnchor: Boolean,
     val historicalCycleLength: Int = predictedCycleLength,
+    val historicalSpreadDays: Int = spreadDays,
 )
 
 /**
@@ -73,12 +74,13 @@ object AdaptiveCyclePredictor {
             return AdaptiveCyclePrediction(
                 predictedCycleLength = daysBetween(lastStart, start),
                 historicalCycleLength = len,
+                historicalSpreadDays = spread,
                 start = start,
                 earliest = start.plusDays((-effectiveSpread).toLong()),
                 latest = start.plusDays(effectiveSpread.toLong()),
                 spreadDays = effectiveSpread,
                 personalMean = priorMean,
-                personalStdDev = effectiveSpread.toDouble(),
+                personalStdDev = spread.toDouble(),
                 confidence = Confidence.PROVISIONAL,
                 outlierCyclesCount = 0,
                 usedLutealAnchor = anchorStart != null,
@@ -132,19 +134,17 @@ object AdaptiveCyclePredictor {
             lastStart.plusDays(predictedLen.toLong())
         }
 
-        val spread = if (usedLuteal) {
-            CycleConfig.MIN_SPREAD
-        } else {
-            when {
-                n >= 3 -> ceil(1.28 * stdDev).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
-                n == 2 -> ceil(1.28 * stdDev).toInt().coerceIn(3, CycleConfig.MAX_SPREAD)
-                else -> CycleConfig.PROVISIONAL_SPREAD
-            }
+        val historicalSpread = when {
+            n >= 3 -> ceil(1.28 * stdDev).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
+            n == 2 -> ceil(1.28 * stdDev).toInt().coerceIn(3, CycleConfig.MAX_SPREAD)
+            else -> CycleConfig.PROVISIONAL_SPREAD
         }
+        val spread = if (usedLuteal) CycleConfig.MIN_SPREAD else historicalSpread
 
         return AdaptiveCyclePrediction(
             predictedCycleLength = daysBetween(lastStart, start),
             historicalCycleLength = predictedLen,
+            historicalSpreadDays = historicalSpread,
             start = start,
             earliest = start.plusDays((-spread).toLong()),
             latest = start.plusDays(spread.toLong()),
