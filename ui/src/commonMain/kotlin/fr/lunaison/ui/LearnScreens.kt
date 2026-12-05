@@ -368,16 +368,15 @@ private fun RightsSection(state: AppState?, actions: Actions?, onArticle: (Strin
 private fun RightsSheetScreen(sheet: RightsSheet, onBack: () -> Unit) {
     val context = rememberPlatformContext()
     val article = sheet.article
+    val contents = rememberGuideContents(article.sections.map { it.heading })
     Page {
         PageTitle(article.title, onBack = onBack)
         Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val name = Country.displayName(sheet.country)
         val date = "${Format.dayMonth(sheet.verifiedOn)} ${sheet.verifiedOn.year}"
         Muted(tr("Valable en $name. Vérifié le $date.", "Applies in $name. Checked on $date.", pl = "Dotyczy: $name. Sprawdzono $date.", uk = "Діє: $name. Перевірено $date.", es = "Válido en $name. Comprobado el $date.", de = "Gilt in $name. Geprüft am $date."))
-        article.sections.forEach { section ->
-            SectionTitle(section.heading)
-            section.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        contents.Menu()
+        contents.Paragraphs(article.sections)
         SectionTitle(tr("Sources", "Sources", pl = "Źródła", uk = "Джерела", es = "Fuentes", de = "Quellen"))
         article.sources.forEach { source ->
             TextButton(onClick = { openLink(context, source.url) }) {
@@ -440,6 +439,9 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
         PageTitle(article.title, onBack = onBack)
         Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        val contents = rememberGuideContents(article.sections.map { it.heading })
+        contents.Menu(initiallyExpanded = id == "consulter")
+
         // Schémas visuels pédagogiques intégrés
         when (id) {
             "cycle" -> CycleVisualGuide()
@@ -449,10 +451,7 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
             "symptothermie" -> SymptothermalVisual()
         }
 
-        article.sections.forEach { section ->
-            SectionTitle(section.heading)
-            section.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        contents.Paragraphs(article.sections)
         // Les références ne sont pas dans le texte : un lien discret mène à la page du site qui les détaille.
         if (article.sources.isNotEmpty()) {
             TextButton(onClick = { openLink(context, Links.sourcesOf(article.id)) }) {

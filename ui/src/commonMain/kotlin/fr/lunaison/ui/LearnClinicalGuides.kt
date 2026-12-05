@@ -125,6 +125,25 @@ fun ContraceptionGuideScreen(onBack: () -> Unit) {
     var selectedMethod by rememberSaveable { mutableStateOf(ContraceptiveMethod.COMBINED_PILL) }
     val context = rememberPlatformContext()
 
+    val chooseMethod = tr(
+        "Choisir une méthode",
+        "Choose a method",
+        pl = "Wybierz metodę",
+        uk = "Оберіть метод",
+        es = "Elegir un método",
+        de = "Methode auswählen",
+    )
+    val comparison = tr("Toutes les méthodes en résumé", "All methods overview", pl = "Wszystkie metody w skrócie", uk = "Усі методи коротко", es = "Todos los métodos en resumen", de = "Alle Methoden im Überblick")
+    val missedPill = tr(
+        "En cas d'oubli ou de doute",
+        "If you miss a pill or are unsure",
+        pl = "W razie pominięcia tabletki lub wątpliwości",
+        uk = "У разі пропуску таблетки або сумнівів",
+        es = "En caso de olvido o duda",
+        de = "Bei vergessener Einnahme oder Unsicherheit",
+    )
+    val contents = rememberGuideContents(listOf(chooseMethod, comparison, missedPill))
+
     Page {
         PageTitle(
             tr("Contraception & règles", "Contraception & periods", pl = "Antykoncepcja i miesiączka", uk = "Контрацепція та менструація", es = "Anticoncepción y regla", de = "Verhütung und Periode"),
@@ -132,11 +151,10 @@ fun ContraceptionGuideScreen(onBack: () -> Unit) {
             subtitle = tr("Comprendre vos saignements selon votre méthode.", "Understand your bleeding depending on your method.", pl = "Zrozum swoje krwawienia w zależności od metody.", uk = "Зрозумійте свої кровотечі залежно від вашого методу.", es = "Entiende tus sangrados según tu método.", de = "Deine Blutungen je nach Methode verstehen."),
         )
 
+        contents.Menu()
+
+        contents.Heading(0)
         LunaCard {
-            Text(
-                tr("Sélectionnez votre moyen de contraception pour voir son fonctionnement :", "Select your contraceptive method to see how it works:", pl = "Wybierz swoją metodę antykoncepcji, aby zobaczyć, jak działa:", uk = "Оберіть свій спосіб контрацепції, щоб побачити, як він діє:", es = "Selecciona tu método anticonceptivo para ver cómo funciona:", de = "Wähle deine Verhütungsmethode, um zu sehen, wie sie funktioniert:"),
-                style = MaterialTheme.typography.titleSmall,
-            )
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -167,7 +185,7 @@ fun ContraceptionGuideScreen(onBack: () -> Unit) {
         }
 
         // Fiche détaillée mise en valeur pour la méthode sélectionnée
-        SectionTitle(tr("Votre méthode : ${selectedMethod.label}", "Your method: ${selectedMethod.label}", pl = "Twoja metoda: ${selectedMethod.label}", uk = "Ваш метод: ${selectedMethod.label}", es = "Tu método: ${selectedMethod.label}", de = "Deine Methode: ${selectedMethod.label}"))
+        SectionTitle(selectedMethod.label)
         when (selectedMethod) {
             ContraceptiveMethod.COMBINED_PILL -> CombinedPillDetailsCard()
             ContraceptiveMethod.COPPER_IUD -> CopperIudDetailsCard()
@@ -176,19 +194,10 @@ fun ContraceptionGuideScreen(onBack: () -> Unit) {
             ContraceptiveMethod.NATURAL -> NaturalDetailsCard()
         }
 
-        SectionTitle(tr("Toutes les méthodes en résumé", "All methods overview", pl = "Wszystkie metody w skrócie", uk = "Усі методи коротко", es = "Todos los métodos en resumen", de = "Alle Methoden im Überblick"))
+        contents.Heading(1)
         ContraceptionComparisonCard()
 
-        SectionTitle(
-            tr(
-                "En cas d'oubli ou de doute",
-                "If you miss a pill or are unsure",
-                pl = "W razie pominięcia tabletki lub wątpliwości",
-                uk = "У разі пропуску таблетки або сумнівів",
-                es = "En caso de olvido o duda",
-                de = "Bei vergessener Einnahme oder Unsicherheit",
-            ),
-        )
+        contents.Heading(2)
         LunaCard {
             Bullet(
                 tr(
@@ -516,6 +525,20 @@ private fun ComparisonRow(title: String, summary: String) {
 fun EndometriosisGuideScreen(onBack: () -> Unit) {
     val context = rememberPlatformContext()
 
+    val overview = tr("Qu'est-ce que l'endométriose ?", "What is endometriosis?", pl = "Czym jest endometrioza?", uk = "Що таке ендометріоз?", es = "¿Qué es la endometriosis?", de = "Was ist Endometriose?")
+    val warningSigns = tr("Les 5 « D » : les principaux signaux d'alerte", "The 5 'Ds': primary warning signs", pl = "5 „D”: główne sygnały alarmowe", uk = "5 «Д»: основні тривожні сигнали", es = "Las 5 «D»: las principales señales de alerta", de = "Die 5 „D“: die wichtigsten Warnzeichen")
+    val diagnosis = tr("Le parcours de diagnostic", "Diagnostic journey", pl = "Droga do diagnozy", uk = "Шлях до діагнозу", es = "El camino hacia el diagnóstico", de = "Der Weg zur Diagnose")
+    val relief = tr("Pistes de soulagement au quotidien", "Everyday relief options", pl = "Sposoby łagodzenia dolegliwości na co dzień", uk = "Способи полегшення в повсякденному житті", es = "Vías de alivio en el día a día", de = "Linderung im Alltag")
+    val resources = tr(
+        fr = "Ressources et associations de patientes",
+        en = "Patient resources & associations",
+        pl = "Wsparcie i stowarzyszenia pacjentek",
+        uk = "Підтримка та асоціації пацієнток",
+        es = "Recursos y asociaciones de pacientes",
+        de = "Hilfe & Patientenorganisationen",
+    )
+    val contents = rememberGuideContents(listOf(overview, warningSigns, diagnosis, relief, resources))
+
     Page {
         PageTitle(
             tr("Endométriose & douleurs pelviennes", "Endometriosis & pelvic pain", pl = "Endometrioza i ból miednicy", uk = "Ендометріоз і тазовий біль", es = "Endometriosis y dolor pélvico", de = "Endometriose und Beckenschmerzen"),
@@ -523,7 +546,9 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             subtitle = tr("Repères, signaux d'alerte et pistes de soulagement.", "Indicators, warning signs and everyday relief.", pl = "Wskazówki, sygnały alarmowe i sposoby łagodzenia dolegliwości.", uk = "Орієнтири, тривожні сигнали та способи полегшення.", es = "Pautas, señales de alerta y vías de alivio.", de = "Orientierung, Warnzeichen und Wege zur Linderung."),
         )
 
-        SectionTitle(tr("Qu'est-ce que l'endométriose ?", "What is endometriosis?", pl = "Czym jest endometrioza?", uk = "Що таке ендометріоз?", es = "¿Qué es la endometriosis?", de = "Was ist Endometriose?"))
+        contents.Menu()
+
+        contents.Heading(0)
         LunaCard {
             Text(
                 tr(
@@ -551,7 +576,7 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Une règle essentielle : une douleur de règles qui empêche d'aller en cours, au travail ou de vivre normalement n'est pas normale.", "Key takeaway: menstrual pain that prevents you from going to work, school or daily activities is not normal.", pl = "Podstawowa zasada: ból miesiączkowy, który uniemożliwia chodzenie na zajęcia, do pracy lub normalne życie, nie jest normalny.", uk = "Головне правило: менструальний біль, через який неможливо піти на навчання чи роботу або жити звичайним життям, не є нормою.", es = "Una regla esencial: un dolor menstrual que impide ir a clase, al trabajo o llevar una vida normal no es normal.", de = "Eine wichtige Regel: Regelschmerzen, die verhindern, zur Schule oder zur Arbeit zu gehen oder normal zu leben, sind nicht normal."))
         }
 
-        SectionTitle(tr("Les 5 « D » : les principaux signaux d'alerte", "The 5 'Ds': primary warning signs", pl = "5 „D”: główne sygnały alarmowe", uk = "5 «Д»: основні тривожні сигнали", es = "Las 5 «D»: las principales señales de alerta", de = "Die 5 „D“: die wichtigsten Warnzeichen"))
+        contents.Heading(1)
         LunaCard {
             Text(
                 tr(
@@ -572,7 +597,7 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Douleurs pelviennes chroniques : douleurs continues dans le bas-ventre, tiraillements ou irradiations vers le dos, les lombaires et les cuisses.", "Chronic pelvic pain: persistent lower abdominal pain, pulling or radiating pain down the back and legs.", pl = "Przewlekły ból miednicy: ciągły ból w podbrzuszu, ciągnięcie lub promieniowanie do pleców, okolicy lędźwiowej i ud.", uk = "Хронічний тазовий біль: постійний біль унизу живота, тягнучі відчуття або іррадіація в спину, поперек і стегна.", es = "Dolor pélvico crónico: dolor continuo en el bajo vientre, tirones o irradiación hacia la espalda, la zona lumbar y los muslos.", de = "Chronische Beckenschmerzen: anhaltende Schmerzen im Unterbauch, Ziehen oder Ausstrahlen in den Rücken, den Lendenbereich und die Oberschenkel."))
         }
 
-        SectionTitle(tr("Le parcours de diagnostic", "Diagnostic journey", pl = "Droga do diagnozy", uk = "Шлях до діагнозу", es = "El camino hacia el diagnóstico", de = "Der Weg zur Diagnose"))
+        contents.Heading(2)
         LunaCard {
             Text(
                 tr(
@@ -590,7 +615,7 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Filières régionales : des réseaux de soins spécialisés labellisés (ARS en France) regroupent soignants, radiologues et centres experts pour faciliter l'orientation.", "Regional networks: specialized care networks help patients access experienced clinicians and reference centers.", pl = "Sieci regionalne: wyspecjalizowane sieci opieki zrzeszają personel medyczny, radiologów i ośrodki eksperckie, aby ułatwić skierowanie do odpowiedniej opieki.", uk = "Регіональні мережі: спеціалізовані мережі допомоги об'єднують медичних працівників, радіологів і експертні центри, щоб полегшити маршрутизацію пацієнток.", es = "Redes regionales: redes de atención especializadas reúnen a profesionales sanitarios, radiólogos y centros expertos para facilitar la orientación.", de = "Regionale Netzwerke: spezialisierte Versorgungsnetze bündeln medizinisches Fachpersonal, Radiologie und Expertenzentren, um die Orientierung zu erleichtern."))
         }
 
-        SectionTitle(tr("Pistes de soulagement au quotidien", "Everyday relief options", pl = "Sposoby łagodzenia dolegliwości na co dzień", uk = "Способи полегшення в повсякденному житті", es = "Vías de alivio en el día a día", de = "Linderung im Alltag"))
+        contents.Heading(3)
         LunaCard {
             Bullet(tr("Chaleur : bouillotte ou patchs chauffants sur le ventre ou les lombaires pour détendre les muscles contractés.", "Heat: hot water bottle or heat patches on the abdomen or back to relax tight muscles.", pl = "Ciepło: termofor lub plastry rozgrzewające na brzuch lub okolicę lędźwiową, aby rozluźnić napięte mięśnie.", uk = "Тепло: грілка або зігрівальні пластирі на живіт чи поперек, щоб розслабити напружені м'язи.", es = "Calor: bolsa de agua caliente o parches térmicos sobre el vientre o la zona lumbar para relajar los músculos contraídos.", de = "Wärme: Wärmflasche oder Wärmepflaster auf Bauch oder Lendenbereich, um verkrampfte Muskeln zu entspannen."))
             Bullet(tr("Électrostimulation TENS : ces appareils de neurostimulation transcutanée envoient de légers influx non douloureux qui court-circuitent le message de douleur. Ils peuvent être prescrits et pris en charge.", "TENS neurostimulation: wearable devices sending gentle pulses that block pain signals to the brain. Often available on prescription.", pl = "Elektrostymulacja TENS: te urządzenia do przezskórnej neurostymulacji wysyłają lekkie, niebolesne impulsy, które zakłócają przekazywanie sygnału bólowego. Mogą być przepisane i refundowane.", uk = "Електростимуляція TENS: ці пристрої черезшкірної нейростимуляції надсилають легкі безболісні імпульси, які перебивають больовий сигнал. Їх можуть призначати лікарі, і їх вартість може відшкодовуватися.", es = "Electroestimulación TENS: estos aparatos de neuroestimulación transcutánea envían impulsos leves e indoloros que interfieren con el mensaje del dolor. Pueden prescribirse y estar cubiertos por el sistema sanitario.", de = "TENS-Elektrostimulation: Diese Geräte zur transkutanen Nervenstimulation senden leichte, schmerzfreie Impulse, die die Schmerzsignale überlagern. Sie können verordnet werden und werden unter Umständen erstattet."))
@@ -599,16 +624,7 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Traitements médicaux : pilule en continu ou DIU hormonal pour mettre les règles au repos, antalgiques adaptés ou chirurgie conservatrice si nécessaire, selon un projet de soins personnalisé.", "Medical management: continuous hormonal contraception to suppress periods, tailored medications or surgery when indicated.", pl = "Leczenie medyczne: tabletki w trybie ciągłym lub hormonalna wkładka domaciczna, aby wyciszyć miesiączki, odpowiednie leki przeciwbólowe lub w razie potrzeby zachowawcza operacja, zgodnie z indywidualnym planem opieki.", uk = "Медикаментозне лікування: безперервний прийом таблеток або гормональна ВМС, щоб «заспокоїти» менструації, відповідні знеболювальні або за потреби органозберігальна операція відповідно до персоналізованого плану лікування.", es = "Tratamientos médicos: píldora en continuo o DIU hormonal para poner la regla en reposo, analgésicos adaptados o cirugía conservadora si es necesario, según un plan de cuidados personalizado.", de = "Medizinische Behandlungen: Pille im Langzyklus oder Hormonspirale, um die Periode ruhigzustellen, passende Schmerzmittel oder bei Bedarf eine organerhaltende Operation, nach einem individuellen Behandlungsplan."))
         }
 
-        SectionTitle(
-            tr(
-                fr = "Ressources et associations de patientes",
-                en = "Patient resources & associations",
-                pl = "Wsparcie i stowarzyszenia pacjentek",
-                uk = "Підтримка та асоціації пацієнток",
-                es = "Recursos y asociaciones de pacientes",
-                de = "Hilfe & Patientenorganisationen",
-            )
-        )
+        contents.Heading(4)
         LunaCard {
             Text(
                 tr(
@@ -691,6 +707,20 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
 fun PcosGuideScreen(onBack: () -> Unit) {
     val context = rememberPlatformContext()
 
+    val overview = tr("Qu'est-ce que le SOPK ?", "What is PCOS?", pl = "Czym jest PCOS?", uk = "Що таке СПКЯ?", es = "¿Qué es el SOP?", de = "Was ist PCOS?")
+    val diagnosis = tr("Les critères de Rotterdam (diagnostic)", "Rotterdam diagnostic criteria", pl = "Kryteria rotterdamskie (diagnostyka)", uk = "Роттердамські критерії (діагностика)", es = "Los criterios de Róterdam (diagnóstico)", de = "Die Rotterdam-Kriterien (Diagnose)")
+    val metabolicHealth = tr("Santé métabolique & globale", "Metabolic & general health", pl = "Zdrowie metaboliczne i ogólne", uk = "Метаболічне та загальне здоров'я", es = "Salud metabólica y global", de = "Stoffwechsel und allgemeine Gesundheit")
+    val management = tr("Pistes de prise en charge", "Management options", pl = "Możliwe kierunki postępowania", uk = "Напрями лікування та підтримки", es = "Vías de tratamiento y acompañamiento", de = "Behandlungs- und Unterstützungsmöglichkeiten")
+    val resources = tr(
+        fr = "Ressources et associations",
+        en = "Resources & associations",
+        pl = "Wsparcie i organizacje",
+        uk = "Підтримка та ресурси",
+        es = "Recursos y asociaciones",
+        de = "Hilfe & Organisationen",
+    )
+    val contents = rememberGuideContents(listOf(overview, diagnosis, metabolicHealth, management, resources))
+
     Page {
         PageTitle(
             tr("Le SOPK (ovaires polykystiques)", "PCOS (polycystic ovary syndrome)", pl = "PCOS (zespół policystycznych jajników)", uk = "СПКЯ (синдром полікістозних яєчників)", es = "El SOP (ovarios poliquísticos)", de = "PCOS (polyzystische Ovarien)"),
@@ -698,7 +728,9 @@ fun PcosGuideScreen(onBack: () -> Unit) {
             subtitle = tr("Repères cliniques, critères de Rotterdam et pistes d'action.", "Clinical signs, Rotterdam criteria and management options.", pl = "Wskazówki kliniczne, kryteria rotterdamskie i możliwe działania.", uk = "Клінічні орієнтири, Роттердамські критерії та можливі кроки.", es = "Pautas clínicas, criterios de Róterdam y vías de actuación.", de = "Klinische Orientierung, Rotterdam-Kriterien und Handlungsmöglichkeiten."),
         )
 
-        SectionTitle(tr("Qu'est-ce que le SOPK ?", "What is PCOS?", pl = "Czym jest PCOS?", uk = "Що таке СПКЯ?", es = "¿Qué es el SOP?", de = "Was ist PCOS?"))
+        contents.Menu()
+
+        contents.Heading(0)
         LunaCard {
             Text(
                 tr(
@@ -724,7 +756,7 @@ fun PcosGuideScreen(onBack: () -> Unit) {
             )
         }
 
-        SectionTitle(tr("Les critères de Rotterdam (diagnostic)", "Rotterdam diagnostic criteria", pl = "Kryteria rotterdamskie (diagnostyka)", uk = "Роттердамські критерії (діагностика)", es = "Los criterios de Róterdam (diagnóstico)", de = "Die Rotterdam-Kriterien (Diagnose)"))
+        contents.Heading(1)
         LunaCard {
             Text(
                 tr(
@@ -743,14 +775,14 @@ fun PcosGuideScreen(onBack: () -> Unit) {
             Bullet(tr("3. Morphologie ovarienne polykystique : présence de 20 follicules ou plus par ovaire ou volume ovarien supérieur à 10 ml à l'échographie endovaginale.", "3. Polycystic ovarian morphology: 20+ follicles per ovary or ovarian volume > 10 ml on pelvic ultrasound.", pl = "3. Policystyczna morfologia jajników: obecność 20 lub więcej pęcherzyków w jajniku albo objętość jajnika powyżej 10 ml w USG przezpochwowym.", uk = "3. Полікістозна морфологія яєчників: наявність 20 або більше фолікулів в яєчнику чи об'єм яєчника понад 10 мл при трансвагінальному УЗД.", es = "3. Morfología ovárica poliquística: presencia de 20 o más folículos por ovario o volumen ovárico superior a 10 ml en la ecografía endovaginal.", de = "3. Polyzystische Eierstockmorphologie: 20 oder mehr Follikel pro Eierstock oder ein Eierstockvolumen von mehr als 10 ml im transvaginalen Ultraschall."))
         }
 
-        SectionTitle(tr("Santé métabolique & globale", "Metabolic & general health", pl = "Zdrowie metaboliczne i ogólne", uk = "Метаболічне та загальне здоров'я", es = "Salud metabólica y global", de = "Stoffwechsel und allgemeine Gesundheit"))
+        contents.Heading(2)
         LunaCard {
             Bullet(tr("Résistance à l'insuline : jusqu'à 70 % des femmes avec SOPK présentent une insulinorésistance qui stimule la production d'androgènes par les ovaires et favorise la prise de poids abdominale et la fatigue.", "Insulin resistance: present in up to 70% of individuals with PCOS, stimulating androgen production and abdominal weight gain.", pl = "Insulinooporność: do 70 % kobiet z PCOS ma insulinooporność, która pobudza produkcję androgenów w jajnikach i sprzyja przyrostowi masy ciała w okolicy brzucha oraz zmęczeniu.", uk = "Інсулінорезистентність: до 70 % жінок із СПКЯ мають інсулінорезистентність, яка стимулює вироблення андрогенів яєчниками та сприяє збільшенню ваги в ділянці живота й втомі.", es = "Resistencia a la insulina: hasta el 70 % de las mujeres con SOP presentan insulinorresistencia, que estimula la producción de andrógenos por los ovarios y favorece el aumento de peso abdominal y el cansancio.", de = "Insulinresistenz: Bis zu 70 % der Frauen mit PCOS haben eine Insulinresistenz, die die Androgenbildung in den Eierstöcken anregt und Gewichtszunahme am Bauch sowie Müdigkeit begünstigt."))
             Bullet(tr("Risques à long terme : surveillance préventive recommandée pour le diabète de type 2, l'hypertension et la santé cardiovasculaire.", "Long-term monitoring: recommended for type 2 diabetes risk and cardiovascular health.", pl = "Ryzyka długoterminowe: zalecany jest profilaktyczny nadzór w kierunku cukrzycy typu 2, nadciśnienia i zdrowia sercowo-naczyniowego.", uk = "Довгострокові ризики: рекомендовано профілактичний нагляд щодо цукрового діабету 2 типу, артеріальної гіпертензії та здоров'я серцево-судинної системи.", es = "Riesgos a largo plazo: se recomienda una vigilancia preventiva de la diabetes de tipo 2, la hipertensión y la salud cardiovascular.", de = "Langfristige Risiken: Eine vorbeugende Überwachung auf Typ-2-Diabetes, Bluthochdruck und Herz-Kreislauf-Gesundheit wird empfohlen."))
             Bullet(tr("Bien-être émotionnel : l'impact sur l'image corporelle, l'anxiété et le moral est réel et mérite un accompagnement bienveillant et sans jugement.", "Emotional well-being: the psychological impact on self-image and anxiety warrants compassionate care.", pl = "Dobrostan emocjonalny: wpływ na obraz ciała, lęk i nastrój jest realny i zasługuje na życzliwe wsparcie bez oceniania.", uk = "Емоційне благополуччя: вплив на образ тіла, тривожність і настрій реальний і заслуговує на доброзичливу підтримку без осуду.", es = "Bienestar emocional: el impacto sobre la imagen corporal, la ansiedad y el ánimo es real y merece un acompañamiento respetuoso y sin juicios.", de = "Emotionales Wohlbefinden: Die Auswirkungen auf das Körperbild, die Angst und die Stimmung sind real und verdienen eine wohlwollende Begleitung ohne Wertung."))
         }
 
-        SectionTitle(tr("Pistes de prise en charge", "Management options", pl = "Możliwe kierunki postępowania", uk = "Напрями лікування та підтримки", es = "Vías de tratamiento y acompañamiento", de = "Behandlungs- und Unterstützungsmöglichkeiten"))
+        contents.Heading(3)
         LunaCard {
             Bullet(tr("Alimentation à index glycémique modéré : privilégier les légumes, les légumineuses, les protéines et les bonnes graisses pour éviter les pics d'insuline.", "Low-glycemic nutrition: emphasizing vegetables, legumes, protein and fiber to smooth insulin spikes.", pl = "Dieta o umiarkowanym indeksie glikemicznym: wybierać warzywa, rośliny strączkowe, białko i zdrowe tłuszcze, aby unikać skoków insuliny.", uk = "Харчування з помірним глікемічним індексом: віддавати перевагу овочам, бобовим, білкам і корисним жирам, щоб уникати стрибків інсуліну.", es = "Alimentación con índice glucémico moderado: dar preferencia a las verduras, las legumbres, las proteínas y las grasas buenas para evitar los picos de insulina.", de = "Ernährung mit moderatem glykämischem Index: Gemüse, Hülsenfrüchte, Proteine und gesunde Fette bevorzugen, um Insulinspitzen zu vermeiden."))
             Bullet(tr("Activité physique régulière : la marche, la natation et le renforcement musculaire augmentent directement la sensibilité cellulaire à l'insuline.", "Regular physical activity: strength training and aerobic exercise directly improve cellular insulin sensitivity.", pl = "Regularna aktywność fizyczna: spacery, pływanie i trening siłowy bezpośrednio zwiększają wrażliwość komórek na insulinę.", uk = "Регулярна фізична активність: ходьба, плавання та силові вправи безпосередньо підвищують чутливість клітин до інсуліну.", es = "Actividad física regular: caminar, nadar y el fortalecimiento muscular aumentan directamente la sensibilidad de las células a la insulina.", de = "Regelmäßige Bewegung: Gehen, Schwimmen und Krafttraining erhöhen direkt die Insulinempfindlichkeit der Zellen."))
@@ -759,16 +791,7 @@ fun PcosGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Dans Lunaison : choisissez « Cycles irréguliers » dans Réglages > Ma situation pour bénéficier de prévisions adaptées sans alertes anxiogènes.", "In Lunaison: choose \"Irregular cycles\" in Settings > My situation for adapted prediction intervals without alarming alerts.", pl = "W Lunaison: wybierz „Nieregularne cykle” w Ustawienia > Moja sytuacja, aby korzystać z dopasowanych prognoz bez niepokojących alertów.", uk = "У Lunaison: оберіть «Нерегулярні цикли» в Налаштування > Моя ситуація, щоб отримувати адаптовані прогнози без тривожних сповіщень.", es = "En Lunaison: elige «Ciclos irregulares» en Ajustes > Mi situación para obtener previsiones adaptadas sin alertas que generen ansiedad.", de = "In Lunaison: Wähle in Einstellungen > Meine Situation „Unregelmäßige Zyklen“, um angepasste Vorhersagen ohne beunruhigende Warnungen zu erhalten."))
         }
 
-        SectionTitle(
-            tr(
-                fr = "Ressources et associations",
-                en = "Resources & associations",
-                pl = "Wsparcie i organizacje",
-                uk = "Підтримка та ресурси",
-                es = "Recursos y asociaciones",
-                de = "Hilfe & Organisationen",
-            )
-        )
+        contents.Heading(4)
         LunaCard {
             TextButton(onClick = {
                 openLink(
@@ -834,6 +857,20 @@ fun PcosGuideScreen(onBack: () -> Unit) {
 fun AdenomyosisGuideScreen(onBack: () -> Unit) {
     val context = rememberPlatformContext()
 
+    val overview = tr("Qu'est-ce que l'adénomyose ?", "What is adenomyosis?", pl = "Czym jest adenomioza?", uk = "Що таке аденоміоз?", es = "¿Qué es la adenomiosis?", de = "Was ist Adenomyose?")
+    val symptoms = tr("Les symptômes principaux", "Main symptoms", pl = "Główne objawy", uk = "Основні симптоми", es = "Los síntomas principales", de = "Die wichtigsten Symptome")
+    val diagnosis = tr("Le diagnostic", "Diagnosis", pl = "Diagnoza", uk = "Діагностика", es = "El diagnóstico", de = "Die Diagnose")
+    val relief = tr("Pistes de soulagement", "Relief and treatments", pl = "Sposoby łagodzenia dolegliwości", uk = "Способи полегшення", es = "Vías de alivio", de = "Möglichkeiten der Linderung")
+    val resources = tr(
+        fr = "Ressources et accompagnement",
+        en = "Resources & support",
+        pl = "Wsparcie i źródła informacji",
+        uk = "Підтримка та ресурси",
+        es = "Recursos y apoyo",
+        de = "Hilfe & Ressourcen",
+    )
+    val contents = rememberGuideContents(listOf(overview, symptoms, diagnosis, relief, resources))
+
     Page {
         PageTitle(
             tr("L'adénomyose", "Adenomyosis", pl = "Adenomioza", uk = "Аденоміоз", es = "La adenomiosis", de = "Adenomyose"),
@@ -841,7 +878,9 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             subtitle = tr("Repères, règles très abondantes et options de soulagement.", "Indicators, heavy menstrual bleeding and relief options.", pl = "Wskazówki, bardzo obfite miesiączki i możliwości łagodzenia dolegliwości.", uk = "Орієнтири, дуже рясні менструації та варіанти полегшення.", es = "Pautas, reglas muy abundantes y opciones de alivio.", de = "Orientierung, sehr starke Perioden und Möglichkeiten der Linderung."),
         )
 
-        SectionTitle(tr("Qu'est-ce que l'adénomyose ?", "What is adenomyosis?", pl = "Czym jest adenomioza?", uk = "Що таке аденоміоз?", es = "¿Qué es la adenomiosis?", de = "Was ist Adenomyose?"))
+        contents.Menu()
+
+        contents.Heading(0)
         LunaCard {
             Text(
                 tr(
@@ -868,7 +907,7 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Fréquence : elle touche 15 à 20 % des femmes et coexiste souvent avec l'endométriose pelvienne.", "Prevalence: affects 15 to 20% of women and frequently coexists with pelvic endometriosis.", pl = "Częstość: dotyczy 15 do 20 % kobiet i często współwystępuje z endometriozą miednicy.", uk = "Поширеність: стосується 15-20 % жінок і часто поєднується з ендометріозом органів малого тазу.", es = "Frecuencia: afecta al 15 a 20 % de las mujeres y coexiste con frecuencia con la endometriosis pélvica.", de = "Häufigkeit: Sie betrifft 15 bis 20 % der Frauen und tritt oft zusammen mit der Beckenendometriose auf."))
         }
 
-        SectionTitle(tr("Les symptômes principaux", "Main symptoms", pl = "Główne objawy", uk = "Основні симптоми", es = "Los síntomas principales", de = "Die wichtigsten Symptome"))
+        contents.Heading(1)
         LunaCard {
             Bullet(tr("Règles très abondantes (ménorragies) : saignements prolongés (> 7 jours), abondants avec émission fréquente de caillots sanguins nécessitant de doubler les protections ou de se lever la nuit.", "Heavy menstrual bleeding (menorrhagia): prolonged bleeding (> 7 days), large blood clots and frequent protection changes.", pl = "Bardzo obfite miesiączki (menorrhagia): przedłużone krwawienia (> 7 dni), obfite, z częstym oddawaniem skrzepów, wymagające podwójnych zabezpieczeń lub wstawania w nocy.", uk = "Дуже рясні менструації (меноррагії): тривалі кровотечі (> 7 днів), рясні з частим виходом згустків крові, що вимагають подвійного захисту або нічного вставання.", es = "Reglas muy abundantes (menorragias): sangrados prolongados (> 7 días), abundantes, con expulsión frecuente de coágulos que obligan a doblar las protecciones o a levantarse por la noche.", de = "Sehr starke Perioden (Menorrhagien): verlängerte Blutungen (> 7 Tage), stark, mit häufigem Abgang von Blutgerinnseln, sodass man Hygieneartikel doppelt benötigt oder nachts aufstehen muss."))
             Bullet(tr("Crampes utérines violentes : contractions douloureuses avant et pendant les règles, résistant souvent aux antalgiques courants.", "Severe menstrual cramps: intense pain before and during periods that resists standard analgesics.", pl = "Silne skurcze macicy: bolesne skurcze przed miesiączką i w jej trakcie, często oporne na zwykłe leki przeciwbólowe.", uk = "Сильні маткові спазми: болісні скорочення перед менструацією та під час неї, які часто не піддаються звичайним знеболювальним.", es = "Calambres uterinos violentos: contracciones dolorosas antes y durante la regla, que a menudo no ceden con los analgésicos habituales.", de = "Heftige Gebärmutterkrämpfe: schmerzhafte Kontraktionen vor und während der Periode, die oft auf gängige Schmerzmittel nicht ansprechen."))
@@ -876,7 +915,7 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Fatigue et carence en fer : les saignements abondants répétés épuisent les réserves de fer (anémie ferriprive), causant épuisement et essoufflement.", "Fatigue and iron deficiency: heavy blood loss depletes iron stores, causing persistent fatigue and shortness of breath.", pl = "Zmęczenie i niedobór żelaza: powtarzające się obfite krwawienia wyczerpują zapasy żelaza (niedokrwistość z niedoboru żelaza), powodując wyczerpanie i duszność.", uk = "Втома та дефіцит заліза: повторювані рясні кровотечі виснажують запаси заліза (залізодефіцитна анемія), спричиняючи виснаження й задишку.", es = "Cansancio y falta de hierro: los sangrados abundantes repetidos agotan las reservas de hierro (anemia ferropénica), lo que causa agotamiento y falta de aire.", de = "Müdigkeit und Eisenmangel: Wiederholte starke Blutungen erschöpfen die Eisenreserven (Eisenmangelanämie) und verursachen Erschöpfung und Atemnot."))
         }
 
-        SectionTitle(tr("Le diagnostic", "Diagnosis", pl = "Diagnoza", uk = "Діагностика", es = "El diagnóstico", de = "Die Diagnose"))
+        contents.Heading(2)
         LunaCard {
             Text(
                 tr(
@@ -894,7 +933,7 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("IRM pelvienne : examen de référence mesurant l'épaississement de la « zone jonctionnelle » (> 12 mm) entre l'endomètre et le myomètre.", "Pelvic MRI: gold standard measuring the thickening of the junctional zone (> 12 mm).", pl = "Rezonans magnetyczny miednicy: badanie referencyjne mierzące pogrubienie „strefy połączenia” (> 12 mm) między endometrium a miometrium.", uk = "МРТ малого тазу: референтне обстеження, що вимірює потовщення «перехідної зони» (> 12 мм) між ендометрієм і міометрієм.", es = "RM pélvica: prueba de referencia que mide el engrosamiento de la «zona de unión» (> 12 mm) entre el endometrio y el miometrio.", de = "MRT des Beckens: Referenzuntersuchung, die die Verdickung der „Junktionalzone“ (> 12 mm) zwischen Endometrium und Myometrium misst."))
         }
 
-        SectionTitle(tr("Pistes de soulagement", "Relief and treatments", pl = "Sposoby łagodzenia dolegliwości", uk = "Способи полегшення", es = "Vías de alivio", de = "Möglichkeiten der Linderung"))
+        contents.Heading(3)
         LunaCard {
             Bullet(tr("Anti-hémorragiques (acide tranexamique) : pris uniquement pendant les règles, il diminue d'environ 50 % l'abondance des saignements.", "Antifibrinolytics (tranexamic acid): taken during flow days to reduce blood loss volume by approx. 50%.", pl = "Leki przeciwkrwotoczne (kwas traneksamowy): przyjmowany wyłącznie w czasie miesiączki zmniejsza obfitość krwawienia o około 50 %.", uk = "Протикровотечні засоби (транексамова кислота): її приймають лише під час менструації, і вона зменшує рясність кровотечі приблизно на 50 %.", es = "Antihemorrágicos (ácido tranexámico): tomado solo durante la regla, reduce en torno a un 50 % la abundancia del sangrado.", de = "Blutstillende Mittel (Tranexamsäure): nur während der Periode eingenommen, verringert sie die Stärke der Blutung um etwa 50 %."))
             Bullet(tr("Contraception hormonale : stérilet hormonal au lévonorgestrel ou pilule progestative en continu pour atrophier la muqueuse et stopper les hémorragies.", "Hormonal therapy: levonorgestrel IUD or continuous progestin pill to thin the lining and stop heavy bleeding.", pl = "Antykoncepcja hormonalna: hormonalna wkładka z lewonorgestrelem lub ciągła tabletka gestagenowa, aby spowodować zanik błony śluzowej i zatrzymać krwawienia.", uk = "Гормональна контрацепція: гормональна спіраль із левоноргестрелом або безперервна прогестинова таблетка, щоб спричинити атрофію слизової оболонки та зупинити кровотечі.", es = "Anticoncepción hormonal: DIU hormonal con levonorgestrel o píldora de progestágeno continua para atrofiar la mucosa y detener las hemorragias.", de = "Hormonelle Verhütung: Hormonspirale mit Levonorgestrel oder durchgehend eingenommene Gestagen-Pille, um die Schleimhaut zurückzubilden und die Blutungen zu stoppen."))
@@ -903,16 +942,7 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Gestes interventionnels : embolisation des artères utérines ou chirurgie discutées au cas par cas en cas d'échec des traitements médicaux.", "Interventional options: uterine artery embolization or surgery evaluated in severe cases.", pl = "Zabiegi interwencyjne: embolizacja tętnic macicznych lub operacja, omawiane indywidualnie, gdy leczenie farmakologiczne zawiedzie.", uk = "Інтервенційні втручання: емболізація маткових артерій або операція, які обговорюють в індивідуальному порядку у разі неефективності медикаментозного лікування.", es = "Procedimientos intervencionistas: la embolización de las arterias uterinas o la cirugía se valoran caso por caso si fracasan los tratamientos médicos.", de = "Interventionelle Maßnahmen: Embolisation der Gebärmutterarterien oder Operation werden im Einzelfall besprochen, wenn die medikamentösen Behandlungen nicht wirken."))
         }
 
-        SectionTitle(
-            tr(
-                fr = "Ressources et accompagnement",
-                en = "Resources & support",
-                pl = "Wsparcie i źródła informacji",
-                uk = "Підтримка та ресурси",
-                es = "Recursos y apoyo",
-                de = "Hilfe & Ressourcen",
-            )
-        )
+        contents.Heading(4)
         LunaCard {
             TextButton(onClick = {
                 openLink(
@@ -984,6 +1014,20 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
 fun PerimenopauseGuideScreen(onBack: () -> Unit) {
     val context = rememberPlatformContext()
 
+    val overview = tr("Qu'est-ce que la périménopause ?", "What is perimenopause?", pl = "Czym jest perimenopauza?", uk = "Що таке перименопауза?", es = "¿Qué es la perimenopausia?", de = "Was ist die Perimenopause?")
+    val phases = tr("Les deux phases de la transition", "The two phases of transition", pl = "Dwie fazy przejścia", uk = "Дві фази переходу", es = "Las dos fases de la transición", de = "Die zwei Phasen des Übergangs")
+    val symptoms = tr("Les manifestations fréquentes", "Common symptoms", pl = "Częste objawy", uk = "Часті прояви", es = "Las manifestaciones frecuentes", de = "Häufige Beschwerden")
+    val support = tr("Pistes d'accompagnement et bien-être", "Support and well-being options", pl = "Wsparcie i dobre samopoczucie", uk = "Підтримка та самопочуття", es = "Vías de acompañamiento y bienestar", de = "Begleitung und Wohlbefinden")
+    val resources = tr(
+        fr = "Ressources et accompagnement",
+        en = "Resources & support",
+        pl = "Wsparcie i źródła informacji",
+        uk = "Підтримка та ресурси",
+        es = "Recursos y apoyo",
+        de = "Hilfe & Ressourcen",
+    )
+    val contents = rememberGuideContents(listOf(overview, phases, symptoms, support, resources))
+
     Page {
         PageTitle(
             tr("La périménopause", "Perimenopause", pl = "Perimenopauza", uk = "Перименопауза", es = "La perimenopausia", de = "Die Perimenopause"),
@@ -991,7 +1035,9 @@ fun PerimenopauseGuideScreen(onBack: () -> Unit) {
             subtitle = tr("Comprendre les variations hormonales et vivre sereinement la transition.", "Understanding hormonal fluctuations and navigating the transition.", pl = "Zrozumieć wahania hormonalne i spokojnie przejść przez tę zmianę.", uk = "Зрозуміти гормональні коливання та спокійно пройти цей перехід.", es = "Comprender las variaciones hormonales y vivir la transición con serenidad.", de = "Hormonelle Schwankungen verstehen und den Übergang gelassen erleben."),
         )
 
-        SectionTitle(tr("Qu'est-ce que la périménopause ?", "What is perimenopause?", pl = "Czym jest perimenopauza?", uk = "Що таке перименопауза?", es = "¿Qué es la perimenopausia?", de = "Was ist die Perimenopause?"))
+        contents.Menu()
+
+        contents.Heading(0)
         LunaCard {
             Text(
                 tr(
@@ -1017,13 +1063,13 @@ fun PerimenopauseGuideScreen(onBack: () -> Unit) {
             )
         }
 
-        SectionTitle(tr("Les deux phases de la transition", "The two phases of transition", pl = "Dwie fazy przejścia", uk = "Дві фази переходу", es = "Las dos fases de la transición", de = "Die zwei Phasen des Übergangs"))
+        contents.Heading(1)
         LunaCard {
             Bullet(tr("1. Chute précoce de la progestérone : les ovulations deviennent irrégulières. Les œstrogènes ne sont plus contrebalancés : les cycles se raccourcissent (21 à 25 jours), les seins deviennent très sensibles, l'irritabilité et le syndrome prémenstruel s'accentuent.", "1. Early progesterone decline: ovulation becomes irregular. Estrogen dominates unopposed: cycles shorten (21-25 days), breast tenderness increases and PMS intensifies.", pl = "1. Wczesny spadek progesteronu: owulacje stają się nieregularne. Estrogeny nie są już równoważone: cykle się skracają (21 do 25 dni), piersi stają się bardzo tkliwe, nasilają się drażliwość i zespół napięcia przedmiesiączkowego.", uk = "1. Ранній спад прогестерону: овуляції стають нерегулярними. Естрогени більше не врівноважуються: цикли скорочуються (21-25 днів), груди стають дуже чутливими, посилюються дратівливість і передменструальний синдром.", es = "1. Descenso precoz de la progesterona: las ovulaciones se vuelven irregulares. Los estrógenos ya no están contrarrestados: los ciclos se acortan (21 a 25 días), los pechos se vuelven muy sensibles y se acentúan la irritabilidad y el síndrome premenstrual.", de = "1. Früher Abfall des Progesterons: Die Eisprünge werden unregelmäßig. Das Östrogen wird nicht mehr ausgeglichen: Die Zyklen verkürzen sich (21 bis 25 Tage), die Brüste werden sehr empfindlich, Reizbarkeit und prämenstruelles Syndrom nehmen zu."))
             Bullet(tr("2. Chute tardive des œstrogènes : les cycles s'allongent considérablement (parfois 2 à 4 mois sans règles), les flux deviennent imprévisibles, et les symptômes vasomoteurs apparaissent.", "2. Late estrogen decline: cycles lengthen significantly (2-4 months between periods), flow becomes unpredictable, and vasomotor symptoms emerge.", pl = "2. Późny spadek estrogenów: cykle znacznie się wydłużają (czasem 2 do 4 miesięcy bez miesiączki), krwawienia stają się nieprzewidywalne i pojawiają się objawy naczynioruchowe.", uk = "2. Пізній спад естрогенів: цикли значно подовжуються (іноді 2-4 місяці без менструації), кровотечі стають непередбачуваними, з'являються вазомоторні симптоми.", es = "2. Descenso tardío de los estrógenos: los ciclos se alargan considerablemente (a veces 2 a 4 meses sin regla), los flujos se vuelven impredecibles y aparecen los síntomas vasomotores.", de = "2. Später Abfall des Östrogens: Die Zyklen werden deutlich länger (manchmal 2 bis 4 Monate ohne Periode), die Blutungen werden unvorhersehbar, und vasomotorische Symptome treten auf."))
         }
 
-        SectionTitle(tr("Les manifestations fréquentes", "Common symptoms", pl = "Częste objawy", uk = "Часті прояви", es = "Las manifestaciones frecuentes", de = "Häufige Beschwerden"))
+        contents.Heading(2)
         LunaCard {
             Bullet(tr("Bouffées de chaleur et sueurs nocturnes : sensation soudaine de chaleur intense remontant au cou et au visage, parfois suivie de frissons.", "Hot flashes & night sweats: sudden waves of intense heat over the face and neck, sometimes followed by chills.", pl = "Uderzenia gorąca i nocne poty: nagłe uczucie intensywnego gorąca, które wędruje ku szyi i twarzy, czasem po którym pojawiają się dreszcze.", uk = "Припливи жару та нічне пітніння: раптове відчуття сильного жару, що піднімається до шиї та обличчя, інколи з наступним ознобом.", es = "Sofocos y sudores nocturnos: sensación repentina de calor intenso que sube hacia el cuello y la cara, a veces seguida de escalofríos.", de = "Hitzewallungen und nächtliches Schwitzen: plötzliches Gefühl intensiver Hitze, die zu Hals und Gesicht aufsteigt und manchmal von Schüttelfrost gefolgt wird."))
             Bullet(tr("Troubles du sommeil : difficultés d'endormissement et réveils nocturnes fréquents (souvent vers 3h-4h).", "Sleep disruption: difficulty falling asleep and frequent night awakenings (often around 3-4 a.m.).", pl = "Zaburzenia snu: trudności z zasypianiem i częste nocne przebudzenia (często około 3-4 w nocy).", uk = "Порушення сну: труднощі із засинанням і часті нічні пробудження (нерідко близько 3-4 години ранку).", es = "Trastornos del sueño: dificultad para conciliar el sueño y despertares nocturnos frecuentes (a menudo hacia las 3-4 h).", de = "Schlafstörungen: Einschlafschwierigkeiten und häufiges nächtliches Erwachen (oft gegen 3 bis 4 Uhr)."))
@@ -1032,7 +1078,7 @@ fun PerimenopauseGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Sécheresse intime : inconfort vaginal lors des rapports, attribuable à la baisse progressive d'imprégnation œstrogénique.", "Vaginal dryness: intimate discomfort during sex due to lower estrogen support.", pl = "Suchość intymna: dyskomfort w pochwie podczas współżycia, wynikający ze stopniowego spadku działania estrogenów.", uk = "Інтимна сухість: вагінальний дискомфорт під час статевого акту, зумовлений поступовим зниженням естрогенної насиченості.", es = "Sequedad íntima: molestias vaginales durante las relaciones, atribuibles a la disminución progresiva del efecto de los estrógenos.", de = "Intime Trockenheit: Unbehagen in der Scheide beim Geschlechtsverkehr, bedingt durch die allmählich sinkende Östrogenwirkung."))
         }
 
-        SectionTitle(tr("Pistes d'accompagnement et bien-être", "Support and well-being options", pl = "Wsparcie i dobre samopoczucie", uk = "Підтримка та самопочуття", es = "Vías de acompañamiento y bienestar", de = "Begleitung und Wohlbefinden"))
+        contents.Heading(3)
         LunaCard {
             Bullet(tr("Activité physique régulière : le renforcement musculaire et les exercices avec impact (marche active, danse) protègent la densité osseuse et la masse musculaire.", "Regular physical activity: strength training and weight-bearing exercise protect bone density and muscle mass.", pl = "Regularna aktywność fizyczna: trening siłowy i ćwiczenia z obciążeniem (szybki marsz, taniec) chronią gęstość kości i masę mięśniową.", uk = "Регулярна фізична активність: силові вправи та вправи з навантаженням (жвава ходьба, танці) захищають щільність кісток і м'язову масу.", es = "Actividad física regular: el fortalecimiento muscular y los ejercicios con impacto (caminata activa, baile) protegen la densidad ósea y la masa muscular.", de = "Regelmäßige Bewegung: Krafttraining und Übungen mit Belastung (zügiges Gehen, Tanzen) schützen die Knochendichte und die Muskelmasse."))
             Bullet(tr("Alimentation protectrice : apport suffisant en protéines, calcium (produits laitiers, eaux minérales calciques) et vitamine D.", "Bone & metabolic nutrition: adequate protein, calcium and vitamin D intake.", pl = "Dieta ochronna: wystarczająca podaż białka, wapnia (produkty mleczne, wody mineralne bogate w wapń) i witaminy D.", uk = "Захисне харчування: достатнє надходження білка, кальцію (молочні продукти, кальцієві мінеральні води) і вітаміну D.", es = "Alimentación protectora: aporte suficiente de proteínas, calcio (lácteos, aguas minerales ricas en calcio) y vitamina D.", de = "Schützende Ernährung: ausreichende Zufuhr von Eiweiß, Calcium (Milchprodukte, calciumreiche Mineralwässer) und Vitamin D."))
@@ -1043,16 +1089,7 @@ fun PerimenopauseGuideScreen(onBack: () -> Unit) {
             Bullet(tr("Saignements à signaler : des règles très abondantes ou prolongées, ou tout saignement survenant après 12 mois sans règles, doivent amener à consulter.", "Bleeding to report: very heavy or prolonged periods, or any bleeding occurring after 12 months without a period, should be evaluated by a clinician.", pl = "Krwawienia wymagające konsultacji: bardzo obfite lub przedłużone miesiączki albo każde krwawienie po 12 miesiącach bez miesiączki wymagają wizyty lekarskiej.", uk = "Кровотечі, про які варто повідомити: дуже рясні чи тривалі менструації або будь-яка кровотеча після 12 місяців без менструації потребують консультації лікаря.", es = "Sangrados que conviene consultar: reglas muy abundantes o prolongadas, o cualquier sangrado tras 12 meses sin regla, requieren valoración médica.", de = "Abzuklärende Blutungen: Sehr starke oder verlängerte Perioden sowie jede Blutung nach 12 Monaten ohne Periode sollten ärztlich abgeklärt werden."))
         }
 
-        SectionTitle(
-            tr(
-                fr = "Ressources et accompagnement",
-                en = "Resources & support",
-                pl = "Wsparcie i źródła informacji",
-                uk = "Підтримка та ресурси",
-                es = "Recursos y apoyo",
-                de = "Hilfe & Ressourcen",
-            )
-        )
+        contents.Heading(4)
         LunaCard {
             TextButton(onClick = {
                 openLink(
