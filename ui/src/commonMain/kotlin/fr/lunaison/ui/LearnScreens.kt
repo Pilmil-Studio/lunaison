@@ -129,7 +129,7 @@ fun LearnScreen(
             val contextualIds = buildList {
                 // La fiche liée à la situation passe en premier.
                 situationGuideId(state.settings.situation, state.settings.baseline.ageGroup)?.let { add(it) }
-                val known = state.predictedKnown
+                val known = state.predictedKnown.takeIf { state.recordedBleeding == null }
                 when (known?.phase) {
                     Phase.MENSTRUAL -> {
                         add("douleurs")
@@ -142,7 +142,6 @@ fun LearnScreen(
                 }
                 if (state.settings.trackOvulationSigns) add("symptothermie")
                 if (state.settings.pausePredictions || state.settings.baseline.ageGroup == AgeGroup.UNDER_18) add("transitions")
-                if (state.settings.irregularCyclesMode) add("perimenopause")
                 val hasStrongPain = state.logs.takeLast(14).any { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE }
                 if (hasStrongPain) add("endometriose")
             }.distinct().take(3)

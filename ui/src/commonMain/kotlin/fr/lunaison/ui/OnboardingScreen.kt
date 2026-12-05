@@ -130,7 +130,7 @@ fun OnboardingScreen(
         when (step) {
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
-                Text(tr("Pour suivre votre cycle, comprendre ce qui se passe et savoir quand vos règles arrivent.", "To track your cycle, understand what is happening and know when your period is coming.", pl = "Aby śledzić cykl, rozumieć, co się dzieje, i wiedzieć, kiedy nadejdzie miesiączka.", uk = "Щоб стежити за циклом, розуміти, що відбувається, і знати, коли настануть місячні.", es = "Para seguir tu ciclo, entender lo que pasa y saber cuándo llega tu regla.", de = "Um deinen Zyklus zu begleiten, zu verstehen, was passiert, und zu wissen, wann deine Periode kommt."), style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Un journal pour suivre vos règles, vos symptômes et ce que vous souhaitez garder en mémoire.", "A diary for your periods, symptoms, and anything you want to remember.", pl = "Dziennik miesiączek, objawów i tego, co chcesz zapamiętać.", uk = "Щоденник для місячних, симптомів і всього, що ви хочете запам’ятати.", es = "Un diario para tus reglas, tus síntomas y lo que quieras recordar.", de = "Ein Tagebuch für deine Periode, deine Symptome und alles, was du festhalten möchtest."), style = MaterialTheme.typography.bodyLarge)
                 // Une phrase, puis le détail à la demande : les trois puces d'avant se déplient sous « En savoir plus ».
                 Text(
                     tr6(
