@@ -3,6 +3,7 @@ package fr.lunaison.ui
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.DecoyData
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.tr
@@ -23,22 +24,22 @@ internal class DemoSession private constructor(
     private val today: LocalDate,
     private val scenario: DemoScenario,
     private val logs: Map<LocalDate, DayLog>,
-    private val logSections: String = "",
+    private val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
 ) {
     fun save(log: DayLog): DemoSession {
         val updated = if (log.isEmpty) logs - log.date else logs + (log.date to log)
-        return DemoSession(today, scenario, updated, logSections)
+        return DemoSession(today, scenario, updated, logSectionChoices)
     }
 
     fun updateLogSections(transform: (AppSettings) -> AppSettings): DemoSession =
-        DemoSession(today, scenario, logs, transform(settings()).logSections)
+        DemoSession(today, scenario, logs, transform(settings()).logSectionChoices)
 
     fun appState(): AppState = AppState.compute(logs.values.sortedBy { it.date }, settings(), today)
 
     private fun settings(): AppSettings = AppSettings(
         onboarded = true,
         irregularCyclesMode = scenario == DemoScenario.IRREGULAR,
-        logSections = logSections,
+        logSectionChoices = logSectionChoices,
     )
 
     companion object {

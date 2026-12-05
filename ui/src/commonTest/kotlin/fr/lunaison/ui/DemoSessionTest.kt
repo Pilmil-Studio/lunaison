@@ -4,6 +4,7 @@ import fr.lunaison.core.cycle.FertilityStatus
 import fr.lunaison.core.data.DecoyData
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
+import fr.lunaison.core.model.LogSection
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,13 +29,17 @@ class DemoSessionTest {
 
     @Test
     fun changingDemoFieldsCannotInstallLockSettingsOrPersonalProfiles() {
+        val choices = mapOf(LogSection.SYMPTOMS to false)
         val state = DemoSession.create(today, DemoScenario.SYMPTOMS)
-            .updateLogSections { it.copy(pinHash = "fictif", decoyPinHash = "fictif", biometricUnlock = true) }
+            .updateLogSections {
+                it.copy(logSectionChoices = choices, pinHash = "fictif", decoyPinHash = "fictif", biometricUnlock = true)
+            }
             .appState()
 
         assertNull(state.settings.pinHash)
         assertNull(state.settings.decoyPinHash)
         assertEquals(false, state.settings.biometricUnlock)
+        assertEquals(choices, state.settings.logSectionChoices)
         assertTrue(state.profiles.isEmpty())
         assertTrue(state.followedPartnerCycles.isEmpty())
         assertTrue(state.logs.any { it.symptoms.isNotEmpty() })
