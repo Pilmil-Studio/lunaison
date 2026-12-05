@@ -197,27 +197,23 @@ internal fun PainMechanismVisual() {
             tr("Mécanisme et leviers d'apaisement", "Mechanism and relief levers", pl = "Mechanizm i sposoby łagodzenia", uk = "Механізм і способи полегшення", es = "Mecanismo y formas de alivio", de = "Mechanismus und Linderung"),
             style = MaterialTheme.typography.titleMedium,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MechanismStep(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 title = tr("1. Prostaglandines", "1. Prostaglandins", pl = "1. Prostaglandyny", uk = "1. Простагландини", es = "1. Prostaglandinas", de = "1. Prostaglandine"),
                 subtitle = tr("Pic au début des règles", "Peak as bleeding starts", pl = "Szczyt na początku", uk = "Пік на початку", es = "Pico al inicio", de = "Spitze zu Beginn"),
                 bg = primary,
                 fg = onPrimary,
             )
             MechanismStep(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 title = tr("2. Contractions", "2. Contractions", pl = "2. Skurcze", uk = "2. Скорочення", es = "2. Contracciones", de = "2. Kontraktionen"),
                 subtitle = tr("Moins d'oxygène local", "Less local blood flow", pl = "Mniej tlenu w mięśniu", uk = "Менше кисню", es = "Menor flujo local", de = "Weniger Durchblutung"),
                 bg = primary,
                 fg = onPrimary,
             )
             MechanismStep(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 title = tr("3. Leviers", "3. Relief", pl = "3. Ulga", uk = "3. Полегшення", es = "3. Alivio", de = "3. Linderung"),
                 subtitle = tr("Chaleur · Mouvement · 4-6 s", "Heat · Movement · 4-6 s", pl = "Ciepło · Ruch · 4-6 s", uk = "Тепло · Рух · 4-6 с", es = "Calor · Movimiento · 4-6 s", de = "Wärme · Bewegung · 4-6 s"),
                 bg = secondary,
