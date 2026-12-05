@@ -7,12 +7,14 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 
 ## Lots
 - [x] Cohérence de durée ancrée et historique, validation des ancrages, tests de régression ajoutés.
+- [x] Conservation de la dispersion historique pour les cycles projetés au-delà de l’ancrage thermique courant.
 - [x] Fenêtre fertile indéterminée selon l’historique, le mode irrégulier, le retard ou l’indice thermique, avec textes dans les six langues.
 - [ ] Relecture native et scientifique de ces textes.
 - [ ] Calibration des intervalles et confiance tenant compte de la dispersion.
 - [ ] Détection des changements persistants, distinction des absences de saisie.
 - [x] Backtesting chronologique des dates de règles, comparaison à la version main.
-- [ ] Rejeu de la détection thermique avec relevés perturbés et des situations de suspension des prévisions.
+- [x] Rejeu journalier avec spotting, mesures thermiques perturbées et entrées futures.
+- [ ] Rejeu des situations de suspension des prévisions et étalonnage des ancrages thermiques.
 - [ ] Explication des prévisions, tendances et symptômes avec couverture minimale.
 - [ ] Revue scientifique, CI Android/iOS et validation appareil.
 

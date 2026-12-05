@@ -3,6 +3,7 @@ package fr.lunaison.core.cycle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
@@ -451,6 +452,41 @@ class TemperatureAnalysisTest {
         assertEquals(12, state.lutealDays)
         assertEquals(2, state.lutealCyclesObserved)
         assertEquals(start.plusDays(14 + 12), state.next.start)
+    }
+
+    @Test
+    fun `l ancrage thermique resserre uniquement la plage des prochaines regles`() {
+        val history = history(26, 34, 24)
+        val today = start.plusDays(20)
+        val plain = known(CycleAnalyzer.analyze(history, null, today))
+        val anchored = known(CycleAnalyzer.analyze(history + temperatures(start, 17), null, today))
+
+        assertTrue(anchored.stats.temperatureAnchored)
+        assertTrue(anchored.next.uncertaintyDays < plain.next.uncertaintyDays)
+        assertEquals(anchored.next, anchored.upcoming(2).first())
+        assertEquals(plain.upcoming(2)[1].uncertaintyDays, anchored.upcoming(2)[1].uncertaintyDays)
+        assertEquals(anchored.next.start.plusDays(plain.stats.cycleLength.toLong()), anchored.upcoming(2)[1].start)
+    }
+
+    @Test
+    fun `le rejeu journalier ignore les saisies futures les traces et les temperatures perturbees`() {
+        val past = history(28, 28, 28)
+        val current = temperatures(start, 14)
+        val spotted = start.plusDays(10)
+        val logs = past + current.map { if (it.date == spotted) it.copy(flow = Flow.SPOTTING) else it } + period(84 + 28)
+
+        val beforeThirdHigh = known(CycleAnalyzer.analyze(logs, null, start.plusDays(16)))
+        val atThirdHigh = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        val disturbed = logs.map {
+            if (it.date == start.plusDays(17)) it.copy(tags = setOf(DayTag.ILLNESS)) else it
+        }
+        val withDisturbance = known(CycleAnalyzer.analyze(disturbed, null, start.plusDays(17)))
+
+        assertEquals(start, atThirdHigh.lastStart)
+        assertEquals(listOf(spotted), atThirdHigh.spotting)
+        assertFalse(beforeThirdHigh.stats.temperatureAnchored)
+        assertTrue(atThirdHigh.stats.temperatureAnchored)
+        assertFalse(withDisturbance.stats.temperatureAnchored)
     }
 
     @Test
