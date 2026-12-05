@@ -73,6 +73,18 @@ class AdaptiveCyclePredictorTest {
     }
 
     @Test
+    fun `une dispersion forte garde une confiance faible meme avec un ancrage`() {
+        val (last, cycles) = cyclesFromLengths(LocalDate(2026, 1, 1), listOf(24, 40, 26, 38))
+        val plain = AdaptiveCyclePredictor.predict(last, cycles)
+        val anchored = AdaptiveCyclePredictor.predict(last, cycles, observedOvulationInCurrentCycle = last.plusDays(16))
+
+        assertEquals(CycleConfig.MAX_SPREAD, plain.spreadDays)
+        assertEquals(Confidence.LOW, plain.confidence)
+        assertEquals(CycleConfig.MIN_SPREAD, anchored.spreadDays)
+        assertEquals(Confidence.LOW, anchored.confidence)
+    }
+
+    @Test
     fun rejectsInvalidThermalAnchorEvenWithoutHistory() {
         val last = LocalDate(2026, 1, 1)
         for (history in listOf(emptyList(), cyclesFromLengths(last.plusDays(-28), listOf(28)).second)) {

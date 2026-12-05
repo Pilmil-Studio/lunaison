@@ -32,10 +32,10 @@ enum class Confidence {
     /** Aucun cycle complet noté : on s'appuie sur les réponses du démarrage. */
     PROVISIONAL,
 
-    /** Un ou deux cycles complets. */
+    /** Historique court ou dispersion qui atteint le plafond de la plage. */
     LOW,
 
-    /** Trois cycles complets ou plus. */
+    /** Au moins trois cycles complets et dispersion en dessous du plafond. */
     GOOD,
 }
 
