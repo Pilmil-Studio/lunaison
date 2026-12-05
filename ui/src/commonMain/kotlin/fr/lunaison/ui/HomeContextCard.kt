@@ -32,9 +32,6 @@ internal sealed interface ContextCard {
     /** Simple rappel : les données ne sont que sur ce téléphone. */
     data object BackupReminder : ContextCard
 
-    /** Retour après quelques jours sans saisie. */
-    data object ReturnWelcome : ContextCard
-
     /** Fiche à découvrir (ou lecture recommandée). */
     data object DiscoverGuide : ContextCard
 }
@@ -43,7 +40,7 @@ internal sealed interface ContextCard {
  * Choisit l'unique carte contextuelle à afficher, ou `null` si rien n'est à montrer. Logique pure.
  *
  * Priorité : alerte de santé, journée difficile, grossesse possible (retard prolongé), retour post-partum,
- * sauvegarde en échec, bilan du cycle, rappel de sauvegarde, retour après absence, fiche à découvrir.
+ * sauvegarde en échec, bilan du cycle, rappel de sauvegarde, fiche à découvrir.
  * Chaque paramètre est déjà filtré par la logique de masquage de sa carte : `alerts` ne contient que les alertes
  * non masquées, `recap` est `null` une fois lu, `backupProblem` et `backupReminder` tiennent compte du « Plus tard ».
  */
@@ -55,7 +52,6 @@ internal fun pickContextCard(
     backupProblem: BackupProblem? = null,
     recap: CycleRecap? = null,
     backupReminder: Boolean = false,
-    returnWelcome: Boolean = false,
     discoverGuide: Boolean = false,
 ): ContextCard? = when {
     alerts.isNotEmpty() -> ContextCard.Alert(alerts.first())
@@ -65,7 +61,6 @@ internal fun pickContextCard(
     backupProblem != null -> ContextCard.BackupFailure(backupProblem)
     recap != null -> ContextCard.Recap(recap)
     backupReminder -> ContextCard.BackupReminder
-    returnWelcome -> ContextCard.ReturnWelcome
     discoverGuide -> ContextCard.DiscoverGuide
     else -> null
 }

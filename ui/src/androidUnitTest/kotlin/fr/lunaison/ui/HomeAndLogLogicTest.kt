@@ -17,23 +17,6 @@ class HomeAndLogLogicTest {
     private val yesterday = LocalDate(2026, 3, 14)
 
     @Test
-    fun `shouldShowReturnWelcomeCard vrai seulement après pause de 10 jours et jour vide`() {
-        val emptyToday = DayLog(date = today)
-        assertTrue(shouldShowReturnWelcomeCard(paused = false, todayLog = emptyToday, daysSinceLastLog = 10))
-        assertTrue(shouldShowReturnWelcomeCard(paused = false, todayLog = emptyToday, daysSinceLastLog = 20))
-        assertFalse(shouldShowReturnWelcomeCard(paused = false, todayLog = emptyToday, daysSinceLastLog = 9))
-        assertFalse(shouldShowReturnWelcomeCard(paused = false, todayLog = emptyToday, daysSinceLastLog = null))
-        assertFalse(shouldShowReturnWelcomeCard(paused = true, todayLog = emptyToday, daysSinceLastLog = 7))
-        assertFalse(
-            shouldShowReturnWelcomeCard(
-                paused = false,
-                todayLog = emptyToday.copy(flow = Flow.LIGHT),
-                daysSinceLastLog = 7,
-            ),
-        )
-    }
-
-    @Test
     fun `shouldShowDifficultDayCard détecte douleur forte`() {
         assertFalse(shouldShowDifficultDayCard(DayLog(date = today)))
         assertFalse(shouldShowDifficultDayCard(DayLog(date = today, pain = Pain.MODERATE, moods = setOf(Mood.CALM))))

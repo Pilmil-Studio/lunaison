@@ -69,9 +69,9 @@ class DiscoverGuideTest {
             irregularCyclesMode = true,
             todayPain = Pain.NONE,
             knownPhase = null,
-            articleLastShown = mapOf("perimenopause" to lastShown),
+            articleLastShown = mapOf("consulter" to lastShown),
         )
-        assertEquals("perimenopause", pick.id)
+        assertEquals("consulter", pick.id)
         assertTrue(pick.isContextual)
     }
 
@@ -112,7 +112,7 @@ class DiscoverGuideTest {
 
     @Test
     fun theGuideFollowsTheSituation() {
-        assertEquals("perimenopause", pickFor(Situation.IRREGULAR).id)
+        assertEquals("consulter", pickFor(Situation.IRREGULAR).id)
         assertEquals("contraception", pickFor(Situation.CONTINUOUS_CONTRACEPTION).id)
         assertEquals("transitions", pickFor(Situation.POSTPARTUM).id)
         assertTrue(pickFor(Situation.IRREGULAR).isContextual)

@@ -28,10 +28,9 @@ class ContextCardTest {
         backupProblem: BackupProblem? = BackupProblem.WRITE_FAILED,
         recap: CycleRecap? = this.recap,
         backupReminder: Boolean = true,
-        returnWelcome: Boolean = true,
         discoverGuide: Boolean = true,
     ) = pickContextCard(
-        alerts, difficultDay, possiblePregnancy, postpartumReturn, backupProblem, recap, backupReminder, returnWelcome, discoverGuide,
+        alerts, difficultDay, possiblePregnancy, postpartumReturn, backupProblem, recap, backupReminder, discoverGuide,
     )
 
     @Test
@@ -81,21 +80,10 @@ class ContextCardTest {
     }
 
     @Test
-    fun `rappel de sauvegarde avant le retour après absence`() {
+    fun `rappel de sauvegarde avant la fiche à découvrir`() {
         assertEquals(
             ContextCard.BackupReminder,
             everything(alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null, backupProblem = null, recap = null),
-        )
-    }
-
-    @Test
-    fun `retour après absence avant la fiche à découvrir`() {
-        assertEquals(
-            ContextCard.ReturnWelcome,
-            everything(
-                alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null,
-                backupProblem = null, recap = null, backupReminder = false,
-            ),
         )
     }
 
@@ -105,7 +93,7 @@ class ContextCardTest {
             ContextCard.DiscoverGuide,
             everything(
                 alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null,
-                backupProblem = null, recap = null, backupReminder = false, returnWelcome = false,
+                backupProblem = null, recap = null, backupReminder = false,
             ),
         )
     }
@@ -116,17 +104,17 @@ class ContextCardTest {
         assertNull(
             everything(
                 alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null,
-                backupProblem = null, recap = null, backupReminder = false, returnWelcome = false, discoverGuide = false,
+                backupProblem = null, recap = null, backupReminder = false, discoverGuide = false,
             ),
         )
     }
 
     @Test
     fun `une carte masquée laisse la place à la suivante`() {
-        // Bilan lu (recap = null) et rappel reporté (backupReminder = false) : le retour après absence prend la place.
+        // Bilan lu (recap = null) et rappel reporté (backupReminder = false) : la fiche à découvrir prend la place.
         assertEquals(
-            ContextCard.ReturnWelcome,
-            pickContextCard(recap = null, backupReminder = false, returnWelcome = true, discoverGuide = true),
+            ContextCard.DiscoverGuide,
+            pickContextCard(recap = null, backupReminder = false, discoverGuide = true),
         )
     }
 }

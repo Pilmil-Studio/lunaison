@@ -15,6 +15,7 @@
 
 - **En cours — audit de lisibilité** : terminer et relire les lots de refonte de l'accueil, du vocabulaire, de la situation de la personne, des réglages et de la saisie personnalisable (PR #54 à #57). Vérifier que les migrations et les sauvegardes restent compatibles avant fusion.
 - Faire tester les parcours essentiels par des personnes aux profils variés : première utilisation, historique importé, cycles irréguliers, jeune utilisatrice, grossesse/post-partum et usage avec plusieurs profils.
+- Associer des utilisatrices concernées à la relecture des parcours. Observer si les libellés les aident à choisir leur suivi, à reprendre après une interruption et à comprendre les suggestions de lecture.
 - La démonstration accessible depuis l’accueil initial et les réglages propose trois historiques fictifs. L’accueil, le calendrier, l’analyse et la saisie y fonctionnent avec une session en mémoire qui se ferme en arrière-plan. Vérifier les transitions et la lisibilité sur appareil (#65, #79).
 - Garder une action principale évidente sur l'accueil : noter la journée ou déclarer le début des règles. N'afficher les informations contextuelles qu'en fonction de leur utilité et sans créer de cartes redondantes.
 - Maintenir une saisie courte par défaut : règles et douleur accessibles immédiatement ; sections avancées activables, personnalisables et jamais masquées si elles contiennent déjà une donnée.
