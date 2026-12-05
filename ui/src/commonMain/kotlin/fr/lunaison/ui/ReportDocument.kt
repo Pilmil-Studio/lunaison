@@ -114,11 +114,12 @@ fun buildReportDocument(
     profileName: String? = null,
 ): ReportDocument {
     val overview = report.overview
+    val recordedBleeding = report.recordedBleeding
     val pregnancyStatus = report.pregnancy
     val period = ReportText.last90Days()
 
     val tiles = buildList {
-        if (!report.predictionsPaused) {
+        if (!report.predictionsPaused && recordedBleeding == null) {
             add(
                 ReportTile(
                     report.dayOfCycle.toString(),
@@ -133,7 +134,13 @@ fun buildReportDocument(
                 ),
             )
         }
-        add(ReportTile(Format.dayMonth(report.lastPeriodStart), ReportText.lastPeriodStart()))
+        if (recordedBleeding == null) {
+            add(ReportTile(Format.dayMonth(report.lastPeriodStart), ReportText.lastPeriodStart()))
+        } else {
+            recordedBleeding.periods.lastOrNull()?.let { period ->
+                add(ReportTile(Format.dayMonthYear(period.start), ReportText.lastPeriodStart()))
+            }
+        }
         if (ReportSection.OVERVIEW in sections && overview != null) {
             add(
                 ReportTile(
@@ -181,7 +188,17 @@ fun buildReportDocument(
     val parts = ReportSection.entries.filter { it in sections }.mapNotNull { section ->
         when (section) {
             ReportSection.OVERVIEW -> overviewPart(overview)
-            ReportSection.CYCLES_HISTORY -> cyclesHistoryPart(overview)
+            ReportSection.CYCLES_HISTORY -> recordedBleeding?.let { history ->
+                ReportPart(
+                    section,
+                    RecordedBleedingText.title(),
+                    listOf(
+                        ReportBlock.Paragraph(RecordedBleedingText.coverage(history)),
+                        ReportBlock.Bullets(RecordedBleedingText.details(history) + RecordedBleedingText.periodLines(history)),
+                        ReportBlock.Paragraph(RecordedBleedingText.note(), muted = true),
+                    ),
+                )
+            } ?: cyclesHistoryPart(overview)
             ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(logsLast90Days, period)
             ReportSection.SYMPTOMS_AND_MOODS -> symptomsPart(report)
             ReportSection.MEDICATIONS -> medicationsPart(medicationLabel, logsLast90Days, period)
@@ -200,7 +217,7 @@ fun buildReportDocument(
         .map { section -> ReportCategoryBadge(section, section.label, section in shown) }
 
     val loggedDays = logsLast90Days.size
-    val earlyTracking = if (overview == null || parts.isEmpty()) {
+    val earlyTracking = if (recordedBleeding == null && (overview == null || parts.isEmpty())) {
         ReportEarlyTracking(
             title = tr(
                 fr = "Début de suivi",
@@ -224,7 +241,9 @@ fun buildReportDocument(
     }
 
     val references = buildList {
-        if (ReportSection.OVERVIEW in shown || ReportSection.CYCLES_HISTORY in shown) {
+        if (ReportSection.CYCLES_HISTORY in shown && recordedBleeding != null) {
+            add(Sources.FIGO_2023.label)
+        } else if (ReportSection.OVERVIEW in shown || ReportSection.CYCLES_HISTORY in shown) {
             add(Sources.FIGO_2018.label)
             add(Sources.ACOG_ADOLESCENTS_2015.label)
         }

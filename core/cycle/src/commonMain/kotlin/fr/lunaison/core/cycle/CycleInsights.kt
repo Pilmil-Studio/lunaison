@@ -73,6 +73,7 @@ data class HealthReport(
     val pregnancy: PregnancyStatus? = null,
     /** Prévisions en pause (grossesse, attente du retour des règles) : le jour du cycle n'est pas présenté. */
     val predictionsPaused: Boolean = false,
+    val recordedBleeding: RecordedBleeding? = null,
 )
 
 /**

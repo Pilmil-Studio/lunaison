@@ -80,12 +80,12 @@ enum class AlertKind(val articleId: String) {
             de = "Stark schwankende Zyklen",
         )
         NO_PERIOD -> tr(
-            fr = "Pas de règles depuis plus de trois mois",
-            en = "No period for more than three months",
-            pl = "Brak miesiączki od ponad trzech miesięcy",
-            uk = "Немає менструації понад три місяці",
-            es = "Sin regla desde hace más de tres meses",
-            de = "Seit mehr als drei Monaten keine Periode",
+            fr = "Aucune règle notée depuis plus de 90 jours",
+            en = "No period logged for more than 90 days",
+            pl = "Od ponad 90 dni nie zapisano miesiączki",
+            uk = "Понад 90 днів не записано місячних",
+            es = "Ninguna regla anotada desde hace más de 90 días",
+            de = "Seit über 90 Tagen keine Periode eingetragen",
         )
         SPOTTING -> tr(
             fr = "Des saignements entre les règles",

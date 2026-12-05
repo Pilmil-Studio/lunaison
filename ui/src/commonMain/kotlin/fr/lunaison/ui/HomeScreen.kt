@@ -96,6 +96,7 @@ fun HomeScreen(
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
     val paused = state.settings.pausePredictions
+    val recordedBleeding = state.recordedBleeding
     val followedList = state.followedPartnerCycles
     var selectedProfileIndex by rememberSaveable { mutableStateOf(-1) }
     var showPartnerScanner by rememberSaveable { mutableStateOf(false) }
@@ -397,6 +398,7 @@ fun HomeScreen(
                             }
                         }
                     }
+                    recordedBleeding != null -> RecordedBleedingCard(recordedBleeding, onHistory = onInsights)
                     cycle is CycleState.Unknown -> LunaCard(featured = true) {
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
@@ -431,7 +433,7 @@ fun HomeScreen(
                 val known = cycle as? CycleState.Known
                 val inPeriod = known?.inPeriod == true
                 val canStartPeriod = !paused && !inPeriod && todayLog.flow?.isBleeding != true
-                val periodIsMain = canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
+                val periodIsMain = recordedBleeding == null && canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
                 val haptics = rememberHaptics()
                 val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
                 val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
@@ -470,10 +472,10 @@ fun HomeScreen(
             val contextCard = pickContextCard(
                 alerts = state.alerts,
                 difficultDay = shouldShowDifficultDayCard(todayLog),
-                possiblePregnancy = !paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true,
+                possiblePregnancy = recordedBleeding == null && !paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true,
                 postpartumReturn = postpartumReturn,
                 backupProblem = BackupReminder.problemToShow(backupStatus),
-                recap = state.recap,
+                recap = state.recap.takeIf { recordedBleeding == null },
                 backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
                 returnWelcome = shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = lastLoggedDate?.daysTo(state.today)),
                 discoverGuide = true,
@@ -512,7 +514,7 @@ fun HomeScreen(
             }
 
             // Étage 4 : le contenu de la phase, puis le partage (réservé aux adultes).
-            if (!paused && cycle is CycleState.Known) {
+            if (recordedBleeding == null && !paused && cycle is CycleState.Known) {
                 val pages = listOf(
                     tr("Ma phase", "My phase", pl = "Moja faza", uk = "Моя фаза", es = "Mi fase", de = "Meine Phase"),
                     tr("À venir", "Coming up", pl = "Wkrótce", uk = "Незабаром", es = "Próximos días", de = "Demnächst"),

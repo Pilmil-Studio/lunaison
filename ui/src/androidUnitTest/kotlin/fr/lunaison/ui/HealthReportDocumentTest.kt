@@ -5,9 +5,11 @@ import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.CycleRecord
 import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.cycle.PregnancyCalculator
+import fr.lunaison.core.cycle.RecordedBleeding
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Language
 import fr.lunaison.core.model.MedicationKind
@@ -28,6 +30,23 @@ import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 
 class HealthReportDocumentTest {
+
+    @Test
+    fun bleedingDiaryExportKeepsLongIntervalsAndRespectsTheSectionChoice() {
+        val today = LocalDate(2026, 12, 5)
+        val history = RecordedBleeding.summarize(
+            listOf(DayLog(LocalDate(2026, 6, 10), flow = Flow.LIGHT), DayLog(LocalDate(2026, 10, 10), flow = Flow.HEAVY)),
+            today,
+        )
+        val report = report(withOverview = false).copy(generatedOn = today, recordedBleeding = history)
+        val document = buildReportDocument(report, "", emptyList(), setOf(ReportSection.CYCLES_HISTORY))
+        val section = document.parts.single()
+
+        assertEquals(ReportSection.CYCLES_HISTORY, section.section)
+        assertTrue(section.blocks.filterIsInstance<ReportBlock.Bullets>().flatMap { it.items }.any { "122 jours" in it })
+        assertNull(document.earlyTracking)
+        assertTrue(buildReportDocument(report, "", emptyList(), emptySet()).parts.isEmpty())
+    }
 
     private val original = Locale.getDefault()
 

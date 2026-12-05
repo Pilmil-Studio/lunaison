@@ -51,17 +51,21 @@ fun InsightsScreen(
     Page {
         PageTitle(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onBack = onBack)
 
-        if (cycle == null || overview == null) {
+        val recordedBleeding = state.recordedBleeding
+        if (recordedBleeding != null) {
+            RecordedBleedingCard(recordedBleeding)
+        } else if (cycle == null || overview == null) {
             LunaCard { Text(InsightTexts.NOTHING_YET, style = MaterialTheme.typography.bodyMedium) }
             Muted(InsightTexts.HOW_IT_WORKS)
             return@Page
         }
 
-        if (onHealthReport != null) LunaButton(
+        if (cycle != null && onHealthReport != null) LunaButton(
             tr("Bilan de santé pour un soignant", "Health report for a clinician", pl = "Raport medyczny dla personelu medycznego", uk = "Медичний звіт для медичного працівника", es = "Informe médico para el profesional sanitario", de = "Arztbericht für medizinisches Fachpersonal"),
             onClick = onHealthReport,
             style = LunaButtonStyle.Outlined,
         )
+        if (recordedBleeding != null || cycle == null || overview == null) return@Page
 
         SectionTitle(tr("Durée de vos cycles", "Length of your cycles", pl = "Długość Twoich cykli", uk = "Тривалість ваших циклів", es = "Duración de tus ciclos", de = "Länge deiner Zyklen"))
         LunaCard {
