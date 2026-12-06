@@ -104,6 +104,7 @@ fun HealthReportScreen(
                     overview = null,
                     phasePatterns = emptyList(),
                     recordedBleeding = state.recordedBleeding,
+                    recordedMarkers = state.recordedBleeding.markers(ageGroup),
                     alerts = state.alerts,
                 )
                 else -> base
@@ -269,7 +270,7 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.CYCLES_HISTORY in selectedSections && recordedBleeding != null) {
-            RecordedBleedingCard(recordedBleeding)
+            RecordedBleedingCard(recordedBleeding, markers = report.recordedMarkers)
         } else if (ReportSection.CYCLES_HISTORY in selectedSections && overview != null) {
             SectionTitle(ReportText.cyclesHistoryTitle())
             LunaCard {

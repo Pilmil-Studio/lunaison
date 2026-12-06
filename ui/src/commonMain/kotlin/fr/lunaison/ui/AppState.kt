@@ -7,6 +7,7 @@ import fr.lunaison.core.cycle.CycleAnalyzer
 import fr.lunaison.core.cycle.CycleInsights
 import fr.lunaison.core.cycle.CycleRecap
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.IrregularCycleGuide
 import fr.lunaison.core.cycle.RecordedBleeding
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
@@ -36,6 +37,8 @@ data class AppState(
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: String = Profile.MAIN_ID,
     val recordedBleeding: RecordedBleeding? = null,
+    /** Aide quotidienne du mode irrégulier, présente avec [recordedBleeding]. */
+    val irregularGuide: IrregularCycleGuide? = null,
 ) {
     /**
      * Le cycle à projeter (phase, prévisions, fenêtre fertile) : rien pendant la pause des prévisions, qui couvre
@@ -103,7 +106,11 @@ data class AppState(
             } else {
                 null
             }
-            return AppState(today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, profiles, activeProfileId, recordedBleeding)
+            val irregularGuide = recordedBleeding?.let { IrregularCycleGuide.build(logs, today) }
+            return AppState(
+                today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, profiles, activeProfileId,
+                recordedBleeding, irregularGuide,
+            )
         }
     }
 }

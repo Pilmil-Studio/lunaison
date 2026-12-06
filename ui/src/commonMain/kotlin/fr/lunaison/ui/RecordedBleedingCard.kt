@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import fr.lunaison.core.cycle.CycleMarkers
+import fr.lunaison.core.cycle.IrregularCycleGuide
 import fr.lunaison.core.cycle.RecordedBleeding
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.model.tr
@@ -94,8 +96,18 @@ internal object RecordedBleedingText {
         }.ifEmpty { listOf(noPeriodStart()) }
 }
 
+/**
+ * Journal des saignements du mode irrégulier. Avec [onHistory] (accueil) : l'essentiel et l'aide du jour ([guide]).
+ * Sans (bilan, historique) : le détail et, avec [markers], les repères pour une consultation.
+ */
 @Composable
-internal fun RecordedBleedingCard(history: RecordedBleeding, onHistory: (() -> Unit)? = null) {
+internal fun RecordedBleedingCard(
+    history: RecordedBleeding,
+    guide: IrregularCycleGuide? = null,
+    markers: CycleMarkers? = null,
+    adult: Boolean = true,
+    onHistory: (() -> Unit)? = null,
+) {
     LunaCard(featured = onHistory != null) {
         Text(RecordedBleedingText.title(), style = MaterialTheme.typography.titleLarge)
         Text(RecordedBleedingText.coverage(history), style = MaterialTheme.typography.bodySmall)
@@ -105,10 +117,18 @@ internal fun RecordedBleedingCard(history: RecordedBleeding, onHistory: (() -> U
         } else {
             Text(RecordedBleedingText.latestStart(history))
             RecordedBleedingText.intervalRange(history)?.let { Text(it) }
+            if (guide != null) {
+                IrregularCycleText.homeLines(guide, adult).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                if (guide.observedRange != null) Muted(IrregularCycleText.rangeNote())
+            }
             TextButton(onClick = onHistory) {
                 Text(tr("Voir mon historique", "View my history", pl = "Zobacz historię", uk = "Переглянути історію", es = "Ver mi historial", de = "Verlauf ansehen"))
             }
         }
         Muted(RecordedBleedingText.note())
+        if (onHistory == null && markers != null) {
+            Text(IrregularCycleText.markersTitle(), style = MaterialTheme.typography.titleSmall)
+            IrregularCycleText.markerBlock(markers).forEach { Bullet(it) }
+        }
     }
 }

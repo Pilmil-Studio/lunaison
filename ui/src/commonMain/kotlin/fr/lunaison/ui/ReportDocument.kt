@@ -196,7 +196,12 @@ fun buildReportDocument(
                         ReportBlock.Paragraph(RecordedBleedingText.coverage(history)),
                         ReportBlock.Bullets(RecordedBleedingText.details(history) + RecordedBleedingText.periodLines(history)),
                         ReportBlock.Paragraph(RecordedBleedingText.note(), muted = true),
-                    ),
+                    ) + report.recordedMarkers?.let { markers ->
+                        listOf(
+                            ReportBlock.Paragraph(IrregularCycleText.markersTitle()),
+                            ReportBlock.Bullets(IrregularCycleText.markerBlock(markers)),
+                        )
+                    }.orEmpty(),
                 )
             } ?: cyclesHistoryPart(overview)
             ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(logsLast90Days, period)
@@ -243,6 +248,10 @@ fun buildReportDocument(
     val references = buildList {
         if (ReportSection.CYCLES_HISTORY in shown && recordedBleeding != null) {
             add(Sources.FIGO_2023.label)
+            if (report.recordedMarkers != null) {
+                add(Sources.FIGO_2018.label)
+                add(Sources.ACOG_ADOLESCENTS_2015.label)
+            }
         } else if (ReportSection.OVERVIEW in shown || ReportSection.CYCLES_HISTORY in shown) {
             add(Sources.FIGO_2018.label)
             add(Sources.ACOG_ADOLESCENTS_2015.label)
