@@ -7,5 +7,6 @@
 - En mode cycles irréguliers, l’accueil, l’analyse et le bilan de santé présentent un journal des saignements avec les écarts entre débuts notés, le flux saisi et les journées renseignées.
 - Le mode cycles irréguliers masque la fenêtre fertile pour tous les écrans, rappels et widgets, sans dépendre de chaque appelant.
 - Les données du leurre dépendent du code leurre de chaque téléphone ; la démonstration utilise ses propres historiques et reste proposée dans le leurre, dont l’écran de réglages ne se distingue plus.
+- À très grande taille de police, la barre de navigation n’affiche que le libellé de l’onglet actif ; les autres gardent un nom pour les lecteurs d’écran.
 - L’accueil donne accès à la saisie et au calendrier à tout moment. Les réglages expliquent chaque option de suivi à partir de son effet dans l’application.
 - La démonstration propose trois historiques fictifs depuis l’accueil initial ou les réglages. Elle permet de parcourir le calendrier et l’analyse, et de tester la saisie dans une session temporaire.
