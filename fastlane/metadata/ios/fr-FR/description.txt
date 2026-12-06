@@ -1,0 +1,23 @@
+Lunaison est une application de suivi du cycle menstruel et des symptômes intimes, conçue pour toutes les personnes menstruées (adolescentes, adultes, péri-ménopause). Lunaison n'est ni un dispositif médical ni une méthode de contraception.
+
+Aucun compte, aucune donnée envoyée, aucune connexion réseau : tout reste sur votre téléphone. Le code est ouvert. La date des prochaines règles est estimée à partir de la médiane de vos derniers cycles et affichée sous forme de fourchette, pas de date unique.
+
+Libre (MPL-2.0), gratuite, sans publicité, sans inscription et 100 % hors-ligne : Lunaison ne dispose d'aucune permission réseau dans son manifeste mobile. Vos données gynécologiques et intimes sont stockées exclusivement sur votre téléphone et ne sont jamais transmises à aucun serveur.
+
+CALENDRIER ET SUIVI PHYSIOLOGIQUE
+• Calendrier menstruel avec phases du cycle : règles, phase folliculaire, ovulation estimée, phase lutéale.
+• Saisie quotidienne des symptômes : flux, douleurs, glaire cervicale, humeur, sommeil, énergie, transit.
+• Schéma interactif de l'appareil reproducteur : explorez l'anatomie utérine et ovarienne et déplacez la glissière du cycle (J1 à J28) pour observer l'épaississement de l'endomètre, la maturation folliculaire, l'ovulation et l'involution du corps jaune.
+• Moteur de corrélation symptomatique : détection objective des régularités entre vos phases cycliques et vos symptômes récurrents.
+
+PÉDAGOGIE MÉDICALE ET ÉDUCATION
+• Fiches courtes, rigoureuses et sourcées (ACOG, ESHRE, FIGO, Inserm) pour comprendre son corps sans métaphores infantilisantes.
+• Repères physiologiques clairs sur la variabilité naturelle du cycle chez l'adolescente (21 à 45 jours selon l'ACOG 2015).
+• Guide d'information et signaux d'alerte sur l'endométriose et les douleurs invalidantes.
+
+RESPECT ABSOLU DE LA VIE PRIVÉE
+• Aucune collecte de données, aucun traceur, aucun identifiant publicitaire.
+• Export CSV et sauvegarde chiffrée complète (mobile).
+• Fonctionne intégralement sans connexion Internet.
+
+Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
