@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class AdaptiveCycleBacktestTest {
 
@@ -46,6 +47,13 @@ class AdaptiveCycleBacktestTest {
                 assertEquals(8 * (32 - scenario.missingStarts.size), samples.size)
                 val score = summarize(samples)
                 println("$dataset / ${scenario.description} / n=${samples.size} / $score")
+                // Seuils fixés sur le jeu de réglage avec une marge ; vérifiés sur le jeu de validation seulement.
+                // Ce sont des garde-fous contre les régressions, pas une validation clinique.
+                if (dataset == "validation") {
+                    assertTrue(score.meanAbsoluteError <= scenario.maxMeanAbsoluteError, "${scenario.description} : MAE $score")
+                    assertTrue(score.coverage >= scenario.minCoverage, "${scenario.description} : couverture $score")
+                    assertTrue(score.meanIntervalWidth <= scenario.maxMeanWidth, "${scenario.description} : largeur $score")
+                }
             }
         }
     }
@@ -98,12 +106,18 @@ class AdaptiveCycleBacktestTest {
         val meanIntervalWidth: Double,
     )
 
-    private enum class Scenario(val description: String, val missingStarts: Set<Int> = emptySet()) {
-        REGULAR("régulier"),
-        IRREGULAR("irrégulier"),
-        SUSTAINED_CHANGE("rupture durable"),
-        ISOLATED_OUTLIER("atypique isolé"),
-        MISSING_STARTS("données manquantes", setOf(7, 14, 21, 28));
+    private enum class Scenario(
+        val description: String,
+        val maxMeanAbsoluteError: Double,
+        val minCoverage: Double,
+        val maxMeanWidth: Double,
+        val missingStarts: Set<Int> = emptySet(),
+    ) {
+        REGULAR("régulier", maxMeanAbsoluteError = 1.6, minCoverage = 0.95, maxMeanWidth = 7.0),
+        IRREGULAR("irrégulier", maxMeanAbsoluteError = 5.5, minCoverage = 0.55, maxMeanWidth = 13.0),
+        SUSTAINED_CHANGE("rupture durable", maxMeanAbsoluteError = 3.5, minCoverage = 0.7, maxMeanWidth = 9.0),
+        ISOLATED_OUTLIER("atypique isolé", maxMeanAbsoluteError = 2.2, minCoverage = 0.9, maxMeanWidth = 8.0),
+        MISSING_STARTS("données manquantes", maxMeanAbsoluteError = 1.8, minCoverage = 0.95, maxMeanWidth = 13.0, missingStarts = setOf(7, 14, 21, 28));
 
         fun length(typicalLength: Int, index: Int, random: Random): Int = when (this) {
             REGULAR, MISSING_STARTS -> typicalLength + random.nextInt(-2, 3)
