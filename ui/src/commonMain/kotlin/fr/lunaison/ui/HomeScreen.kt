@@ -398,7 +398,12 @@ fun HomeScreen(
                             }
                         }
                     }
-                    recordedBleeding != null -> RecordedBleedingCard(recordedBleeding, onHistory = onInsights)
+                    recordedBleeding != null -> RecordedBleedingCard(
+                        recordedBleeding,
+                        guide = state.irregularGuide,
+                        adult = state.settings.isAdult,
+                        onHistory = onInsights,
+                    )
                     cycle is CycleState.Unknown -> LunaCard(featured = true) {
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),

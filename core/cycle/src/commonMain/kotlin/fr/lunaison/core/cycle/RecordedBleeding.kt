@@ -1,5 +1,6 @@
 package fr.lunaison.core.cycle
 
+import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.Pain
@@ -17,6 +18,13 @@ data class RecordedBleeding(
     val spottingDays: Int,
     val bothersomePainDays: Int,
 ) {
+    /** Intervalles et durées du journal rapportés aux repères cliniques de l'âge, null sans intervalle noté. */
+    fun markers(ageGroup: AgeGroup): CycleMarkers? = CycleMarkers.of(
+        intervals = periods.mapNotNull { it.intervalSincePreviousStart },
+        bleedingDays = periods.map { it.bleedingDays },
+        ageGroup = ageGroup,
+    )
+
     companion object {
         fun summarize(logs: List<DayLog>, today: LocalDate): RecordedBleeding {
             val from = today.minusMonths(6)

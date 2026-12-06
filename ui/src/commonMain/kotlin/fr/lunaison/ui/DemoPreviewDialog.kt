@@ -114,7 +114,7 @@ internal fun DemoPreviewDialog(today: LocalDate, onDismiss: () -> Unit) {
                                     ))
                                     val diary = state.recordedBleeding
                                     if (diary != null) {
-                                        RecordedBleedingCard(diary, onHistory = { tab = DemoTab.INSIGHTS })
+                                        RecordedBleedingCard(diary, guide = state.irregularGuide, onHistory = { tab = DemoTab.INSIGHTS })
                                     } else {
                                         state.predictedKnown?.let { cycle ->
                                             LunaCard {

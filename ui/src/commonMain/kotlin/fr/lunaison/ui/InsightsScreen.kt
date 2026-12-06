@@ -53,7 +53,7 @@ fun InsightsScreen(
 
         val recordedBleeding = state.recordedBleeding
         if (recordedBleeding != null) {
-            RecordedBleedingCard(recordedBleeding)
+            RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))
         } else if (cycle == null || overview == null) {
             LunaCard { Text(InsightTexts.NOTHING_YET, style = MaterialTheme.typography.bodyMedium) }
             Muted(InsightTexts.HOW_IT_WORKS)
