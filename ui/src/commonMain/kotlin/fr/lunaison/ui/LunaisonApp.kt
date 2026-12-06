@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +106,9 @@ private enum class Tab(
 
     val label: String get() = tr(fr, en, pl, uk, es, de)
 }
+
+/** Échelle de police à partir de laquelle seuls les libellés de l'onglet actif restent affichés. */
+private const val LARGE_FONT_SCALE = 1.3f
 
 /** Respecte la taille de police choisie, avec deux lignes si nécessaire. */
 @Composable
@@ -585,13 +589,16 @@ private fun MainScaffold(
                     containerColor = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.semantics { contentDescription = navLabel },
                 ) {
+                    // La barre garde une hauteur fixe : à très grande police, deux lignes sous chaque icône seraient
+                    // coupées. Seul l'onglet actif garde alors son libellé ; les autres gardent un nom pour les lecteurs d'écran.
+                    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = { navController.openTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            icon = { Icon(tab.icon, contentDescription = if (largeText) tab.label else null) },
                             label = { TabLabel(tab.label) },
-                            alwaysShowLabel = true,
+                            alwaysShowLabel = !largeText,
                         )
                     }
                 }
