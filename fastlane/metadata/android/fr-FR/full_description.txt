@@ -6,9 +6,11 @@ Libre (MPL-2.0), gratuite, sans publicité, sans inscription et 100 % hors-ligne
 
 CALENDRIER ET SUIVI PHYSIOLOGIQUE
 • Calendrier menstruel avec phases du cycle : règles, phase folliculaire, ovulation estimée, phase lutéale.
-• Saisie quotidienne des symptômes : flux, douleurs, glaire cervicale, humeur, sommeil, énergie, transit.
+• Saisie quotidienne adaptée à votre situation : flux, douleurs (décrites par leur impact), symptômes (dont douleur pelvienne, endométriose, péri-ménopause), humeur, glaire, contraception, traitements et tags de contexte du jour.
+• Mode grossesse, post-partum, péri-ménopause, SOPK et cycles irréguliers : prédictions élargies ou mises en pause sans alerte de retard.
+• Jusqu'à 6 profils distincts sur un même téléphone.
 • Schéma interactif de l'appareil reproducteur : explorez l'anatomie utérine et ovarienne et déplacez la glissière du cycle (J1 à J28) pour observer l'épaississement de l'endomètre, la maturation folliculaire, l'ovulation et l'involution du corps jaune.
-• Moteur de corrélation symptomatique : détection objective des régularités entre vos phases cycliques et vos symptômes récurrents.
+• Rapport médical PDF (1 page) : durée médiane et régularité des 6 derniers cycles (repères FIGO/ACOG) et indicateurs 90 jours (les 5 « D ») prêts pour un rendez-vous médical.
 
 PÉDAGOGIE MÉDICALE ET ÉDUCATION
 • Fiches courtes, rigoureuses et sourcées (ACOG, ESHRE, FIGO, Inserm) pour comprendre son corps sans métaphores infantilisantes.
@@ -17,7 +19,10 @@ PÉDAGOGIE MÉDICALE ET ÉDUCATION
 
 RESPECT ABSOLU DE LA VIE PRIVÉE
 • Aucune collecte de données, aucun traceur, aucun identifiant publicitaire.
-• Export CSV et sauvegarde chiffrée complète (Android).
+• Verrouillage par code PIN, code PIN leurre (données fictives) et code d'effacement rapide.
+• Partage partenaire sans serveur par QR code hors ligne ou message.
+• Import local (avec aperçu préalable) depuis Period Calendar, Clue, Health Connect ou CSV Lunaison, et sauvegarde chiffrée (.pilmil).
+• Interface disponible en 6 langues.
 • Fonctionne intégralement sans connexion Internet.
 
 Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
