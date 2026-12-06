@@ -202,7 +202,7 @@ internal fun ringDescription(cycle: CycleState.Known, showFertility: Boolean, ir
         cycle.daysLate > 0 -> parts += Format.nextPeriod(cycle)
         else -> {
             parts += rangeSentence(cycle)
-            if (showFertility) parts += Format.fertileWindow(cycle)
+            if (showFertility) Format.fertileWindow(cycle)?.let { parts += it }
         }
     }
     if (irregular) {

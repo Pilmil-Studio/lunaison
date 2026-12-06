@@ -65,7 +65,7 @@ abstract class MarketingScreens(private val locale: Locale) {
     @Test
     fun captures() {
         val state = Sample.state()
-        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}) }
+        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }

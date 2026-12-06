@@ -37,8 +37,8 @@ import fr.lunaison.core.model.tr
 fun InsightsScreen(
     state: AppState,
     onBack: () -> Unit,
-    onArticle: (String) -> Unit,
-    onHealthReport: () -> Unit = {},
+    onArticle: ((String) -> Unit)?,
+    onHealthReport: (() -> Unit)? = {},
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
@@ -51,23 +51,27 @@ fun InsightsScreen(
     Page {
         PageTitle(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onBack = onBack)
 
-        if (cycle == null || overview == null) {
+        val recordedBleeding = state.recordedBleeding
+        if (recordedBleeding != null) {
+            RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))
+        } else if (cycle == null || overview == null) {
             LunaCard { Text(InsightTexts.NOTHING_YET, style = MaterialTheme.typography.bodyMedium) }
             Muted(InsightTexts.HOW_IT_WORKS)
             return@Page
         }
 
-        LunaButton(
+        if (cycle != null && onHealthReport != null) LunaButton(
             tr("Bilan de santé pour un soignant", "Health report for a clinician", pl = "Raport medyczny dla personelu medycznego", uk = "Медичний звіт для медичного працівника", es = "Informe médico para el profesional sanitario", de = "Arztbericht für medizinisches Fachpersonal"),
             onClick = onHealthReport,
             style = LunaButtonStyle.Outlined,
         )
+        if (recordedBleeding != null || cycle == null || overview == null) return@Page
 
         SectionTitle(tr("Durée de vos cycles", "Length of your cycles", pl = "Długość Twoich cykli", uk = "Тривалість ваших циклів", es = "Duración de tus ciclos", de = "Länge deiner Zyklen"))
         LunaCard {
             InsightTexts.overviewLines(overview).forEach { Bullet(it) }
             CycleBars(overview)
-            if (!overview.withinReferences) {
+            if (!overview.withinReferences && onArticle != null) {
                 TextButton(onClick = { onArticle("consulter") }) { Text(tr("Quand consulter", "When to see a doctor", pl = "Kiedy udać się do lekarza", uk = "Коли звертатися до лікаря", es = "Cuándo consultar", de = "Wann zum Arzt?")) }
             }
         }
@@ -75,7 +79,7 @@ fun InsightsScreen(
         SectionTitle(tr("Vos prévisions", "Your forecasts", pl = "Twoje prognozy", uk = "Ваші прогнози", es = "Tus previsiones", de = "Deine Vorhersagen"))
         LunaCard {
             Text(InsightTexts.predictionLine(overview), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { onArticle("previsions") }) { Text(tr("Ce que les prévisions peuvent dire", "What predictions can tell you", pl = "Co mówią przewidywania", uk = "Що можуть підказати прогнози", es = "Qué dicen las previsiones", de = "Was Prognosen leisten können")) }
+            if (onArticle != null) TextButton(onClick = { onArticle("previsions") }) { Text(tr("Ce que les prévisions peuvent dire", "What predictions can tell you", pl = "Co mówią przewidywania", uk = "Що можуть підказати прогнози", es = "Qué dicen las previsiones", de = "Was Prognosen leisten können")) }
         }
 
         if (onsets.isNotEmpty()) {
@@ -118,12 +122,12 @@ fun InsightsScreen(
             LunaCard {
                 Text(tr("Jours de douleur gênante ou forte, des règles les plus anciennes aux plus récentes :", "Days of bothersome or severe pain, from the oldest period to the most recent:", pl = "Dni z bólem dokuczliwym lub silnym, od najstarszej do najnowszej miesiączki:", uk = "Дні з помірним або сильним болем, від найдавніших менструацій до найновіших:", es = "Días de dolor molesto o fuerte, de la regla más antigua a la más reciente:", de = "Tage mit mäßigen oder starken Schmerzen, von der ältesten bis zur neuesten Periode:"), style = MaterialTheme.typography.bodyMedium)
                 Text(painful.joinToString("  ·  ") { tr("${Format.dayMonth(it.start)} : ${it.painDays}", "${Format.dayMonth(it.start)}: ${it.painDays}", pl = "${Format.dayMonth(it.start)}: ${it.painDays}", uk = "${Format.dayMonth(it.start)}: ${it.painDays}", es = "${Format.dayMonth(it.start)}: ${it.painDays}", de = "${Format.dayMonth(it.start)}: ${it.painDays}") }, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { onArticle("douleurs") }) { Text(tr("Soulager les douleurs", "Relieving pain", pl = "Łagodzenie bólu miesiączkowego", uk = "Полегшення менструального болю", es = "Aliviar el dolor menstrual", de = "Regelschmerzen lindern")) }
+                if (onArticle != null) TextButton(onClick = { onArticle("douleurs") }) { Text(tr("Soulager les douleurs", "Relieving pain", pl = "Łagodzenie bólu miesiączkowego", uk = "Полегшення менструального болю", es = "Aliviar el dolor menstrual", de = "Regelschmerzen lindern")) }
             }
         }
 
         Muted(InsightTexts.HOW_IT_WORKS)
-        TextButton(onClick = { openLink(context, Links.SOURCES) }) { Text(tr("Comment c'est calculé", "How it is calculated", pl = "Jak to jest obliczane", uk = "Як це обчислюється", es = "Cómo se calcula", de = "So wird es berechnet")) }
+        if (onArticle != null) TextButton(onClick = { openLink(context, Links.SOURCES) }) { Text(tr("Comment c'est calculé", "How it is calculated", pl = "Jak to jest obliczane", uk = "Як це обчислюється", es = "Cómo se calcula", de = "So wird es berechnet")) }
     }
 }
 

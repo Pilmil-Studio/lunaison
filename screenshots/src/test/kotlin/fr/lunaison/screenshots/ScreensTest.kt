@@ -136,11 +136,17 @@ abstract class LocalizedScreens(private val locale: Locale) {
     @Test
     fun captures() {
         val state = Sample.state()
-        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}) }
+        shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
         shot("situation") { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_regles") { HomeScreen(Sample.state(Sample.periodToday), NoActions, { _, _ -> }, {}, {}, {}) }
+        val irregularLogs = listOf(147L, 112L, 12L).flatMap { offset ->
+            val start = Sample.today.minusDays(offset)
+            listOf(DayLog(start, flow = Flow.HEAVY), DayLog(start.plusDays(1), flow = Flow.LIGHT))
+        }
+        val irregular = AppState.compute(irregularLogs, Sample.settings.copy(irregularCyclesMode = true), Sample.today)
+        shot("accueil_irregulier") { HomeScreen(irregular, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
         shot("comprendre") { LearnScreen(onArticle = {}) }

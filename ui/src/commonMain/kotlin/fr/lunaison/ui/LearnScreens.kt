@@ -68,12 +68,9 @@ import fr.lunaison.core.content.RightsSheets
 import fr.lunaison.core.content.Source
 import fr.lunaison.core.content.Sources
 import fr.lunaison.core.cycle.CycleState
-import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
-import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Country
-import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.tr
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -122,45 +119,6 @@ fun LearnScreen(
                     onClick = { selectedCategory = category },
                     label = { Text(category.label) },
                 )
-            }
-        }
-
-        if (selectedCategory == LearnCategory.ALL && state != null) {
-            val contextualIds = buildList {
-                // La fiche liée à la situation passe en premier.
-                situationGuideId(state.settings.situation, state.settings.baseline.ageGroup)?.let { add(it) }
-                val known = state.predictedKnown
-                when (known?.phase) {
-                    Phase.MENSTRUAL -> {
-                        add("douleurs")
-                        add("protections")
-                    }
-                    Phase.LUTEAL -> add("spm")
-                    Phase.FOLLICULAR, Phase.OVULATION -> add(if (state.settings.trackOvulationSigns) "symptothermie" else "cycle")
-                    Phase.LATE -> add("previsions")
-                    null -> add("cycle")
-                }
-                if (state.settings.trackOvulationSigns) add("symptothermie")
-                if (state.settings.pausePredictions || state.settings.baseline.ageGroup == AgeGroup.UNDER_18) add("transitions")
-                if (state.settings.irregularCyclesMode) add("perimenopause")
-                val hasStrongPain = state.logs.takeLast(14).any { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE }
-                if (hasStrongPain) add("endometriose")
-            }.distinct().take(3)
-
-            if (contextualIds.isNotEmpty()) {
-                SectionTitle(
-                    tr(
-                        "Pour vous en ce moment",
-                        "For you right now",
-                        pl = "Dla Ciebie teraz",
-                        uk = "Для вас зараз",
-                        es = "Para ti ahora",
-                        de = "Aktuell für dich",
-                    ),
-                )
-                contextualIds.forEach { id ->
-                    LearnEntryCard(id = id, onArticle = onArticle)
-                }
             }
         }
 
@@ -321,39 +279,6 @@ fun LearnScreen(
         Muted(tr("Ces fiches informent et ne remplacent pas l'avis d'un professionnel de santé.", "These guides inform you and do not replace the advice of a health professional.", pl = "Te artykuły informują i nie zastępują porady osoby z personelu medycznego.", uk = "Ці статті інформують і не замінюють консультацію медичного працівника.", es = "Estas fichas informan y no sustituyen la opinión de un profesional sanitario.", de = "Diese Artikel informieren und ersetzen nicht die Einschätzung von medizinischem Fachpersonal."))
     }
 }
-@Composable
-private fun LearnEntryCard(id: String, onArticle: (String) -> Unit) {
-    Articles.byId(id)?.let { article ->
-        ArticleCard(article, onArticle)
-        return
-    }
-    when (id) {
-        "contraception" -> LunaCard(modifier = Modifier.clickable(role = Role.Button) { onArticle("contraception") }) {
-            Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
-            Text(
-                contraceptionGuideSummary(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        "endometriose" -> LunaCard(modifier = Modifier.clickable(role = Role.Button) { onArticle("endometriose") }) {
-            Text(tr("Endométriose & douleurs pelviennes", "Endometriosis & pelvic pain", pl = "Endometrioza i ból miednicy", uk = "Ендометріоз і тазовий біль", es = "Endometriosis y dolor pélvico", de = "Endometriose und Beckenschmerzen"), style = MaterialTheme.typography.titleMedium)
-            Text(
-                tr("Comprendre les signaux d'alerte (les 5 « D »), le diagnostic et les pistes de soulagement au quotidien.", "Understand warning signs (the 5 'Ds'), diagnosis and everyday relief options.", pl = "Zrozumieć sygnały alarmowe (5 „D”), diagnostykę i sposoby łagodzenia dolegliwości na co dzień.", uk = "Розуміння тривожних сигналів (5 «Д»), діагностики та способів полегшення в повсякденному житті.", es = "Comprender las señales de alerta (las 5 «D»), el diagnóstico y las vías de alivio en el día a día.", de = "Warnzeichen (die 5 „D“), Diagnose und Wege zur Linderung im Alltag verstehen."),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        "perimenopause" -> LunaCard(modifier = Modifier.clickable(role = Role.Button) { onArticle("perimenopause") }) {
-            Text(tr("La périménopause et ses changements", "Perimenopause and its changes", pl = "Perimenopauza i jej zmiany", uk = "Перименопауза та її зміни", es = "La perimenopausia y sus cambios", de = "Die Perimenopause und ihre Veränderungen"), style = MaterialTheme.typography.titleMedium)
-            Text(
-                tr("Cycles irréguliers, bouffées de chaleur, sommeil et transition hormonale expliqués.", "Irregular cycles, hot flashes, sleep and hormonal transition explained.", pl = "Nieregularne cykle, uderzenia gorąca, sen i przejście hormonalne wyjaśnione.", uk = "Нерегулярні цикли, припливи жару, сон і гормональний перехід: пояснення.", es = "Ciclos irregulares, sofocos, sueño y transición hormonal explicados.", de = "Unregelmäßige Zyklen, Hitzewallungen, Schlaf und hormoneller Übergang erklärt."),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 /** Fiches de droits du pays choisi (ou de la région du téléphone), ou une phrase honnête s'il n'y en a pas. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -443,16 +368,15 @@ private fun RightsSection(state: AppState?, actions: Actions?, onArticle: (Strin
 private fun RightsSheetScreen(sheet: RightsSheet, onBack: () -> Unit) {
     val context = rememberPlatformContext()
     val article = sheet.article
+    val contents = rememberGuideContents(article.sections.map { it.heading })
     Page {
         PageTitle(article.title, onBack = onBack)
         Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val name = Country.displayName(sheet.country)
         val date = "${Format.dayMonth(sheet.verifiedOn)} ${sheet.verifiedOn.year}"
         Muted(tr("Valable en $name. Vérifié le $date.", "Applies in $name. Checked on $date.", pl = "Dotyczy: $name. Sprawdzono $date.", uk = "Діє: $name. Перевірено $date.", es = "Válido en $name. Comprobado el $date.", de = "Gilt in $name. Geprüft am $date."))
-        article.sections.forEach { section ->
-            SectionTitle(section.heading)
-            section.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        contents.Menu()
+        contents.Paragraphs(article.sections)
         SectionTitle(tr("Sources", "Sources", pl = "Źródła", uk = "Джерела", es = "Fuentes", de = "Quellen"))
         article.sources.forEach { source ->
             TextButton(onClick = { openLink(context, source.url) }) {
@@ -515,6 +439,9 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
         PageTitle(article.title, onBack = onBack)
         Text(article.summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        val contents = rememberGuideContents(article.sections.map { it.heading })
+        contents.Menu(initiallyExpanded = id == "consulter")
+
         // Schémas visuels pédagogiques intégrés
         when (id) {
             "cycle" -> CycleVisualGuide()
@@ -524,10 +451,7 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
             "symptothermie" -> SymptothermalVisual()
         }
 
-        article.sections.forEach { section ->
-            SectionTitle(section.heading)
-            section.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        contents.Paragraphs(article.sections)
         // Les références ne sont pas dans le texte : un lien discret mène à la page du site qui les détaille.
         if (article.sources.isNotEmpty()) {
             TextButton(onClick = { openLink(context, Links.sourcesOf(article.id)) }) {

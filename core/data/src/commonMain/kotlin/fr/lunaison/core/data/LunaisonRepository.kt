@@ -120,6 +120,9 @@ data class AppSettings(
      * faux pour masquer. Une section absente suit sa valeur par défaut ([defaultLogSections]). Propre à chaque profil.
      */
     val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
+    val showReadingSuggestions: Boolean = true,
+    /** Dernier affichage de chaque suggestion sur l’accueil, indépendamment des lectures ouvertes à la demande. */
+    val suggestionLastShown: Map<String, LocalDate> = emptyMap(),
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -135,7 +138,6 @@ data class AppSettings(
 
     companion object {
         const val ALERT_SNOOZE_DAYS = 60L
-        const val ARTICLE_COOLDOWN_DAYS = 7L
         const val DEFAULT_TAMPON_HOURS = 6
         const val DEFAULT_CUP_HOURS = 6
         const val DEFAULT_PAD_HOURS = 6
@@ -208,6 +210,7 @@ data class AppSettings(
 
 /** Seule source de données de l'appli. Tout reste sur le téléphone. */
 class LunaisonRepository(private val dao: LunaisonDao) {
+    internal val profileRegistry: ProfileDao get() = dao
 
     private val settingsMutex = Mutex()
 
@@ -255,7 +258,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
      */
     suspend fun restoreBackupJson(json: String): BackupRestoreSummary = restoreContent(LunaisonBackup.decode(json))
 
-    internal suspend fun restoreContent(content: BackupContent): BackupRestoreSummary {
+    internal suspend fun restoreContent(content: BackupContent, profiles: List<ProfileEntity>? = null): BackupRestoreSummary {
         settingsMutex.withLock {
             val current = dao.settingsOnce()
             // Une sauvegarde sans réglages ne doit pas effacer ceux du téléphone, ni surtout ses codes PIN.
@@ -265,7 +268,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
                 wipePinHash = current?.wipePinHash,
                 biometricUnlock = current?.biometricUnlock ?: false,
             ) ?: current
-            dao.replaceAll(content.logs, settings)
+            dao.replaceAll(content.logs, settings, profiles)
         }
         return BackupRestoreSummary(daysCount = content.logs.size, settingsRestored = content.settings != null)
     }
@@ -494,12 +497,7 @@ internal fun SettingsEntity.toModel() = AppSettings(
     trackOvulationSigns = trackOvulationSigns,
     irregularCyclesMode = irregularCyclesMode,
     reviewPromptDismissed = reviewPromptDismissed,
-    articleLastShown = articleLastShown.split(",").mapNotNull { pair ->
-        val parts = pair.split("@")
-        val id = parts.getOrNull(0)?.trim()?.takeIf { it.isNotEmpty() }
-        val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (id != null && date != null) id to date else null
-    }.toMap(),
+    articleLastShown = articleLastShown.toArticleDates(),
     pregnancyMode = pregnancyMode,
     pregnancyLmpDate = pregnancyLmpDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     decoyPinHash = decoyPinHash,
@@ -516,6 +514,8 @@ internal fun SettingsEntity.toModel() = AppSettings(
     // Valeur absente ou inconnue : on la déduit des drapeaux, comme pour une base d'avant la version 14.
     situation = Situation.fromName(situation) ?: inferredSituation(),
     logSectionChoices = LogSection.parseChoices(logSections),
+    showReadingSuggestions = showReadingSuggestions,
+    suggestionLastShown = suggestionLastShown.toArticleDates(),
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -545,7 +545,7 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     trackOvulationSigns = trackOvulationSigns,
     irregularCyclesMode = irregularCyclesMode,
     reviewPromptDismissed = reviewPromptDismissed,
-    articleLastShown = articleLastShown.entries.joinToString(",") { "${it.key}@${it.value}" },
+    articleLastShown = articleLastShown.encodeArticleDates(),
     pregnancyMode = pregnancyMode,
     pregnancyLmpDate = pregnancyLmpDate?.toString(),
     decoyPinHash = decoyPinHash,
@@ -561,7 +561,19 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     postpartumReturnDismissed = postpartumReturnDismissed?.toString(),
     situation = situation.name,
     logSections = LogSection.encodeChoices(logSectionChoices),
+    showReadingSuggestions = showReadingSuggestions,
+    suggestionLastShown = suggestionLastShown.encodeArticleDates(),
 )
+
+private fun String.toArticleDates(): Map<String, LocalDate> = split(",").mapNotNull { pair ->
+    val parts = pair.split("@")
+    val id = parts.getOrNull(0)?.trim()?.takeIf { it.isNotEmpty() }
+    val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    if (id != null && date != null) id to date else null
+}.toMap()
+
+private fun Map<String, LocalDate>.encodeArticleDates(): String =
+    entries.joinToString(",") { "${it.key}@${it.value}" }
 
 /** Identifiant de l'énumération, sinon libellé dans l'une des six langues (sans tenir compte de la casse). */
 private fun <T : Enum<T>> parseLabelled(raw: String, entries: List<T>, labels: (T) -> List<String>): T? {

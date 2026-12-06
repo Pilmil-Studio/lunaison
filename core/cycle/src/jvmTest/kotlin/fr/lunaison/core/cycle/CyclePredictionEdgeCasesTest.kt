@@ -61,29 +61,12 @@ class CyclePredictionEdgeCasesTest {
     }
 
     @Test
-    fun `pregnancyOdds couvre tous les niveaux autour de l ovulation et en retard`() {
+    fun `un retard significatif laisse la fenetre indeterminee`() {
         val baseline = Baseline(AgeGroup.ADULT, lastPeriodStart = d0, usualCycleLength = 28, usualPeriodLength = 5)
-        // Jour 1 : en règles -> VERY_LOW
-        val duringPeriod = assertIs<CycleState.Known>(CycleAnalyzer.analyze(emptyList(), baseline, d0.plusDays(1)))
-        assertEquals(PregnancyOdds.VERY_LOW, duringPeriod.todayPregnancyOdds)
-
-        // Cycle connu de 28j : nextStart = d0 + 28, ovulation = d0 + 15
-        val midCycle = assertIs<CycleState.Known>(CycleAnalyzer.analyze(emptyList(), baseline, d0.plusDays(10)))
-        val ovul = midCycle.ovulationDate
-        assertEquals(d0.plusDays(15), ovul)
-
-        assertEquals(PregnancyOdds.LOW, midCycle.pregnancyOdds(ovul.plusDays(-6)))
-        assertEquals(PregnancyOdds.MEDIUM, midCycle.pregnancyOdds(ovul.plusDays(-4)))
-        assertEquals(PregnancyOdds.HIGH, midCycle.pregnancyOdds(ovul.plusDays(-2)))
-        assertEquals(PregnancyOdds.PEAK, midCycle.pregnancyOdds(ovul))
-        assertEquals(PregnancyOdds.PEAK, midCycle.pregnancyOdds(ovul.plusDays(1)))
-        assertEquals(PregnancyOdds.VERY_LOW, midCycle.pregnancyOdds(ovul.plusDays(3)))
-
-        // En retard (au-delà de next.latest = d0 + 28 + 4 = d0 + 32)
         val late = assertIs<CycleState.Known>(CycleAnalyzer.analyze(emptyList(), baseline, d0.plusDays(35)))
-        assertTrue(late.daysLate >= 5)
         assertTrue(late.possiblePregnancyHint)
-        assertEquals(PregnancyOdds.LOW, late.todayPregnancyOdds)
+        assertEquals(FertilityStatus.LATE, late.fertilityStatus)
+        assertNull(late.fertileWindow)
     }
 
     @Test
@@ -96,7 +79,6 @@ class CyclePredictionEdgeCasesTest {
         // J+2 = d0 + 28 = début des règles probables
         assertTrue(forecasts[1].inLikelyPeriod)
         assertEquals(Phase.MENSTRUAL, forecasts[1].phase)
-        assertEquals(PregnancyOdds.VERY_LOW, forecasts[1].odds)
 
         val upcoming = state.upcoming(10)
         assertEquals(10, upcoming.size)

@@ -125,6 +125,16 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
+        // Proposée aussi dans le leurre : son absence trahirait la session. La démonstration ne lit que des données
+        // fictives en mémoire, distinctes de celles du leurre, et n'a accès à aucun dépôt.
+        var showDemo by remember { mutableStateOf(false) }
+        LunaButton(
+            demoLauncherLabel(),
+            onClick = { showDemo = true },
+            style = LunaButtonStyle.Outlined,
+        )
+        if (showDemo) DemoPreviewDialog(state.today, onDismiss = { showDemo = false })
+
         SectionTitle(tr("Ma situation", "My situation", pl = "Moja sytuacja", uk = "Моя ситуація", es = "Mi situación", de = "Meine Situation"))
         LunaCard {
             Text(tr("Tranche d'âge", "Age group", pl = "Grupa wiekowa", uk = "Вікова група", es = "Grupo de edad", de = "Altersgruppe"), style = MaterialTheme.typography.titleSmall)
@@ -647,6 +657,31 @@ fun SettingsScreen(
                     "Мова Lunaison збігається з мовою вашого телефона.",
                     "El idioma de Lunaison sigue el de tu teléfono.",
                     "Die Sprache von Lunaison folgt der Sprache deines Telefons.",
+                ),
+            )
+        }
+
+        LunaCard {
+            SwitchRow(
+                label = tr6(
+                    "Suggestions de lecture",
+                    "Reading suggestions",
+                    "Propozycje lektur",
+                    "Пропозиції для читання",
+                    "Sugerencias de lectura",
+                    "Lesevorschläge",
+                ),
+                checked = settings.showReadingSuggestions,
+                onChange = { show -> actions.updateSettings { it.copy(showReadingSuggestions = show) } },
+            )
+            Muted(
+                tr6(
+                    "Affiche de temps en temps une fiche en lien avec votre situation sur l’accueil.",
+                    "Occasionally shows a guide related to your situation on the home screen.",
+                    "Od czasu do czasu pokazuje na ekranie głównym artykuł związany z Twoją sytuacją.",
+                    "Час від часу показує на головному екрані статтю, пов’язану з вашою ситуацією.",
+                    "Muestra de vez en cuando en el inicio una ficha relacionada con tu situación.",
+                    "Zeigt gelegentlich einen Artikel passend zu deiner Situation auf der Startseite.",
                 ),
             )
         }

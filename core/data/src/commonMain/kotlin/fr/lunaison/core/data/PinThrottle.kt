@@ -44,7 +44,7 @@ object PinThrottle {
     fun isBlocked(state: PinThrottleState, now: Long): Boolean = remainingMs(state, now) > 0L
 
     fun onFailure(state: PinThrottleState, now: Long): PinThrottleState {
-        val failures = state.failures + 1
+        val failures = state.failures.coerceIn(0, Int.MAX_VALUE - 1) + 1
         val delay = delayFor(failures)
         return PinThrottleState(
             failures = failures,

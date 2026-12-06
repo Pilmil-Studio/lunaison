@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -106,21 +107,17 @@ private enum class Tab(
     val label: String get() = tr(fr, en, pl, uk, es, de)
 }
 
-/**
- * Libellé d'onglet toujours sur une seule ligne : si le mot ne tient pas (écran étroit, grande taille de police),
- * la police rétrécit par paliers au lieu de renvoyer la dernière lettre à la ligne.
- */
+/** Échelle de police à partir de laquelle seuls les libellés de l'onglet actif restent affichés. */
+private const val LARGE_FONT_SCALE = 1.3f
+
+/** Respecte la taille de police choisie, avec deux lignes si nécessaire. */
 @Composable
 private fun TabLabel(text: String) {
-    val base = MaterialTheme.typography.labelMedium
-    var scale by remember(text) { mutableStateOf(1f) }
     Text(
         text,
-        style = base.copy(fontSize = base.fontSize * scale),
-        maxLines = 1,
-        softWrap = false,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (it.hasVisualOverflow && scale > 0.7f) scale -= 0.05f },
     )
 }
 
@@ -331,6 +328,7 @@ private fun ProfileContent(
     // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
     if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
+        var showDemo by remember { mutableStateOf(false) }
         val platformContext = rememberPlatformContext()
         val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
             // Le leurre ne propose jamais la restauration d'une vraie copie.
@@ -366,7 +364,9 @@ private fun ProfileContent(
             actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
             restoreOffer = restoreOffer,
+            onDemo = if (decoy) null else ({ showDemo = true }),
         )
+        if (showDemo && !decoy) DemoPreviewDialog(today, onDismiss = { showDemo = false })
         return
     }
 
@@ -589,13 +589,16 @@ private fun MainScaffold(
                     containerColor = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.semantics { contentDescription = navLabel },
                 ) {
+                    // La barre garde une hauteur fixe : à très grande police, deux lignes sous chaque icône seraient
+                    // coupées. Seul l'onglet actif garde alors son libellé ; les autres gardent un nom pour les lecteurs d'écran.
+                    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = { navController.openTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            icon = { Icon(tab.icon, contentDescription = if (largeText) tab.label else null) },
                             label = { TabLabel(tab.label) },
-                            alwaysShowLabel = true,
+                            alwaysShowLabel = !largeText,
                         )
                     }
                 }

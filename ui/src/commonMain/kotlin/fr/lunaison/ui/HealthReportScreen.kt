@@ -90,7 +90,7 @@ fun HealthReportScreen(
             ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
     }
     val paused = state.settings.pausePredictions
-    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused) {
+    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding) {
         cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }?.let { base ->
             when {
                 pregnancy != null -> base.copy(
@@ -100,6 +100,13 @@ fun HealthReportScreen(
                 )
                 // Pause hors grossesse (attente du retour des règles) : ni jour du cycle ni alerte de cycle.
                 paused -> base.copy(alerts = emptyList(), predictionsPaused = true)
+                state.recordedBleeding != null -> base.copy(
+                    overview = null,
+                    phasePatterns = emptyList(),
+                    recordedBleeding = state.recordedBleeding,
+                    recordedMarkers = state.recordedBleeding.markers(ageGroup),
+                    alerts = state.alerts,
+                )
                 else -> base
             }
         }
@@ -169,6 +176,8 @@ fun HealthReportScreen(
             return@Page
         }
 
+        val recordedBleeding = report.recordedBleeding
+
         // Sélecteur de sections pour l'export médical
         SectionTitle(
             tr(
@@ -216,7 +225,9 @@ fun HealthReportScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-            if (report.predictionsPaused) {
+            if (recordedBleeding != null) {
+                Bullet(RecordedBleedingText.latestStart(recordedBleeding))
+            } else if (report.predictionsPaused) {
                 Bullet(
                     tr(
                         fr = "Début des dernières règles : ${Format.dayMonth(report.lastPeriodStart)}",
@@ -258,7 +269,9 @@ fun HealthReportScreen(
             }
         }
 
-        if (ReportSection.CYCLES_HISTORY in selectedSections && overview != null) {
+        if (ReportSection.CYCLES_HISTORY in selectedSections && recordedBleeding != null) {
+            RecordedBleedingCard(recordedBleeding, markers = report.recordedMarkers)
+        } else if (ReportSection.CYCLES_HISTORY in selectedSections && overview != null) {
             SectionTitle(ReportText.cyclesHistoryTitle())
             LunaCard {
                 overview.records.reversed().forEach { rec ->

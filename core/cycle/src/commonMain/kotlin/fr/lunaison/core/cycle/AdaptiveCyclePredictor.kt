@@ -24,6 +24,8 @@ data class AdaptiveCyclePrediction(
     val confidence: Confidence,
     val outlierCyclesCount: Int,
     val usedLutealAnchor: Boolean,
+    val historicalCycleLength: Int = predictedCycleLength,
+    val historicalSpreadDays: Int = spreadDays,
 )
 
 /**
@@ -66,17 +68,19 @@ object AdaptiveCyclePredictor {
         if (plausible.isEmpty()) {
             val len = priorMean.roundToInt()
             val spread = CycleConfig.PROVISIONAL_SPREAD
-            val anchorStart = observedOvulationInCurrentCycle?.plusDays(lutealDays.toLong())
+            val anchorStart = validAnchor(lastStart, observedOvulationInCurrentCycle, lutealDays)
             val start = anchorStart ?: lastStart.plusDays(len.toLong())
             val effectiveSpread = if (anchorStart != null) CycleConfig.MIN_SPREAD else spread
             return AdaptiveCyclePrediction(
-                predictedCycleLength = len,
+                predictedCycleLength = daysBetween(lastStart, start),
+                historicalCycleLength = len,
+                historicalSpreadDays = spread,
                 start = start,
                 earliest = start.plusDays((-effectiveSpread).toLong()),
                 latest = start.plusDays(effectiveSpread.toLong()),
                 spreadDays = effectiveSpread,
                 personalMean = priorMean,
-                personalStdDev = effectiveSpread.toDouble(),
+                personalStdDev = spread.toDouble(),
                 confidence = Confidence.PROVISIONAL,
                 outlierCyclesCount = 0,
                 usedLutealAnchor = anchorStart != null,
@@ -113,35 +117,30 @@ object AdaptiveCyclePredictor {
         }
         val stdDev = sqrt(variance)
 
-        val confidence = when {
-            n >= 3 -> Confidence.GOOD
-            else -> Confidence.LOW
-        }
-
         val predictedLen = posteriorMean.roundToInt()
             .coerceIn(CycleConfig.MIN_PLAUSIBLE_CYCLE, CycleConfig.MAX_PLAUSIBLE_CYCLE)
 
-        val usedLuteal = observedOvulationInCurrentCycle != null &&
-            !observedOvulationInCurrentCycle.let { daysBetween(lastStart, it) < 5 }
+        val anchor = validAnchor(lastStart, observedOvulationInCurrentCycle, lutealDays)
+        val usedLuteal = anchor != null
 
         val start = if (usedLuteal) {
-            observedOvulationInCurrentCycle!!.plusDays(lutealDays.toLong())
+            requireNotNull(anchor)
         } else {
             lastStart.plusDays(predictedLen.toLong())
         }
 
-        val spread = if (usedLuteal) {
-            CycleConfig.MIN_SPREAD
-        } else {
-            when {
-                n >= 3 -> ceil(1.28 * stdDev).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
-                n == 2 -> ceil(1.28 * stdDev).toInt().coerceIn(3, CycleConfig.MAX_SPREAD)
-                else -> CycleConfig.PROVISIONAL_SPREAD
-            }
+        val historicalSpread = when {
+            n >= 3 -> ceil(1.28 * stdDev).toInt().coerceIn(CycleConfig.MIN_SPREAD, CycleConfig.MAX_SPREAD)
+            n == 2 -> ceil(1.28 * stdDev).toInt().coerceIn(3, CycleConfig.MAX_SPREAD)
+            else -> CycleConfig.PROVISIONAL_SPREAD
         }
+        val spread = if (usedLuteal) CycleConfig.MIN_SPREAD else historicalSpread
+        val confidence = if (n >= 3 && historicalSpread < CycleConfig.MAX_SPREAD) Confidence.GOOD else Confidence.LOW
 
         return AdaptiveCyclePrediction(
-            predictedCycleLength = predictedLen,
+            predictedCycleLength = daysBetween(lastStart, start),
+            historicalCycleLength = predictedLen,
+            historicalSpreadDays = historicalSpread,
             start = start,
             earliest = start.plusDays((-spread).toLong()),
             latest = start.plusDays(spread.toLong()),
@@ -152,6 +151,13 @@ object AdaptiveCyclePredictor {
             outlierCyclesCount = outlierCount,
             usedLutealAnchor = usedLuteal,
         )
+    }
+
+    private fun validAnchor(lastStart: LocalDate, ovulation: LocalDate?, lutealDays: Int): LocalDate? {
+        if (ovulation == null || lutealDays !in CycleConfig.LUTEAL_PLAUSIBLE) return null
+        if (daysBetween(lastStart, ovulation) < CycleConfig.MIN_OVULATION_DAY_OFFSET) return null
+        val start = ovulation.plusDays(lutealDays.toLong())
+        return start.takeIf { daysBetween(lastStart, it) in CycleConfig.MIN_PLAUSIBLE_CYCLE..CycleConfig.MAX_PLAUSIBLE_CYCLE }
     }
 
     private fun medianDouble(values: List<Double>): Double {

@@ -44,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.Articles
@@ -67,17 +70,14 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
-import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Situation
-import fr.lunaison.core.model.daysTo
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
-import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.ofEpochDay
 import fr.lunaison.core.model.toEpochDay
 
@@ -96,6 +96,7 @@ fun HomeScreen(
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
     val paused = state.settings.pausePredictions
+    val recordedBleeding = state.recordedBleeding
     val followedList = state.followedPartnerCycles
     var selectedProfileIndex by rememberSaveable { mutableStateOf(-1) }
     var showPartnerScanner by rememberSaveable { mutableStateOf(false) }
@@ -397,25 +398,19 @@ fun HomeScreen(
                             }
                         }
                     }
+                    recordedBleeding != null -> RecordedBleedingCard(
+                        recordedBleeding,
+                        guide = state.irregularGuide,
+                        adult = state.settings.isAdult,
+                        onHistory = onInsights,
+                    )
                     cycle is CycleState.Unknown -> LunaCard(featured = true) {
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
                         )
-                        Text(tr("Notez vos dernières règles pour commencer", "Log your last period to get started", pl = "Zanotuj ostatnią miesiączkę, aby zacząć", uk = "Запишіть останні місячні, щоб почати", es = "Anota tu última regla para empezar", de = "Trag deine letzte Periode ein, um zu beginnen"), style = MaterialTheme.typography.titleLarge)
-                        Text(tr("Dès que Lunaison connaît le début de vos dernières règles, il estime les suivantes.", "As soon as Lunaison knows when your last period started, it estimates the next ones.", pl = "Gdy tylko Lunaison pozna początek ostatniej miesiączki, oszacuje kolejne.", uk = "Щойно Lunaison дізнається, коли почалися останні місячні, він оцінить наступні.", es = "En cuanto Lunaison sepa cuándo empezó tu última regla, estimará las siguientes.", de = "Sobald Lunaison weiß, wann deine letzte Periode begann, schätzt es die nächsten."), style = MaterialTheme.typography.bodyMedium)
-                        // Pas de date de dernières règles : on n'insiste pas, les prochaines règles suffiront à démarrer.
-                        Text(
-                            tr(
-                                "Vous ne vous en souvenez pas ? Ce n'est pas grave : notez simplement vos prochaines règles quand elles arriveront.",
-                                "Don't remember? That's fine: just log your next period when it arrives.",
-                                pl = "Nie pamiętasz? Nic się nie stało: po prostu zanotuj następną miesiączkę, gdy się pojawi.",
-                                uk = "Не пам'ятаєте? Нічого страшного: просто запишіть наступні місячні, коли вони почнуться.",
-                                es = "¿No lo recuerdas? No pasa nada: anota simplemente tu próxima regla cuando llegue.",
-                                de = "Du erinnerst dich nicht? Das ist in Ordnung: Trag einfach deine nächste Periode ein, wenn sie kommt.",
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        Text(tr("Première saisie", "First entry", pl = "Pierwszy wpis", uk = "Перший запис", es = "Primera anotación", de = "Erster Eintrag"), style = MaterialTheme.typography.titleLarge)
+                        Text(tr("Vous pouvez ajouter une date passée ou commencer avec la prochaine saisie.", "You can add a past date or start with your next entry.", pl = "Możesz dodać wcześniejszą datę albo zacząć od kolejnego wpisu.", uk = "Можна додати минулу дату або почати з наступного запису.", es = "Puedes añadir una fecha pasada o empezar con la próxima anotación.", de = "Du kannst ein früheres Datum hinzufügen oder mit dem nächsten Eintrag beginnen."), style = MaterialTheme.typography.bodyMedium)
                         LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
                     cycle is CycleState.Known -> CycleCard(
@@ -431,7 +426,7 @@ fun HomeScreen(
                 val known = cycle as? CycleState.Known
                 val inPeriod = known?.inPeriod == true
                 val canStartPeriod = !paused && !inPeriod && todayLog.flow?.isBleeding != true
-                val periodIsMain = canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
+                val periodIsMain = recordedBleeding == null && canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
                 val haptics = rememberHaptics()
                 val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
                 val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
@@ -464,19 +459,15 @@ fun HomeScreen(
             val backupStatus = rememberAutoBackupStatus()
             var backupSnoozed by rememberSaveable { mutableStateOf(false) }
             val loggedDays = remember(state.logs) { state.logs.count { !it.isEmpty } }
-            val lastLoggedDate = remember(state.logs, state.today) {
-                state.logs.filter { !it.isEmpty && !it.date.isAfter(state.today) }.maxOfOrNull { it.date }
-            }
             val contextCard = pickContextCard(
                 alerts = state.alerts,
                 difficultDay = shouldShowDifficultDayCard(todayLog),
-                possiblePregnancy = !paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true,
+                possiblePregnancy = recordedBleeding == null && !paused && (cycle as? CycleState.Known)?.possiblePregnancyHint == true,
                 postpartumReturn = postpartumReturn,
                 backupProblem = BackupReminder.problemToShow(backupStatus),
-                recap = state.recap,
+                recap = state.recap.takeIf { recordedBleeding == null },
                 backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
-                returnWelcome = shouldShowReturnWelcomeCard(paused = paused, todayLog = todayLog, daysSinceLastLog = lastLoggedDate?.daysTo(state.today)),
-                discoverGuide = true,
+                discoverGuide = recordedBleeding == null && state.settings.showReadingSuggestions,
             )
             when (contextCard) {
                 is ContextCard.Alert -> AlertCard(
@@ -506,13 +497,12 @@ fun HomeScreen(
                     onOpenSettings = onBackupSettings,
                     onSnooze = { backupSnoozed = true },
                 )
-                ContextCard.ReturnWelcome -> ReturnWelcomeCard(onCalendar)
                 ContextCard.DiscoverGuide -> DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
                 null -> Unit
             }
 
             // Étage 4 : le contenu de la phase, puis le partage (réservé aux adultes).
-            if (!paused && cycle is CycleState.Known) {
+            if (recordedBleeding == null && !paused && cycle is CycleState.Known) {
                 val pages = listOf(
                     tr("Ma phase", "My phase", pl = "Moja faza", uk = "Моя фаза", es = "Mi fase", de = "Meine Phase"),
                     tr("À venir", "Coming up", pl = "Wkrótce", uk = "Незабаром", es = "Próximos días", de = "Demnächst"),
@@ -559,57 +549,17 @@ fun HomeScreen(
     }
 }
 
-/** Carte « Ravie de vous revoir » : quelques jours sans saisie, sans reproche. */
-@Composable
-private fun ReturnWelcomeCard(onCalendar: () -> Unit) {
-    LunaCard {
-        Text(
-            tr("Ravie de vous revoir", "Good to see you again", pl = "Miło Cię znowu widzieć", uk = "Раді знову вас бачити", es = "Me alegra verte de nuevo", de = "Schön, dich wiederzusehen"),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            tr(
-                "Aucune saisie depuis quelques jours. C'est normal. Notez vos dernières règles si vous voulez recalibrer vos repères.",
-                "No entries for a few days. That's fine. Log your last period if you want to recalibrate your estimates.",
-                pl = "Brak wpisów od kilku dni. To zupełnie normalne. Zanotuj ostatnią miesiączkę, jeśli chcesz zaktualizować prognozy.",
-                uk = "Кілька днів без записів. Це цілком нормально. Позначте останню менструацію, якщо хочете уточнити прогнози.",
-                es = "Varios días sin anotar. Es normal. Anota tu última regla si quieres reajustar tus previsiones.",
-                de = "Seit ein paar Tagen keine Einträge. Das ist völlig in Ordnung. Trag deine letzte Periode ein, wenn du die Vorhersagen anpassen möchtest.",
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onCalendar) {
-                Text(tr("Mettre à jour au calendrier", "Update in calendar", pl = "Zaktualizuj w kalendarzu", uk = "Оновити в календарі", es = "Actualizar en el calendario", de = "Im Kalender aktualisieren"))
-            }
-        }
-    }
-}
-
 /** Carte « Journée difficile » : douleur forte notée aujourd'hui. Seul point d'entrée de l'accueil vers la respiration. */
 @Composable
 private fun DifficultDayCard(onBreathe: () -> Unit) {
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
-            tr("Journée difficile", "Tough day", pl = "Trudny dzień", uk = "Важкий день", es = "Día difícil", de = "Schwieriger Tag"),
+            tr("Douleur forte notée aujourd’hui", "Severe pain logged today", pl = "Dziś zapisano silny ból", uk = "Сьогодні записано сильний біль", es = "Dolor intenso anotado hoy", de = "Heute starke Schmerzen eingetragen"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-        Text(
-            tr(
-                "Prenez soin de vous aujourd'hui. Vous pouvez souffler un instant ou prévenir un proche.",
-                "Take care of yourself today. You can take a breathing break or let someone close know.",
-                pl = "Zadbaj dziś o siebie. Możesz chwilę odetchnąć albo dać znać bliskiej osobie.",
-                uk = "Подбайте сьогодні про себе. Можна трохи перепочити або повідомити близьку людину.",
-                es = "Cuídate hoy. Puedes tomarte un respiro o avisar a alguien cercano.",
-                de = "Pass heute gut auf dich auf. Du kannst kurz durchatmen oder einer nahestehenden Person Bescheid geben.",
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        // Seul point d'entrée de l'accueil vers l'exercice de respiration (sinon : Comprendre).
         LunaButton(
-            tr("Respirer", "Breathe", pl = "Oddychaj", uk = "Дихати", es = "Respirar", de = "Atmen"),
+            tr("Exercice de respiration", "Breathing exercise", pl = "Ćwiczenie oddechowe", uk = "Дихальна вправа", es = "Ejercicio de respiración", de = "Atemübung"),
             onClick = onBreathe,
             style = LunaButtonStyle.Outlined,
         )
@@ -636,82 +586,86 @@ private fun PossiblePregnancyCard(onPause: () -> Unit, onLearnMore: () -> Unit) 
     }
 }
 
-internal data class DiscoverGuidePick(val id: String, val isContextual: Boolean)
-
-internal fun shouldShowReturnWelcomeCard(paused: Boolean, todayLog: DayLog, daysSinceLastLog: Int?): Boolean =
-    !paused && todayLog.isEmpty && daysSinceLastLog != null && daysSinceLastLog >= 10
-
 internal fun shouldShowDifficultDayCard(todayLog: DayLog): Boolean =
     todayLog.pain == Pain.SEVERE
 
+private const val SUGGESTION_WINDOW_DAYS = 7L
+private const val SUGGESTIONS_PER_WINDOW = 2
+private const val SUGGESTION_REPEAT_DAYS = 28L
+
 internal fun pickDiscoverGuide(
     today: LocalDate,
+    settings: AppSettings,
     recentStrongPain: Boolean,
-    irregularCyclesMode: Boolean,
     todayPain: Pain?,
     knownPhase: Phase?,
-    articleLastShown: Map<String, LocalDate>,
-    cooldownDays: Long = AppSettings.ARTICLE_COOLDOWN_DAYS,
-    /** Situation choisie : la fiche qui lui correspond passe avant les autres signaux (sauf des douleurs fortes et répétées). */
-    situation: Situation = Situation.USUAL,
-    ageGroup: AgeGroup = AgeGroup.ADULT,
-): DiscoverGuidePick {
-    fun isEligible(id: String): Boolean {
-        val last = articleLastShown[id] ?: return true
-        if (last == today || last.isAfter(today)) return true
-        return last.plusDays(cooldownDays) <= today
-    }
+): String? {
+    if (!settings.showReadingSuggestions) return null
 
-    val contextualIds = buildList {
+    val situation = settings.situation
+    val ageGroup = settings.baseline.ageGroup
+    val candidates = buildList {
         if (recentStrongPain) add("endometriose")
         situationGuideId(situation, ageGroup)?.let { add(it) }
-        if (irregularCyclesMode) add("perimenopause")
+        if (settings.irregularCyclesMode && situation != Situation.IRREGULAR) {
+            situationGuideId(Situation.IRREGULAR, ageGroup)?.let { add(it) }
+        }
         if (todayPain == Pain.MODERATE || todayPain == Pain.SEVERE) add("douleurs")
-        if (knownPhase == Phase.LUTEAL) add("spm")
-        if (knownPhase == Phase.MENSTRUAL) add("protections")
+        when (knownPhase) {
+            Phase.MENSTRUAL -> add("protections")
+            Phase.LUTEAL -> add("spm")
+            Phase.FOLLICULAR, Phase.OVULATION -> add("cycle")
+            Phase.LATE -> add("previsions")
+            null -> Unit
+        }
+        if (settings.trackOvulationSigns) add("symptothermie")
     }
-    contextualIds.firstOrNull(::isEligible)?.let { return DiscoverGuidePick(it, isContextual = true) }
 
-    val featuredIds = listOf("cycle", "protections", "douleurs", "spm", "symptothermie", "transitions", "alimentation", "entourage")
-    val startIndex = ((today.toEpochDays() % featuredIds.size) + featuredIds.size).toInt() % featuredIds.size
-    val rotated = featuredIds.indices.map { offset -> featuredIds[(startIndex + offset) % featuredIds.size] }
-    rotated.firstOrNull(::isEligible)?.let { return DiscoverGuidePick(it, isContextual = false) }
+    val shown = settings.suggestionLastShown
+    // Une seule nouvelle fiche par jour, même si les données changent après son affichage.
+    val shownToday = shown.filterValues { it == today }.keys
+    if (shownToday.isNotEmpty()) return candidates.firstOrNull { it in shownToday }
 
-    val oldest = (contextualIds + rotated).distinct().minByOrNull { articleLastShown[it] ?: LocalDate(1970, 1, 1) }
-        ?: featuredIds.first()
-    return DiscoverGuidePick(oldest, isContextual = oldest in contextualIds)
+    val startOfWindow = today.minusDays(SUGGESTION_WINDOW_DAYS - 1)
+    if (shown.values.count { it in startOfWindow..today } >= SUGGESTIONS_PER_WINDOW) return null
+
+    val repeatCutoff = today.minusDays(SUGGESTION_REPEAT_DAYS)
+    return candidates.firstOrNull { id ->
+        listOfNotNull(shown[id], settings.articleLastShown[id]).none { it > repeatCutoff && it <= today }
+    }
 }
 
 @Composable
 private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (String) -> Unit) {
-    val todayLog = state.logFor(state.today)
-    val recentStrongPain = state.logs.takeLast(14).count { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE } >= 3
-    val knownPhase = state.predictedKnown?.phase
-    val pick = pickDiscoverGuide(
-        today = state.today,
-        recentStrongPain = recentStrongPain,
-        irregularCyclesMode = state.settings.irregularCyclesMode,
-        todayPain = todayLog.pain,
-        knownPhase = knownPhase,
-        articleLastShown = state.settings.articleLastShown,
-        situation = state.settings.situation,
-        ageGroup = state.settings.baseline.ageGroup,
-    )
+    val today = state.today
+    val todayPain = state.logFor(today).pain
+    val recentDates = today.minusDays(13)..today
+    val recentStrongPain = state.logs.count {
+        it.date in recentDates && (it.pain == Pain.MODERATE || it.pain == Pain.SEVERE)
+    } >= 3
+    val knownPhase = state.predictedKnown?.phase.takeIf { state.recordedBleeding == null }
+    val id = pickDiscoverGuide(today, state.settings, recentStrongPain, todayPain, knownPhase) ?: return
 
-    LaunchedEffect(pick.id, state.today) {
-        if (state.settings.articleLastShown[pick.id] != state.today) {
-            actions.updateSettings { it.copy(articleLastShown = it.articleLastShown + (pick.id to state.today)) }
+    var visible by remember(state.activeProfileId, id, today) { mutableStateOf(false) }
+    LaunchedEffect(state.activeProfileId, id, today, visible) {
+        if (visible && state.settings.suggestionLastShown[id] != today) {
+            actions.updateSettings { current ->
+                if (pickDiscoverGuide(today, current, recentStrongPain, todayPain, knownPhase) == id) {
+                    current.copy(suggestionLastShown = current.suggestionLastShown + (id to today))
+                } else {
+                    current
+                }
+            }
         }
     }
 
-    val label = if (pick.isContextual) {
-        tr("Lecture recommandée", "Recommended reading", pl = "Polecana lektura", uk = "Рекомендоване читання", es = "Lectura recomendada", de = "Leseempfehlung")
-    } else {
-        tr("À découvrir", "Good to know", pl = "Warto wiedzieć", uk = "Варто знати", es = "Para descubrir", de = "Gut zu wissen")
-    }
+    val modifier = Modifier
+        .onGloballyPositioned { if (!it.boundsInWindow().isEmpty) visible = true }
+        .clickable(role = Role.Button) { onArticle(id) }
+    val label = tr("À découvrir", "Good to know", pl = "Warto wiedzieć", uk = "Варто знати", es = "Para descubrir", de = "Gut zu wissen")
 
-    when (pick.id) {
-        "contraception" -> LunaCard(modifier = Modifier.clickable { onArticle("contraception") }) {
+    when (id) {
+        "contraception" -> LunaCard(modifier = modifier) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -720,7 +674,7 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        "endometriose" -> LunaCard(modifier = Modifier.clickable { onArticle("endometriose") }) {
+        "endometriose" -> LunaCard(modifier = modifier) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(tr("Comprendre l'endométriose", "Understanding endometriosis", pl = "Zrozumieć endometriozę", uk = "Розуміння ендометріозу", es = "Entender la endometriosis", de = "Endometriose verstehen"), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -729,18 +683,9 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        "perimenopause" -> LunaCard(modifier = Modifier.clickable { onArticle("perimenopause") }) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-            Text(tr("Cycles irréguliers et périménopause", "Irregular cycles and perimenopause", pl = "Nieregularne cykle i perimenopauza", uk = "Нерегулярні цикли та перименопауза", es = "Ciclos irregulares y perimenopausia", de = "Unregelmäßige Zyklen und Perimenopause"), style = MaterialTheme.typography.titleMedium)
-            Text(
-                tr("Pourquoi les cycles varient et comment lire les signaux hormonaux.", "Why cycles vary and how to read hormonal shifts.", pl = "Dlaczego cykle się różnią i jak odczytywać sygnały hormonalne.", uk = "Чому цикли змінюються і як читати гормональні сигнали.", es = "Por qué varían los ciclos y cómo leer las señales hormonales.", de = "Warum Zyklen schwanken und wie man hormonelle Signale liest."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         else -> {
-            val article = Articles.byId(pick.id) ?: return
-            LunaCard(modifier = Modifier.clickable { onArticle(article.id) }) {
+            val article = Articles.byId(id) ?: return
+            LunaCard(modifier = modifier) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 Text(article.title, style = MaterialTheme.typography.titleMedium)
                 Text(article.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -800,7 +745,9 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                     )
                 }
                 if (showWindow) {
-                    Text(Format.fertileWindow(cycle), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    Format.fertileWindow(cycle)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    }
                 }
             }
             if (showFertility && !cycle.inPeriod) {
@@ -817,7 +764,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 )
             }
             Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            Format.forecastBasis(cycle, showOvulation = showFertility).forEach {
+            Format.forecastBasis(cycle)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }

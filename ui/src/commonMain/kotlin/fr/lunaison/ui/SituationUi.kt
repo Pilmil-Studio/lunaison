@@ -13,22 +13,15 @@ import fr.lunaison.core.model.tr
 /** Libellé du choix. */
 internal val Situation.label: String
     get() = when (this) {
-        Situation.USUAL -> tr6("Cycle habituel", "Usual cycle", "Zwykły cykl", "Звичайний цикл", "Ciclo habitual", "Üblicher Zyklus")
-        Situation.IRREGULAR -> tr6(
-            "Cycles irréguliers (périménopause, SOPK, arrêt de pilule)",
-            "Irregular cycles (perimenopause, PCOS, after stopping the pill)",
-            "Nieregularne cykle (perimenopauza, PCOS, odstawienie tabletek)",
-            "Нерегулярні цикли (перименопауза, СПКЯ, припинення прийому таблеток)",
-            "Ciclos irregulares (perimenopausia, SOP, abandono de la píldora)",
-            "Unregelmäßige Zyklen (Perimenopause, PCOS, nach dem Absetzen der Pille)",
-        )
+        Situation.USUAL -> tr6("Suivi avec estimations", "Tracking with estimates", "Śledzenie z prognozami", "Відстеження з прогнозами", "Seguimiento con estimaciones", "Zyklus erfassen mit Schätzungen")
+        Situation.IRREGULAR -> tr6("Cycles irréguliers", "Irregular cycles", "Nieregularne cykle", "Нерегулярні цикли", "Ciclos irregulares", "Unregelmäßige Zyklen")
         Situation.CONTINUOUS_CONTRACEPTION -> tr6(
-            "Contraception en continu (pas de règles attendues)",
-            "Continuous contraception (no periods expected)",
-            "Antykoncepcja ciągła (miesiączki nie są oczekiwane)",
-            "Безперервна контрацепція (місячних не очікується)",
-            "Anticoncepción continua (no se esperan reglas)",
-            "Dauerhafte Verhütung (keine Periode erwartet)",
+            "Contraception en continu",
+            "Continuous contraception",
+            "Antykoncepcja ciągła",
+            "Безперервна контрацепція",
+            "Anticoncepción continua",
+            "Durchgehende Verhütung",
         )
         Situation.PREGNANT -> tr6("Enceinte", "Pregnant", "W ciąży", "Вагітна", "Embarazada", "Schwanger")
         Situation.POSTPARTUM -> tr6(
@@ -54,20 +47,20 @@ internal val Situation.explanation: String
             "Lunaison schätzt deine nächsten Perioden anhand deiner Zyklen.",
         )
         Situation.IRREGULAR -> tr6(
-            "Élargit les plages prévisionnelles sans alertes de retard anxiogènes (syndrome des ovaires polykystiques, arrêt de pilule, périménopause).",
-            "Widens predicted ranges without alarming alerts (polycystic ovary syndrome, post-pill, perimenopause).",
-            "Poszerza przedziały prognoz bez niepokojących alertów o opóźnieniu (zespół policystycznych jajników, odstawienie tabletek, perimenopauza).",
-            "Розширює діапазони прогнозів без тривожних сповіщень про затримку (синдром полікістозних яєчників, припинення прийому таблеток, перименопауза).",
-            "Amplía los intervalos de previsión sin alertas de retraso que generen ansiedad (síndrome de ovario poliquístico, abandono de la píldora, perimenopausia).",
-            "Erweitert die Vorhersagebereiche ohne beunruhigende Verspätungswarnungen (polyzystisches Ovarialsyndrom, nach dem Absetzen der Pille, Perimenopause).",
+            "L’accueil présente votre journal de saignements. Le calendrier affiche les dates estimées.",
+            "Your home screen shows your bleeding diary. The calendar shows estimated dates.",
+            "Ekran główny pokazuje dziennik krwawień. Kalendarz zawiera szacowane daty.",
+            "На головному екрані відображається щоденник кровотеч. У календарі є орієнтовні дати.",
+            "El inicio muestra tu diario de sangrados. El calendario muestra fechas estimadas.",
+            "Auf dem Startbildschirm siehst du dein Blutungstagebuch. Im Kalender stehen geschätzte Termine.",
         )
         Situation.CONTINUOUS_CONTRACEPTION -> tr6(
-            "Aucune règle n'est attendue : les prévisions et les alertes de retard sont en pause. Vous pouvez continuer à noter vos journées.",
-            "No period is expected: predictions and late alerts are paused. You can keep logging your days.",
-            "Nie spodziewasz się miesiączek: prognozy i alerty o opóźnieniu są wstrzymane. Nadal możesz notować swoje dni.",
-            "Місячних не очікується: прогнози та сповіщення про затримку призупинено. Ви й надалі можете записувати свої дні.",
-            "No se esperan reglas: las previsiones y las alertas de retraso están en pausa. Puedes seguir anotando tus días.",
-            "Es wird keine Periode erwartet: Vorhersagen und Verspätungswarnungen sind pausiert. Du kannst deine Tage weiter eintragen.",
+            "Les prévisions de règles sont en pause. Le journal reste accessible pour noter les saignements ou les symptômes.",
+            "Period predictions are paused. You can use the diary to log bleeding or symptoms.",
+            "Prognozy miesiączki są wstrzymane. W dzienniku możesz zapisywać krwawienia lub objawy.",
+            "Прогнози місячних призупинено. У щоденнику можна записувати кровотечі або симптоми.",
+            "Las previsiones de la regla están en pausa. Puedes usar el diario para anotar sangrados o síntomas.",
+            "Die Periodenvorhersage ist pausiert. Im Tagebuch kannst du Blutungen oder Beschwerden eintragen.",
         )
         Situation.PREGNANT -> tr6(
             "Pendant la grossesse, les prévisions de règles et la fenêtre fertile sont en pause.",
@@ -86,12 +79,12 @@ internal val Situation.explanation: String
             "Die Vorhersagen sind pausiert, bis deine Periode zurückkehrt. Sobald du die erste Blutung einträgst, schlägt Lunaison vor, sie wieder aufzunehmen.",
         )
         Situation.UNSPECIFIED -> tr6(
-            "Lunaison fonctionne comme pour un cycle habituel. Vous pourrez préciser plus tard.",
-            "Lunaison works as for a usual cycle. You can say more later.",
-            "Lunaison działa jak przy zwykłym cyklu. Możesz to doprecyzować później.",
-            "Lunaison працює як для звичайного циклу. Ви зможете уточнити пізніше.",
-            "Lunaison funciona como con un ciclo habitual. Puedes precisarlo más tarde.",
-            "Lunaison funktioniert wie bei einem üblichen Zyklus. Du kannst es später präzisieren.",
+            "Les estimations sont activées par défaut. Vous pouvez modifier ce choix dans les réglages.",
+            "Estimates are on by default. You can change this in Settings.",
+            "Prognozy są domyślnie włączone. Możesz to zmienić w ustawieniach.",
+            "Орієнтовні дати ввімкнено за замовчуванням. Це можна змінити в налаштуваннях.",
+            "Las estimaciones están activadas por defecto. Puedes cambiarlo en Ajustes.",
+            "Schätzungen sind standardmäßig aktiviert. Du kannst diese Auswahl in den Einstellungen ändern.",
         )
     }
 
@@ -154,13 +147,13 @@ internal fun postpartumDateMessage(): String = tr6(
 )
 
 /**
- * Fiche à mettre en avant pour la situation : cycles irréguliers vers la périménopause (avant 18 ans, vers les premières
+ * Fiche à mettre en avant pour la situation : cycles irréguliers vers les repères de consultation (avant 18 ans, vers les premières
  * années), contraception en continu vers « Contraception et règles », post-partum vers la fiche la plus proche
  * (« transitions » : premières règles, arrêt de pilule et post-partum). Avant 18 ans, la fiche des premières années
  * passe aussi pour un cycle habituel. Aucune fiche pour la grossesse : l'accueil a sa propre carte.
  */
 internal fun situationGuideId(situation: Situation, ageGroup: AgeGroup): String? = when (situation) {
-    Situation.IRREGULAR -> if (ageGroup == AgeGroup.UNDER_18) "transitions" else "perimenopause"
+    Situation.IRREGULAR -> if (ageGroup == AgeGroup.UNDER_18) "transitions" else "consulter"
     Situation.CONTINUOUS_CONTRACEPTION -> "contraception"
     Situation.POSTPARTUM -> "transitions"
     Situation.PREGNANT -> null

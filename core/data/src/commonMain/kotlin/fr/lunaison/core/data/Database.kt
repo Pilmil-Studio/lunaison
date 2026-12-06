@@ -96,6 +96,8 @@ data class SettingsEntity(
      * masquer ([fr.lunaison.core.model.LogSection.id]). Vide : valeurs par défaut pour toutes les sections.
      */
     val logSections: String = "",
+    val showReadingSuggestions: Boolean = true,
+    val suggestionLastShown: String = "",
 )
 
 /**
@@ -130,7 +132,7 @@ interface ProfileDao {
 }
 
 @Dao
-interface LunaisonDao {
+interface LunaisonDao : ProfileDao {
     @Query("SELECT * FROM day_logs ORDER BY date")
     fun logs(): Flow<List<DayLogEntity>>
 
@@ -163,23 +165,26 @@ interface LunaisonDao {
 
     /** Remplace tout le contenu de la base en une seule transaction : tout est remplacé, ou rien. */
     @Transaction
-    suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?) {
+    suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?, profiles: List<ProfileEntity>? = null) {
         deleteLogs()
         deleteSettings()
         logs.forEach { upsertLog(it) }
         if (settings != null) upsertSettings(settings)
+        if (profiles != null) {
+            deleteProfiles()
+            profiles.forEach { upsertProfile(it) }
+        }
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 15, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 16, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
-    abstract fun profileDao(): ProfileDao
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 15, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 16, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -287,6 +292,11 @@ abstract class LunaisonDatabase : RoomDatabase() {
             SqlMigration(
                 14, 15,
                 "ALTER TABLE settings ADD COLUMN logSections TEXT NOT NULL DEFAULT ''",
+            ),
+            SqlMigration(
+                15, 16,
+                "ALTER TABLE settings ADD COLUMN showReadingSuggestions INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE settings ADD COLUMN suggestionLastShown TEXT NOT NULL DEFAULT ''",
             ),
         )
     }

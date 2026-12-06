@@ -41,7 +41,7 @@ import kotlin.test.assertTrue
 /** Aperçu, plan puis écriture, comme le fait l'interface après la confirmation. Renvoie le nombre de journées écrites. */
 internal suspend fun LunaisonRepository.confirmImport(preview: ImportPreview): Int = applyImport(planImport(preview))
 
-internal class InMemoryLunaisonDao : LunaisonDao {
+internal class InMemoryLunaisonDao : LunaisonDao, ProfileDao by InMemoryProfileDao() {
     private val logsMap = MutableStateFlow<Map<String, DayLogEntity>>(emptyMap())
     private val settingsFlow = MutableStateFlow<SettingsEntity?>(null)
 
@@ -220,6 +220,8 @@ class LunaisonRepositoryTest {
             country = "FR",
             situation = Situation.CONTINUOUS_CONTRACEPTION,
             logSectionChoices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false),
+            showReadingSuggestions = false,
+            suggestionLastShown = mapOf("cycle" to LocalDate.of(2026, 4, 10)),
         )
 
         val restored = settings.toEntity().toModel()
