@@ -110,17 +110,21 @@ sealed interface CycleState {
         val lutealCyclesObserved: Int = 0,
         /** Ovulation repérée par la température dans le cycle en cours. */
         val observedOvulation: LocalDate? = null,
+        /** Mode « cycles irréguliers » choisi par la personne : aucune fenêtre fertile n'est alors datée. */
+        val irregularMode: Boolean = false,
     ) : CycleState {
         val daysUntilNext: Int get() = daysBetween(today, next.start)
 
         /** Date estimée de l'ovulation : celle repérée par la température, sinon [lutealDays] avant les prochaines règles prévues. */
         val ovulationDate: LocalDate get() = observedOvulation ?: next.start.minusDays(lutealDays.toLong())
 
+        /** Statut de la fenêtre fertile, qui tient compte du mode irrégulier passé à [CycleAnalyzer.analyze]. */
         val fertilityStatus: FertilityStatus get() = fertilityStatus(irregularCycles = false)
 
+        /** [irregularCycles] s'ajoute au mode de l'analyse : il ne peut que masquer la fenêtre, jamais la rétablir. */
         fun fertilityStatus(irregularCycles: Boolean): FertilityStatus = when {
             daysLate > 0 -> FertilityStatus.LATE
-            irregularCycles || hasVariableRecentCycles() -> FertilityStatus.IRREGULAR_CYCLES
+            irregularCycles || irregularMode || hasVariableRecentCycles() -> FertilityStatus.IRREGULAR_CYCLES
             observedOvulation != null -> FertilityStatus.THERMAL_SHIFT_DETECTED
             stats.completedCycles < CycleConfig.MIN_CYCLES_FOR_FERTILITY -> FertilityStatus.NEEDS_MORE_CYCLES
             else -> FertilityStatus.AVAILABLE
@@ -181,7 +185,7 @@ sealed interface CycleState {
 
 object CycleAnalyzer {
 
-    fun analyze(logs: List<DayLog>, baseline: Baseline?, today: LocalDate): CycleState {
+    fun analyze(logs: List<DayLog>, baseline: Baseline?, today: LocalDate, irregularMode: Boolean = false): CycleState {
         val detection = PeriodDetector.detect(logs.filter { !it.date.isAfter(today) })
         val periods = detection.periods
 
@@ -249,6 +253,7 @@ object CycleAnalyzer {
             lutealDays = luteal.days,
             lutealCyclesObserved = luteal.observedCycles,
             observedOvulation = observedOvulation,
+            irregularMode = irregularMode,
         )
     }
 

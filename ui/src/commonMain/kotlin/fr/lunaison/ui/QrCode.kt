@@ -383,7 +383,8 @@ fun PartnerSnapshotCard(
                         color = dateInk,
                     )
                     if (snapshot.showFertility && showFertilityWindow) {
-                        // Recalculée à partir des seules dates de règles : même condition d'affichage que sur l'accueil.
+                        // Recalculée à partir des seules dates de règles. Le mode irrégulier est appliqué à l'envoi : en mode irrégulier,
+                        // l'émettrice ne partage pas la fenêtre ([snapshot.showFertility] est faux). Les cycles variables restent filtrés ici.
                         val text = if (Format.showsFertileWindow(cycle, showFertility = true, irregular = false)) {
                             Format.fertileWindow(cycle)
                         } else {

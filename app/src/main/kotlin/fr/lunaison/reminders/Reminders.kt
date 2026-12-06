@@ -68,7 +68,7 @@ object ReminderScheduler {
             ReminderKind.entries.forEach { cancel(context, it) }
             return
         }
-        val state = CycleAnalyzer.analyze(repository.logsOnce(), settings.baseline, now.toLocalDate())
+        val state = CycleAnalyzer.analyze(repository.logsOnce(), settings.baseline, now.toLocalDate(), settings.irregularCyclesMode)
         val periodAt = if (settings.pausePredictions) null else ReminderPlanner.nextPeriodReminder(state, settings.reminders, now)
         plan(context, ReminderKind.PERIOD, periodAt)
         plan(context, ReminderKind.LOG, ReminderPlanner.nextLogReminder(settings.reminders, now))
@@ -171,7 +171,7 @@ object ReminderNotifier {
         val settings = repository.settingsOnce()
         val logs = repository.logsOnce()
         val today = LocalDate.now()
-        val state = CycleAnalyzer.analyze(logs, settings.baseline, today)
+        val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
 
         when (kind) {
             // Prévisions en pause (dont la grossesse) : jamais de rappel de règles prévues.

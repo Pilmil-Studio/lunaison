@@ -63,7 +63,7 @@ data class AppState(
             profiles: List<Profile> = emptyList(),
             activeProfileId: String = Profile.MAIN_ID,
         ): AppState {
-            val cycle = CycleAnalyzer.analyze(logs, settings.baseline, today)
+            val cycle = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
             val known = cycle as? CycleState.Known
             val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
             // En grossesse, seules les alertes de grossesse comptent : jamais celles du cycle.

@@ -59,7 +59,7 @@ class LunaisonWidget : AppWidgetProvider() {
             val settings = repository.settingsOnce()
             val logs = repository.logsOnce()
             val today = LocalDate.now()
-            val state = CycleAnalyzer.analyze(logs, settings.baseline, today)
+            val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
 
             val (title, subtitle) = when {
                 settings.pinHash != null || settings.discreetNotifications -> "Lunaison" to tr("Toucher pour ouvrir", "Tap to open", pl = "Dotknij, aby otworzyć", uk = "Торкніться, щоб відкрити", es = "Toca para abrir", de = "Zum Öffnen tippen")
