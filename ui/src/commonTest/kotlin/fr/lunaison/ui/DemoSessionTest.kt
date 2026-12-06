@@ -8,6 +8,7 @@ import fr.lunaison.core.model.LogSection
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -23,8 +24,18 @@ class DemoSessionTest {
 
         assertEquals(edit, edited.appState().logFor(today))
         assertTrue(edited.save(DayLog(today)).appState().logFor(today).isEmpty)
-        assertEquals(DecoyData.logs(today), regular.appState().logs)
-        assertEquals(DecoyData.logs(today), DemoSession.create(today, DemoScenario.REGULAR).appState().logs)
+        val demoLogs = DecoyData.logs(today, DemoSession.REGULAR_HISTORY)
+        assertEquals(demoLogs, regular.appState().logs)
+        assertEquals(demoLogs, DemoSession.create(today, DemoScenario.REGULAR).appState().logs)
+    }
+
+    @Test
+    fun demoNeverShowsTheDecoyHistory() {
+        val demo = DemoSession.create(today, DemoScenario.REGULAR).appState().logs
+        assertNotEquals(DecoyData.logs(today), demo)
+        listOf("hash-a", "hash-b", "hash-c").forEach { decoyHash ->
+            assertNotEquals(DecoyData.logs(today, DecoyData.historyFor(decoyHash)), demo)
+        }
     }
 
     @Test

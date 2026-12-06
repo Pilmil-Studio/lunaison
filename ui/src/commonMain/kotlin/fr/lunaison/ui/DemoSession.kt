@@ -2,6 +2,7 @@ package fr.lunaison.ui
 
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.DecoyData
+import fr.lunaison.core.data.SyntheticHistory
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.Pain
@@ -43,11 +44,18 @@ internal class DemoSession private constructor(
     )
 
     companion object {
+        /**
+         * Formes propres à la démonstration. Elles ne reprennent jamais celle du leurre, qui dépend du code leurre
+         * de chaque appareil : avoir vu la démonstration ne permet pas de reconnaître un leurre.
+         */
+        internal val REGULAR_HISTORY = SyntheticHistory(listOf(27, 31, 26, 30), daysSinceLastPeriod = 18)
+        internal val IRREGULAR_HISTORY = SyntheticHistory(listOf(25, 39, 27, 38), daysSinceLastPeriod = 9)
+
         fun create(today: LocalDate, scenario: DemoScenario): DemoSession {
             val logs = when (scenario) {
-                DemoScenario.REGULAR -> DecoyData.logs(today)
-                DemoScenario.IRREGULAR -> DecoyData.logs(today, listOf(25, 39, 27, 38))
-                DemoScenario.SYMPTOMS -> DecoyData.logs(today).mapIndexed { index, log ->
+                DemoScenario.REGULAR -> DecoyData.logs(today, REGULAR_HISTORY)
+                DemoScenario.IRREGULAR -> DecoyData.logs(today, IRREGULAR_HISTORY)
+                DemoScenario.SYMPTOMS -> DecoyData.logs(today, REGULAR_HISTORY).mapIndexed { index, log ->
                     when (index % 5) {
                         0 -> log.copy(pain = Pain.MODERATE, symptoms = setOf(Symptom.CRAMPS))
                         1 -> log.copy(symptoms = setOf(Symptom.HEADACHE))
