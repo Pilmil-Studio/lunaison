@@ -21,6 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import fr.lunaison.core.model.of
+import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
 
 private val D0: LocalDate = LocalDate.of(2026, 1, 5)
@@ -401,9 +402,24 @@ class ReminderPlannerTest {
     fun `la fenetre de calendrier est estimee sur un historique regulier`() {
         val lastStart = D0.plusDays(28L * 4)
         val state = known(CycleAnalyzer.analyze(history(28, 28, 28, 28), null, lastStart.plusDays(15)))
-        assertEquals(lastStart.plusDays(10)..lastStart.plusDays(16), state.fertileWindow)
+        // Règles prévues à J+28 à ± 2 jours : ovulation probable de J+13 à J+17, fenêtre de J+8 à J+18.
+        assertEquals(lastStart.plusDays(13)..lastStart.plusDays(17), state.ovulationRange)
+        assertEquals(lastStart.plusDays(8)..lastStart.plusDays(18), state.fertileWindow)
         assertTrue(state.inFertileWindow)
         assertEquals(FertilityStatus.IRREGULAR_CYCLES, state.fertilityStatus(irregularCycles = true))
+    }
+
+    @Test
+    fun `la plage d ovulation suit la marge des prochaines regles`() {
+        val lastStart = D0.plusDays(28L * 4)
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28, 28), null, lastStart.plusDays(5)))
+        val luteal = state.lutealDays.toLong()
+        assertEquals(state.next.earliest.minusDays(luteal)..state.next.latest.minusDays(luteal), state.ovulationRange)
+        // Le jour central reste celui des phases et de l'anneau.
+        assertTrue(state.ovulationDate in state.ovulationRange)
+        val window = assertNotNull(state.fertileWindow)
+        assertEquals(state.ovulationRange.start.minusDays(5), window.start)
+        assertEquals(state.ovulationRange.endInclusive.plusDays(1), window.endInclusive)
     }
 
     @Test

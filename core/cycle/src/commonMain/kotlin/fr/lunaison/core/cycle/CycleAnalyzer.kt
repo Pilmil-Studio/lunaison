@@ -140,10 +140,22 @@ sealed interface CycleState {
         /** Phase d'un jour hors règles, autour de l'ovulation estimée ou observée. */
         fun phaseAt(date: LocalDate): Phase = CycleAnalyzer.phaseAround(date, ovulationDate)
 
-        /** Fenêtre de calendrier, uniquement lorsque l'historique permet de l'estimer. */
+        /**
+         * Jours où l'ovulation est probable. Repérée par la température : ce seul jour. Sinon, la plage des prochaines
+         * règles ([Prediction.earliest] à [Prediction.latest]) reculée de [lutealDays] : l'incertitude sur les règles
+         * se reporte sur l'ovulation, au lieu d'un jour unique qui paraîtrait plus sûr qu'il ne l'est.
+         */
+        val ovulationRange: ClosedRange<LocalDate>
+            get() = observedOvulation?.let { it..it }
+                ?: next.earliest.minusDays(lutealDays.toLong())..next.latest.minusDays(lutealDays.toLong())
+
+        /**
+         * Fenêtre de calendrier, uniquement lorsque l'historique permet de l'estimer : de 5 jours avant le début de
+         * [ovulationRange] jusqu'au lendemain de sa fin.
+         */
         val fertileWindow: ClosedRange<LocalDate>?
             get() = if (fertilityStatus == FertilityStatus.AVAILABLE) {
-                ovulationDate.minusDays(5)..ovulationDate.plusDays(1)
+                ovulationRange.start.minusDays(5)..ovulationRange.endInclusive.plusDays(1)
             } else {
                 null
             }
