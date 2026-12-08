@@ -20,7 +20,7 @@ enum class Situation {
     /** Enceinte : suivi par semaines d'aménorrhée, prévisions en pause. */
     PREGNANT,
 
-    /** Après une naissance ou pendant l'allaitement : prévisions en pause jusqu'au retour des règles. */
+    /** Après une grossesse (naissance, allaitement ou grossesse arrêtée) : prévisions en pause jusqu'au retour des règles. */
     POSTPARTUM,
 
     /** « Je préfère ne pas dire » : se comporte exactement comme [USUAL]. */
