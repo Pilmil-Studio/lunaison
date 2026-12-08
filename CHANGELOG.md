@@ -2,6 +2,11 @@
 
 ## Prochaine version · brouillon d’intégration
 
+- L’écran Partager a trois onglets : Message, Mon calendrier et Recevoir. Le calendrier se partage en un seul choix (tout le calendrier ou seulement la date des prochaines règles), avec les options repliées ; « Recevoir un code » est le même nom partout. Quand des règles commencent après le dernier code donné, l’accueil propose de mettre à jour le calendrier du ou de la partenaire.
+- L’ovulation est affichée comme une plage probable, tirée de la marge des prochaines règles, et la fenêtre fertile s’élargit d’autant. Une ovulation repérée par la température garde sa date.
+- La décision d’annoncer les règles est commune à Android et à iOS, et testée : jamais d’annonce quand les prévisions sont en pause (contraception en continu, grossesse, post-partum).
+- La situation « Après une naissance ou allaitement » devient « Après une grossesse ». Une grossesse partagée s’affiche comme « Prévisions en pause » chez le ou la partenaire 28 jours après le terme, et l’écran Partager rappelle, après une grossesse, qu’un nouveau code la remplace.
+- Le workflow des captures ne remplace plus les visuels de la fiche Play.
 - La restauration multiprofil prépare les données avant de remplacer les profils actifs. La restauration d’une ancienne sauvegarde conserve les profils secondaires et le téléphone conserve ses codes de verrouillage.
 - La fenêtre fertile reste indéterminée quand l’historique est insuffisant, que les cycles sont irréguliers ou que les règles sont en retard. Une montée de température est présentée comme un indice. Les projections des cycles suivants conservent la variabilité de l’historique.
 - En mode cycles irréguliers, l’accueil, l’analyse et le bilan de santé présentent un journal des saignements avec les écarts entre débuts notés, le flux saisi et les journées renseignées.
