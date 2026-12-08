@@ -69,7 +69,7 @@ object ReminderScheduler {
             return
         }
         val state = CycleAnalyzer.analyze(repository.logsOnce(), settings.baseline, now.toLocalDate(), settings.irregularCyclesMode)
-        val periodAt = if (settings.pausePredictions) null else ReminderPlanner.nextPeriodReminder(state, settings.reminders, now)
+        val periodAt = ReminderPlanner.nextPeriodReminder(state, settings.reminders, now, predictionsPaused = settings.pausePredictions)
         plan(context, ReminderKind.PERIOD, periodAt)
         plan(context, ReminderKind.LOG, ReminderPlanner.nextLogReminder(settings.reminders, now))
         plan(context, ReminderKind.MEDICATION, ReminderPlanner.nextMedicationReminder(settings.reminders, now))
@@ -174,8 +174,8 @@ object ReminderNotifier {
         val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
 
         when (kind) {
-            // Prévisions en pause (dont la grossesse) : jamais de rappel de règles prévues.
-            ReminderKind.PERIOD -> if (!settings.pausePredictions && state is CycleState.Known && !state.inPeriod) {
+            // Prévisions en pause (contraception en continu, grossesse, post-partum) : jamais de rappel de règles prévues.
+            ReminderKind.PERIOD -> if (ReminderPlanner.shouldAnnouncePeriod(state, settings.pausePredictions) && state is CycleState.Known) {
                 val days = state.daysUntilNext
                 val text = when {
                     days <= 0 -> tr("Vos règles peuvent arriver d'un jour à l'autre.", "Your period may arrive any day now.", pl = "Miesiączka może pojawić się lada dzień.", uk = "Місячні можуть початися будь-якого дня.", es = "Tu regla puede llegar en cualquier momento.", de = "Deine Periode kann jeden Tag kommen.")

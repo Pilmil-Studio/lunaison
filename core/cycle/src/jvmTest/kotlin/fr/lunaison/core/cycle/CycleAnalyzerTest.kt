@@ -334,6 +334,26 @@ class ReminderPlannerTest {
     }
 
     @Test
+    fun `aucune annonce des regles quand les previsions sont en pause`() {
+        // Contraception en continu, grossesse ou post-partum : aucune règle attendue, même avec un historique régulier.
+        val now = LocalDateTime.of(start.plusDays(10), LocalTime.of(12, 0))
+        val state = CycleAnalyzer.analyze(logs, null, now.date)
+        assertNull(ReminderPlanner.nextPeriodReminder(state, ReminderSettings(), now, predictionsPaused = true))
+        assertNull(ReminderPlanner.periodToAnnounce(state, predictionsPaused = true))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(state, predictionsPaused = true))
+    }
+
+    @Test
+    fun `annonce des regles hors pause et jamais pendant les regles`() {
+        val before = CycleAnalyzer.analyze(logs, null, start.plusDays(10))
+        assertEquals(known(before).next, ReminderPlanner.periodToAnnounce(before, predictionsPaused = false))
+        assertTrue(ReminderPlanner.shouldAnnouncePeriod(before, predictionsPaused = false))
+        val during = CycleAnalyzer.analyze(logs, null, start.plusDays(1))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(during, predictionsPaused = false))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(CycleState.Unknown, predictionsPaused = false))
+    }
+
+    @Test
     fun `pas de rappel de saisie si la journee est remplie`() {
         val state = CycleAnalyzer.analyze(logs, null, start.plusDays(1))
         assertTrue(ReminderPlanner.shouldRemindToLog(state, ReminderSettings(), start.plusDays(1), alreadyLogged = false))
