@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v16) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v17) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../16.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../17.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 16.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 17.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "16.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "17.json" }
     }
 
     @Test
-    fun `migration de v1 a v16 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v17 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -209,6 +209,30 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun `la migration 16 vers 17 ajoute le suivi du partage sans rien modifier d'autre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 16 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts, myShareName) VALUES (0, 1, 'ADULT', NULL, 30, NULL, 1, 2, 'EVENING', " +
+                "'20:30', 'Alex', NULL, 'SIGNAL', '', 'Sam')",
+        )
+
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 16 && it.endVersion == 17 }.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            // Aucun partage connu : le rappel de mise à jour ne s'affiche pas après la migration.
+            assertNull(rs.getString("partnerSharedOn"))
+            assertNull(rs.getString("partnerUpdateDismissed"))
+            assertEquals("Alex", rs.getString("partnerName"))
+            assertEquals("Sam", rs.getString("myShareName"))
+            assertEquals(30, rs.getInt("usualCycleLength"))
+        }
+    }
+
+    @Test
     fun `la migration 9 vers 10 ajoute le registre des profils sans toucher aux donnees`() = withDatabase { conn, db ->
         createV1(db)
         LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 9 }.forEach { step -> step.statements.forEach(db::execSQL) }
@@ -256,7 +280,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v16`() {
+    fun `la base migree correspond exactement au schema Room v17`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -272,8 +296,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..15).toList(), steps.map { it.startVersion })
-        assertEquals((2..16).toList(), steps.map { it.endVersion })
+        assertEquals((1..16).toList(), steps.map { it.startVersion })
+        assertEquals((2..17).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 

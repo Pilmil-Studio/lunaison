@@ -123,6 +123,10 @@ data class AppSettings(
     val showReadingSuggestions: Boolean = true,
     /** Dernier affichage de chaque suggestion sur l’accueil, indépendamment des lectures ouvertes à la demande. */
     val suggestionLastShown: Map<String, LocalDate> = emptyMap(),
+    /** Dernier code de partage montré ou envoyé à un ou une partenaire : c'est la date de ses informations. */
+    val partnerSharedOn: LocalDate? = null,
+    /** « Plus tard » sur le rappel de mise à jour : il revient au cycle suivant. */
+    val partnerUpdateDismissed: LocalDate? = null,
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -516,6 +520,8 @@ internal fun SettingsEntity.toModel() = AppSettings(
     logSectionChoices = LogSection.parseChoices(logSections),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.toArticleDates(),
+    partnerSharedOn = partnerSharedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+    partnerUpdateDismissed = partnerUpdateDismissed?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
@@ -563,6 +569,8 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     logSections = LogSection.encodeChoices(logSectionChoices),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.encodeArticleDates(),
+    partnerSharedOn = partnerSharedOn?.toString(),
+    partnerUpdateDismissed = partnerUpdateDismissed?.toString(),
 )
 
 private fun String.toArticleDates(): Map<String, LocalDate> = split(",").mapNotNull { pair ->
