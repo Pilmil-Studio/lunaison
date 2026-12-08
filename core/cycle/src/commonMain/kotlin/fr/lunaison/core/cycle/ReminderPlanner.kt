@@ -32,9 +32,20 @@ object ReminderPlanner {
     /** Heure de l'annonce des règles : le matin, quelques jours avant la date estimée. */
     val PERIOD_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
 
-    /** Prochain rappel « règles bientôt », ou rien s'il n'y a pas lieu. */
-    fun nextPeriodReminder(state: CycleState, settings: ReminderSettings, now: LocalDateTime): LocalDateTime? {
-        if (!settings.periodReminder || state !is CycleState.Known || state.inPeriod || state.daysLate > 0) return null
+    /**
+     * Prochaines règles à annoncer, ou rien. Prévisions en pause ([predictionsPaused] : contraception en continu,
+     * grossesse, post-partum) : aucune règle n'est attendue, donc jamais d'annonce.
+     */
+    fun periodToAnnounce(state: CycleState, predictionsPaused: Boolean): Prediction? =
+        if (predictionsPaused) null else (state as? CycleState.Known)?.next
+
+    /** Faut-il envoyer maintenant le rappel « règles bientôt » ? Jamais en pause, ni pendant les règles. */
+    fun shouldAnnouncePeriod(state: CycleState, predictionsPaused: Boolean): Boolean =
+        periodToAnnounce(state, predictionsPaused) != null && state is CycleState.Known && !state.inPeriod
+
+    /** Prochain rappel « règles bientôt », ou rien s'il n'y a pas lieu (dont les prévisions en pause). */
+    fun nextPeriodReminder(state: CycleState, settings: ReminderSettings, now: LocalDateTime, predictionsPaused: Boolean = false): LocalDateTime? {
+        if (!settings.periodReminder || !shouldAnnouncePeriod(state, predictionsPaused) || state !is CycleState.Known || state.daysLate > 0) return null
         val day = state.next.start.minusDays(settings.periodReminderDaysBefore.coerceIn(0, 7).toLong())
         val at = LocalDateTime.of(day, PERIOD_REMINDER_TIME)
         return at.takeIf { it.isAfter(now) }

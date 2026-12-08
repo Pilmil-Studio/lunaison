@@ -57,7 +57,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.ReminderPlanner
 import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
@@ -373,11 +373,10 @@ private fun ProfileContent(
     val state = remember(currentLogs, currentSettings, today, profileList, active.id) {
         AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
     }
-    val nextPrediction = (state.cycle as? CycleState.Known)?.next
     // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais, ni le leurre.
-    // Pause des prévisions (dont la grossesse) : plus de rappel de règles prévues.
+    // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
     if (active.isMain && !decoy) {
-        val predictedPeriod = nextPrediction.takeIf { !currentSettings.pausePredictions }
+        val predictedPeriod = ReminderPlanner.periodToAnnounce(state.cycle, currentSettings.pausePredictions)
         LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
             syncReminders(currentSettings, predictedPeriod)
         }
