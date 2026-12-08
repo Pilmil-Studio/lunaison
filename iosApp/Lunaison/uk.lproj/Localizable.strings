@@ -1,0 +1,5 @@
+/* Raccourcis (App Intents) : ils ouvrent seulement Lunaison. */
+"intent.log.title" = "Записати мій день";
+"intent.log.description" = "Відкриває Lunaison на сьогоднішньому дні. Код запитується як завжди.";
+"intent.period.title" = "Місячні почалися";
+"intent.period.description" = "Відкриває Lunaison, щоб записати початок місячних. Код запитується як завжди.";

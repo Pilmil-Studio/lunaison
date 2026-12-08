@@ -1,0 +1,5 @@
+/* Raccourcis (App Intents) : ils ouvrent seulement Lunaison. */
+"intent.log.title" = "Log my day";
+"intent.log.description" = "Opens Lunaison on today's day. Your passcode is asked as usual.";
+"intent.period.title" = "My period has started";
+"intent.period.description" = "Opens Lunaison to log the start of your period. Your passcode is asked as usual.";

@@ -1,0 +1,5 @@
+/* Raccourcis (App Intents) : ils ouvrent seulement Lunaison. */
+"intent.log.title" = "Zanotuj mój dzień";
+"intent.log.description" = "Otwiera Lunaison na dzisiejszym dniu. Kod jest wymagany jak zwykle.";
+"intent.period.title" = "Zaczęła się miesiączka";
+"intent.period.description" = "Otwiera Lunaison, aby zanotować początek miesiączki. Kod jest wymagany jak zwykle.";

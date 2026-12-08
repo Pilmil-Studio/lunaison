@@ -4,4 +4,5 @@
     <string name="reminders_channel">Rappels</string>
     <string name="reminders_channel_description">Annonce des prochaines règles et rappel de saisie</string>
     <string name="widget_description">Repère discret du jour du cycle et de la phase</string>
+    <string name="tile_log">Noter ma journée</string>
 </resources>
