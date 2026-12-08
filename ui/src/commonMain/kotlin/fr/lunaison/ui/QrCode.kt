@@ -117,7 +117,7 @@ fun QrScannerDialog(
                 if (existingPartner != null) {
                     tr("Mettre à jour le cycle de ${existingPartner.partnerName}", "Update ${existingPartner.partnerName}'s cycle", pl = "Zaktualizuj cykl: ${existingPartner.partnerName}", uk = "Оновити цикл: ${existingPartner.partnerName}", es = "Actualizar el ciclo de ${existingPartner.partnerName}", de = "Zyklus von ${existingPartner.partnerName} aktualisieren")
                 } else {
-                    tr("Scanner ou coller un code", "Scan or paste a code", pl = "Zeskanuj lub wklej kod", uk = "Відскануйте або вставте код", es = "Escanear o pegar un código", de = "Code scannen oder einfügen")
+                    receiveCodeLabel()
                 },
             )
         },
@@ -436,16 +436,7 @@ fun PartnerSnapshotCard(
                 }
                 if (onRescan != null) {
                     TextButton(onClick = onRescan) {
-                        Text(
-                            tr(
-                                "Mettre à jour (QR / SMS)",
-                                "Update (QR / SMS)",
-                                pl = "Aktualizuj (QR / SMS)",
-                                uk = "Оновити (QR / SMS)",
-                                es = "Actualizar (QR / SMS)",
-                                de = "Aktualisieren (QR / SMS)",
-                            ),
-                        )
+                        Text(receiveCodeLabel())
                     }
                 }
             }

@@ -59,8 +59,14 @@ import fr.lunaison.core.model.toEpochDay
  * c'est la personne qui appuie sur Envoyer. Réservé aux adultes.
  */
 private enum class ShareTab {
+    /** Un message écrit, envoyé par la messagerie : la personne qui le reçoit n'a pas besoin de Lunaison. */
     MESSAGE,
-    SYNC,
+
+    /** Le calendrier, transmis par QR Code ou par un message contenant un code, vers l'appli du ou de la partenaire. */
+    CALENDAR,
+
+    /** L'autre sens : recevoir le code d'un ou d'une partenaire pour suivre son cycle. */
+    RECEIVE,
 }
 
 @Composable
@@ -72,17 +78,23 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             return@Page
         }
         val partner = state.settings.partner
-        var activeTab by rememberSaveable { mutableStateOf(ShareTab.MESSAGE) }
+        // Arrivée depuis le rappel de l'accueil : le calendrier est à mettre à jour, on l'ouvre directement.
+        var activeTab by rememberSaveable {
+            mutableStateOf(if (partnerUpdateDue(state.settings, state.cycle) != null) ShareTab.CALENDAR else ShareTab.MESSAGE)
+        }
         ChoiceChips(
             options = ShareTab.entries,
             label = { tab ->
                 when (tab) {
                     ShareTab.MESSAGE -> tr("Message", "Message", pl = "Wiadomość", uk = "Повідомлення", es = "Mensaje", de = "Nachricht")
-                    ShareTab.SYNC -> tr("Mise à jour du suivi", "Tracking update", pl = "Aktualizacja śledzenia", uk = "Оновлення відстеження", es = "Actualización del seguimiento", de = "Aktualisierung des Trackings")
+                    ShareTab.CALENDAR -> tr("Mon calendrier", "My calendar", pl = "Mój kalendarz", uk = "Мій календар", es = "Mi calendario", de = "Mein Kalender")
+                    ShareTab.RECEIVE -> tr("Recevoir", "Receive", pl = "Odbierz", uk = "Отримати", es = "Recibir", de = "Empfangen")
                 }
             },
             isSelected = { it == activeTab },
             onToggle = { activeTab = it },
+            // Sans coche, les trois onglets tiennent sur une ligne ; l'onglet choisi reste mis en évidence.
+            showCheckmark = false,
         )
 
         when (activeTab) {
@@ -132,33 +144,41 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     }
                 }
             }
-            ShareTab.SYNC -> {
-                QrSyncSection(state = state, actions = actions, partner = partner, onArticle = onArticle)
-            }
+            ShareTab.CALENDAR -> CalendarShareSection(state = state, actions = actions, partner = partner)
+            ShareTab.RECEIVE -> ReceiveCodeSection(state = state, actions = actions, onArticle = onArticle)
         }
 
-        var showPrivacy by rememberSaveable { mutableStateOf(false) }
-        LunaCard {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    tr("Ce qui est partagé", "What is shared", pl = "Co jest udostępniane", uk = "Що передається", es = "Qué se comparte", de = "Was geteilt wird"),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = if (showPrivacy) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                )
-            }
-            AnimatedVisibility(visible = showPrivacy) {
-                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Bullet(tr("Seulement le message que vous voyez, quand vous l'envoyez.", "Only the message you see, when you send it.", pl = "Tylko wiadomość, którą widzisz, w chwili jej wysłania.", uk = "Лише повідомлення, яке ви бачите, у момент надсилання.", es = "Solo el mensaje que ves, cuando lo envías.", de = "Nur die Nachricht, die du siehst, wenn du sie sendest."))
-                    Bullet(tr("Rien n'est envoyé automatiquement, et Lunaison ne garde aucune trace de l'envoi.", "Nothing is sent automatically, and Lunaison keeps no record of what you send.", pl = "Nic nie jest wysyłane automatycznie, a Lunaison nie zachowuje żadnego śladu wysyłki.", uk = "Нічого не надсилається автоматично, а Lunaison не зберігає жодного сліду надсилання.", es = "No se envía nada automáticamente y Lunaison no guarda ningún registro del envío.", de = "Nichts wird automatisch gesendet, und Lunaison speichert keinerlei Spur des Versands."))
-                    Bullet(tr("Le message reste dans l'historique de votre messagerie, comme tout autre message.", "The message stays in your messaging history, like any other message.", pl = "Wiadomość pozostaje w historii Twojego komunikatora, jak każda inna wiadomość.", uk = "Повідомлення залишається в історії вашого месенджера, як і будь-яке інше.", es = "El mensaje queda en el historial de tu mensajería, como cualquier otro mensaje.", de = "Die Nachricht bleibt im Verlauf deines Messengers erhalten, wie jede andere Nachricht."))
+        if (activeTab != ShareTab.RECEIVE) {
+            var showPrivacy by rememberSaveable { mutableStateOf(false) }
+            LunaCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        tr("Ce qui est partagé", "What is shared", pl = "Co jest udostępniane", uk = "Що передається", es = "Qué se comparte", de = "Was geteilt wird"),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = if (showPrivacy) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                    )
+                }
+                AnimatedVisibility(visible = showPrivacy) {
+                    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (activeTab == ShareTab.MESSAGE) {
+                            Bullet(tr("Seulement le message que vous voyez, quand vous l'envoyez.", "Only the message you see, when you send it.", pl = "Tylko wiadomość, którą widzisz, w chwili jej wysłania.", uk = "Лише повідомлення, яке ви бачите, у момент надсилання.", es = "Solo el mensaje que ves, cuando lo envías.", de = "Nur die Nachricht, die du siehst, wenn du sie sendest."))
+                            Bullet(tr("Rien n'est envoyé automatiquement, et Lunaison ne garde aucune trace de l'envoi.", "Nothing is sent automatically, and Lunaison keeps no record of what you send.", pl = "Nic nie jest wysyłane automatycznie, a Lunaison nie zachowuje żadnego śladu wysyłki.", uk = "Нічого не надсилається автоматично, а Lunaison не зберігає жодного сліду надсилання.", es = "No se envía nada automáticamente y Lunaison no guarda ningún registro del envío.", de = "Nichts wird automatisch gesendet, und Lunaison speichert keinerlei Spur des Versands."))
+                            Bullet(tr("Le message reste dans l'historique de votre messagerie, comme tout autre message.", "The message stays in your messaging history, like any other message.", pl = "Wiadomość pozostaje w historii Twojego komunikatora, jak każda inna wiadomość.", uk = "Повідомлення залишається в історії вашого месенджера, як і будь-яке інше.", es = "El mensaje queda en el historial de tu mensajería, como cualquier otro mensaje.", de = "Die Nachricht bleibt im Verlauf deines Messengers erhalten, wie jede andere Nachricht."))
+                        } else {
+                            Bullet(tr("Seulement ce que vous choisissez ci-dessus, quand vous montrez ou envoyez le code.", "Only what you choose above, when you show or send the code.", pl = "Tylko to, co wybierzesz powyżej, gdy pokażesz lub wyślesz kod.", uk = "Лише те, що ви вибрали вище, коли показуєте або надсилаєте код.", es = "Solo lo que eliges arriba, cuando muestras o envías el código.", de = "Nur das, was du oben auswählst, wenn du den Code zeigst oder sendest."))
+                            Bullet(tr("Rien ne passe par Internet : le code va de votre téléphone à celui de votre partenaire. Vos notes ne sont jamais incluses.", "Nothing goes through the Internet: the code goes from your phone to your partner's. Your notes are never included.", pl = "Nic nie przechodzi przez internet: kod trafia z Twojego telefonu do telefonu partnera lub partnerki. Twoje notatki nigdy nie są dołączane.", uk = "Ніщо не проходить через інтернет: код переходить з вашого телефона на телефон партнера чи партнерки. Ваші нотатки ніколи не передаються.", es = "Nada pasa por Internet: el código va de tu teléfono al de tu pareja. Tus notas nunca se incluyen.", de = "Nichts läuft über das Internet: Der Code geht von deinem Telefon zu dem deines Partners oder deiner Partnerin. Deine Notizen werden nie übertragen."))
+                            Bullet(tr("Votre partenaire voit la date du code.", "Your partner sees the date of the code.", pl = "Partner lub partnerka widzi datę kodu.", uk = "Партнер чи партнерка бачить дату коду.", es = "Tu pareja ve la fecha del código.", de = "Dein Partner oder deine Partnerin sieht das Datum des Codes."))
+                            Bullet(tr("Un code donné ne peut pas être repris : il cesse simplement d'être à jour.", "A code you gave cannot be taken back: it simply stops being up to date.", pl = "Przekazanego kodu nie można cofnąć: po prostu przestaje być aktualny.", uk = "Переданий код не можна забрати назад: він просто перестає бути актуальним.", es = "Un código entregado no se puede retirar: simplemente deja de estar al día.", de = "Ein weitergegebener Code lässt sich nicht zurücknehmen: Er ist einfach nicht mehr aktuell."))
+                        }
+                    }
                 }
             }
         }
@@ -292,12 +312,18 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
     TextButton(onClick = onRemove) { Text(tr("Ne plus partager", "Stop sharing", pl = "Przestań udostępniać", uk = "Припинити ділитися", es = "Dejar de compartir", de = "Nicht mehr teilen")) }
 }
 
+/** Ce que transmet le code quand le cycle est suivi : tout le calendrier, ou seulement la prochaine plage. */
+private enum class CalendarScope { FULL, NEXT_ONLY }
+
+/**
+ * « Partager mon calendrier » : un seul choix principal, les options repliées, puis montrer ou envoyer le code.
+ * Chaque code montré ou envoyé devient la date des informations du ou de la partenaire ([markPartnerShared]).
+ */
 @Composable
-private fun QrSyncSection(
+private fun CalendarShareSection(
     state: AppState,
     actions: Actions,
     partner: Partner?,
-    onArticle: (String) -> Unit,
 ) {
     val context = rememberPlatformContext()
     val known = state.cycle as? CycleState.Known
@@ -306,270 +332,327 @@ private fun QrSyncSection(
     val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
     val sharesPause = settings.pausePredictions || pregnancyLmp != null
     var showQr by rememberSaveable { mutableStateOf(false) }
-    var showScanner by rememberSaveable { mutableStateOf(false) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
     var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
     // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
     var includePain by rememberSaveable { mutableStateOf(false) }
-    // Désactivés par défaut et jamais enregistrés : l'historique reste transmis comme avant, et la grossesse
-    // (information sensible) n'est jamais indiquée automatiquement.
-    var rangeOnly by rememberSaveable { mutableStateOf(false) }
+    // Tout le calendrier par défaut, jamais enregistré ; la grossesse (information sensible) n'est jamais indiquée d'office.
+    var scope by rememberSaveable { mutableStateOf(CalendarScope.FULL) }
     var includePregnancy by rememberSaveable { mutableStateOf(false) }
+    val markShared = { actions.updateSettings { it.markPartnerShared(state.today) } }
 
-    SectionTitle(
-        tr(
-            "Partage et mise à jour (QR Code ou SMS)",
-            "Share and update (QR Code or SMS)",
-            pl = "Udostępnianie i aktualizacja (QR Code lub SMS)",
-            uk = "Поширення та оновлення (QR-код або SMS)",
-            es = "Compartir y actualizar (código QR o SMS)",
-            de = "Teilen und Aktualisieren (QR-Code oder SMS)",
-        ),
-    )
+    SectionTitle(tr("Partager mon calendrier", "Share my calendar", pl = "Udostępnij mój kalendarz", uk = "Поділитися календарем", es = "Compartir mi calendario", de = "Meinen Kalender teilen"))
 
-    if (known != null || sharesPause) {
-        val allPeriods = remember(known) {
-            if (known == null) return@remember emptyList<PartnerPeriod>()
-            val base = known.periods.takeLast(6).map { p ->
-                val len = if (known.inPeriod && p.start == known.lastStart) maxOf(p.length, known.stats.periodLength) else p.length
-                PartnerPeriod(p.start, len)
-            }.toMutableList()
-            if (base.none { kotlin.math.abs(it.start.toEpochDay() - known.lastStart.toEpochDay()) <= 2 }) {
-                base.add(PartnerPeriod(known.lastStart, known.stats.periodLength))
-            }
-            base.sortedBy { it.start }.takeLast(6)
-        }
-        val painTendency = remember(state.logs, known, state.today) { known?.let { PainTendency.compute(state.logs, it.periods, state.today) } }
-        // Terme estimé seulement si la grossesse est encore suivie (au-delà de 45 SA, on retombe sur « en pause »).
-        val dueDate = remember(pregnancyLmp, state.today) {
-            pregnancyLmp?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage())?.estimatedDueDate }
-        }
-        val mode = when {
-            sharesPause && includePregnancy && dueDate != null -> PartnerMode.PREGNANCY
-            sharesPause -> PartnerMode.PAUSED
-            rangeOnly -> PartnerMode.RANGE_ONLY
-            else -> PartnerMode.CYCLE
-        }
-        val usualLength = known?.stats?.cycleLength ?: 28
-        val canShareFertility = known != null && Format.showsFertileWindow(known, settings.isAdult, settings.irregularCyclesMode)
-        val shareName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") }
-        val snapshot = when (mode) {
-            PartnerMode.CYCLE -> PartnerSnapshot(
-                partnerName = shareName,
-                sharedAt = state.today,
-                periods = allPeriods,
-                usualCycleLength = usualLength,
-                showFertility = includeFertility && canShareFertility,
-                pain = if (includePain) painTendency?.toPartnerPain() else null,
-            )
-            // Aucune règle passée : seulement la plage calculée ici, la durée habituelle et, au choix, la douleur.
-            PartnerMode.RANGE_ONLY -> PartnerSnapshot(
-                partnerName = shareName,
-                sharedAt = state.today,
-                periods = emptyList(),
-                usualCycleLength = usualLength,
-                pain = if (includePain) painTendency?.toPartnerPain() else null,
-                mode = mode,
-                rangeEarliest = known?.next?.earliest,
-                rangeLatest = known?.next?.latest,
-            )
-            PartnerMode.PAUSED -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode)
-            PartnerMode.PREGNANCY -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode, dueDate = dueDate)
-        }
-        val encoded = remember(snapshot) { snapshot.encode() }
-        // Texte d'accompagnement du code : jamais la date estimée en mode plage seule, rien du tout en pause ou grossesse.
-        val summary = when (mode) {
-            PartnerMode.CYCLE -> known?.let { Format.nextPeriod(it) }
-            PartnerMode.RANGE_ONLY -> known?.let { Format.range(it) }
-            else -> null
-        }
-
-        LunaCard {
+    val due = partnerUpdateDue(settings, state.cycle)
+    val sharedOn = settings.partnerSharedOn
+    if (due != null) {
+        LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
             Text(
-                tr("Transmettre ou mettre à jour mes estimations (sans serveur)", "Share or update my estimates (serverless)", pl = "Przekaż lub zaktualizuj moje prognozy (bez serwera)", uk = "Передати або оновити мої прогнози (без сервера)", es = "Enviar o actualizar mis estimaciones (sin servidor)", de = "Meine Schätzungen übermitteln oder aktualisieren (ohne Server)"),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                tr(
-                    "Ce même QR Code (ou code SMS) sert la première fois, puis pour mettre à jour le calendrier de votre partenaire au cycle suivant. Les cycles déjà connus sont fusionnés sans doublon. Vos notes personnelles ne sont jamais incluses.",
-                    "This same QR Code (or SMS code) works the first time, then to update your partner's calendar next cycle. Already-known cycles are merged without duplicates. Your personal notes are never included.",
-                    pl = "Ten sam kod QR (albo kod SMS) służy zarówno przy pierwszym połączeniu, jak i do aktualizacji kalendarza partnera w kolejnym cyklu. Znane cykle są łączone bez duplikatów. Twoje osobiste notatki nigdy nie są dołączane.",
-                    uk = "Цей самий QR-код (або SMS-код) підходить як для першого разу, так і для оновлення календаря партнера в наступному циклі. Відомі цикли об\'єднуються без дублікатів. Ваші особисті нотатки ніколи не передаються.",
-                    es = "Este mismo código QR (o código SMS) sirve tanto la primera vez como para actualizar el calendario de tu pareja en el siguiente ciclo. Los ciclos ya conocidos se combinan sin duplicados. Tus notas personales nunca se incluyen.",
-                    de = "Derselbe QR-Code (oder SMS-Code) funktioniert sowohl beim ersten Mal als auch zur Aktualisierung des Kalenders deines Partners im nächsten Zyklus. Bekannte Zyklen werden ohne Duplikate zusammengeführt. Deine persönlichen Notizen werden niemals übertragen.",
+                partnerSeesDatesOf(due) + " " + tr(
+                    "Montrez ou envoyez un nouveau code pour les mettre à jour.",
+                    "Show or send a new code to update them.",
+                    pl = "Pokaż lub wyślij nowy kod, aby je zaktualizować.",
+                    uk = "Покажіть або надішліть новий код, щоб їх оновити.",
+                    es = "Muestra o envía un nuevo código para actualizarlas.",
+                    de = "Zeig oder sende einen neuen Code, um sie zu aktualisieren.",
                 ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            OutlinedTextField(
-                value = state.settings.myShareName,
-                onValueChange = { name -> actions.updateSettings { it.copy(myShareName = name.take(30)) } },
-                label = { Text(tr("Mon prénom (affiché chez mon ou ma partenaire)", "My first name (shown to my partner)", pl = "Moje imię (wyświetlane u partnera lub partnerki)", uk = "Моє ім'я (відображається у мого партнера чи партнерки)", es = "Mi nombre (se muestra a mi pareja)", de = "Mein Vorname (wird meiner Partnerin oder meinem Partner angezeigt)")) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+        }
+    } else if (sharedOn != null) {
+        val day = Format.dayMonth(sharedOn)
+        Muted(tr("Dernier code donné le $day.", "Last code given on $day.", pl = "Ostatni kod przekazany $day.", uk = "Останній код передано $day.", es = "Último código entregado el $day.", de = "Letzter Code weitergegeben am $day."))
+    }
+
+    if (known == null && !sharesPause) {
+        Muted(
+            tr(
+                "Notez vos premières règles : vous pourrez ensuite partager votre calendrier.",
+                "Log your first period: you can then share your calendar.",
+                pl = "Zanotuj pierwszą miesiączkę: potem będzie można udostępnić kalendarz.",
+                uk = "Запишіть перші місячні: після цього можна буде поділитися календарем.",
+                es = "Anota tu primera regla: después podrás compartir tu calendario.",
+                de = "Trag deine erste Periode ein: Danach kannst du deinen Kalender teilen.",
+            ),
+        )
+        return
+    }
+
+    val allPeriods = remember(known) {
+        if (known == null) return@remember emptyList<PartnerPeriod>()
+        val base = known.periods.takeLast(6).map { p ->
+            val len = if (known.inPeriod && p.start == known.lastStart) maxOf(p.length, known.stats.periodLength) else p.length
+            PartnerPeriod(p.start, len)
+        }.toMutableList()
+        if (base.none { kotlin.math.abs(it.start.toEpochDay() - known.lastStart.toEpochDay()) <= 2 }) {
+            base.add(PartnerPeriod(known.lastStart, known.stats.periodLength))
+        }
+        base.sortedBy { it.start }.takeLast(6)
+    }
+    val painTendency = remember(state.logs, known, state.today) { known?.let { PainTendency.compute(state.logs, it.periods, state.today) } }
+    // Terme estimé seulement si la grossesse est encore suivie (au-delà de 45 SA, on retombe sur « en pause »).
+    val dueDate = remember(pregnancyLmp, state.today) {
+        pregnancyLmp?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage())?.estimatedDueDate }
+    }
+    val mode = when {
+        sharesPause && includePregnancy && dueDate != null -> PartnerMode.PREGNANCY
+        sharesPause -> PartnerMode.PAUSED
+        scope == CalendarScope.NEXT_ONLY -> PartnerMode.RANGE_ONLY
+        else -> PartnerMode.CYCLE
+    }
+    val usualLength = known?.stats?.cycleLength ?: 28
+    val canShareFertility = known != null && Format.showsFertileWindow(known, settings.isAdult, settings.irregularCyclesMode)
+    val shareName = state.settings.myShareName.trim().ifEmpty { tr("Partenaire", "Partner", pl = "Partner", uk = "Партнер", es = "Pareja", de = "Partner") }
+    val snapshot = when (mode) {
+        PartnerMode.CYCLE -> PartnerSnapshot(
+            partnerName = shareName,
+            sharedAt = state.today,
+            periods = allPeriods,
+            usualCycleLength = usualLength,
+            showFertility = includeFertility && canShareFertility,
+            pain = if (includePain) painTendency?.toPartnerPain() else null,
+        )
+        // Aucune règle passée : seulement la plage calculée ici, la durée habituelle et, au choix, la douleur.
+        PartnerMode.RANGE_ONLY -> PartnerSnapshot(
+            partnerName = shareName,
+            sharedAt = state.today,
+            periods = emptyList(),
+            usualCycleLength = usualLength,
+            pain = if (includePain) painTendency?.toPartnerPain() else null,
+            mode = mode,
+            rangeEarliest = known?.next?.earliest,
+            rangeLatest = known?.next?.latest,
+        )
+        PartnerMode.PAUSED -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode)
+        PartnerMode.PREGNANCY -> PartnerSnapshot(shareName, state.today, emptyList(), usualLength, mode = mode, dueDate = dueDate)
+    }
+    val encoded = remember(snapshot) { snapshot.encode() }
+    // Texte d'accompagnement du code : jamais la date estimée en mode plage seule, rien du tout en pause ou grossesse.
+    val summary = when (mode) {
+        PartnerMode.CYCLE -> known?.let { Format.nextPeriod(it) }
+        PartnerMode.RANGE_ONLY -> known?.let { Format.range(it) }
+        else -> null
+    }
+
+    LunaCard {
+        Text(
+            tr(
+                "Votre partenaire voit vos dates dans son appli Lunaison. Pour les mettre à jour, redonnez-lui un code à chaque cycle.",
+                "Your partner sees your dates in their Lunaison app. To update them, give them a new code each cycle.",
+                pl = "Partner lub partnerka widzi Twoje daty w swojej aplikacji Lunaison. Aby je zaktualizować, przekaż nowy kod w każdym cyklu.",
+                uk = "Партнер чи партнерка бачить ваші дати у своєму застосунку Lunaison. Щоб їх оновити, передавайте новий код у кожному циклі.",
+                es = "Tu pareja ve tus fechas en su app Lunaison. Para actualizarlas, dale un nuevo código en cada ciclo.",
+                de = "Dein Partner oder deine Partnerin sieht deine Daten in der eigenen Lunaison-App. Um sie zu aktualisieren, gib in jedem Zyklus einen neuen Code weiter.",
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = state.settings.myShareName,
+            onValueChange = { name -> actions.updateSettings { it.copy(myShareName = name.take(30)) } },
+            label = { Text(tr("Mon prénom (affiché chez mon ou ma partenaire)", "My first name (shown to my partner)", pl = "Moje imię (wyświetlane u partnera lub partnerki)", uk = "Моє ім'я (відображається у мого партнера чи партнерки)", es = "Mi nombre (se muestra a mi pareja)", de = "Mein Vorname (wird meiner Partnerin oder meinem Partner angezeigt)")) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (sharesPause) {
+            Muted(
+                tr(
+                    "Vos prévisions sont en pause : votre partenaire verra « Prévisions en pause », sans date et sans raison.",
+                    "Your forecasts are paused: your partner will see \"Forecasts paused\", with no date and no reason.",
+                    pl = "Twoje prognozy są wstrzymane: partner lub partnerka zobaczy „Prognozy wstrzymane”, bez dat i bez powodu.",
+                    uk = "Ваші прогнози призупинено: партнер чи партнерка побачить «Прогнози призупинено», без дат і без причини.",
+                    es = "Tus previsiones están en pausa: tu pareja verá «Previsiones en pausa», sin fechas y sin motivo.",
+                    de = "Deine Vorhersagen sind pausiert: Dein Partner oder deine Partnerin sieht „Vorhersagen pausiert“, ohne Datum und ohne Grund.",
+                ),
             )
-            if (sharesPause) {
-                Muted(
-                    tr(
-                        "Vos prévisions sont en pause : votre partenaire verra « Prévisions en pause », sans date et sans raison.",
-                        "Your forecasts are paused: your partner will see \"Forecasts paused\", with no date and no reason.",
-                        pl = "Twoje prognozy są wstrzymane: partner lub partnerka zobaczy „Prognozy wstrzymane”, bez dat i bez powodu.",
-                        uk = "Ваші прогнози призупинено: партнер чи партнерка побачить «Прогнози призупинено», без дат і без причини.",
-                        es = "Tus previsiones están en pausa: tu pareja verá «Previsiones en pausa», sin fechas y sin motivo.",
-                        de = "Deine Vorhersagen sind pausiert: Dein Partner oder deine Partnerin sieht „Vorhersagen pausiert“, ohne Datum und ohne Grund.",
-                    ),
-                )
-            }
-            if (pregnancyLmp != null && dueDate != null) {
-                val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(pregnancyLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = includePregnancy,
-                        onCheckedChange = { includePregnancy = it },
-                        modifier = Modifier.semantics { contentDescription = pregnancyLabel },
+        }
+        if (pregnancyLmp != null && dueDate != null) {
+            val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
+            SwitchRow(pregnancyLabel, includePregnancy) { includePregnancy = it }
+            Muted(
+                tr(
+                    "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours, avec le terme estimé vers le ${Format.dayMonthYear(dueDate)}.",
+                    "Sensitive information, never sent without your choice. When on, it only says that a pregnancy is in progress and the estimated due date, around ${Format.dayMonthYear(dueDate)}.",
+                    pl = "Informacja wrażliwa, nigdy niewysyłana bez Twojego wyboru. Po włączeniu pokazuje tylko, że ciąża trwa, i szacowany termin, około ${Format.dayMonthYear(dueDate)}.",
+                    uk = "Чутлива інформація, яка ніколи не передається без вашого вибору. Якщо ввімкнено, вказується лише, що триває вагітність, і орієнтовний термін, близько ${Format.dayMonthYear(dueDate)}.",
+                    es = "Información sensible, nunca enviada sin tu elección. Activada, solo indica que el embarazo está en curso y la fecha estimada del parto, hacia el ${Format.dayMonthYear(dueDate)}.",
+                    de = "Sensible Information, die nie ohne deine Entscheidung übermittelt wird. Eingeschaltet zeigt sie nur, dass eine Schwangerschaft läuft, und den errechneten Termin um den ${Format.dayMonthYear(dueDate)}.",
+                ),
+            )
+        }
+        if (known != null && !sharesPause) {
+            Text(
+                tr("Que voit votre partenaire ?", "What does your partner see?", pl = "Co widzi partner lub partnerka?", uk = "Що бачить партнер чи партнерка?", es = "¿Qué ve tu pareja?", de = "Was sieht dein Partner oder deine Partnerin?"),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            ChoiceChips(
+                options = CalendarScope.entries,
+                label = { option ->
+                    when (option) {
+                        CalendarScope.FULL -> tr("Tout mon calendrier", "My whole calendar", pl = "Cały mój kalendarz", uk = "Весь мій календар", es = "Todo mi calendario", de = "Meinen ganzen Kalender")
+                        CalendarScope.NEXT_ONLY -> tr("Seulement la date des prochaines règles", "Only the date of my next period", pl = "Tylko datę następnej miesiączki", uk = "Лише дату наступних місячних", es = "Solo la fecha de la próxima regla", de = "Nur das Datum der nächsten Periode")
+                    }
+                },
+                isSelected = { it == scope },
+                onToggle = { scope = it },
+            )
+            Muted(
+                when (scope) {
+                    CalendarScope.FULL -> tr(
+                        "Vos dates de règles des derniers cycles : son appli calcule les prochaines et vous propose des conseils de soutien.",
+                        "Your period dates from recent cycles: their app works out the next ones and suggests ways to support you.",
+                        pl = "Daty Twoich miesiączek z ostatnich cykli: aplikacja wyliczy kolejne i podpowie, jak Cię wspierać.",
+                        uk = "Дати ваших місячних за останні цикли: застосунок обчислить наступні й підкаже, як вас підтримати.",
+                        es = "Las fechas de tus reglas de los últimos ciclos: su app calcula las próximas y sugiere cómo apoyarte.",
+                        de = "Deine Periodendaten der letzten Zyklen: Die App berechnet die nächsten und schlägt vor, wie man dich unterstützen kann.",
                     )
-                }
-                Muted(
-                    tr(
-                        "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours, avec le terme estimé vers le ${Format.dayMonthYear(dueDate)}.",
-                        "Sensitive information, never sent without your choice. When on, it only says that a pregnancy is in progress and the estimated due date, around ${Format.dayMonthYear(dueDate)}.",
-                        pl = "Informacja wrażliwa, nigdy niewysyłana bez Twojego wyboru. Po włączeniu pokazuje tylko, że ciąża trwa, i szacowany termin, około ${Format.dayMonthYear(dueDate)}.",
-                        uk = "Чутлива інформація, яка ніколи не передається без вашого вибору. Якщо ввімкнено, вказується лише, що триває вагітність, і орієнтовний термін, близько ${Format.dayMonthYear(dueDate)}.",
-                        es = "Información sensible, nunca enviada sin tu elección. Activada, solo indica que el embarazo está en curso y la fecha estimada del parto, hacia el ${Format.dayMonthYear(dueDate)}.",
-                        de = "Sensible Information, die nie ohne deine Entscheidung übermittelt wird. Eingeschaltet zeigt sie nur, dass eine Schwangerschaft läuft, und den errechneten Termin um den ${Format.dayMonthYear(dueDate)}.",
-                    ),
-                )
-            }
-            if (known != null && !sharesPause) {
-                val rangeLabel = tr("Seulement la prochaine plage", "Only the next range", pl = "Tylko najbliższy przedział", uk = "Лише наступний проміжок", es = "Solo el próximo rango", de = "Nur der nächste Zeitraum")
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(rangeLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = rangeOnly,
-                        onCheckedChange = { rangeOnly = it },
-                        modifier = Modifier.semantics { contentDescription = rangeLabel },
+                    CalendarScope.NEXT_ONLY -> tr(
+                        "Aucune règle passée : seulement la période où vos prochaines règles sont attendues, sans phase ni fenêtre fertile.",
+                        "No past period: only the time when your next period is expected, with no phase or fertile window.",
+                        pl = "Bez minionych miesiączek: tylko okres, w którym spodziewana jest następna miesiączka, bez fazy i dni płodnych.",
+                        uk = "Без минулих місячних: лише проміжок, коли очікуються наступні місячні, без фази та фертильного вікна.",
+                        es = "Ninguna regla pasada: solo el periodo en que se espera tu próxima regla, sin fase ni ventana fértil.",
+                        de = "Keine vergangene Periode: nur der Zeitraum, in dem deine nächste Periode erwartet wird, ohne Phase und ohne fruchtbares Fenster.",
                     )
-                }
-                Muted(
-                    tr(
-                        "Le code ne contient alors aucune règle passée. Il garde seulement la plage estimée des prochaines règles et la durée habituelle de votre cycle. Sans fenêtre fertile ni phase détaillée.",
-                        "The code then holds no past period. It only has the estimated range of your next period and your usual cycle length. No fertile window or detailed phase.",
-                        pl = "Kod nie zawiera wtedy żadnych minionych miesiączek. Zawiera tylko szacowany przedział następnej miesiączki i zwykłą długość cyklu. Bez dni płodnych i szczegółowej fazy.",
-                        uk = "Тоді код не містить жодних минулих місячних. У ньому лише орієнтовний проміжок наступних місячних і звичну тривалість циклу. Без фертильного вікна та докладної фази.",
-                        es = "El código no contiene entonces ninguna regla pasada. Solo lleva el rango estimado de la próxima regla y la duración habitual de tu ciclo. Sin ventana fértil ni fase detallada.",
-                        de = "Der Code enthält dann keine vergangene Periode. Er enthält nur den geschätzten Zeitraum der nächsten Periode und die übliche Zykluslänge. Ohne fruchtbares Fenster und ohne detaillierte Phase.",
-                    ),
-                )
-            }
-            if (mode == PartnerMode.CYCLE && canShareFertility) Row(
-                Modifier.fillMaxWidth(),
+                },
+            )
+        }
+        val fertilityOption = mode == PartnerMode.CYCLE && canShareFertility
+        val painOption = painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)
+        if (fertilityOption || painOption) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { showOptions = !showOptions },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val label = tr("Inclure la fenêtre fertile estimée", "Include estimated fertile window", pl = "Dołącz szacowane dni płodne", uk = "Додати орієнтовне фертильне вікно", es = "Incluir la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster einbeziehen")
-                Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = includeFertility,
-                    onCheckedChange = { includeFertility = it },
-                    modifier = Modifier.semantics { contentDescription = label },
-                )
+                Text(tr("Options", "Options", pl = "Opcje", uk = "Параметри", es = "Opciones", de = "Optionen"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Icon(imageVector = if (showOptions) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
             }
-            if (painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)) {
-                val painLabel = tr("Inclure ma tendance de douleur", "Include my pain tendency", pl = "Dołącz moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Incluir mi tendencia de dolor", de = "Meine Schmerztendenz einbeziehen")
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(painLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = includePain,
-                        onCheckedChange = { includePain = it },
-                        modifier = Modifier.semantics { contentDescription = painLabel },
-                    )
+            AnimatedVisibility(visible = showOptions) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (fertilityOption) {
+                        SwitchRow(
+                            tr("Ajouter la fenêtre fertile estimée", "Add the estimated fertile window", pl = "Dodaj szacowane dni płodne", uk = "Додати орієнтовне фертильне вікно", es = "Añadir la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster hinzufügen"),
+                            includeFertility,
+                        ) { includeFertility = it }
+                    }
+                    if (painOption && painTendency != null) {
+                        SwitchRow(
+                            tr("Ajouter ma tendance de douleur", "Add my pain tendency", pl = "Dodaj moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Añadir mi tendencia de dolor", de = "Meine Schmerztendenz hinzufügen"),
+                            includePain,
+                        ) { includePain = it }
+                        // La phrase exacte que verra la personne qui reçoit le code, jamais une date.
+                        Muted(painTendency.toPartnerPain().ownSentence())
+                    }
                 }
-                // La phrase exacte que verra la personne qui reçoit le code, jamais une date.
-                Muted(painTendency.toPartnerPain().ownSentence())
             }
-            LunaButton(
-                if (showQr) tr("Masquer mon QR Code", "Hide my QR Code", pl = "Ukryj mój kod QR", uk = "Сховати мій QR-код", es = "Ocultar mi código QR", de = "Meinen QR-Code ausblenden") else tr("Afficher mon QR Code (partage ou mise à jour)", "Show my QR Code (share or update)", pl = "Pokaż mój kod QR (udostępnianie lub aktualizacja)", uk = "Показати мій QR-код (передача або оновлення)", es = "Mostrar mi código QR (compartir o actualizar)", de = "Meinen QR-Code anzeigen (Teilen oder Aktualisieren)"),
-                onClick = { showQr = !showQr },
-                style = LunaButtonStyle.Outlined,
-            )
+        }
+
+        LunaButton(
             if (showQr) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    QrCodeBox(content = encoded)
-                }
-                Muted(
-                    tr(
-                        "Sur le téléphone de votre partenaire, appuyez sur « Mettre à jour (QR / SMS) » sur l'accueil. Vous pouvez aussi ouvrir Partager > Scanner un QR Code.",
-                        "On your partner's phone: tap 'Update (QR / SMS)' on the home screen, or open Share > Scan a QR Code.",
-                        pl = "Na telefonie partnera: naciśnij „Aktualizuj (QR / SMS)” na ekranie głównym lub otwórz Udostępnij > Zeskanuj kod QR.",
-                        uk = "На телефоні партнера: натисніть «Оновити (QR / SMS)» на головному екрані або відкрийте Поділитися > Сканувати QR-код.",
-                        es = "En el teléfono de tu pareja: pulsa en «Actualizar (QR / SMS)» en la pantalla de inicio, o abre Compartir > Escanear código QR.",
-                        de = "Auf dem Smartphone deines Partners: Tippe auf der Startseite auf „Aktualisieren (QR / SMS)“ oder öffne Teilen > QR-Code scannen.",
-                    ),
-                )
-                Muted(
-                    tr(
-                        "Votre partenaire verra la date de ce partage.",
-                        "Your partner will see the date of this share.",
-                        pl = "Partner lub partnerka zobaczy datę tego udostępnienia.",
-                        uk = "Партнер чи партнерка побачить дату цього надсилання.",
-                        es = "Tu pareja verá la fecha de este envío.",
-                        de = "Dein Partner oder deine Partnerin sieht das Datum dieser Freigabe.",
-                    ),
-                )
-                if (mode != PartnerMode.CYCLE) {
-                    Muted(
-                        tr(
-                            "Votre partenaire doit avoir une version récente de Lunaison.",
-                            "Your partner must have a recent version of Lunaison.",
-                            pl = "Partner lub partnerka musi mieć aktualną wersję Lunaison.",
-                            uk = "Партнер чи партнерка має мати свіжу версію Lunaison.",
-                            es = "Tu pareja debe tener una versión reciente de Lunaison.",
-                            de = "Dein Partner oder deine Partnerin braucht eine aktuelle Version von Lunaison.",
-                        ),
-                    )
-                }
+                tr("Masquer le QR Code", "Hide the QR Code", pl = "Ukryj kod QR", uk = "Сховати QR-код", es = "Ocultar el código QR", de = "QR-Code ausblenden")
+            } else {
+                tr("Montrer le QR Code", "Show the QR Code", pl = "Pokaż kod QR", uk = "Показати QR-код", es = "Mostrar el código QR", de = "QR-Code zeigen")
+            },
+            onClick = {
+                showQr = !showQr
+                if (showQr) markShared()
+            },
+            style = LunaButtonStyle.Primary,
+        )
+        if (showQr) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                QrCodeBox(content = encoded)
             }
-            val shareBody = remember(summary, encoded) {
-                // « (résumé) » quand il y en a un, sinon un simple point : rien sur la pause ou la grossesse dans le texte.
-                val lead = summary?.let { " ($it)" } ?: "."
+            val receive = receiveCodeLabel()
+            Muted(
                 tr(
-                    fr = "Voici mon suivi Lunaison$lead Pour afficher ou mettre à jour mes estimations sur ton téléphone, colle ce message dans Lunaison (Accueil > Mettre à jour ou Partager > Scanner) : $encoded",
-                    en = "Here is my Lunaison update$lead To view or update my estimates on your phone, paste this message in Lunaison (Home > Update or Share > Scan): $encoded",
-                    pl = "Oto mój status w Lunaison$lead Aby wyświetlić lub zaktualizować moje prognozy na Twoim telefonie, wklej tę wiadomość w Lunaison (Dzisiaj > Aktualizuj lub Udostępnij > Skanuj): $encoded",
-                    uk = "Ось мій стан у Lunaison$lead Щоб побачити або оновити мої прогнози на твоєму телефоні, встав це повідомлення в Lunaison (Сьогодні > Оновити або Поділитися > Сканувати): $encoded",
-                    es = "Aquí está mi seguimiento de Lunaison$lead Para ver o actualizar mis estimaciones en tu teléfono, pega este mensaje en Lunaison (Hoy > Actualizar o Compartir > Escanear): $encoded",
-                    de = "Hier ist mein Lunaison-Stand$lead Um meine Schätzungen auf deinem Telefon anzuzeigen oder zu aktualisieren, füge diese Nachricht in Lunaison ein (Heute > Aktualisieren oder Teilen > Scannen): $encoded",
+                    "Sur le téléphone de votre partenaire : Partager > $receive.",
+                    "On your partner's phone: Share > $receive.",
+                    pl = "Na telefonie partnera lub partnerki: Udostępnij > $receive.",
+                    uk = "На телефоні партнера чи партнерки: Поділитися > $receive.",
+                    es = "En el teléfono de tu pareja: Compartir > $receive.",
+                    de = "Auf dem Telefon deines Partners oder deiner Partnerin: Teilen > $receive.",
+                ),
+            )
+            if (mode != PartnerMode.CYCLE) {
+                Muted(
+                    tr(
+                        "Votre partenaire doit avoir une version récente de Lunaison.",
+                        "Your partner must have a recent version of Lunaison.",
+                        pl = "Partner lub partnerka musi mieć aktualną wersję Lunaison.",
+                        uk = "Партнер чи партнерка має мати свіжу версію Lunaison.",
+                        es = "Tu pareja debe tener una versión reciente de Lunaison.",
+                        de = "Dein Partner oder deine Partnerin braucht eine aktuelle Version von Lunaison.",
+                    ),
                 )
             }
-            if (partner != null) {
-                LunaButton(
-                    tr("Envoyer le code via ${partner.channel.label}", "Send code via ${partner.channel.label}", pl = "Wyślij kod przez ${partner.channel.label}", uk = "Надіслати код через ${partner.channel.label}", es = "Enviar el código por ${partner.channel.label}", de = "Code über ${partner.channel.label} senden"),
-                    onClick = { ShareLauncher.send(context, partner, shareBody) },
-                    style = LunaButtonStyle.Outlined,
-                    icon = Icons.AutoMirrored.Filled.Send,
-                )
-            }
+        }
+        val shareBody = remember(summary, encoded) {
+            // « (résumé) » quand il y en a un, sinon un simple point : rien sur la pause ou la grossesse dans le texte.
+            val lead = summary?.let { " ($it)" } ?: "."
+            val receive = receiveCodeLabel()
+            tr(
+                fr = "Voici mon calendrier Lunaison$lead Pour le voir ou le mettre à jour sur ton téléphone, copie ce message puis ouvre Lunaison : Partager > $receive. $encoded",
+                en = "Here is my Lunaison calendar$lead To view or update it on your phone, copy this message, then open Lunaison: Share > $receive. $encoded",
+                pl = "Oto mój kalendarz Lunaison$lead Aby go zobaczyć lub zaktualizować na swoim telefonie, skopiuj tę wiadomość i otwórz Lunaison: Udostępnij > $receive. $encoded",
+                uk = "Ось мій календар Lunaison$lead Щоб побачити або оновити його на своєму телефоні, скопіюй це повідомлення й відкрий Lunaison: Поділитися > $receive. $encoded",
+                es = "Aquí está mi calendario de Lunaison$lead Para verlo o actualizarlo en tu teléfono, copia este mensaje y abre Lunaison: Compartir > $receive. $encoded",
+                de = "Hier ist mein Lunaison-Kalender$lead Um ihn auf deinem Telefon zu sehen oder zu aktualisieren, kopiere diese Nachricht und öffne Lunaison: Teilen > $receive. $encoded",
+            )
+        }
+        if (partner != null) {
             LunaButton(
-                if (partner != null) tr("Partager autrement (SMS, messagerie…)", "Share another way (SMS, messaging…)", pl = "Udostępnij inaczej (SMS, komunikator…)", uk = "Поділитися іншим способом (SMS, месенджер…)", es = "Compartir de otra forma (SMS, mensajería…)", de = "Anders teilen (SMS, Messenger…)")
-                else tr("Partager le code (SMS, messagerie…)", "Share code (SMS, messaging…)", pl = "Udostępnij kod (SMS, komunikator…)", uk = "Поділитися кодом (SMS, месенджер…)", es = "Compartir el código (SMS, mensajería…)", de = "Code teilen (SMS, Messenger…)"),
-                onClick = { ShareLauncher.shareAny(context, shareBody) },
-                style = if (partner != null) LunaButtonStyle.Quiet else LunaButtonStyle.Outlined,
+                tr("Envoyer par ${partner.channel.label}", "Send via ${partner.channel.label}", pl = "Wyślij przez ${partner.channel.label}", uk = "Надіслати через ${partner.channel.label}", es = "Enviar por ${partner.channel.label}", de = "Über ${partner.channel.label} senden"),
+                onClick = {
+                    ShareLauncher.send(context, partner, shareBody)
+                    markShared()
+                },
+                style = LunaButtonStyle.Outlined,
                 icon = Icons.AutoMirrored.Filled.Send,
             )
         }
+        LunaButton(
+            if (partner != null) {
+                tr("Envoyer autrement", "Send another way", pl = "Wyślij inaczej", uk = "Надіслати іншим способом", es = "Enviar de otra forma", de = "Anders senden")
+            } else {
+                tr("Envoyer par message", "Send by message", pl = "Wyślij wiadomością", uk = "Надіслати повідомленням", es = "Enviar por mensaje", de = "Per Nachricht senden")
+            },
+            onClick = {
+                ShareLauncher.shareAny(context, shareBody)
+                markShared()
+            },
+            style = if (partner != null) LunaButtonStyle.Quiet else LunaButtonStyle.Outlined,
+            icon = Icons.AutoMirrored.Filled.Send,
+        )
     }
+}
 
+/** Interrupteur avec son libellé, lu aussi par le lecteur d'écran. */
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            modifier = Modifier.semantics { contentDescription = label },
+        )
+    }
+}
+
+/** « Recevoir un code » : suivre le cycle d'un ou d'une partenaire, ou le mettre à jour. */
+@Composable
+private fun ReceiveCodeSection(
+    state: AppState,
+    actions: Actions,
+    onArticle: (String) -> Unit,
+) {
+    var showScanner by rememberSaveable { mutableStateOf(false) }
     val followed = state.settings.followedPartner
     // Le cycle recalculé est absent en plage seule, pause ou grossesse : la carte a alors son propre affichage.
     val followedEntry = state.followedPartnerCycles.firstOrNull()
@@ -591,26 +674,19 @@ private fun QrSyncSection(
             )
             Text(
                 tr(
-                    "Scannez le QR Code affiché sur le téléphone de votre partenaire, ou collez le SMS reçu. Vous verrez ses estimations et les conseils de soutien.",
-                    "Scan the QR Code shown on your partner's phone or paste the SMS received to view their estimates and support tips.",
-                    pl = "Zeskanuj kod QR na telefonie partnera lub wklej otrzymany SMS, aby wyświetlić prognozy i wskazówki wsparcia.",
-                    uk = "Відскануйте QR-код на телефоні партнера або вставте отримане SMS, щоб переглядати оцінки та поради щодо підтримки.",
-                    es = "Escanea el código QR del teléfono de tu pareja o pega el SMS recibido para ver sus previsiones y consejos de apoyo.",
-                    de = "Scanne den QR-Code auf dem Gerät deines Partners oder füge die empfangene SMS ein, um Vorhersagen und Tipps anzuzeigen.",
+                    "Votre partenaire vous montre un QR Code, ou vous envoie un message avec un code. Scannez le QR Code ou collez le message : vous verrez ses dates et des conseils pour l'accompagner.",
+                    "Your partner shows you a QR Code, or sends you a message with a code. Scan the QR Code or paste the message: you will see their dates and tips to support them.",
+                    pl = "Partner lub partnerka pokazuje Ci kod QR albo wysyła wiadomość z kodem. Zeskanuj kod QR lub wklej wiadomość: zobaczysz daty i wskazówki, jak wspierać.",
+                    uk = "Партнер чи партнерка показує вам QR-код або надсилає повідомлення з кодом. Відскануйте QR-код або вставте повідомлення: ви побачите дати й поради, як підтримати.",
+                    es = "Tu pareja te muestra un código QR o te envía un mensaje con un código. Escanea el código QR o pega el mensaje: verás sus fechas y consejos para acompañarla.",
+                    de = "Dein Partner oder deine Partnerin zeigt dir einen QR-Code oder schickt dir eine Nachricht mit einem Code. Scanne den QR-Code oder füge die Nachricht ein: Du siehst die Daten und Tipps zur Unterstützung.",
                 ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
             LunaButton(
-                tr(
-                    "Scanner un QR Code (ou SMS)",
-                    "Scan a QR Code (or SMS)",
-                    pl = "Zeskanuj kod QR (lub SMS)",
-                    uk = "Сканувати QR-код (або SMS)",
-                    es = "Escanear un código QR (o SMS)",
-                    de = "QR-Code scannen (oder SMS)",
-                ),
+                receiveCodeLabel(),
                 onClick = { showScanner = true },
-                style = LunaButtonStyle.Outlined,
+                style = LunaButtonStyle.Primary,
             )
         }
     }

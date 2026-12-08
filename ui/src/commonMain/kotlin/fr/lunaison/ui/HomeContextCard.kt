@@ -29,6 +29,9 @@ internal sealed interface ContextCard {
     /** Bilan du cycle qui vient de finir. */
     data class Recap(val recap: CycleRecap) : ContextCard
 
+    /** De nouvelles règles depuis le dernier code donné au ou à la partenaire : ses dates sont dépassées. */
+    data class PartnerUpdate(val sharedOn: LocalDate) : ContextCard
+
     /** Simple rappel : les données ne sont que sur ce téléphone. */
     data object BackupReminder : ContextCard
 
@@ -40,7 +43,7 @@ internal sealed interface ContextCard {
  * Choisit l'unique carte contextuelle à afficher, ou `null` si rien n'est à montrer. Logique pure.
  *
  * Priorité : alerte de santé, journée difficile, grossesse possible (retard prolongé), retour post-partum,
- * sauvegarde en échec, bilan du cycle, rappel de sauvegarde, fiche à découvrir.
+ * sauvegarde en échec, bilan du cycle, mise à jour du ou de la partenaire, rappel de sauvegarde, fiche à découvrir.
  * Chaque paramètre est déjà filtré par la logique de masquage de sa carte : `alerts` ne contient que les alertes
  * non masquées, `recap` est `null` une fois lu, `backupProblem` et `backupReminder` tiennent compte du « Plus tard ».
  */
@@ -53,6 +56,7 @@ internal fun pickContextCard(
     recap: CycleRecap? = null,
     backupReminder: Boolean = false,
     discoverGuide: Boolean = false,
+    partnerUpdate: LocalDate? = null,
 ): ContextCard? = when {
     alerts.isNotEmpty() -> ContextCard.Alert(alerts.first())
     difficultDay -> ContextCard.DifficultDay
@@ -60,6 +64,7 @@ internal fun pickContextCard(
     postpartumReturn != null -> ContextCard.PostpartumReturn(postpartumReturn)
     backupProblem != null -> ContextCard.BackupFailure(backupProblem)
     recap != null -> ContextCard.Recap(recap)
+    partnerUpdate != null -> ContextCard.PartnerUpdate(partnerUpdate)
     backupReminder -> ContextCard.BackupReminder
     discoverGuide -> ContextCard.DiscoverGuide
     else -> null

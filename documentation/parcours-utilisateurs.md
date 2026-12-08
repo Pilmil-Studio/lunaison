@@ -28,11 +28,11 @@ Lunaison distingue deux usages partenaires complémentaires :
    - **Un seul QR Code universel** (*« Afficher mon QR Code (partage ou mise à jour) »*) et son équivalent texte `LUNA1:...` qui embarque uniquement les dates et durées des 6 dernières règles (aucune note personnelle, aucun symptôme, aucune humeur).
 2. **Depuis le téléphone du ou de la partenaire (`OnboardingScreen.kt`, `HomeScreen.kt`, `QrCode.kt`) :**
    - **Entrée directe dès l'écran de bienvenue :** choix *« Je suis partenaire »* (troisième choix de *« Que voulez-vous faire ? »*) qui ouvre immédiatement le scanner sans poser les questions sur ses propres règles.
-   - **Depuis l'appli d'une personne qui suit son propre cycle :** Partager > *« Suivre le cycle d'un ou d'une partenaire »* > *« Scanner un QR Code (ou SMS) »* (`ShareScreen.kt`). L'accueil ne propose plus de bouton dédié ; une fois un ou une partenaire suivi(e), les pastilles en haut de l'accueil permettent d'en ajouter d'autres (+) ou d'en changer.
+   - **Depuis l'appli d'une personne qui suit son propre cycle :** Partager > *Recevoir* > *« Recevoir un code »* (`ShareScreen.kt`). L'accueil ne propose plus de bouton dédié ; une fois un ou une partenaire suivi(e), les pastilles en haut de l'accueil permettent d'en ajouter d'autres (+) ou d'en changer.
    - **Tableau de bord Partenaire sur l'accueil :** lorsque le partenaire ne suit pas son propre cycle (`partnerOnlyMode`), l'accueil masque les boutons de saisie de règles personnelles et affiche directement en haut :
      - la carte du cycle de sa partenaire (jour du cycle, phase estimée, plage des prochaines règles, fenêtre fertile si partagée) ;
      - la carte complète *« Comprendre sa phase actuelle »* et les conseils concrets de soutien du jour ;
-     - le bouton **« Mettre à jour (QR / SMS) »** qui ouvre directement la caméra de scan et fusionne automatiquement les nouveaux cycles sans créer de doublon (`PartnerSnapshot.mergeWith`).
+     - le bouton **« Recevoir un code »** qui ouvre directement la caméra de scan et fusionne automatiquement les nouveaux cycles sans créer de doublon (`PartnerSnapshot.mergeWith`).
 
 ---
 

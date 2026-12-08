@@ -466,6 +466,7 @@ fun HomeScreen(
                 postpartumReturn = postpartumReturn,
                 backupProblem = BackupReminder.problemToShow(backupStatus),
                 recap = state.recap.takeIf { recordedBleeding == null },
+                partnerUpdate = partnerUpdateDue(state.settings, cycle),
                 backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
                 discoverGuide = recordedBleeding == null && state.settings.showReadingSuggestions,
             )
@@ -491,6 +492,11 @@ fun HomeScreen(
                     recap = contextCard.recap,
                     onInsights = onInsights,
                     onDismiss = { actions.updateSettings { it.copy(recapSeen = contextCard.recap.record.start) } },
+                )
+                is ContextCard.PartnerUpdate -> PartnerUpdateCard(
+                    sharedOn = contextCard.sharedOn,
+                    onUpdate = onShare,
+                    onLater = { actions.updateSettings { it.postponePartnerUpdate(state.today) } },
                 )
                 ContextCard.BackupReminder -> BackupReminderCard(
                     today = state.today,

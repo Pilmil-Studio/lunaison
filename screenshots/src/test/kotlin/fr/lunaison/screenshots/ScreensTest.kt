@@ -154,6 +154,9 @@ abstract class LocalizedScreens(private val locale: Locale) {
         shot("fiche_cycle_sombre", dark = true) { ArticleScreen("cycle", onBack = {}) }
         shot("fiche_douleurs") { ArticleScreen("douleurs", onBack = {}) }
         shot("partage") { ShareScreen(state, NoActions, onBack = {}, onArticle = {}) }
+        // Un code donné il y a plus d'un cycle : l'écran s'ouvre sur « Partager mon calendrier », avec le rappel de mise à jour.
+        val calendarShare = AppState.compute(Sample.logs(), Sample.settings.copy(partnerSharedOn = Sample.today.minusDays(40)), Sample.today)
+        shot("partage_calendrier") { ShareScreen(calendarShare, NoActions, onBack = {}, onArticle = {}) }
         shot("reglages") { SettingsScreen(state, NoActions, versionName = "0.1.0", onArticle = {}) }
     }
 }
