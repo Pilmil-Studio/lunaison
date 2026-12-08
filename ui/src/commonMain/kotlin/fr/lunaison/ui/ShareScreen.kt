@@ -417,6 +417,20 @@ private fun QrSyncSection(
                         de = "Deine Vorhersagen sind pausiert: Dein Partner oder deine Partnerin sieht „Vorhersagen pausiert“, ohne Datum und ohne Grund.",
                     ),
                 )
+                // Après une grossesse : un code « grossesse » envoyé plus tôt reste affiché chez le ou la partenaire
+                // jusqu'au prochain code. On le dit une fois, sans rien supposer de l'issue ni pousser à partager.
+                if (pregnancyLmp == null && settings.postpartumSince != null) {
+                    Muted(
+                        tr(
+                            "Si votre partenaire voyait votre grossesse, un nouveau code la remplace par « Prévisions en pause », sans rien expliquer.",
+                            "If your partner could see your pregnancy, a new code replaces it with \"Forecasts paused\", without explaining anything.",
+                            pl = "Jeśli partner lub partnerka widzi Twoją ciążę, nowy kod zastąpi ją informacją „Prognozy wstrzymane”, bez żadnych wyjaśnień.",
+                            uk = "Якщо партнер чи партнерка бачить вашу вагітність, новий код замінить її на «Прогнози призупинено» без жодних пояснень.",
+                            es = "Si tu pareja veía tu embarazo, un nuevo código lo sustituye por «Previsiones en pausa», sin explicar nada.",
+                            de = "Wenn dein Partner oder deine Partnerin deine Schwangerschaft sehen konnte, ersetzt ein neuer Code sie durch „Vorhersagen pausiert“, ohne etwas zu erklären.",
+                        ),
+                    )
+                }
             }
             if (pregnancyLmp != null && dueDate != null) {
                 val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
