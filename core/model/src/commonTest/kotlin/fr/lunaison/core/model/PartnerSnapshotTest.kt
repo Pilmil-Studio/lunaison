@@ -384,4 +384,16 @@ class PartnerSnapshotTest {
         assertEquals(update.periods, merged.periods)
         assertTrue(payloadOf(merged.encode()).startsWith("v2|"))
     }
+
+    @Test
+    fun `une grossesse partagee cesse d etre affichee quatre semaines apres le terme`() {
+        val shared = LocalDate.of(2026, 3, 1)
+        val due = LocalDate.of(2026, 9, 1)
+        val snapshot = PartnerSnapshot("Alex", shared, emptyList(), mode = PartnerMode.PREGNANCY, dueDate = due)
+        assertTrue(snapshot.showsPregnancy(shared))
+        assertTrue(snapshot.showsPregnancy(due.plusDays(PartnerSnapshot.PREGNANCY_SHOWN_AFTER_DUE_DAYS)))
+        assertFalse(snapshot.showsPregnancy(due.plusDays(PartnerSnapshot.PREGNANCY_SHOWN_AFTER_DUE_DAYS + 1)))
+        // Hors mode grossesse, rien à afficher.
+        assertFalse(PartnerSnapshot("Alex", shared, emptyList(), mode = PartnerMode.PAUSED).showsPregnancy(shared))
+    }
 }

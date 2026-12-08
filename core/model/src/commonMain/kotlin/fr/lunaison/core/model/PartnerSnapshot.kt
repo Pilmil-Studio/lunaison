@@ -95,6 +95,16 @@ data class PartnerSnapshot(
             modeFieldsPlausible()
     }.getOrDefault(false)
 
+    /**
+     * La grossesse partagée est-elle encore à afficher ? Au-delà de [PREGNANCY_SHOWN_AFTER_DUE_DAYS] jours après le terme,
+     * la grossesse est terminée, quelle qu'en soit l'issue : l'appli du ou de la partenaire affiche alors « Prévisions en
+     * pause », comme un code de pause, au lieu d'une « grossesse en cours » qui ne l'est plus.
+     */
+    fun showsPregnancy(today: LocalDate): Boolean {
+        val due = dueDate ?: return false
+        return mode == PartnerMode.PREGNANCY && !today.isAfter(due.plusDays(PREGNANCY_SHOWN_AFTER_DUE_DAYS))
+    }
+
     /** Les champs propres au mode sont présents et dans leurs bornes (jamais de plage ou de terme hors mode). */
     private fun modeFieldsPlausible(): Boolean = when (mode) {
         PartnerMode.CYCLE -> rangeEarliest == null && rangeLatest == null && dueDate == null
@@ -161,6 +171,9 @@ data class PartnerSnapshot(
 
         /** Nombre maximal de périodes transportées. */
         const val MAX_PERIODS = 6
+
+        /** Jours après le terme estimé pendant lesquels une grossesse partagée reste affichée chez le ou la partenaire. */
+        const val PREGNANCY_SHOWN_AFTER_DUE_DAYS = 28L
 
         /** Longueur maximale du texte examiné (un SMS autour du code), pour ne pas lire un texte démesuré. */
         const val MAX_RAW_LENGTH = 2000

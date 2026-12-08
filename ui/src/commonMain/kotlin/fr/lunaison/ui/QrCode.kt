@@ -319,7 +319,9 @@ fun PartnerSnapshotCard(
             )
         }
         when {
-            snapshot.mode == PartnerMode.PAUSED -> Text(
+            // Une grossesse partagée dont le terme est dépassé depuis longtemps se lit comme une pause, sans autre mot.
+            snapshot.mode == PartnerMode.PAUSED ||
+                (snapshot.mode == PartnerMode.PREGNANCY && !snapshot.showsPregnancy(today)) -> Text(
                 tr("Prévisions en pause", "Forecasts paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
