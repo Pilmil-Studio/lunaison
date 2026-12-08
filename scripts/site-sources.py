@@ -106,7 +106,7 @@ TEMPLATE = """<!doctype html>
   <main id="contenu" class="wrap">
     <article class="prose prose-wide">
       {body}
-      <p>Une remarque sur une source, un seuil ou une formulation ? Écrivez à <a href="mailto:pilmil.studio@proton.me">pilmil.studio@proton.me</a> ou ouvrez une demande sur <a href="https://github.com/Pilmil-Studio/lunaison/issues">GitHub</a>.</p>
+      <p>Une remarque sur une source, un seuil ou une formulation ? Écrivez à <a href="mailto:contact@pilmil.org">contact@pilmil.org</a> ou ouvrez une demande sur <a href="https://github.com/Pilmil-Studio/lunaison/issues">GitHub</a>.</p>
     </article>
   </main>
   <footer class="site-footer">
@@ -120,7 +120,7 @@ TEMPLATE = """<!doctype html>
         <a href="questions.html">Questions</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="https://github.com/Pilmil-Studio/lunaison">Code source</a>
-        <a href="mailto:pilmil.studio@proton.me">Contact</a>
+        <a href="mailto:contact@pilmil.org">Contact</a>
       </div>
     </div>
   </footer>

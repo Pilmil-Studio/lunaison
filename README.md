@@ -9,15 +9,15 @@
 [![CI](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml/badge.svg)](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml)
 [![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE)
 [![Network: 100% Offline](https://img.shields.io/badge/Network-100%25%20Offline-4A2C4F.svg)](app/src/main/AndroidManifest.xml)
-[![Platforms: Android | iOS](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-blue.svg)](https://pilmil-studio.github.io/lunaison/en/)
+[![Platforms: Android | iOS](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-blue.svg)](https://lunaison.pilmil.org/en/)
 
 A free and open source menstrual cycle tracker, with no account. To log your periods, symptoms and mood, understand what is happening in each phase, know when your next period is coming, and let your partner know if you wish.
 
 Lunaison is a free, open source (MPL-2.0) app for Android and iOS, with no ads, no trackers and **no Internet access**. Everything stays on the phone.
 
-**[Lunaison website](https://pilmil-studio.github.io/lunaison/en/)** · **Google Play** (soon) · **App Store** (soon) · **[Download APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [For health professionals](https://pilmil-studio.github.io/lunaison/en/professionals.html) · [Medical evidence](https://pilmil-studio.github.io/lunaison/en/evidence.html) · [Privacy](https://pilmil-studio.github.io/lunaison/en/privacy.html)
+**[Lunaison website](https://lunaison.pilmil.org/en/)** · **Google Play** (soon) · **App Store** (soon) · **[Download APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [For health professionals](https://lunaison.pilmil.org/en/professionals.html) · [Medical evidence](https://lunaison.pilmil.org/en/evidence.html) · [Privacy](https://lunaison.pilmil.org/en/privacy.html)
 
-**Before the Google Play release:** [join the internal test](https://play.google.com/apps/internaltest/4699280816823618019) (only for people already on the tester list: [how to become a tester](https://pilmil-studio.github.io/lunaison/en/tester.html)).
+**Before the Google Play release:** [join the internal test](https://play.google.com/apps/internaltest/4699280816823618019) (only for people already on the tester list: [how to become a tester](https://lunaison.pilmil.org/en/tester.html)).
 
 ## What the app does
 
@@ -72,7 +72,7 @@ Screenshots are generated automatically from the screen code on every change.
 
 Lunaison grew out of my partner's need: to track her cycle more easily, and to let me support her day to day. Existing apps often keep their useful features behind a subscription, or fund themselves with their users' data, even though it is some of the most intimate data there is. Lunaison does the opposite: it is free, open source, works without the Internet and keeps everything on the phone.
 
-The app sticks to what is necessary. What it does not say itself, where its reference ranges come from and why it is built this way, is explained in [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
+The app sticks to what is necessary. What it does not say itself, where its reference ranges come from and why it is built this way, is explained in [What the studies say](https://lunaison.pilmil.org/en/evidence.html).
 
 ## Privacy
 
@@ -100,7 +100,7 @@ The app is available in **6 languages** (`fr`, `en`, `pl`, `uk`, `es`, `de`), fo
 iosApp               iOS Xcode / SwiftUI shell
 ```
 
-The engine's rules and their references are in [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). The sources for the content and the design choices are in [documentation/sources.md](documentation/sources.md), published on the website as [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
+The engine's rules and their references are in [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). The sources for the content and the design choices are in [documentation/sources.md](documentation/sources.md), published on the website as [What the studies say](https://lunaison.pilmil.org/en/evidence.html).
 
 Tests: `./gradlew test`. Build: `./gradlew :app:assembleDebug`.
 
@@ -118,7 +118,7 @@ Features that have been studied but not yet built are described in [documentatio
 
 ## Contact and license
 
-Contact: [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): you can use, study, modify and redistribute it; files you modify must stay under the same license, with their source code.
+Contact: [contact@pilmil.org](mailto:contact@pilmil.org). Distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): you can use, study, modify and redistribute it; files you modify must stay under the same license, with their source code.
 
 ## A note on development
 
