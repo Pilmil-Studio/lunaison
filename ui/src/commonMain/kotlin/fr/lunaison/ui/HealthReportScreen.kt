@@ -80,6 +80,7 @@ enum class ReportSection(
 fun HealthReportScreen(
     state: AppState,
     onBack: () -> Unit,
+    isDemo: Boolean = false,
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
@@ -116,7 +117,7 @@ fun HealthReportScreen(
     var exportError by remember { mutableStateOf<String?>(null) }
     var exporting by remember { mutableStateOf(false) }
     // « Télécharger » : enregistre le PDF dans un dossier choisi, en plus du partage (absent quand le partage le propose déjà).
-    val savePdf = rememberHealthReportPdfSaver { success ->
+    val savePdf = rememberHealthReportPdfSaver(isDemo) { success ->
         if (success) {
             showToast(context, tr(fr = "PDF enregistré.", en = "PDF saved.", pl = "Zapisano PDF.", uk = "PDF збережено.", es = "PDF guardado.", de = "PDF gespeichert."))
         } else {
@@ -583,7 +584,7 @@ fun HealthReportScreen(
                             val medicationLabel = state.settings.reminders.medicationLabel
                             scope.launch {
                                 try {
-                                    shareHealthReportPdf(context, report, medicationLabel, logsLast90Days, sections, state.exportProfileName)
+                                    shareHealthReportPdf(context, report, medicationLabel, logsLast90Days, sections, state.exportProfileName, isDemo)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {

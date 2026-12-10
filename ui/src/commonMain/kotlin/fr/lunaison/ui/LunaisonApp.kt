@@ -61,10 +61,10 @@ import fr.lunaison.core.cycle.ReminderPlanner
 import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
-import fr.lunaison.core.data.DecoySession
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.ProfileManager
+import fr.lunaison.core.data.TemporarySession
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.model.DayLog
@@ -172,7 +172,7 @@ private var lockGeneration by mutableLongStateOf(Random.nextLong())
  * ([generation]). Gardée hors de l'état sauvegardé, comme [lockGeneration] : elle ne survit ni au verrouillage
  * suivant ni à l'arrêt du processus, et une rotation de l'écran ne la perd pas (sinon les vraies données s'ouvriraient).
  */
-private class DecoyState(val generation: Long, val session: DecoySession)
+private class DecoyState(val generation: Long, val session: TemporarySession)
 
 private var decoyState by mutableStateOf<DecoyState?>(null)
 
@@ -229,6 +229,12 @@ private fun LunaisonScreens(
         return
     }
 
+    // Le sélecteur de fichiers peut reverrouiller le profil sans fermer la démo qui attend son résultat.
+    var showDemo by remember { mutableStateOf(false) }
+    if (showDemo) {
+        DemoScreen(profiles, versionName, onDismiss = { showDemo = false })
+    }
+
     val expectedPinHash = currentMainSettings.pinHash
     if (expectedPinHash != null && !unlocked) {
         PinUnlockScreen(
@@ -274,8 +280,9 @@ private fun LunaisonScreens(
             decoy = decoy != null,
             scope = scope,
             versionName = versionName,
-            link = link,
+            link = link.takeUnless { showDemo },
             onLinkHandled = onLinkHandled,
+            onDemo = { showDemo = true },
             onUnlocked = { unlockedGeneration = lockGeneration },
         )
     }
@@ -292,6 +299,7 @@ private fun ProfileContent(
     versionName: String,
     link: String?,
     onLinkHandled: () -> Unit,
+    onDemo: () -> Unit,
     onUnlocked: () -> Unit,
 ) {
     val repository = active.repository
@@ -315,7 +323,7 @@ private fun ProfileContent(
     // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
     val actions = remember(profiles, active.id, decoy) {
-        if (decoy) DecoyActions(repository, scope) else RepositoryActions(profiles, active, scope)
+        if (decoy) TemporaryActions(repository, scope) else RepositoryActions(profiles, active, scope)
     }
 
     val currentLogs = logs
@@ -328,7 +336,6 @@ private fun ProfileContent(
     // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
     if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
-        var showDemo by remember { mutableStateOf(false) }
         val platformContext = rememberPlatformContext()
         val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
             // Le leurre ne propose jamais la restauration d'une vraie copie.
@@ -364,9 +371,8 @@ private fun ProfileContent(
             actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
             restoreOffer = restoreOffer,
-            onDemo = if (decoy) null else ({ showDemo = true }),
+            onDemo = onDemo,
         )
-        if (showDemo && !decoy) DemoPreviewDialog(today, onDismiss = { showDemo = false })
         return
     }
 
@@ -386,6 +392,7 @@ private fun ProfileContent(
         actions,
         versionName,
         onReplayWelcome = { replayWelcome = true },
+        onDemo = onDemo,
         link = link ?: localLink,
         onLinkHandled = {
             localLink = null
@@ -411,7 +418,7 @@ interface Actions {
     fun updateSettings(transform: (AppSettings) -> AppSettings)
     fun eraseAll()
 
-    /** Vrai avec le code PIN leurre : données factices en mémoire, sans réglages de codes ni sauvegarde automatique. */
+    /** Leurre ou démo : les données et réglages restent en mémoire, sans sauvegarde automatique. */
     val isDecoy: Boolean get() = false
     suspend fun exportCsv(): String
 
@@ -506,10 +513,10 @@ class RepositoryActions(
 }
 
 /**
- * Les actions du code PIN leurre : tout passe par le dépôt EN MÉMOIRE, jamais par le gestionnaire de profils
+ * Les actions du leurre et de la démo : tout passe par le dépôt EN MÉMOIRE, jamais par le gestionnaire de profils
  * (aucune vraie base, aucun autre profil). « Tout effacer » n'efface donc que les données factices.
  */
-private class DecoyActions(
+internal class TemporaryActions(
     private val repository: LunaisonRepository,
     private val scope: kotlinx.coroutines.CoroutineScope,
 ) : Actions {
@@ -539,11 +546,13 @@ private class DecoyActions(
 }
 
 @Composable
-private fun MainScaffold(
+internal fun MainScaffold(
     state: AppState,
     actions: Actions,
     versionName: String,
-    onReplayWelcome: () -> Unit,
+    onReplayWelcome: (() -> Unit)? = null,
+    onDemo: (() -> Unit)? = null,
+    isDemo: Boolean = false,
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
@@ -645,6 +654,8 @@ private fun MainScaffold(
                     versionName = versionName,
                     onArticle = openArticle,
                     onReplayWelcome = onReplayWelcome,
+                    onDemo = onDemo,
+                    isDemo = isDemo,
                 )
             }
             composable(
@@ -681,6 +692,7 @@ private fun MainScaffold(
             composable("bilan") {
                 HealthReportScreen(
                     state = state,
+                    isDemo = isDemo,
                     onBack = { navController.popBackStack() },
                 )
             }

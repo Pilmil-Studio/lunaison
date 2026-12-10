@@ -112,6 +112,7 @@ fun buildReportDocument(
     sections: Set<ReportSection>,
     /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
     profileName: String? = null,
+    isDemo: Boolean = false,
 ): ReportDocument {
     val overview = report.overview
     val recordedBleeding = report.recordedBleeding
@@ -268,7 +269,7 @@ fun buildReportDocument(
             es = "Informe del ciclo",
             de = "Zyklusbericht",
         ) + profileName?.let { " · $it" }.orEmpty(),
-        subtitle = ReportText.subtitle(),
+        subtitle = if (isDemo) demoDataLabel() else ReportText.subtitle(),
         generatedLabel = tr(
             fr = "Généré le ${formatReportFullDate(report.generatedOn)}",
             en = "Generated on ${formatReportFullDate(report.generatedOn)}",

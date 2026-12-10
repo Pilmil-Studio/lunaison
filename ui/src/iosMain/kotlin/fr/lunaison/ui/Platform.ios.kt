@@ -291,10 +291,11 @@ actual suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String?,
+    isDemo: Boolean,
 ) {
-    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName)
+    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName, isDemo)
     val pdfData = HealthReportPdfIos.render(document)
-    val path = NSTemporaryDirectory() + "bilan-lunaison.pdf"
+    val path = NSTemporaryDirectory() + if (isDemo) DEMO_PDF_FILE_NAME else "bilan-lunaison.pdf"
     NSFileManager.defaultManager.createFileAtPath(path, contents = pdfData, attributes = null)
     onMain { presentShareSheet(listOf(NSURL.fileURLWithPath(path))) }
 }
@@ -302,6 +303,7 @@ actual suspend fun shareHealthReportPdf(
 // iOS : la feuille de partage propose déjà « Enregistrer dans Fichiers », pas de second bouton.
 @Composable
 actual fun rememberHealthReportPdfSaver(
+    isDemo: Boolean,
     onDone: (success: Boolean) -> Unit,
 ): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? = null
 

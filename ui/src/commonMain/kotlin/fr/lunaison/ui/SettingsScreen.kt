@@ -91,7 +91,9 @@ fun SettingsScreen(
     actions: Actions,
     versionName: String,
     onArticle: (String) -> Unit,
-    onReplayWelcome: () -> Unit = {},
+    onReplayWelcome: (() -> Unit)? = {},
+    onDemo: (() -> Unit)? = {},
+    isDemo: Boolean = false,
 ) {
     val context = rememberPlatformContext()
     val settings = state.settings
@@ -117,7 +119,7 @@ fun SettingsScreen(
     val notifications = rememberNotificationAccess()
     val exactAlarms = rememberExactAlarmAccess()
     fun ensureNotifications() {
-        if (!notifications.allowed) notifications.request()
+        if (!isDemo && !notifications.allowed) notifications.request()
     }
 
     val exportCsv = rememberFileExporter("text/csv") { actions.exportCsv() }
@@ -125,15 +127,9 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
-        // Proposée aussi dans le leurre : son absence trahirait la session. La démonstration ne lit que des données
-        // fictives en mémoire, distinctes de celles du leurre, et n'a accès à aucun dépôt.
-        var showDemo by remember { mutableStateOf(false) }
-        LunaButton(
-            demoLauncherLabel(),
-            onClick = { showDemo = true },
-            style = LunaButtonStyle.Outlined,
-        )
-        if (showDemo) DemoPreviewDialog(state.today, onDismiss = { showDemo = false })
+        if (onDemo != null) {
+            LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
+        }
 
         SectionTitle(tr("Ma situation", "My situation", pl = "Moja sytuacja", uk = "Моя ситуація", es = "Mi situación", de = "Meine Situation"))
         LunaCard {
@@ -305,7 +301,7 @@ fun SettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (exactAlarms != null && !exactAlarms.allowed) {
+                    if (!isDemo && exactAlarms != null && !exactAlarms.allowed) {
                         Muted(tr(
                             "Pour que le rappel arrive à l'heure exacte, autorisez « Alarmes et rappels » pour Lunaison. Sans cela, Android peut le décaler de quelques minutes.",
                             "For the reminder to arrive at the exact time, allow \"Alarms & reminders\" for Lunaison. Otherwise, Android may delay it by a few minutes.",
@@ -359,7 +355,7 @@ fun SettingsScreen(
                             what = tr("la durée, ${kind.label}", "the duration, ${kind.label}", pl = "czas, ${kind.label}", uk = "тривалість, ${kind.label}", es = "la duración, ${kind.label}", de = "die Dauer, ${kind.label}"),
                         )
                     }
-                    if (exactAlarms != null && !exactAlarms.allowed) {
+                    if (!isDemo && exactAlarms != null && !exactAlarms.allowed) {
                         TextButton(onClick = exactAlarms.openSettings) {
                             Text(tr("Autoriser l'heure exacte", "Allow exact time", pl = "Zezwól na dokładny czas", uk = "Дозволити точний час", es = "Permitir la hora exacta", de = "Genaue Uhrzeit erlauben"))
                         }
@@ -535,7 +531,7 @@ fun SettingsScreen(
                     )
                     EncryptedBackupButton(
                         label = tr6("Sauvegarder mes données", "Back up my data", "Zapisz kopię moich danych", "Зберегти мої дані", "Guardar mis datos", "Meine Daten sichern"),
-                        fileName = "lunaison.pilmil",
+                        fileName = if (isDemo) "lunaison-demo.pilmil" else "lunaison.pilmil",
                         onProducePayload = { actions.exportBackup() },
                         onResult = { importResultMessage = it },
                     )
@@ -575,7 +571,7 @@ fun SettingsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LunaButton(
                 tr6("Exporter un tableau (CSV)", "Export a spreadsheet (CSV)", "Eksportuj arkusz (CSV)", "Експортувати таблицю (CSV)", "Exportar una tabla (CSV)", "Tabelle exportieren (CSV)"),
-                onClick = { exportCsv(csvFileName(state.exportProfileName)) },
+                onClick = { exportCsv(if (isDemo) "lunaison-demo.csv" else csvFileName(state.exportProfileName)) },
                 style = LunaButtonStyle.Outlined,
             )
             Muted(
@@ -735,7 +731,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             // L'accueil de bienvenue appartient au profil principal.
-            if (state.activeProfileId == Profile.MAIN_ID) {
+            if (state.activeProfileId == Profile.MAIN_ID && onReplayWelcome != null) {
                 TextButton(onClick = onReplayWelcome, modifier = Modifier.fillMaxWidth()) {
                     Text(tr("Revoir l'accueil de bienvenue", "Replay the welcome tour", pl = "Zobacz ponownie ekran powitalny", uk = "Переглянути вітання ще раз", es = "Volver a ver la bienvenida", de = "Willkommen erneut ansehen"), style = MaterialTheme.typography.labelMedium)
                 }

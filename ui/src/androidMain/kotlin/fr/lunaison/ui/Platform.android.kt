@@ -534,9 +534,11 @@ actual suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String?,
+    isDemo: Boolean,
 ) {
     val file = withContext(Dispatchers.IO) {
-        HealthReportPdf.export(context, buildReportDocument(report, medicationLabel, logs, sections, profileName))
+        val document = buildReportDocument(report, medicationLabel, logs, sections, profileName, isDemo)
+        HealthReportPdf.export(context, document, isDemo)
     }
     sharePdf(context, file)
 }
@@ -552,6 +554,7 @@ private class PendingReport(
 
 @Composable
 actual fun rememberHealthReportPdfSaver(
+    isDemo: Boolean,
     onDone: (success: Boolean) -> Unit,
 ): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? {
     val context = LocalContext.current
@@ -565,8 +568,8 @@ actual fun rememberHealthReportPdfSaver(
             scope.launch {
                 val success = withContext(Dispatchers.IO) {
                     try {
-                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections, request.profileName)
-                        val file = HealthReportPdf.export(context, document)
+                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections, request.profileName, isDemo)
+                        val file = HealthReportPdf.export(context, document, isDemo)
                         val output = context.contentResolver.openOutputStream(uri)
                         if (output == null) {
                             false
@@ -585,7 +588,7 @@ actual fun rememberHealthReportPdfSaver(
     return { report, medicationLabel, logs, sections, profileName ->
         pending = PendingReport(report, medicationLabel, logs, sections, profileName)
         try {
-            launcher.launch(pdfFileName(profileName))
+            launcher.launch(if (isDemo) DEMO_PDF_FILE_NAME else pdfFileName(profileName))
         } catch (_: ActivityNotFoundException) {
             pending = null
             done(false)

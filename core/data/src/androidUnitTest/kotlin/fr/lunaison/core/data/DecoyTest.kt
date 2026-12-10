@@ -73,6 +73,28 @@ class DecoyTest {
     }
 
     @Test
+    fun `une session temporaire est separee du profil principal et du leurre`() = runBlocking {
+        var closed = 0
+        val manager = manager(this, InMemoryLunaisonDao()) {
+            object : SecondaryStore {
+                override val dao: LunaisonDao = InMemoryLunaisonDao()
+                override fun close() { closed++ }
+            }
+        }
+        manager.main.save(DayLog(today, note = "profil"))
+        val decoy = assertNotNull(manager.openDecoy(today, AppSettings()))
+        val demo = assertNotNull(manager.openTemporarySession { it.save(DayLog(today, note = "demo")) })
+
+        demo.repository.eraseAll()
+        assertTrue(demo.repository.logsOnce().isEmpty())
+        assertEquals(25, decoy.repository.logsOnce().size)
+        assertEquals("profil", manager.main.logsOnce().single().note)
+        demo.close()
+        decoy.close()
+        assertEquals(2, closed)
+    }
+
+    @Test
     fun `sans fabrique de leurre aucune session n'est ouverte`() = runBlocking {
         val manager = manager(this, InMemoryLunaisonDao(), null)
         assertNull(manager.openDecoy(today, AppSettings()))

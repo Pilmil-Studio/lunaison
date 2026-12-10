@@ -16,8 +16,8 @@ import kotlin.random.Random
  * disparaît au verrouillage suivant ou à l'arrêt du processus.
  */
 
-/** Une session de leurre : son dépôt (base en mémoire) et la fermeture de cette base. */
-class DecoySession(val repository: LunaisonRepository, private val store: SecondaryStore) {
+/** Une session sur une base en mémoire, à fermer à la sortie. */
+class TemporarySession(val repository: LunaisonRepository, private val store: SecondaryStore) {
     fun close() = store.close()
 }
 

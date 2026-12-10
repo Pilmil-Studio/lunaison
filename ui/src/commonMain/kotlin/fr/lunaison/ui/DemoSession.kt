@@ -3,8 +3,9 @@ package fr.lunaison.ui
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.DecoyData
 import fr.lunaison.core.data.SyntheticHistory
+import fr.lunaison.core.model.AgeGroup
+import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.DayLog
-import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.tr
@@ -20,29 +21,8 @@ internal enum class DemoScenario {
     }
 }
 
-/** Une session éphémère créée à partir d'une date et d'un scénario fictif. */
-internal class DemoSession private constructor(
-    private val today: LocalDate,
-    private val scenario: DemoScenario,
-    private val logs: Map<LocalDate, DayLog>,
-    private val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
-) {
-    fun save(log: DayLog): DemoSession {
-        val updated = if (log.isEmpty) logs - log.date else logs + (log.date to log)
-        return DemoSession(today, scenario, updated, logSectionChoices)
-    }
-
-    fun updateLogSections(transform: (AppSettings) -> AppSettings): DemoSession =
-        DemoSession(today, scenario, logs, transform(settings()).logSectionChoices)
-
-    fun appState(): AppState = AppState.compute(logs.values.sortedBy { it.date }, settings(), today)
-
-    private fun settings(): AppSettings = AppSettings(
-        onboarded = true,
-        irregularCyclesMode = scenario == DemoScenario.IRREGULAR,
-        logSectionChoices = logSectionChoices,
-    )
-
+/** Le jeu de données de départ d'un scénario. */
+internal class DemoSession private constructor(val logs: List<DayLog>, val settings: AppSettings) {
     companion object {
         /**
          * Formes propres à la démonstration. Elles ne reprennent jamais celle du leurre, qui dépend du code leurre
@@ -63,7 +43,12 @@ internal class DemoSession private constructor(
                     }
                 }
             }
-            return DemoSession(today, scenario, logs.associateBy { it.date })
+            val settings = AppSettings(
+                baseline = Baseline(AgeGroup.ADULT),
+                onboarded = true,
+                irregularCyclesMode = scenario == DemoScenario.IRREGULAR,
+            )
+            return DemoSession(logs, settings)
         }
     }
 }

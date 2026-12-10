@@ -59,10 +59,10 @@ object HealthReportPdf {
     const val FILE_NAME = "bilan-lunaison.pdf"
 
     /** Écrit le PDF dans le cache de l'appli (en écrasant le précédent) et renvoie le fichier. */
-    fun export(context: Context, document: ReportDocument): File {
+    fun export(context: Context, document: ReportDocument, isDemo: Boolean): File {
         val directory = File(context.cacheDir, CACHE_DIRECTORY)
         if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Dossier $CACHE_DIRECTORY inaccessible")
-        val file = File(directory, FILE_NAME)
+        val file = File(directory, if (isDemo) DEMO_PDF_FILE_NAME else FILE_NAME)
         write(context, document, file)
         return file
     }

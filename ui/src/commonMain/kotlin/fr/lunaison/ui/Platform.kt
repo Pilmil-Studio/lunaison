@@ -87,6 +87,8 @@ expect object ShareLauncher {
     fun shareAny(context: PlatformContext, text: String)
 }
 
+internal const val DEMO_PDF_FILE_NAME = "bilan-lunaison-demo.pdf"
+
 /** Le bilan de santé peut être exporté en PDF. */
 expect val pdfReportAvailable: Boolean
 
@@ -98,6 +100,7 @@ expect suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String? = null,
+    isDemo: Boolean = false,
 )
 
 /**
@@ -107,6 +110,7 @@ expect suspend fun shareHealthReportPdf(
  */
 @Composable
 expect fun rememberHealthReportPdfSaver(
+    isDemo: Boolean = false,
     onDone: (success: Boolean) -> Unit,
 ): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)?
 
