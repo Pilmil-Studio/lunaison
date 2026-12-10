@@ -24,8 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.data.TemporarySession
@@ -53,45 +51,43 @@ internal fun demoDataLabel(): String = tr(
 internal fun DemoScreen(profiles: ProfileManager, versionName: String, onDismiss: () -> Unit) {
     var scenario by remember { mutableStateOf(DemoScenario.REGULAR) }
     val today = remember { LocalDate.now() }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-    ) {
-        key(scenario) {
-            val result by produceState<Result<TemporarySession>?>(null) {
-                val demo = DemoSession.create(today, scenario)
-                val session = try {
-                    checkNotNull(profiles.openTemporarySession { repository ->
-                        repository.updateSettings { demo.settings }
-                        demo.logs.forEach { repository.save(it) }
-                    })
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    value = Result.failure(e)
-                    return@produceState
-                }
-                value = Result.success(session)
-                awaitDispose(session::close)
+    BackHandler(onBack = onDismiss)
+    key(scenario) {
+        val result by produceState<Result<TemporarySession>?>(null) {
+            val demo = DemoSession.create(today, scenario)
+            val session = try {
+                checkNotNull(profiles.openTemporarySession { repository ->
+                    repository.updateSettings { demo.settings }
+                    demo.logs.forEach { repository.save(it) }
+                })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                value = Result.failure(e)
+                return@produceState
             }
-            val session = result?.getOrNull()
-            val repository = session?.repository
-            val logs = repository?.logs?.collectAsStateWithLifecycle(initialValue = null)?.value
-            val settings = repository?.settings?.collectAsStateWithLifecycle(initialValue = null)?.value
-            LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        DemoHeader(scenario, onScenario = { scenario = it }, onDismiss = onDismiss)
-                        when {
-                            result?.isFailure == true -> Text(
-                                tr("La démonstration n’a pas pu démarrer.", "The demo could not start.", pl = "Nie udało się uruchomić demonstracji.", uk = "Не вдалося запустити демонстрацію.", es = "No se pudo iniciar la demostración.", de = "Die Demo konnte nicht gestartet werden."),
-                                modifier = Modifier.padding(16.dp),
-                            )
-                            repository != null && logs != null && settings != null -> {
-                                val state = remember(logs, settings) { AppState.compute(logs, settings, today) }
-                                val scope = rememberCoroutineScope()
-                                val actions = remember(repository, scope) { TemporaryActions(repository, scope) }
-                                CompositionLocalProvider(LocalDiscretion provides DiscretionSupport()) {
+            value = Result.success(session)
+            awaitDispose(session::close)
+        }
+        val session = result?.getOrNull()
+        val repository = session?.repository
+        val logs = repository?.logs?.collectAsStateWithLifecycle(initialValue = null)?.value
+        val settings = repository?.settings?.collectAsStateWithLifecycle(initialValue = null)?.value
+        LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    DemoHeader(scenario, onScenario = { scenario = it }, onDismiss = onDismiss)
+                    when {
+                        result?.isFailure == true -> Text(
+                            tr("La démonstration n’a pas pu démarrer.", "The demo could not start.", pl = "Nie udało się uruchomić demonstracji.", uk = "Не вдалося запустити демонстрацію.", es = "No se pudo iniciar la demostración.", de = "Die Demo konnte nicht gestartet werden."),
+                            modifier = Modifier.padding(16.dp),
+                        )
+                        repository != null && logs != null && settings != null -> {
+                            val state = remember(logs, settings) { AppState.compute(logs, settings, today) }
+                            val scope = rememberCoroutineScope()
+                            val actions = remember(repository, scope) { TemporaryActions(repository, scope) }
+                            CompositionLocalProvider(LocalDiscretion provides DiscretionSupport()) {
+                                Box(Modifier.weight(1f)) {
                                     MainScaffold(state, actions, versionName, isDemo = true)
                                 }
                             }

@@ -38,6 +38,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
@@ -230,9 +231,11 @@ private fun LunaisonScreens(
     }
 
     // Le sélecteur de fichiers peut reverrouiller le profil sans fermer la démo qui attend son résultat.
+    val profileState = key(active.id, lockGeneration) { rememberSaveableStateHolder() }
     var showDemo by remember { mutableStateOf(false) }
     if (showDemo) {
         DemoScreen(profiles, versionName, onDismiss = { showDemo = false })
+        return
     }
 
     val expectedPinHash = currentMainSettings.pinHash
@@ -273,14 +276,14 @@ private fun LunaisonScreens(
     val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
     val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(if (decoy != null) "decoy" else active.id) {
+    profileState.SaveableStateProvider(if (decoy != null) "decoy" else active.id) {
         ProfileContent(
             profiles = profiles,
             active = shown,
             decoy = decoy != null,
             scope = scope,
             versionName = versionName,
-            link = link.takeUnless { showDemo },
+            link = link,
             onLinkHandled = onLinkHandled,
             onDemo = { showDemo = true },
             onUnlocked = { unlockedGeneration = lockGeneration },
