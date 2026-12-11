@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -85,6 +87,11 @@ import fr.lunaison.core.model.tr
 
 @Composable
 internal fun CycleVisualGuide() {
+    val colors = MaterialTheme.colorScheme
+    val periodColor = colors.error
+    val follicularColor = colors.secondary
+    val ovulationColor = colors.tertiary
+    val lutealColor = colors.primary
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionTitle(tr("Schéma des 4 temps du cycle", "The 4 cycle phases diagram", pl = "Schemat 4 etapów cyklu", uk = "Схема 4 етапів циклу", es = "Esquema de los 4 tiempos del ciclo", de = "Schema der 4 Zyklusphasen"))
         LunaCard {
@@ -105,48 +112,48 @@ internal fun CycleVisualGuide() {
                     modifier = Modifier
                         .weight(5f)
                         .fillMaxHeight()
-                        .background(Color(0xFFE8998D)),
+                        .background(periodColor),
                 )
                 // Folliculaire J6-J13
                 Box(
                     modifier = Modifier
                         .weight(8f)
                         .fillMaxHeight()
-                        .background(Color(0xFFB4D6C4)),
+                        .background(follicularColor),
                 )
                 // Ovulation J14
                 Box(
                     modifier = Modifier
                         .weight(2f)
                         .fillMaxHeight()
-                        .background(Color(0xFFF9D162)),
+                        .background(ovulationColor),
                 )
                 // Lutéale J15-J28
                 Box(
                     modifier = Modifier
                         .weight(13f)
                         .fillMaxHeight()
-                        .background(Color(0xFFD3BBD9)),
+                        .background(lutealColor),
                 )
             }
 
             PhaseExplainerRow(
-                color = Color(0xFFE8998D),
+                color = periodColor,
                 phase = tr("1. Pendant les règles (J1 à J5)", "1. During your period (Days 1 to 5)", pl = "1. Podczas miesiączki (dni 1 do 5)", uk = "1. Під час менструації (дні 1-5)", es = "1. Durante la regla (días 1 a 5)", de = "1. Während der Periode (Tage 1 bis 5)"),
                 detail = tr("La muqueuse intérieure de l'utérus (l'endomètre) se détache et s'élimine. Les taux d'hormones sont au plus bas.", "The inner uterine lining (endometrium) sheds. Hormone levels are at their lowest.", pl = "Wewnętrzna błona śluzowa macicy (endometrium) się złuszcza i jest usuwana. Poziom hormonów jest najniższy.", uk = "Внутрішня слизова оболонка матки (ендометрій) відшаровується та виводиться. Рівень гормонів найнижчий.", es = "La mucosa interior del útero (el endometrio) se desprende y se elimina. Los niveles hormonales están en su punto más bajo.", de = "Die innere Schleimhaut der Gebärmutter (das Endometrium) löst sich ab und wird ausgeschieden. Die Hormonspiegel sind am niedrigsten."),
             )
             PhaseExplainerRow(
-                color = Color(0xFFB4D6C4),
+                color = follicularColor,
                 phase = tr("2. Après les règles, phase folliculaire (J6 à J13)", "2. After your period, follicular phase (Days 6 to 13)", pl = "2. Po miesiączce, faza folikularna (dni 6 do 13)", uk = "2. Після менструації, фолікулярна фаза (дні 6-13)", es = "2. Después de la regla, fase folicular (días 6 a 13)", de = "2. Nach der Periode, Follikelphase (Tage 6 bis 13)"),
                 detail = tr("Un follicule mûrit dans l'ovaire. Les œstrogènes montent pour reconstruire la muqueuse et préparer une éventuelle fécondation.", "An ovarian follicle matures. Estrogens rise to rebuild the uterine lining.", pl = "W jajniku dojrzewa pęcherzyk. Estrogeny rosną, aby odbudować błonę śluzową i przygotować ją na ewentualne zapłodnienie.", uk = "У яєчнику дозріває фолікул. Естрогени зростають, щоб відновити слизову оболонку та підготувати можливе запліднення.", es = "Un folículo madura en el ovario. Los estrógenos suben para reconstruir la mucosa y preparar una posible fecundación.", de = "Ein Follikel reift im Eierstock heran. Das Östrogen steigt an, um die Schleimhaut wieder aufzubauen und eine mögliche Befruchtung vorzubereiten."),
             )
             PhaseExplainerRow(
-                color = Color(0xFFF9D162),
+                color = ovulationColor,
                 phase = tr("3. Autour de l'ovulation (~ J14)", "3. Around ovulation (~ Day 14)", pl = "3. Wokół owulacji (~ dzień 14)", uk = "3. Навколо овуляції (~ 14-й день)", es = "3. En torno a la ovulación (~ día 14)", de = "3. Rund um den Eisprung (~ Tag 14)"),
                 detail = tr("L'ovaire libère l'ovule mûr. Il ne survit qu'entre 12 et 24 heures.", "The ovary releases a mature egg. It survives for 12 to 24 hours.", pl = "Jajnik uwalnia dojrzałą komórkę jajową. Przeżywa tylko od 12 do 24 godzin.", uk = "Яєчник вивільняє зрілу яйцеклітину. Вона живе лише від 12 до 24 годин.", es = "El ovario libera el óvulo maduro. Solo sobrevive entre 12 y 24 horas.", de = "Der Eierstock gibt die reife Eizelle frei. Sie überlebt nur 12 bis 24 Stunden."),
             )
             PhaseExplainerRow(
-                color = Color(0xFFD3BBD9),
+                color = lutealColor,
                 phase = tr("4. Avant les règles, phase lutéale (J15 à J28)", "4. Before your period, luteal phase (Days 15 to 28)", pl = "4. Przed miesiączką, faza lutealna (dni 15 do 28)", uk = "4. Перед менструацією, лютеїнова фаза (дні 15-28)", es = "4. Antes de la regla, fase lútea (días 15 a 28)", de = "4. Vor der Periode, Lutealphase (Tage 15 bis 28)"),
                 detail = tr("La progestérone domine pour maintenir la muqueuse. Sans grossesse, elle s'effondre et déclenche les règles suivantes.", "Progesterone dominates to maintain the lining. Without pregnancy, it drops, triggering the next period.", pl = "Dominuje progesteron, który podtrzymuje błonę śluzową. Bez ciąży jego poziom gwałtownie spada i wywołuje kolejną miesiączkę.", uk = "Переважає прогестерон, що підтримує слизову оболонку. Без вагітності його рівень різко падає й запускає наступну менструацію.", es = "La progesterona predomina para mantener la mucosa. Sin embarazo, se desploma y desencadena la regla siguiente.", de = "Progesteron dominiert, um die Schleimhaut zu erhalten. Ohne Schwangerschaft fällt es stark ab und löst die nächste Periode aus."),
             )
@@ -302,28 +309,28 @@ fun HormoneCurvesDiagram() {
                 fun x(day: Float): Float = ((day - 1f) / 27f).coerceIn(0f, 1f) * w
                 fun y(level: Float): Float = padTop + (1f - level.coerceIn(0f, 1f)) * h
 
-                // Bandes pastel des 4 phases
+                // Bandes pastel des 4 phases dérivées du thème actif
                 // Règles J1-J5
                 drawRect(
-                    color = Color(0xFFE8998D).copy(alpha = 0.16f),
+                    color = colors.error.copy(alpha = 0.14f),
                     topLeft = Offset(x(1f), 0f),
                     size = Size(x(5f) - x(1f), size.height),
                 )
                 // Folliculaire J5-J13
                 drawRect(
-                    color = Color(0xFFB4D6C4).copy(alpha = 0.16f),
+                    color = colors.secondary.copy(alpha = 0.14f),
                     topLeft = Offset(x(5f), 0f),
                     size = Size(x(13f) - x(5f), size.height),
                 )
                 // Ovulation J13-J15
                 drawRect(
-                    color = Color(0xFFF9D162).copy(alpha = 0.25f),
+                    color = colors.tertiary.copy(alpha = 0.20f),
                     topLeft = Offset(x(13f), 0f),
                     size = Size(x(15f) - x(13f), size.height),
                 )
                 // Lutéale J15-J28
                 drawRect(
-                    color = Color(0xFFD3BBD9).copy(alpha = 0.16f),
+                    color = colors.primary.copy(alpha = 0.14f),
                     topLeft = Offset(x(15f), 0f),
                     size = Size(x(28f) - x(15f), size.height),
                 )
@@ -709,11 +716,14 @@ fun InteractiveUterusDiagram(
                             ),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clickable { cycleDay = targetDay },
                         ) {
                             Text(
                                 label,
-                                modifier = Modifier.padding(vertical = 6.dp),
+                                modifier = Modifier
+                                    .padding(vertical = 6.dp)
+                                    .wrapContentHeight(Alignment.CenterVertically),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isCurrent) colors.onPrimaryContainer else colors.onSurfaceVariant,

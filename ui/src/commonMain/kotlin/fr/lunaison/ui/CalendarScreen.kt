@@ -143,7 +143,7 @@ fun CalendarScreen(
         return when {
             log?.flow?.isBleeding == true -> DayMark.PERIOD
             log?.flow != null -> DayMark.SPOTTING
-            date.isAfter(state.today) && date in predicted -> DayMark.PREDICTED
+            (date == state.today || date.isAfter(state.today)) && date in predicted -> DayMark.PREDICTED
             else -> DayMark.NONE
         }
     }
@@ -353,8 +353,9 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     val colors = MaterialTheme.colorScheme
     val clickable = !date.isAfter(today)
     val isToday = date == today
+    val isTodayPredicted = isToday && info.mark == DayMark.PREDICTED
     val foreground = when {
-        isToday -> CalendarColors.onToday
+        isToday && !isTodayPredicted -> CalendarColors.onToday
         info.mark == DayMark.PERIOD -> CalendarColors.onPeriod
         info.mark == DayMark.SPOTTING -> CalendarColors.onSpotting
         clickable || info.mark == DayMark.PREDICTED -> colors.onSurface
@@ -373,7 +374,16 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         DayBand(info)
-        if (isToday) Box(Modifier.size(BandHeight).clip(CircleShape).background(CalendarColors.today))
+        if (isToday) {
+            val todayModifier = Modifier.size(BandHeight).clip(CircleShape)
+            Box(
+                if (isTodayPredicted) {
+                    todayModifier.border(2.dp, CalendarColors.today, CircleShape)
+                } else {
+                    todayModifier.background(CalendarColors.today)
+                },
+            )
+        }
         Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
         if (info.fertile && !isToday) {
             // Fenêtre fertile : simple filet sous le chiffre, volontairement discret.

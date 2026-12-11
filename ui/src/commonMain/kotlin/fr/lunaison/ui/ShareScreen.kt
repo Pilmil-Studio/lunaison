@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -119,7 +120,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     var showGuide by rememberSaveable { mutableStateOf(false) }
                     LunaCard {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { showGuide = !showGuide },
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable { showGuide = !showGuide },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -152,7 +153,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             var showPrivacy by rememberSaveable { mutableStateOf(false) }
             LunaCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable { showPrivacy = !showPrivacy },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -535,7 +536,7 @@ private fun CalendarShareSection(
         val painOption = painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)
         if (fertilityOption || painOption) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { showOptions = !showOptions },
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable { showOptions = !showOptions },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
