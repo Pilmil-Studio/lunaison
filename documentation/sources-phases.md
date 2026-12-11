@@ -140,6 +140,17 @@ Limites : S19 est un résumé de la recommandation de l'ACOG, pas la recommandat
 | « Si une pause est souhaitée (grossesse ou contraception), le mode pause est disponible » | Fonction de l'appli | Sans objet | Garder (la version anglaise dit « pause from forecasts », à harmoniser) | Non modifié (version anglaise harmonisée) |
 | (absent) | S18 : voir un médecin si trois règles de suite sont manquées | Information institutionnelle | Ajouter : « Sans règles depuis trois mois, demandez un avis médical. » (déjà dans `PhaseGuides.kt`) | Ajouté |
 
+## Schéma « La courbe des hormones » (`LearnDiagrams.kt`, onglet Comprendre)
+
+Ajout du 11 décembre 2026 : le schéma traçait trois hormones (œstrogènes, progestérone, LH). La FSH y est ajoutée, en trait tiret-point, avec sa légende dans les six langues. La forme de la courbe est schématique, sans unité, comme les trois autres. S1 n'a pas été rouverte ce jour-là : les lignes s'appuient sur ce que l'audit de novembre a relevé dans S1 (sections « Phase par phase » ci-dessus) ou sur la physiologie de manuel, à vérifier dans S1 à la prochaine relecture.
+
+| Affirmation | Appui | Niveau | Statut |
+|---|---|---|---|
+| Plus élevée en début de cycle, elle lance la maturation des follicules, puis baisse en phase folliculaire | S1, relevé de l'audit : FSH élevée au début de la phase folliculaire puis en baisse ; recrutement d'une cohorte de follicules | Référence | Ajouté |
+| Petit pic avec la LH à l'ovulation | S1, relevé de l'audit : la FSH monte à mi-cycle avec le pic de LH | Référence | Ajouté |
+| Sécrétée par l'hypophyse | Physiologie de manuel, non revérifiée dans S1 le 11 décembre | Référence (à vérifier) | Ajouté |
+| Basse en phase lutéale, remontée en fin de cycle | Physiologie de manuel (freinage par la progestérone et l'œstradiol, remontée à la transition lutéo-folliculaire), non revérifiée dans S1 le 11 décembre | Référence (à vérifier) | Ajouté (tracé seulement, pas dans le texte) |
+
 ## Titres et libellés de l'interface à revoir avec le fichier
 
 - Titres de phase : « Règles : réinitialisation et repos », « Phase folliculaire : regain d'élan et clarté », « Autour de l'ovulation : fertilité et rayonnement », « Phase lutéale : cocooning et vigilance ». Proposition : retirer la partie après les deux-points, ou la remplacer par une description factuelle (« un follicule mûrit », « un ovocyte est libéré », etc.).

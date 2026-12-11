@@ -274,16 +274,18 @@ fun HormoneCurvesDiagram() {
     val estrogenColor = colors.tertiary
     val progesteroneColor = colors.secondary
     val lhColor = colors.primary
+    val fshColor = colors.onSurfaceVariant
     val baselineColor = colors.outlineVariant
     val density = LocalDensity.current
     val progDash = with(density) { PathEffect.dashPathEffect(floatArrayOf(14.dp.toPx(), 8.dp.toPx())) }
     val lhDots = with(density) { PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx())) }
+    val fshDashDot = with(density) { PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 5.dp.toPx(), 2.dp.toPx(), 5.dp.toPx())) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionTitle(tr("La courbe des hormones (cycle de 28 jours)", "Hormone level curves (28-day cycle)", pl = "Krzywe hormonów (cykl 28-dniowy)", uk = "Криві гормонів (28-денний цикл)", es = "La curva de las hormonas (ciclo de 28 días)", de = "Die Hormonkurven (28-Tage-Zyklus)"))
         LunaCard {
             Text(
-                tr("Évolution des 3 hormones clés sur un cycle naturel :", "Evolution of the 3 key hormones over a natural cycle:", pl = "Zmiany 3 kluczowych hormonów w cyklu naturalnym:", uk = "Зміна 3 ключових гормонів протягом природного циклу:", es = "Evolución de las 3 hormonas clave en un ciclo natural:", de = "Verlauf der 3 wichtigsten Hormone in einem natürlichen Zyklus:"),
+                tr("Évolution des 4 hormones clés sur un cycle naturel :", "Evolution of the 4 key hormones over a natural cycle:", pl = "Zmiany 4 kluczowych hormonów w cyklu naturalnym:", uk = "Зміна 4 ключових гормонів протягом природного циклу:", es = "Evolución de las 4 hormonas clave en un ciclo natural:", de = "Verlauf der 4 wichtigsten Hormone in einem natürlichen Zyklus:"),
                 style = MaterialTheme.typography.titleSmall,
             )
 
@@ -376,6 +378,24 @@ fun HormoneCurvesDiagram() {
                     Offset(x(28f), y(0.08f)),
                 )
                 drawSmoothCurve(lhPoints, lhColor, 2.5.dp.toPx(), pathEffect = lhDots)
+
+                // 4. FSH (trait tiret-point) : plus haute en début de cycle, baisse en phase
+                // folliculaire, petit pic avec la LH à mi-cycle, basse en phase lutéale puis
+                // remontée en fin de cycle (Endotext, S1 de documentation/sources-phases.md).
+                val fshPoints = listOf(
+                    Offset(x(1f), y(0.30f)),
+                    Offset(x(3f), y(0.36f)),
+                    Offset(x(7f), y(0.24f)),
+                    Offset(x(11f), y(0.18f)),
+                    Offset(x(12.5f), y(0.24f)),
+                    Offset(x(13.5f), y(0.50f)),
+                    Offset(x(14.5f), y(0.20f)),
+                    Offset(x(16f), y(0.12f)),
+                    Offset(x(24f), y(0.12f)),
+                    Offset(x(26.5f), y(0.20f)),
+                    Offset(x(28f), y(0.30f)),
+                )
+                drawSmoothCurve(fshPoints, fshColor, 2.5.dp.toPx(), pathEffect = fshDashDot)
             }
 
             // Repères temporels horizontaux
@@ -409,6 +429,12 @@ fun HormoneCurvesDiagram() {
                 pattern = lhDots,
                 name = tr("Pic de LH (Ligne pointillée)", "LH surge (Dotted line)", pl = "Szczyt LH (linia kropkowana)", uk = "Пік ЛГ (пунктирна лінія)", es = "Pico de LH (línea de puntos)", de = "LH-Gipfel (gepunktete Linie)"),
                 role = tr("Décharge brève et intense à J13-J14 qui déclenche l'expulsion de l'ovule par le follicule en 24 à 36 heures.", "Brief, intense surge at Days 13-14 that triggers egg release within 24 to 36 hours.", pl = "Krótki, intensywny wyrzut w dniach 13-14, który w ciągu 24 do 36 godzin powoduje uwolnienie komórki jajowej z pęcherzyka.", uk = "Короткий інтенсивний викид на 13-14-й день, що протягом 24-36 годин спричиняє вивільнення яйцеклітини з фолікула.", es = "Descarga breve e intensa en los días 13-14 que desencadena la expulsión del óvulo por el folículo en 24 a 36 horas.", de = "Kurze, intensive Ausschüttung an den Tagen 13 und 14, die innerhalb von 24 bis 36 Stunden die Freisetzung der Eizelle aus dem Follikel auslöst."),
+            )
+            HormoneLegendItem(
+                color = fshColor,
+                pattern = fshDashDot,
+                name = tr("FSH (Ligne tiret-point)", "FSH (Dash-dot line)", pl = "FSH (linia kreska-kropka)", uk = "ФСГ (штрихпунктирна лінія)", es = "FSH (línea de trazo y punto)", de = "FSH (Strich-Punkt-Linie)"),
+                role = tr("Hormone folliculo-stimulante, sécrétée par l'hypophyse. Plus élevée en début de cycle, elle lance la maturation des follicules, puis fait un petit pic avec la LH à l'ovulation.", "Follicle-stimulating hormone, released by the pituitary gland. Higher at the start of the cycle, it starts follicle maturation, then peaks briefly alongside LH at ovulation.", pl = "Hormon folikulotropowy wydzielany przez przysadkę. Wyższy na początku cyklu uruchamia dojrzewanie pęcherzyków, a w czasie owulacji osiąga niewielki szczyt razem z LH.", uk = "Фолікулостимулювальний гормон, який виробляє гіпофіз. Вищий на початку циклу, він запускає дозрівання фолікулів, а під час овуляції дає невеликий пік разом із ЛГ.", es = "Hormona foliculoestimulante, secretada por la hipófisis. Más alta al inicio del ciclo, pone en marcha la maduración de los folículos y luego hace un pequeño pico junto con la LH en la ovulación.", de = "Follikelstimulierendes Hormon, gebildet von der Hirnanhangdrüse. Zu Beginn des Zyklus höher, startet es die Reifung der Follikel und erreicht beim Eisprung zusammen mit LH einen kleinen Gipfel."),
             )
         }
     }
