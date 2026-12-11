@@ -1,3 +1,5 @@
+import java.util.Properties
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,17 +8,26 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Version de référence (version.properties) ; la CI la remplace à partir de l'étiquette.
+val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+
 android {
     namespace = "fr.lunaison"
     compileSdk = 36
+
+    // Pas de bloc de dépendances chiffré dans la signature de l'APK (illisible hors Google, refusé par F-Droid).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 
     defaultConfig {
         applicationId = "fr.lunaison"
         minSdk = 26
         targetSdk = 36
         // En publication, la CI fournit le numéro et le nom de version.
-        versionCode = System.getenv("LUNAISON_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("LUNAISON_VERSION_NAME")?.removePrefix("v") ?: "0.1.0"
+        versionCode = System.getenv("LUNAISON_VERSION_CODE")?.toIntOrNull() ?: versionProps.getProperty("versionCode").toInt()
+        versionName = System.getenv("LUNAISON_VERSION_NAME")?.removePrefix("v") ?: versionProps.getProperty("versionName")
         // Sauvegarde Android activée dans le manifeste : sans elle, ni le transfert direct vers un
         // nouveau téléphone ni le réglage « copie dans le compte Google » ne fonctionnent. C'est
         // l'agent de sauvegarde qui applique le choix de la personne (copie Google désactivée par
