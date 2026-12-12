@@ -24,9 +24,9 @@ class SituationTest {
     }
 
     @Test
-    fun seules_les_trois_situations_sans_regles_attendues_mettent_les_previsions_en_pause() {
+    fun seules_les_quatre_situations_sans_regles_attendues_mettent_les_previsions_en_pause() {
         val paused = Situation.entries.filter { it.pausesPredictions }
-        assertEquals(listOf(Situation.CONTINUOUS_CONTRACEPTION, Situation.PREGNANT, Situation.POSTPARTUM), paused)
+        assertEquals(listOf(Situation.CONTINUOUS_CONTRACEPTION, Situation.PREGNANT, Situation.POSTPARTUM, Situation.JOURNAL_ONLY), paused)
     }
 
     @Test
@@ -63,6 +63,6 @@ class SituationTest {
         Situation.entries.forEach { assertEquals(it, Situation.fromName(it.name)) }
         assertNull(Situation.fromName(null))
         assertNull(Situation.fromName("INCONNUE"))
-        assertTrue(Situation.entries.size == 6)
+        assertTrue(Situation.entries.size == 7)
     }
 }

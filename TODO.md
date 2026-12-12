@@ -10,3 +10,4 @@ Communication — huit liens locaux vérifiés et git diff --check réussi.
 Copies individuelles — 48 tests JVM réussis avec DAO en mémoire dans un projet temporaire (hors Android, sans génération Room).
 Confidentialité — regroupement des contrôles existants dans les réglages. git diff --check réussi.
 Bien-être — 204 tests JVM et 68 tests isolés dont un aller-retour du journal enrichi par Room simulée, CSV et sauvegarde.
+Journal sans prévisions — suite JVM modèle, cycles et contenus réussie. Vérifier les parcours mobiles dans les six langues.

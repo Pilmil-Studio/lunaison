@@ -54,7 +54,8 @@ object OnboardingFlow {
      * ni avec une contraception en continu (aucune règle attendue).
      */
     fun skipsCycleScreen(hasHistory: Boolean, situation: Situation?): Boolean =
-        hasHistory || situation == Situation.PREGNANT || situation == Situation.CONTINUOUS_CONTRACEPTION
+        hasHistory || situation == Situation.PREGNANT || situation == Situation.CONTINUOUS_CONTRACEPTION ||
+            situation == Situation.JOURNAL_ONLY
 
     /** Écran suivant, ou null après le dernier. L'écran du cycle est sauté selon [skipsCycleScreen]. */
     fun next(step: OnboardingStep, hasHistory: Boolean, situation: Situation? = null): OnboardingStep? {

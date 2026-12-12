@@ -134,6 +134,23 @@ internal fun LogSectionsDialog(
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Muted(chooseSectionsExplanation())
+                TextButton(onClick = {
+                    onUpdateSettings { current ->
+                        current.withLogSection(LogSection.SLEEP, true)
+                            .withLogSection(LogSection.ENERGY, true)
+                            .withLogSection(LogSection.MOOD, true)
+                            .withLogSection(LogSection.SYMPTOMS, true)
+                    }
+                }) {
+                    Text(tr6(
+                        "Ajouter sommeil, énergie, humeur et symptômes",
+                        "Add sleep, energy, mood and symptoms",
+                        "Dodaj sen, energię, nastrój i objawy",
+                        "Додати сон, енергію, настрій і симптоми",
+                        "Añadir sueño, energía, ánimo y síntomas",
+                        "Schlaf, Energie, Stimmung und Symptome hinzufügen",
+                    ))
+                }
                 LogSection.entries.forEach { section ->
                     val on = section in chosen
                     SwitchRow(
