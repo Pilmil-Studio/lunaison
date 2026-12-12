@@ -14,3 +14,4 @@ Journal sans prévisions — suite JVM modèle, cycles et contenus réussie. Vé
 Carte corporelle — git diff --check réussi. Vérifier visuellement les états et les lecteurs d’écran sur téléphone.
 Consentement — aperçu relu depuis le code, masquage du QR après modification. git diff --check réussi.
 Saisie rapide — 81 tests isolés réussis dont la lecture des réglages avec et sans raccourcis.
+Observations — :core:cycle:jvmTest réussi, cas du jour frontière et des cycles sans évaluation inclus.

@@ -1,5 +1,13 @@
 package fr.lunaison.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,8 +25,9 @@ import fr.lunaison.core.model.tr
 @Composable
 internal fun PersonalTrends(state: AppState) {
     var months by rememberSaveable { mutableStateOf(3) }
-    val data = remember(state.logs, state.today, months) {
-        PersonalInsightsEngine.analyze(state.logs, state.today, months)
+    val cycles = state.predictedKnown?.cycles.orEmpty().takeIf { state.recordedBleeding == null }.orEmpty()
+    val data = remember(state.logs, state.today, months, cycles) {
+        PersonalInsightsEngine.analyze(state.logs, state.today, months, cycles)
     }
     SectionTitle(tr("Mes tendances", "My trends", "Moje trendy", "Мої тенденції", "Mis tendencias", "Meine Trends"))
     LunaCard {
@@ -44,6 +53,34 @@ internal fun PersonalTrends(state: AppState) {
                     "Belastende oder starke Schmerzen an Tagen mit Schmerzangabe",
                 ) + "  ${data.disruptivePainDays} / ${data.painEntries}",
             )
+        }
+        data.recurringPain?.let { count ->
+            val n = count.disruptive
+            val total = count.rated
+            Text(tr6(
+                "Douleur gênante ou forte signalée sur $n des $total derniers cycles complets avec une évaluation.",
+                "Disruptive or severe pain logged in $n of the last $total complete cycles with a rating.",
+                "Uciążliwy lub silny ból w $n z $total ostatnich pełnych cykli z oceną.",
+                "Відчутний або сильний біль у $n з $total останніх повних циклів з оцінкою.",
+                "Dolor molesto o intenso en $n de los últimos $total ciclos completos con valoración.",
+                "Belastende oder starke Schmerzen in $n der letzten $total vollständigen Zyklen mit Angabe.",
+            ))
+        }
+        if (data.monthlyPain.isNotEmpty()) {
+            var showMonths by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { showMonths = !showMonths }) {
+                Text(tr6("Douleur par mois", "Pain by month", "Ból miesiącami", "Біль за місяцями", "Dolor por mes", "Schmerzen pro Monat"))
+            }
+            if (showMonths) {
+                Text(Format.dayMonthYear(data.start) + " – " + Format.dayMonthYear(state.today))
+                data.monthlyPain.forEach { (date, count) ->
+                    Text(Format.monthYear(date) + " · ${count.disruptive} / ${count.rated}")
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth(count.disruptive.toFloat() / count.rated).height(8.dp)
+                            .background(MaterialTheme.colorScheme.primary))
+                    }
+                }
+            }
         }
         data.ratings.forEach { (metric, values) ->
             val title = LogSection.valueOf(metric.name).title

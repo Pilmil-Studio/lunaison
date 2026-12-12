@@ -32,6 +32,22 @@ class PersonalInsightsEngineTest {
     }
 
     @Test
+    fun countsOnlyCyclesWithRatingsAndExcludesTheNextStart() {
+        val cycles = (4 downTo 1).map { Cycle(today.minusDays(it * 28), today.minusDays((it - 1) * 28)) }
+        val logs = listOf(
+            DayLog(today.minusDays(112), pain = Pain.MODERATE),
+            DayLog(today.minusDays(84), pain = Pain.SEVERE),
+            DayLog(today.minusDays(56), pain = Pain.NONE),
+            DayLog(today, pain = Pain.SEVERE),
+        )
+        val result = PersonalInsightsEngine.analyze(logs, today, 6, cycles)
+        assertEquals(PainCount(2, 3), result.recurringPain)
+        assertEquals(4, result.monthlyPain.values.sumOf { it.rated })
+        assertEquals(null, PersonalInsightsEngine.analyze(logs, today, 3, cycles).recurringPain)
+        assertEquals(null, PersonalInsightsEngine.analyze(logs, today, 6).recurringPain)
+    }
+
+    @Test
     fun emptyHistory() {
         val result = PersonalInsightsEngine.analyze(emptyList(), today, 0)
         assertEquals(0, result.loggedDays)
