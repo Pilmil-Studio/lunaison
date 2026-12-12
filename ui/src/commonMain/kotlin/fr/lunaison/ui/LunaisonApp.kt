@@ -417,6 +417,8 @@ interface Actions {
 
     /** Document JSON de la sauvegarde complète (sans le code PIN). */
     suspend fun exportBackup(): String = ""
+    suspend fun exportIndividual(): String = error("Profil indisponible")
+    suspend fun restoreIndividual(json: String, asNew: Boolean): BackupRestoreSummary = error("Profil indisponible")
 
     /** Remplace toutes les données par celles du document ; lève [fr.lunaison.core.data.BackupFormatException] sans rien modifier s'il est refusé. */
     suspend fun restoreBackup(json: String): BackupRestoreSummary = BackupRestoreSummary(0, false)
@@ -483,6 +485,9 @@ class RepositoryActions(
 
     /** La sauvegarde contient tous les profils. */
     override suspend fun exportBackup(): String = profiles.exportBackupJson()
+    override suspend fun exportIndividual(): String = profiles.exportIndividual(active)
+    override suspend fun restoreIndividual(json: String, asNew: Boolean): BackupRestoreSummary =
+        profiles.restoreIndividual(json, active, asNew)
     override suspend fun restoreBackup(json: String): BackupRestoreSummary = profiles.restoreBackupJson(json)
 
     override fun switchProfile(id: String) {

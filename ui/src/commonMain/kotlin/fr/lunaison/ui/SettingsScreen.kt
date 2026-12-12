@@ -533,8 +533,38 @@ fun SettingsScreen(
                             "Wenn du dein Telefon verlierst oder wechselst, bringt eine Sicherung alles zurück. Es ist eine Datei, geschützt durch ein Passwort deiner Wahl: Bewahre sie außerhalb dieses Telefons auf (Computer, USB-Stick, E-Mail).",
                         ),
                     )
+                    if (!actions.isDecoy) {
+                        val name = state.activeProfile?.name.orEmpty()
+                        Muted(tr6(
+                            "Une copie individuelle contient uniquement le profil actif. Utilisez les boutons de profil pour la restaurer. La copie complète inclut tous les profils.",
+                            "An individual copy contains only the active profile. Restore it using the profile buttons. A full backup includes all profiles.",
+                            "Kopia indywidualna obejmuje tylko aktywny profil. Przywróć ją przyciskami profilu. Pełna kopia obejmuje wszystkie profile.",
+                            "Окрема копія містить лише активний профіль. Відновіть її кнопками профілю. Повна копія містить усі профілі.",
+                            "La copia individual solo incluye el perfil activo. Restáurala con los botones de perfil. La copia completa incluye todos los perfiles.",
+                            "Die Einzelkopie enthält nur das aktive Profil. Nutze zum Wiederherstellen die Profiltasten. Die vollständige Sicherung enthält alle Profile.",
+                        ))
+                        EncryptedBackupButton(
+                            label = tr6("Sauvegarder ce profil", "Back up this profile", "Kopia tego profilu", "Зберегти профіль", "Guardar este perfil", "Dieses Profil sichern"),
+                            fileName = "lunaison-profil.pilmil",
+                            onProducePayload = { actions.exportIndividual() },
+                            onResult = { importResultMessage = it },
+                        )
+                        if (state.profiles.size < Profile.MAX_PROFILES) {
+                            RestoreBackupButton(
+                                label = tr6("Restaurer dans un nouveau profil", "Restore as a new profile", "Przywróć jako nowy profil", "Відновити як новий профіль", "Restaurar en un perfil nuevo", "Als neues Profil wiederherstellen"),
+                                onRestore = { actions.restoreIndividual(it, true) },
+                                onResult = { importResultMessage = it },
+                                replacesData = false,
+                            )
+                        }
+                        RestoreBackupButton(
+                            label = tr6("Remplacer ce profil ($name)", "Replace this profile ($name)", "Zastąp profil ($name)", "Замінити профіль ($name)", "Reemplazar perfil ($name)", "Profil ersetzen ($name)"),
+                            onRestore = { actions.restoreIndividual(it, false) },
+                            onResult = { importResultMessage = it },
+                        )
+                    }
                     EncryptedBackupButton(
-                        label = tr6("Sauvegarder mes données", "Back up my data", "Zapisz kopię moich danych", "Зберегти мої дані", "Guardar mis datos", "Meine Daten sichern"),
+                        label = tr6("Sauvegarde complète", "Full backup", "Pełna kopia", "Повна копія", "Copia completa", "Vollständige Sicherung"),
                         fileName = "lunaison.pilmil",
                         onProducePayload = { actions.exportBackup() },
                         onResult = { importResultMessage = it },

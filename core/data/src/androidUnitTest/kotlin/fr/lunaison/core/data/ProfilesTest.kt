@@ -336,6 +336,45 @@ class ProfilesTest {
         assertEquals(day, restored.pregnancyLmpDate)
     }
 
+    @Test
+    fun individualBackupIsIsolatedAndCannotReplaceAllProfiles() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
+        filled(env)
+        val active = env.manager.active.value
+        val json = env.manager.exportIndividual(active)
+        assertFalse(json.contains("principal"))
+        assertFalse(json.contains("Zoé"))
+        assertFalse(json.contains("pinHash"))
+        assertFailsWith<BackupFormatException> { env.manager.restoreBackupJson(json) }
+        assertFailsWith<BackupFormatException> { env.manager.restoreIndividual(env.manager.exportBackupJson(), active, true) }
+        env.manager.restoreIndividual(json, active, true)
+        assertEquals(4, env.manager.profilesOnce().size)
+        assertEquals("principal", env.manager.main.logsOnce().single().note)
+        env.manager.switchTo("copy0003")
+        assertEquals("Léa", env.manager.active.value.repository.logsOnce().single().note)
+        assertFailsWith<IllegalStateException> { env.manager.exportIndividual(active) }
+        assertFailsWith<IllegalStateException> { env.manager.restoreIndividual(json, active, false) }
+        env.manager.settle()
+    }
+
+    @Test
+    fun individualReplacementPreservesGlobalLockAndOtherProfiles() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002"))
+        filled(env)
+        val json = env.manager.exportIndividual(env.manager.active.value)
+        env.manager.switchTo(Profile.MAIN_ID)
+        val active = env.manager.active.value
+        val before = env.manager.main.settingsOnce()
+        assertFailsWith<BackupFormatException> { env.manager.restoreIndividual(json.dropLast(5), active, false) }
+        assertEquals("principal", env.manager.main.logsOnce().single().note)
+        env.manager.restoreIndividual(json, active, false)
+        assertEquals(before.pinHash, env.manager.main.settingsOnce().pinHash)
+        assertEquals("Maman", env.manager.main.settingsOnce().myShareName)
+        assertEquals("Léa", env.manager.main.logsOnce().single().note)
+        assertEquals(3, env.manager.profilesOnce().size)
+        env.manager.settle()
+    }
+
     // --- Sauvegarde et restauration de tous les profils ---
 
     private suspend fun filled(env: Env): Pair<String, String> {

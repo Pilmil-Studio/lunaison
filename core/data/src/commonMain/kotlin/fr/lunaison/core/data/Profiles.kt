@@ -271,6 +271,59 @@ class ProfileManager(
         }
     }
 
+    suspend fun exportIndividual(expected: ActiveProfile): String = lock.withLock {
+        check(expected === _active.value)
+        val content = expected.repository.backupContent()
+        val own = content.settings?.toModel()?.withGlobalFrom(AppSettings())
+            ?.copy(partner = null, followedPartners = emptyList(), partnerSharedOn = null, partnerUpdateDismissed = null)?.toEntity()
+        LunaisonBackup.encodeProfile(content.copy(settings = own))
+    }
+
+    /** Un fichier individuel ne passe jamais par la restauration globale. */
+    suspend fun restoreIndividual(json: String, expected: ActiveProfile, asNew: Boolean): BackupRestoreSummary {
+        val content = LunaisonBackup.decodeProfile(json)
+        return lock.withLock {
+            check(expected === _active.value)
+            val imported = (content.settings?.toModel() ?: AppSettings()).copy(onboarded = true)
+            if (!asNew) {
+                val current = expected.repository.settingsOnce()
+                val settings = imported.withGlobalFrom(current).copy(
+                    myShareName = current.myShareName,
+                    partner = current.partner,
+                    followedPartners = current.followedPartners,
+                    partnerSharedOn = current.partnerSharedOn,
+                    partnerUpdateDismissed = current.partnerUpdateDismissed,
+                )
+                return@withLock expected.repository.restoreContent(content.copy(settings = settings.toEntity()))
+            }
+            val rows = registry.profilesOnce()
+            check(rows.size + 1 < Profile.MAX_PROFILES)
+            var id = idGenerator()
+            while (!Profile.isValidSecondaryId(id) || rows.any { it.id == id }) id = idGenerator()
+            val name = Profile.cleanName(imported.myShareName) ?: Profile.defaultMainName()
+            val used = rows.map { it.colorIndex }.toSet() + MAIN_COLOR_INDEX
+            val color = generateSequence(0) { it + 1 }.first { it !in used }
+            val position = (rows.maxOfOrNull { it.position } ?: 0) + 1
+            var committed = false
+            try {
+                val store = factory.open(id)
+                try {
+                    store.dao.replaceAll(content.logs, imported.withGlobalFrom(AppSettings()).toEntity())
+                } finally {
+                    store.close()
+                }
+                currentCoroutineContext().ensureActive()
+                withContext(NonCancellable) {
+                    registry.upsertProfile(ProfileEntity(id, name, color, position))
+                    committed = true
+                }
+                BackupRestoreSummary(content.logs.size, true, profilesCount = 1)
+            } finally {
+                if (!committed) runCatching { factory.delete(id) }
+            }
+        }
+    }
+
     /** Sauvegarde de tous les profils (voir [LunaisonBackup]). */
     suspend fun exportBackupJson(): String = lock.withLock {
         val rows = registry.profilesOnce()
