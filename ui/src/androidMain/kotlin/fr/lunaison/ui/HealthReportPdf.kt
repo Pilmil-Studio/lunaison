@@ -380,7 +380,7 @@ object HealthReportPdf {
 
         fun chunks(document: ReportDocument): List<Chunk> {
             val list = ArrayList<Chunk>()
-            list.add(SituationChunk(document))
+            if (document.tiles.isNotEmpty()) list.add(SituationChunk(document))
             if (document.categoryBadges.isNotEmpty()) {
                 list.add(CategoriesChunk(document.categoriesTitle, document.categoryBadges))
             }

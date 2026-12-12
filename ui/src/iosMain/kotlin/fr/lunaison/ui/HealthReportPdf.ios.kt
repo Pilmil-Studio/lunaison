@@ -277,7 +277,7 @@ internal object HealthReportPdfIos {
 
         fun buildChunks(document: ReportDocument): List<PdfChunk> {
             val list = ArrayList<PdfChunk>()
-            list.add(SituationChunk(document))
+            if (document.tiles.isNotEmpty()) list.add(SituationChunk(document))
             if (document.categoryBadges.isNotEmpty()) {
                 list.add(CategoriesChunk(document.categoriesTitle, document.categoryBadges))
             }

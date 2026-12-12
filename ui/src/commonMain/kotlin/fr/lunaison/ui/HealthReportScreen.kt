@@ -201,7 +201,7 @@ fun HealthReportScreen(
             )
         }
 
-        LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
+        if (ReportSection.OVERVIEW in selectedSections) LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
             Text(
                 tr(
                     fr = "Situation au ${Format.dayMonth(report.generatedOn)}",
@@ -237,6 +237,10 @@ fun HealthReportScreen(
                     de = "Beginn der letzten Periode: ${Format.dayMonth(report.lastPeriodStart)} (Zyklustag ${report.dayOfCycle})",
                 ),
             )
+            report.pregnancy?.let { status ->
+                Bullet(pregnancyWeeksLabelFull(status))
+                Bullet(pregnancyReportDetail(status))
+            }
             if (report.spottingCountLast90Days > 0) {
                 Bullet(
                     ReportText.labelValue(

@@ -119,6 +119,7 @@ fun buildReportDocument(
     val period = ReportText.last90Days()
 
     val tiles = buildList {
+        if (ReportSection.OVERVIEW !in sections) return@buildList
         if (!report.predictionsPaused && recordedBleeding == null) {
             add(
                 ReportTile(

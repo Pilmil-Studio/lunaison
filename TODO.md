@@ -4,3 +4,4 @@ Soutien et analyse — ./gradlew :core:cycle:jvmTest :core:content:jvmTest --con
 Douleurs — 204 tests JVM réussis sur core:model, core:cycle et core:content. Vérifier le PDF et les écrans sur Android et iOS.
 Consultation — git diff --check réussi. ConsultationPurposeTest à exécuter avec le SDK Android.
 Fiche Play et accueil du site en six langues. Vérification des limites 30/80/4000 et git diff --check réussie.
+PDF — masquer les tuiles quand la synthèse est décochée, aperçu grossesse et tests de non-régression. git diff --check réussi.
