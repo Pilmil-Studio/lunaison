@@ -55,6 +55,8 @@ import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
+import fr.lunaison.core.model.Wellbeing
+import fr.lunaison.core.model.rate
 import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.PainDetailGroup
 import fr.lunaison.core.model.togglePainDetail
@@ -258,6 +260,20 @@ fun LogScreen(
                         isSelected = { it in draft.moods },
                         onToggle = { draft = draft.copy(moods = draft.moods.toggle(it)) },
                     )
+                }
+
+                LogSection.ENERGY, LogSection.SLEEP, LogSection.STRESS, LogSection.MENTAL_LOAD -> {
+                    val metric = Wellbeing.valueOf(section.name)
+                    val value = draft.wellbeing[metric]
+                    Section(section.id, section.title, value?.let { "$it / 5" }.orEmpty(), value != null) {
+                        Muted(tr6("1 = très faible · 5 = très élevé", "1 = very low · 5 = very high", "1 = bardzo niski · 5 = bardzo wysoki", "1 = дуже низький · 5 = дуже високий", "1 = muy bajo · 5 = muy alto", "1 = sehr niedrig · 5 = sehr hoch"))
+                        ChoiceChips(
+                            options = (1..5).toList(),
+                            label = { it.toString() },
+                            isSelected = { value == it },
+                            onToggle = { draft = draft.rate(metric, if (it == value) null else it) },
+                        )
+                    }
                 }
 
                 LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null) {

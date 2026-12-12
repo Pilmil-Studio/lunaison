@@ -8,6 +8,7 @@ import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Wellbeing
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -301,7 +302,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
                     log.intimacy.joinToString(", ") { it.name },
                     log.libido?.name.orEmpty(),
                     sanitizeCsvNote(log.note),
-                    log.tags.joinToString(", ") { it.name },
+                    log.dayTokens().joinToString(", "),
                 ).joinToString(";"),
             )
         }
@@ -368,7 +369,8 @@ fun previewLunaisonCsv(content: String): ImportPreview {
         }
         val note = unsanitizeCsvNote(cols.getOrNull(noteColIdx).orEmpty()).take(500)
         // Colonne ajoutée en fin d'en-tête : les anciens fichiers (14 colonnes) n'en ont pas.
-        val tags = if (isV2) fieldSet(cols.getOrNull(14)) { parseLabelled(it, DayTag.entries, DayTag::allLabels) } else emptySet()
+        val tokens = if (isV2) cols.getOrNull(14).orEmpty().split(",").map { it.trim() } else emptyList()
+        val tags = if (isV2) fieldSet(tokens.filterNot { scoreToken(it) != null }.joinToString(",")) { parseLabelled(it, DayTag.entries, DayTag::allLabels) } else emptySet()
         val log = DayLog(
             date = date,
             flow = flow,
@@ -385,6 +387,7 @@ fun previewLunaisonCsv(content: String): ImportPreview {
             mucus = mucus,
             basalTemperature = temp,
             tags = tags,
+            wellbeing = tokens.mapNotNull(::scoreToken).toMap(),
         )
         if (!log.isEmpty) {
             // Deux lignes pour la même date : la dernière gagne, comme dans le fichier.
@@ -440,7 +443,20 @@ internal fun DayLogEntity.toModel() = DayLog(
     mucus = mucus.toEnumOrNull<CervicalMucus>(),
     basalTemperature = basalTemperature,
     tags = tags.toEnumSet<DayTag>(),
+    wellbeing = tags.split(",").mapNotNull(::scoreToken).toMap(),
 )
+
+// Même représentation dans Room, le CSV et la sauvegarde. Les anciens lecteurs ignorent les jetons inconnus.
+private fun DayLog.dayTokens(): List<String> = tags.map { it.name } +
+    wellbeing.map { (metric, score) -> "RATING_${metric.name}=$score" }
+
+private fun scoreToken(token: String): Pair<Wellbeing, Int>? {
+    if (!token.startsWith("RATING_")) return null
+    val key = token.removePrefix("RATING_").substringBefore('=')
+    val metric = Wellbeing.entries.firstOrNull { it.name == key } ?: return null
+    val value = token.substringAfter('=').toIntOrNull()?.takeIf { it in 1..5 } ?: return null
+    return metric to value
+}
 
 internal fun DayLog.toEntity() = DayLogEntity(
     date = date.toString(),
@@ -457,7 +473,7 @@ internal fun DayLog.toEntity() = DayLogEntity(
     libido = libido?.name,
     mucus = mucus?.name,
     basalTemperature = basalTemperature,
-    tags = tags.joinToString(",") { it.name },
+    tags = dayTokens().joinToString(","),
 )
 
 internal fun SettingsEntity.toModel() = AppSettings(

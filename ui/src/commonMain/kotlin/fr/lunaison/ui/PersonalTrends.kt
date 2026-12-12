@@ -11,6 +11,7 @@ import fr.lunaison.core.cycle.PersonalInsightsEngine
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.tr
 
 @Composable
@@ -43,6 +44,12 @@ internal fun PersonalTrends(state: AppState) {
                     "Belastende oder starke Schmerzen an Tagen mit Schmerzangabe",
                 ) + "  ${data.disruptivePainDays} / ${data.painEntries}",
             )
+        }
+        data.ratings.forEach { (metric, values) ->
+            val title = LogSection.valueOf(metric.name).title
+            val median = values.sorted()[(values.size - 1) / 2]
+            Text("$title · " + tr("Médiane basse", "Lower median", "Mediana dolna", "Нижня медіана", "Mediana inferior", "Unterer Median") +
+                " $median / 5 · " + Format.days(values.size))
         }
         if (data.symptoms.isNotEmpty() || data.moods.isNotEmpty()) {
             Text(tr("Jours signalés", "Days reported", "Liczba dni", "Кількість днів", "Días indicados", "Gemeldete Tage"))

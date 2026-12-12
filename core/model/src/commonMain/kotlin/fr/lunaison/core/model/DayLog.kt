@@ -398,12 +398,13 @@ data class DayLog(
     val basalTemperature: Float? = null,
     /** Contexte du jour (maladie, nuit courte...), noté librement. */
     val tags: Set<DayTag> = emptySet(),
+    val wellbeing: Map<Wellbeing, Int> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = flow == null && pain == null && symptoms.isEmpty() && moods.isEmpty() &&
             note.isBlank() && !medicationTaken && pillStatus == null && medications.isEmpty() &&
             weight == null && intimacy.isEmpty() && libido == null && mucus == null && basalTemperature == null &&
-            tags.isEmpty()
+            tags.isEmpty() && wellbeing.isEmpty()
 }
 
 /** Palette de couleurs de l'interface, toutes conformes au contraste WCAG AA. */
@@ -476,6 +477,13 @@ data class Baseline(
     val usualPeriodLength: Int? = null,
 )
 
+
+enum class Wellbeing { ENERGY, SLEEP, STRESS, MENTAL_LOAD }
+
+fun DayLog.rate(metric: Wellbeing, value: Int?): DayLog {
+    require(value == null || value in 1..5)
+    return copy(wellbeing = if (value == null) wellbeing - metric else wellbeing + (metric to value))
+}
 
 enum class PainDetailGroup { IMPACT, LOCATION }
 

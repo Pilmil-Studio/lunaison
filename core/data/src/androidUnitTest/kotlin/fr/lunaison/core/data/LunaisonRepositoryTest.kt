@@ -7,6 +7,8 @@ import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Wellbeing
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -89,6 +91,25 @@ internal class InMemoryLunaisonDao : LunaisonDao, ProfileDao by InMemoryProfileD
 }
 
 class LunaisonRepositoryTest {
+    @Test
+    fun wellbeingAndPainDetailsRoundTrip() = runBlocking {
+        val repo = LunaisonRepository(InMemoryLunaisonDao())
+        val day = DayLog(
+            LocalDate.of(2026, 2, 1),
+            pain = Pain.MODERATE,
+            tags = setOf(DayTag.IMPACT_SLEEP, DayTag.LOCATION_BACK, DayTag.TRAVEL),
+            wellbeing = mapOf(Wellbeing.ENERGY to 3, Wellbeing.SLEEP to 1),
+        )
+        repo.save(day)
+        assertEquals(day, repo.logsOnce().single())
+        val preview = previewLunaisonCsv(repo.exportCsv())
+        assertEquals(0, preview.unknownValues)
+        assertEquals(day, preview.dayLogs.single())
+        val target = LunaisonRepository(InMemoryLunaisonDao())
+        target.restoreBackupJson(repo.exportBackupJson())
+        assertEquals(day, target.logsOnce().single())
+    }
+
 
     @Test
     fun `save supprime une journee vide et eraseAll reinitialise tout`() = runBlocking {

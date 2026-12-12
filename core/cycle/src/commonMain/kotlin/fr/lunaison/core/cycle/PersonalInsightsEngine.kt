@@ -1,6 +1,7 @@
 package fr.lunaison.core.cycle
 
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Wellbeing
 import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Symptom
@@ -16,6 +17,7 @@ data class PersonalInsights(
     val painEntries: Int,
     val disruptivePainDays: Int,
     val symptoms: Map<Symptom, Int>,
+    val ratings: Map<Wellbeing, List<Int>>,
     val moods: Map<Mood, Int>,
 )
 
@@ -33,6 +35,9 @@ object PersonalInsightsEngine {
             painEntries = days.count { it.pain != null },
             disruptivePainDays = days.count { it.pain == Pain.MODERATE || it.pain == Pain.SEVERE },
             symptoms = days.flatMap { it.symptoms }.groupingBy { it }.eachCount(),
+            ratings = Wellbeing.entries.associateWith { metric ->
+                days.mapNotNull { it.wellbeing[metric] }
+            }.filterValues { it.isNotEmpty() },
             moods = days.flatMap { it.moods }.groupingBy { it }.eachCount(),
         )
     }

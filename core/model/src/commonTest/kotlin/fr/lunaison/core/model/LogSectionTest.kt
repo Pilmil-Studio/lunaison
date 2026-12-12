@@ -14,7 +14,7 @@ class LogSectionTest {
     @Test
     fun `les identifiants sont stables et uniques`() {
         assertEquals(
-            listOf("symptoms", "mood", "mucus", "pill", "intimacy", "medications", "temperature", "weight", "context", "note"),
+            listOf("symptoms", "mood", "mucus", "pill", "intimacy", "medications", "temperature", "weight", "context", "note", "energy", "sleep", "stress", "mental_load"),
             LogSection.entries.map { it.id },
         )
         assertEquals(LogSection.entries.size, LogSection.entries.map { it.id }.toSet().size)
@@ -75,6 +75,7 @@ class LogSectionTest {
             symptoms = setOf(Symptom.FATIGUE), moods = setOf(Mood.CALM), note = "n", pillStatus = PillStatus.TAKEN,
             medications = setOf(MedicationKind.entries.first()), weight = 60f, intimacy = setOf(IntimacyKind.entries.first()),
             libido = Libido.entries.first(), mucus = CervicalMucus.DRY, basalTemperature = 36.5f, tags = setOf(DayTag.entries.first()),
+            wellbeing = Wellbeing.entries.associateWith { 3 },
         )
         assertEquals(LogSection.entries.toSet(), LogSection.entries.filter { it.hasData(onlyOptional) }.toSet())
     }
