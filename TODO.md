@@ -12,3 +12,4 @@ Confidentialité — regroupement des contrôles existants dans les réglages. g
 Bien-être — 204 tests JVM et 68 tests isolés dont un aller-retour du journal enrichi par Room simulée, CSV et sauvegarde.
 Journal sans prévisions — suite JVM modèle, cycles et contenus réussie. Vérifier les parcours mobiles dans les six langues.
 Carte corporelle — git diff --check réussi. Vérifier visuellement les états et les lecteurs d’écran sur téléphone.
+Consentement — aperçu relu depuis le code, masquage du QR après modification. git diff --check réussi.
