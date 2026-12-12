@@ -440,12 +440,14 @@ private fun painPart(logs: List<DayLog>, period: String): ReportPart? {
     val urinary = logs.count { Symptom.URINARY_PAIN in it.symptoms }
     val radiating = logs.count { Symptom.RADIATING_PAIN in it.symptoms }
     val cramps = logs.count { Symptom.CRAMPS in it.symptoms }
-    val hasPainData = severe > 0 || moderate > 0 || pelvic > 0 || dyspareunia > 0 ||
+    val details = painDetailCounts(logs)
+    val hasPainData = details.isNotEmpty() || severe > 0 || moderate > 0 || pelvic > 0 || dyspareunia > 0 ||
         digestive > 0 || urinary > 0 || radiating > 0 || cramps > 0
     if (!hasPainData) return null
 
     fun bar(label: String, days: Int) = ReportBar(label, days, Format.days(days))
     val bars = buildList {
+        details.forEach { (tag, count) -> add(bar(tag.label, count)) }
         if (severe > 0 || moderate > 0) {
             add(bar(ReportText.painBothersomeOrSevere(), severe + moderate))
             if (severe > 0) {
@@ -648,7 +650,7 @@ private fun notesPart(logs: List<DayLog>, period: String): ReportPart? {
 
 /** Nombre de jours portant chaque étiquette du contexte, dans l'ordre de [DayTag], sans les étiquettes absentes. */
 internal fun dayTagCounts(logs: List<DayLog>): List<Pair<DayTag, Int>> =
-    DayTag.entries.map { tag -> tag to logs.count { tag in it.tags } }.filter { it.second > 0 }
+    DayTag.entries.filter { it.painGroup == null }.map { tag -> tag to logs.count { tag in it.tags } }.filter { it.second > 0 }
 
 private fun alertsPart(report: HealthReport): ReportPart? {
     if (report.alerts.isEmpty()) return null
@@ -658,3 +660,10 @@ private fun alertsPart(report: HealthReport): ReportPart? {
         listOf(ReportBlock.Alerts(report.alerts.map { ReportAlert(it.title, it.message) })),
     )
 }
+
+
+internal fun painDetailCounts(logs: List<DayLog>): List<Pair<DayTag, Int>> =
+    DayTag.entries.filter { it.painGroup != null }.mapNotNull { tag ->
+        val count = logs.count { tag in it.tags }
+        if (count > 0) tag to count else null
+    }

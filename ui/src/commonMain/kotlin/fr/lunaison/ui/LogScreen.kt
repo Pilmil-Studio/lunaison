@@ -56,6 +56,8 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.PainDetailGroup
+import fr.lunaison.core.model.togglePainDetail
 import fr.lunaison.core.model.Libido
 import fr.lunaison.core.model.MedicationKind
 import fr.lunaison.core.model.Mood
@@ -183,11 +185,32 @@ fun LogScreen(
             SegmentedChoice(
                 options = Pain.entries,
                 selected = draft.pain,
-                onSelect = { draft = draft.copy(pain = it) },
+                onSelect = { rating ->
+                    draft = draft.copy(
+                        pain = rating,
+                        tags = if (rating == null || rating == Pain.NONE) {
+                            draft.tags.filterTo(mutableSetOf()) { it.painGroup == null }
+                        } else draft.tags,
+                    )
+                },
                 label = { it.label },
                 leading = { PainGauge(it.gaugeLevel()) },
             )
             draft.pain?.let { Muted(it.description) }
+            if (draft.pain != null && draft.pain != Pain.NONE) {
+                for (group in PainDetailGroup.entries) {
+                    Muted(when (group) {
+                        PainDetailGroup.IMPACT -> tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag")
+                        PainDetailGroup.LOCATION -> tr("Où avez-vous mal ?", "Where does it hurt?", "Gdzie boli?", "Де болить?", "¿Dónde te duele?", "Wo tut es weh?")
+                    })
+                    ChoiceChips(
+                        options = DayTag.entries.filter { it.painGroup == group },
+                        label = { it.label },
+                        isSelected = { it in draft.tags },
+                        onToggle = { draft = draft.togglePainDetail(it) },
+                    )
+                }
+            }
         }
 
         var showAllSymptoms by remember(date) { mutableStateOf(false) }
@@ -302,9 +325,9 @@ fun LogScreen(
                     }
                 }
 
-                LogSection.CONTEXT -> Section("context", section.title, tagsSummary(draft), draft.tags.isNotEmpty()) {
+                LogSection.CONTEXT -> Section("context", section.title, tagsSummary(draft), draft.tags.any { it.painGroup == null }) {
                     ChoiceChips(
-                        options = DayTag.entries,
+                        options = DayTag.entries.filter { it.painGroup == null },
                         label = { it.label },
                         isSelected = { it in draft.tags },
                         onToggle = { draft = draft.copy(tags = draft.tags.toggle(it)) },

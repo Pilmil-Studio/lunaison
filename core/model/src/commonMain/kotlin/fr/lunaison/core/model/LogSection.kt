@@ -30,7 +30,7 @@ enum class LogSection(val id: String) {
         MEDICATIONS -> log.medications.isNotEmpty()
         TEMPERATURE -> log.basalTemperature != null
         WEIGHT -> log.weight != null
-        CONTEXT -> log.tags.isNotEmpty()
+        CONTEXT -> log.tags.any { it.painGroup == null }
         NOTE -> log.note.isNotBlank()
     }
 

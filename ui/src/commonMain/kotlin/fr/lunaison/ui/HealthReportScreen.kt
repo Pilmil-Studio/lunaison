@@ -45,7 +45,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 
 /** Rubriques personnalisables pouvant être incluses ou masquées lors du bilan médical. */
@@ -132,7 +131,7 @@ fun HealthReportScreen(
     }
 
     val logsLast90Days = remember(state.logs, state.today) {
-        state.logs.filter { !it.date.isBefore(state.today.minusDays(90)) }
+        state.logs.filter { it.date in state.today.minusDays(89)..state.today }
     }
 
     var selectedSections by rememberSaveable {
@@ -140,7 +139,6 @@ fun HealthReportScreen(
             setOf(
                 ReportSection.OVERVIEW,
                 ReportSection.CYCLES_HISTORY,
-                ReportSection.PAIN_AND_ENDOMETRIOSIS,
                 ReportSection.SYMPTOMS_AND_MOODS,
                 ReportSection.MEDICATIONS,
                 ReportSection.ALERTS,
@@ -318,7 +316,8 @@ fun HealthReportScreen(
             val urinaryPainDays = logsLast90Days.count { Symptom.URINARY_PAIN in it.symptoms }
             val radiatingPainDays = logsLast90Days.count { Symptom.RADIATING_PAIN in it.symptoms }
             val crampsDays = logsLast90Days.count { Symptom.CRAMPS in it.symptoms }
-            val hasPainData = severePainDays > 0 || moderatePainDays > 0 || pelvicPainDays > 0 ||
+            val details = painDetailCounts(logsLast90Days)
+            val hasPainData = details.isNotEmpty() || severePainDays > 0 || moderatePainDays > 0 || pelvicPainDays > 0 ||
                 dyspareuniaDays > 0 || digestivePainDays > 0 || urinaryPainDays > 0 ||
                 radiatingPainDays > 0 || crampsDays > 0
 
@@ -334,6 +333,7 @@ fun HealthReportScreen(
                     ),
                 )
                 LunaCard {
+                    details.forEach { (tag, count) -> Bullet(ReportText.labelValue(tag.label, Format.days(count))) }
                     if (severePainDays > 0 || moderatePainDays > 0) {
                         val totalPainDays = severePainDays + moderatePainDays
                         Bullet(
