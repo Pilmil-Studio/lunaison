@@ -15,3 +15,4 @@ Carte corporelle — git diff --check réussi. Vérifier visuellement les états
 Consentement — aperçu relu depuis le code, masquage du QR après modification. git diff --check réussi.
 Saisie rapide — 81 tests isolés réussis dont la lecture des réglages avec et sans raccourcis.
 Observations — :core:cycle:jvmTest réussi, cas du jour frontière et des cycles sans évaluation inclus.
+Fiches FR et EN — limites des 18 champs revérifiées, aucune promesse de diagnostic ou durée fixe de lecture du bilan.

@@ -1,28 +1,36 @@
-Notez vos règles et vos douleurs. Retrouvez les jours difficiles et choisissez ce que vous souhaitez montrer en consultation.
+Quand ont commencé vos dernières règles ? Combien de jours vos douleurs ont-elles perturbé vos activités ? Lunaison vous aide à retrouver ces informations pour vous et pour vos rendez-vous médicaux.
 
-Lunaison fonctionne hors ligne, sans compte ni publicité. Vos données restent sur votre téléphone jusqu’à ce que vous décidiez de les exporter ou de les partager.
+L’application est gratuite et libre. Elle fonctionne sans connexion, sans compte et sans publicité. Votre journal reste sur votre téléphone, sauf si vous choisissez de le sauvegarder, de l’exporter ou de le partager.
 
-Lunaison est une application de suivi du cycle menstruel et des symptômes intimes, conçue pour toutes les personnes menstruées (adolescentes, adultes, péri-ménopause). Lunaison n'est ni un dispositif médical ni une méthode de contraception.
+SUIVRE VOS RÈGLES
+• Repérez les jours de règles dans votre calendrier.
+• Consultez la plage estimée des prochaines règles, calculée à partir des cycles disponibles.
+• Revenez sur une journée oubliée depuis l’accueil.
+• Choisissez les rappels dont vous avez besoin.
 
-CALENDRIER ET SUIVI PHYSIOLOGIQUE
-• Calendrier menstruel avec phases du cycle : règles, phase folliculaire, ovulation estimée, phase lutéale.
-• Saisie quotidienne adaptée à votre situation : flux, douleurs (décrites par leur impact), symptômes (dont douleur pelvienne, endométriose, péri-ménopause), humeur, glaire, contraception, traitements et tags de contexte du jour.
-• Mode grossesse, post-partum, péri-ménopause, SOPK et cycles irréguliers : prédictions élargies ou mises en pause sans alerte de retard.
-• Jusqu'à 6 profils distincts sur un même téléphone.
-• Schéma interactif de l'appareil reproducteur : explorez l'anatomie utérine et ovarienne et déplacez la glissière du cycle (J1 à J28) pour observer l'épaississement de l'endomètre, la maturation folliculaire, l'ovulation et l'involution du corps jaune.
-• Rapport médical PDF (1 page) : durée médiane et régularité des 6 derniers cycles (repères FIGO/ACOG) et indicateurs 90 jours (les 5 « D ») prêts pour un rendez-vous médical.
+RETROUVER VOS DOULEURS ET VOS SYMPTÔMES
+• Décrivez vos douleurs selon leur effet sur votre journée.
+• Notez le flux, les symptômes, l’humeur, la contraception et les traitements.
+• Gardez une note personnelle pour vous souvenir des moments difficiles.
+• Choisissez les rubriques utiles et masquez les autres.
 
-PÉDAGOGIE MÉDICALE ET ÉDUCATION
-• Fiches courtes, rigoureuses et sourcées (ACOG, ESHRE, FIGO, Inserm) pour comprendre son corps sans métaphores infantilisantes.
-• Repères physiologiques clairs sur la variabilité naturelle du cycle chez l'adolescente (21 à 45 jours selon l'ACOG 2015).
-• Guide d'information et signaux d'alerte sur l'endométriose et les douleurs invalidantes.
+PRÉPARER VOTRE CONSULTATION
+Ouvrez le bilan depuis le calendrier. Retrouvez la durée de vos cycles, les jours de douleur et les saignements entre les règles. Choisissez les rubriques à montrer à votre médecin, votre sage-femme ou votre gynécologue.
 
-RESPECT ABSOLU DE LA VIE PRIVÉE
-• Aucune collecte de données, aucun traceur, aucun identifiant publicitaire.
-• Verrouillage par code PIN, code PIN leurre (données fictives) et code d'effacement rapide.
-• Partage partenaire sans serveur par QR code hors ligne ou message.
-• Import local (avec aperçu préalable) depuis Period Calendar, Clue, Health Connect ou CSV Lunaison, et sauvegarde chiffrée (.pilmil).
-• Interface disponible en 6 langues.
-• Fonctionne intégralement sans connexion Internet.
+Vous pouvez présenter le bilan sur votre téléphone ou créer un PDF. Une fois envoyé, le fichier peut être conservé par le destinataire.
 
-Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
+ADAPTER VOTRE SUIVI
+Les réglages permettent de tenir compte des cycles irréguliers, d’une contraception en continu, d’une grossesse ou de la période qui suit. Les prévisions peuvent être élargies ou suspendues.
+
+Des fiches sourcées expliquent les premières règles, les douleurs, le syndrome prémenstruel, l’endométriose, le SOPK et la périménopause. Elles donnent aussi des repères pour savoir quand consulter.
+
+GARDER LA MAIN SUR VOS DONNÉES
+• Verrouillage facultatif par code PIN et rappels discrets.
+• Import local des historiques compatibles, avec aperçu avant validation.
+• Export CSV et sauvegarde chiffrée sur Android.
+• Partage facultatif entre adultes par message ou QR Code.
+• Aucun traceur publicitaire. Code source ouvert sous licence MPL-2.0.
+
+Lunaison est un outil de suivi et d’information. L’application n’est pas un dispositif médical, ne pose aucun diagnostic et ne remplace pas un professionnel de santé.
+
+Les dates prévues sont des estimations. La fenêtre fertile, réservée aux adultes et désactivée par défaut, peut être inexacte. Elle ne constitue pas une méthode de contraception.
