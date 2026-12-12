@@ -9,15 +9,15 @@
 [![CI](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml/badge.svg)](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml)
 [![Licence : MPL 2.0](https://img.shields.io/badge/Licence-MPL_2.0-brightgreen.svg)](LICENSE)
 [![Réseau : 100 % Hors ligne](https://img.shields.io/badge/R%C3%A9seau-100%25%20Hors%20ligne-4A2C4F.svg)](app/src/main/AndroidManifest.xml)
-[![Plateformes : Android | iOS](https://img.shields.io/badge/Plateformes-Android%20%7C%20iOS-blue.svg)](https://pilmil-studio.github.io/lunaison/)
+[![Plateformes : Android | iOS](https://img.shields.io/badge/Plateformes-Android%20%7C%20iOS-blue.svg)](https://lunaison.pilmil.org/)
 
 Suivi du cycle menstruel, libre et sans compte. Pour noter ses règles, ses symptômes et son humeur, comprendre ce qui se passe à chaque phase, savoir quand arrivent les prochaines règles, et prévenir son ou sa partenaire si on le souhaite.
 
 Lunaison est une appli gratuite et libre (MPL-2.0, Android et iOS), sans publicité, sans traceur et **sans accès à Internet**. Tout reste sur le téléphone.
 
-**[Site de Lunaison](https://pilmil-studio.github.io/lunaison/)** · **Google Play** (bientôt) · **App Store** (bientôt) · **[Télécharger l'APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [Pour les professionnels de santé](https://pilmil-studio.github.io/lunaison/professionnels.html) · [Sources médicales](https://pilmil-studio.github.io/lunaison/sources.html) · [Confidentialité](https://pilmil-studio.github.io/lunaison/confidentialite.html)
+**[Site de Lunaison](https://lunaison.pilmil.org/)** · **Google Play** (bientôt) · **App Store** (bientôt) · **[Télécharger l'APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [Pour les professionnels de santé](https://lunaison.pilmil.org/professionnels.html) · [Sources médicales](https://lunaison.pilmil.org/sources.html) · [Confidentialité](https://lunaison.pilmil.org/confidentialite.html)
 
-**Avant la sortie sur Google Play :** [rejoindre le test interne](https://play.google.com/apps/internaltest/4699280816823618019) (réservé aux personnes déjà ajoutées à la liste de testeurs : [comment devenir testeur ou testeuse](https://pilmil-studio.github.io/lunaison/testeur.html)).
+**Avant la sortie sur Google Play :** [rejoindre le test interne](https://play.google.com/apps/internaltest/4699280816823618019) (réservé aux personnes déjà ajoutées à la liste de testeurs : [comment devenir testeur ou testeuse](https://lunaison.pilmil.org/testeur.html)).
 
 ## Ce que fait l'appli
 
@@ -72,7 +72,7 @@ Les captures sont générées automatiquement à partir du code des écrans à c
 
 Lunaison est née d'un besoin de ma compagne : suivre son cycle plus facilement, et me permettre de l'accompagner au quotidien. Les applications existantes réservent souvent leurs fonctions utiles à un abonnement, ou se financent avec les données de leurs utilisatrices, alors que ce sont parmi les plus intimes qui soient. Lunaison fait l'inverse : elle est gratuite, libre, fonctionne sans Internet et garde tout sur le téléphone.
 
-L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où viennent ses repères et pourquoi elle est faite ainsi, est expliqué dans [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html).
+L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où viennent ses repères et pourquoi elle est faite ainsi, est expliqué dans [Sources et choix de conception](https://lunaison.pilmil.org/sources.html).
 
 ## Vie privée
 
@@ -127,7 +127,7 @@ Les traductions polonaise, ukrainienne, espagnole et allemande ont été écrite
 iosApp               Coque Xcode / SwiftUI iOS
 ```
 
-Les règles du moteur et leurs références sont dans [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). Les sources des contenus et les choix de conception sont dans [documentation/sources.md](documentation/sources.md), publié sur le site : [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html). Après une modification, régénérer la page avec `python3 scripts/site-sources.py`.
+Les règles du moteur et leurs références sont dans [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). Les sources des contenus et les choix de conception sont dans [documentation/sources.md](documentation/sources.md), publié sur le site : [Sources et choix de conception](https://lunaison.pilmil.org/sources.html). Après une modification, régénérer la page avec `python3 scripts/site-sources.py`.
 
 Tests : `./gradlew test`. Construction : `./gradlew :app:assembleDebug`.
 
@@ -145,7 +145,7 @@ Les fonctions étudiées mais pas encore réalisées sont décrites dans [docume
 
 ## Contact et licence
 
-Contact : [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distribuée sous licence [Mozilla Public License 2.0](LICENSE) (MPL-2.0) : vous pouvez l'utiliser, l'étudier, la modifier et la redistribuer ; les fichiers que vous modifiez doivent rester publiés sous la même licence, avec leur code source.
+Contact : [contact@pilmil.org](mailto:contact@pilmil.org). Distribuée sous licence [Mozilla Public License 2.0](LICENSE) (MPL-2.0) : vous pouvez l'utiliser, l'étudier, la modifier et la redistribuer ; les fichiers que vous modifiez doivent rester publiés sous la même licence, avec leur code source.
 
 ## Note sur le développement
 

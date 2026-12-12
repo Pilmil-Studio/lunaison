@@ -17,7 +17,7 @@ import fr.lunaison.core.model.tr
  * Indépendant de Lunaison à part le nom de l'appli : à déplacer dans pilmil-core pour les autres applis du studio.
  */
 object TranslationFeedback {
-    const val ADDRESS = "pilmil.studio@proton.me"
+    const val ADDRESS = "contact@pilmil.org"
 
     /** Le français est la langue d'origine des textes : le bouton n'apparaît que dans les autres langues. */
     val available: Boolean

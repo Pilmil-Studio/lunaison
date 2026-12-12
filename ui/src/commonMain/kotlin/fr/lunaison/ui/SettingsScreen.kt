@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -53,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
@@ -755,47 +752,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DataSubtitle(tr("Dans la même démarche", "In the same spirit", pl = "W tym samym duchu", uk = "У тому ж дусі", es = "En la misma línea", de = "Im gleichen Sinne"))
-            Text(
-                tr(
-                    "Applications libres, 100 % hors-ligne et respectueuses de votre santé.",
-                    "Free, 100% offline apps that respect your health and attention.",
-                    pl = "Wolne, w 100% działające offline aplikacje szanujące Twoje zdrowie i uwagę.",
-                    uk = "Вільні, на 100% офлайн-програми, що поважають ваше здоров'я та увагу.",
-                    es = "Aplicaciones libres, 100 % sin conexión que respetan tu salud y atención.",
-                    de = "Freie, 100 % Offline-Apps, die Ihre Gesundheit und Aufmerksamkeit respektieren.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CompanionAppRow(
-                badge = "🌿",
-                name = "Respire",
-                description = tr(
-                    "Pause de respiration & anti-doomscrolling, libre et sans compte",
-                    "Breathing pause & anti-doomscrolling, free and offline",
-                    pl = "Pauza oddechowa i ochrona przed doomscrollingiem, bez konta i offline",
-                    uk = "Дихальна пауза та захист від думскролінгу, вільна та офлайн",
-                    es = "Pausa de respiración y anti-doomscrolling, libre y sin conexión",
-                    de = "Atempause & Anti-Doomscrolling, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/respire/") },
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CompanionAppRow(
-                badge = "🛏️",
-                name = "Sommelle",
-                description = tr(
-                    "Accompagnement de l'insomnie chronique par TCC-I, libre et sans compte",
-                    "CBT-I accompaniment for chronic insomnia, free and offline",
-                    pl = "Wsparcie w przewlekłej bezsenności metodą CBT-I, bez konta i offline",
-                    uk = "Супровід при хронічному безсонні за методом КПТ-Б, вільна та офлайн",
-                    es = "Acompañamiento del insomnio crónico con TCC-I, libre y sin conexión",
-                    de = "KVT-I-Begleitung bei chronischer Schlaflosigkeit, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/sommelle/") },
-            )
             PilmilLegalBlock()
         }
     }
@@ -1058,38 +1014,6 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-@Composable
-private fun CompanionAppRow(
-    badge: String,
-    name: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(badge, fontSize = 18.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleSmall)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

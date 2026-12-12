@@ -15,8 +15,8 @@ Categories:
   - Sports & Health
 License: MPL-2.0
 AuthorName: Pilmil Studio
-AuthorEmail: pilmil.studio@proton.me
-WebSite: https://pilmil-studio.github.io/lunaison/
+AuthorEmail: contact@pilmil.org
+WebSite: https://lunaison.pilmil.org/
 SourceCode: https://github.com/Pilmil-Studio/lunaison
 IssueTracker: https://github.com/Pilmil-Studio/lunaison/issues
 Changelog: https://github.com/Pilmil-Studio/lunaison/releases
@@ -48,8 +48,8 @@ Categories:
   - Sports & Health
 License: MPL-2.0
 AuthorName: Pilmil Studio
-AuthorEmail: pilmil.studio@proton.me
-WebSite: https://pilmil-studio.github.io/sommelle/
+AuthorEmail: contact@pilmil.org
+WebSite: https://sommelle.pilmil.org/
 SourceCode: https://github.com/Pilmil-Studio/sommelle
 IssueTracker: https://github.com/Pilmil-Studio/sommelle/issues
 Changelog: https://github.com/Pilmil-Studio/sommelle/releases
@@ -81,8 +81,8 @@ Categories:
   - System
 License: MPL-2.0
 AuthorName: Pilmil Studio
-AuthorEmail: pilmil.studio@proton.me
-WebSite: https://pilmil-studio.github.io/respire/
+AuthorEmail: contact@pilmil.org
+WebSite: https://respire.pilmil.org/
 SourceCode: https://github.com/Pilmil-Studio/respire
 IssueTracker: https://github.com/Pilmil-Studio/respire/issues
 Changelog: https://github.com/Pilmil-Studio/respire/releases
@@ -123,5 +123,5 @@ CurrentVersionCode: 40300
 
 ## 3. Fiche de présentation pour les professionnels de santé
 
-- **Lunaison** : page dédiée et imprimable sur `https://pilmil-studio.github.io/lunaison/professionnels.html` (et `/en/professionals.html`).
-- **Sommelle** : page dédiée et imprimable sur `https://pilmil-studio.github.io/sommelle/professionnels.html` (et `/en/professionals.html`).
+- **Lunaison** : page dédiée et imprimable sur `https://lunaison.pilmil.org/professionnels.html` (et `/en/professionals.html`).
+- **Sommelle** : page dédiée et imprimable sur `https://sommelle.pilmil.org/professionnels.html` (et `/en/professionals.html`).

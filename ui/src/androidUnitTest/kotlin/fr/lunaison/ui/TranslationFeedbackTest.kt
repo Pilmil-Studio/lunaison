@@ -19,7 +19,7 @@ class TranslationFeedbackTest {
     @Test
     fun `le lien ouvre un e-mail vers le studio, relisible et sans donnees`() {
         val link = TranslationFeedback.mailto("Lunaison", "Règles abondantes", "1.7.4", Language.PL)
-        assertTrue(link.startsWith("mailto:pilmil.studio@proton.me?subject="))
+        assertTrue(link.startsWith("mailto:contact@pilmil.org?subject="))
         val query = link.substringAfter('?').split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         assertEquals("Lunaison 1.7.4, traduction / translation (pl, Polski)", query["subject"])
         val body = query.getValue("body")
