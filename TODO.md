@@ -2,3 +2,4 @@ Partage et PDF — git diff --check réussi. Tests Gradle à vérifier en CI.
 Analyse — tests de couverture, historique incomplet, année bissextile et jours futurs dans PersonalInsightsEngineTest.
 Soutien et analyse — ./gradlew :core:cycle:jvmTest :core:content:jvmTest --configure-on-demand réussi. Tests Android bloqués localement par le SDK absent.
 Douleurs — 204 tests JVM réussis sur core:model, core:cycle et core:content. Vérifier le PDF et les écrans sur Android et iOS.
+Consultation — git diff --check réussi. ConsultationPurposeTest à exécuter avec le SDK Android.

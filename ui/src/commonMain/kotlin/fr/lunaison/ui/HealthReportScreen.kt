@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -134,16 +133,8 @@ fun HealthReportScreen(
         state.logs.filter { it.date in state.today.minusDays(89)..state.today }
     }
 
-    var selectedSections by rememberSaveable {
-        mutableStateOf(
-            setOf(
-                ReportSection.OVERVIEW,
-                ReportSection.CYCLES_HISTORY,
-                ReportSection.SYMPTOMS_AND_MOODS,
-                ReportSection.MEDICATIONS,
-                ReportSection.ALERTS,
-            ),
-        )
+    var selectedSections by remember(state.activeProfileId) {
+        mutableStateOf(ConsultationPurpose.GENERAL.sections())
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -173,6 +164,8 @@ fun HealthReportScreen(
         }
 
         val recordedBleeding = report.recordedBleeding
+
+        ConsultationPreparation(state.activeProfileId) { selectedSections = it }
 
         // Sélecteur de sections pour l'export médical
         SectionTitle(
