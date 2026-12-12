@@ -205,6 +205,9 @@ fun LogScreen(
                         PainDetailGroup.IMPACT -> tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag")
                         PainDetailGroup.LOCATION -> tr("Où avez-vous mal ?", "Where does it hurt?", "Gdzie boli?", "Де болить?", "¿Dónde te duele?", "Wo tut es weh?")
                     })
+                    if (group == PainDetailGroup.LOCATION) {
+                        BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                    }
                     ChoiceChips(
                         options = DayTag.entries.filter { it.painGroup == group },
                         label = { it.label },
