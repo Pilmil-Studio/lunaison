@@ -478,7 +478,12 @@ fun HomeScreen(
                         actions.updateSettings { it.copy(dismissedAlerts = it.dismissedAlerts + (contextCard.alert to state.today)) }
                     },
                 )
-                ContextCard.DifficultDay -> DifficultDayCard(onBreathe)
+                ContextCard.DifficultDay -> DifficultDayCard(
+                    onBreathe = onBreathe,
+                    onArticle = onArticle,
+                    onLog = { onLog(state.today, false) },
+                    onShare = if (state.settings.isAdult) onShare else null,
+                )
                 ContextCard.PossiblePregnancy -> PossiblePregnancyCard(
                     onPause = { actions.updateSettings { it.copy(pausePredictions = true) } },
                     onLearnMore = { onArticle("consulter") },
@@ -541,7 +546,7 @@ fun HomeScreen(
             }
 
             // Réservé aux adultes ; « Respirer » reste dans la carte « Journée difficile » et dans Comprendre.
-            if (state.settings.isAdult) {
+            if (state.settings.isAdult && contextCard != ContextCard.DifficultDay) {
                 val partner = state.settings.partner
                 val shareLabel = if (partner != null) tr("Prévenir ${partner.name}", "Let ${partner.name} know", pl = "Daj znać: ${partner.name}", uk = "Повідомити: ${partner.name}", es = "Avisar a ${partner.name}", de = "${partner.name} Bescheid geben") else tr("Partager", "Share", pl = "Udostępnij", uk = "Поділитися", es = "Compartir", de = "Teilen")
                 LunaButton(
@@ -557,13 +562,32 @@ fun HomeScreen(
 
 /** Carte « Journée difficile » : douleur forte notée aujourd'hui. Seul point d'entrée de l'accueil vers la respiration. */
 @Composable
-private fun DifficultDayCard(onBreathe: () -> Unit) {
+private fun DifficultDayCard(
+    onBreathe: () -> Unit,
+    onArticle: (String) -> Unit,
+    onLog: () -> Unit,
+    onShare: (() -> Unit)?,
+) {
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
             tr("Douleur forte notée aujourd’hui", "Severe pain logged today", pl = "Dziś zapisano silny ból", uk = "Сьогодні записано сильний біль", es = "Dolor intenso anotado hoy", de = "Heute starke Schmerzen eingetragen"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
+        TextButton(onClick = { onArticle("consulter") }) {
+            Text(tr("Quand consulter ?", "When to seek care", "Kiedy szukać pomocy?", "Коли звернутися до лікаря?", "¿Cuándo consultar?", "Wann ärztliche Hilfe suchen?"))
+        }
+        TextButton(onClick = onLog) {
+            Text(tr("Préciser ma douleur", "Add pain details", "Opisz ból", "Описати біль", "Describir mi dolor", "Schmerz beschreiben"))
+        }
+        TextButton(onClick = { onArticle("douleurs") }) {
+            Text(tr("Soulager les douleurs", "Relieving pain", "Łagodzenie bólu", "Полегшення болю", "Aliviar el dolor", "Schmerzen lindern"))
+        }
+        if (onShare != null) {
+            TextButton(onClick = onShare) {
+                Text(tr("Demander du soutien", "Ask for support", "Poproś o wsparcie", "Попросити підтримки", "Pedir apoyo", "Um Unterstützung bitten"))
+            }
+        }
         LunaButton(
             tr("Exercice de respiration", "Breathing exercise", pl = "Ćwiczenie oddechowe", uk = "Дихальна вправа", es = "Ejercicio de respiración", de = "Atemübung"),
             onClick = onBreathe,
@@ -738,6 +762,15 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
             }
             if (predicting) {
+                val count = cycle.stats.completedCycles
+                Muted(tr(
+                    "Cycles complets enregistrés : $count",
+                    "Completed cycles recorded: $count",
+                    "Zapisane pełne cykle: $count",
+                    "Записано повних циклів: $count",
+                    "Ciclos completos registrados: $count",
+                    "Erfasste vollständige Zyklen: $count",
+                ))
                 // Lien discret : texte secondaire, marges réduites, cible tactile d'au moins 48 dp.
                 TextButton(
                     onClick = { onArticle("previsions") },
