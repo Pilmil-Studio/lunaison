@@ -1,8 +1,8 @@
+Track periods and pain. Look back at difficult days and choose what to show at your next appointment.
+
+Lunaison works offline without an account or ads. Your data stays on your phone unless you choose to export or share it.
+
 Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is neither a medical device nor a method of contraception.
-
-No account, no data sent, no Internet permission: everything stays on your phone. The code is open. Your next period is estimated from the median of your recent cycles and shown as a date range, not a single date.
-
-Fully open-source (MPL-2.0), free, ad-free, account-free, and 100% offline: Lunaison requires zero network permissions in its Android manifest. Your private reproductive health data is stored strictly on your device and is never uploaded anywhere.
 
 CYCLE TRACKING AND PHYSIOLOGY
 • Menstrual calendar with cycle phases: menstruation, follicular phase, estimated ovulation, luteal phase.

@@ -1,8 +1,8 @@
+Notez vos règles et vos douleurs. Retrouvez les jours difficiles et choisissez ce que vous souhaitez montrer en consultation.
+
+Lunaison fonctionne hors ligne, sans compte ni publicité. Vos données restent sur votre téléphone jusqu’à ce que vous décidiez de les exporter ou de les partager.
+
 Lunaison est une application de suivi du cycle menstruel et des symptômes intimes, conçue pour toutes les personnes menstruées (adolescentes, adultes, péri-ménopause). Lunaison n'est ni un dispositif médical ni une méthode de contraception.
-
-Aucun compte, aucune donnée envoyée, pas de permission Internet : tout reste sur votre téléphone. Le code est ouvert. La date des prochaines règles est estimée à partir de la médiane de vos derniers cycles et affichée sous forme de fourchette, pas de date unique.
-
-Libre (MPL-2.0), gratuite, sans publicité, sans inscription et 100 % hors-ligne : Lunaison ne dispose d'aucune permission réseau dans son manifeste Android. Vos données gynécologiques et intimes sont stockées exclusivement sur votre téléphone et ne sont jamais transmises à aucun serveur.
 
 CALENDRIER ET SUIVI PHYSIOLOGIQUE
 • Calendrier menstruel avec phases du cycle : règles, phase folliculaire, ovulation estimée, phase lutéale.
