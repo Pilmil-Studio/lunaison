@@ -32,6 +32,8 @@ import fr.lunaison.ui.Actions
 import fr.lunaison.ui.AppState
 import fr.lunaison.ui.ArticleScreen
 import fr.lunaison.ui.CalendarScreen
+import fr.lunaison.ui.InsightsScreen
+import fr.lunaison.ui.HealthReportScreen
 import fr.lunaison.ui.HomeScreen
 import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.HormoneCurvesDiagram
@@ -149,6 +151,8 @@ abstract class LocalizedScreens(private val locale: Locale) {
         shot("accueil_irregulier") { HomeScreen(irregular, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
+        shot("tendances") { InsightsScreen(state, onBack = {}, onArticle = {}) }
+        shot("consultation") { HealthReportScreen(state, onBack = {}) }
         shot("comprendre") { LearnScreen(onArticle = {}) }
         shot("fiche_cycle") { ArticleScreen("cycle", onBack = {}) }
         shot("fiche_cycle_sombre", dark = true) { ArticleScreen("cycle", onBack = {}) }

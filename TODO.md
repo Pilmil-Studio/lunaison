@@ -16,3 +16,4 @@ Consentement — aperçu relu depuis le code, masquage du QR après modification
 Saisie rapide — 81 tests isolés réussis dont la lecture des réglages avec et sans raccourcis.
 Observations — :core:cycle:jvmTest réussi, cas du jour frontière et des cycles sans évaluation inclus.
 Fiches FR et EN — limites des 18 champs revérifiées, aucune promesse de diagnostic ou durée fixe de lecture du bilan.
+Visuels — scénarios Paparazzi Analyse et Consultation sur données fictives, français et anglais. git diff --check réussi.
