@@ -259,7 +259,10 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
         options = suggestions,
         label = { it.label },
         isSelected = { it == kind },
-        onToggle = { kind = it },
+        onToggle = {
+            kind = it
+            includePain = false
+        },
     )
     OutlinedTextField(
         value = text,
