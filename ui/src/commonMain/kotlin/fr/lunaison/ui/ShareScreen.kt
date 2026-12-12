@@ -333,11 +333,11 @@ private fun CalendarShareSection(
     val sharesPause = settings.pausePredictions || pregnancyLmp != null
     var showQr by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
+    var includeFertility by rememberSaveable { mutableStateOf(false) }
     // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
     var includePain by rememberSaveable { mutableStateOf(false) }
-    // Tout le calendrier par défaut, jamais enregistré ; la grossesse (information sensible) n'est jamais indiquée d'office.
-    var scope by rememberSaveable { mutableStateOf(CalendarScope.FULL) }
+    // Par défaut, partager la plage prévue sans historique ni signes de fertilité.
+    var scope by rememberSaveable { mutableStateOf(CalendarScope.NEXT_ONLY) }
     var includePregnancy by rememberSaveable { mutableStateOf(false) }
     val markShared = { actions.updateSettings { it.markPartnerShared(state.today) } }
 

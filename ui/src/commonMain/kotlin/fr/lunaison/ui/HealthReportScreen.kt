@@ -143,8 +143,6 @@ fun HealthReportScreen(
                 ReportSection.PAIN_AND_ENDOMETRIOSIS,
                 ReportSection.SYMPTOMS_AND_MOODS,
                 ReportSection.MEDICATIONS,
-                ReportSection.WEIGHT,
-                ReportSection.OVULATION_SIGNS,
                 ReportSection.ALERTS,
             ),
         )
@@ -553,6 +551,17 @@ fun HealthReportScreen(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Text(
+                    tr(
+                        "Une fois enregistré ou partagé, le PDF ne sera plus protégé par Lunaison.",
+                        "Once saved or shared, the PDF is outside Lunaison’s protection.",
+                        pl = "Po zapisaniu lub udostępnieniu pliku PDF Lunaison nie będzie go już chronić.",
+                        uk = "Після збереження або надсилання PDF більше не захищений Lunaison.",
+                        es = "Una vez guardado o compartido, el PDF queda fuera de la protección de Lunaison.",
+                        de = "Nach dem Speichern oder Teilen ist die PDF nicht mehr durch Lunaison geschützt.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 exportError?.let { message ->
                     // Erreur affichée en ligne et annoncée par le lecteur d'écran, plutôt qu'un Toast furtif.
                     Text(
