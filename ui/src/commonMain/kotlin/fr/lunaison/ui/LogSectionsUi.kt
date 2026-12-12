@@ -8,6 +8,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import fr.lunaison.core.data.AppSettings
@@ -15,6 +17,7 @@ import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.chosenLogSections
 import fr.lunaison.core.data.withDefaultLogSections
 import fr.lunaison.core.data.withLogSection
+import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.LogSection
 
 /*
@@ -150,6 +153,30 @@ internal fun LogSectionsDialog(
                         "Añadir sueño, energía, ánimo y síntomas",
                         "Schlaf, Energie, Stimmung und Symptome hinzufügen",
                     ))
+                }
+                if (LogSection.SYMPTOMS in chosen) {
+                    var choosing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    TextButton(onClick = { choosing = !choosing }) {
+                        Text(tr6(
+                            "Mes raccourcis de symptômes (3 maximum)", "My symptom shortcuts (up to 3)",
+                            "Skróty objawów (do 3)", "Швидкий вибір симптомів (до 3)",
+                            "Mis accesos a síntomas (hasta 3)", "Symptom-Kurzbefehle (bis zu 3)",
+                        ))
+                    }
+                    if (choosing) Symptom.entries.forEach { symptom ->
+                        val pinned = symptom in settings.quickSymptoms
+                        SwitchRow(
+                            label = symptom.label,
+                            checked = pinned,
+                            enabled = pinned || settings.quickSymptoms.size < 3,
+                            onChange = { enable ->
+                                onUpdateSettings { current ->
+                                    val others = current.quickSymptoms - symptom
+                                    current.copy(quickSymptoms = if (enable) (others + symptom).take(3) else others)
+                                }
+                            },
+                        )
+                    }
                 }
                 LogSection.entries.forEach { section ->
                     val on = section in chosen

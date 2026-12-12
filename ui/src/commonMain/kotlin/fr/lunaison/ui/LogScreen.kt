@@ -146,6 +146,14 @@ fun LogScreen(
             }
         }
 
+        if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
+            ChoiceChips(
+                options = state.settings.quickSymptoms,
+                label = { it.label },
+                isSelected = { it in draft.symptoms },
+                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
+            )
+        }
         val yesterdayLog = remember(date, state.logs) { state.logFor(date.minusDays(1)) }
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
             LunaButton(

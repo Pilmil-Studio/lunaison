@@ -240,6 +240,7 @@ class LunaisonRepositoryTest {
             discreetNotifications = true,
             country = "FR",
             situation = Situation.CONTINUOUS_CONTRACEPTION,
+            quickSymptoms = listOf(Symptom.FATIGUE, Symptom.CRAMPS),
             logSectionChoices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false),
             showReadingSuggestions = false,
             suggestionLastShown = mapOf("cycle" to LocalDate.of(2026, 4, 10)),
@@ -253,7 +254,8 @@ class LunaisonRepositoryTest {
         assertEquals(Situation.CONTINUOUS_CONTRACEPTION, settings.toEntity().copy(situation = "AUTRE").toModel().situation)
 
         // Les choix de saisie sont écrits dans l'ordre d'affichage par défaut ; un jeton inconnu est ignoré.
-        assertEquals("-mood,weight", settings.toEntity().logSections)
+        assertEquals("-mood,weight,quick:FATIGUE,quick:CRAMPS", settings.toEntity().logSections)
+        assertEquals("-mood,weight", settings.copy(quickSymptoms = emptyList()).toEntity().logSections)
         assertEquals(
             mapOf(LogSection.WEIGHT to true),
             settings.toEntity().copy(logSections = "inconnue,weight,-autre").toModel().logSectionChoices,

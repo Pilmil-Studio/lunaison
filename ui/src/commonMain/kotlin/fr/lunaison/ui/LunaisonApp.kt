@@ -344,6 +344,10 @@ private fun ProfileContent(
             today = today,
             onFinish = { result -> finish(result, log = false) },
             onFinishAndLog = { result -> finish(result, log = true) },
+            onQuickStart = if (!firstLaunch) null else ({
+                localLink = LINK_LOG
+                actions.updateSettings { it.copy(onboarded = true) }
+            }),
             onFinishAsPartner = { snapshot ->
                 replayWelcome = false
                 actions.updateSettings {

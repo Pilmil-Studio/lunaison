@@ -74,6 +74,7 @@ fun OnboardingScreen(
     /** Écran de départ : toujours le premier, sauf pour les captures d'écran de la documentation. */
     startStep: OnboardingStep = OnboardingStep.WELCOME,
     onDemo: (() -> Unit)? = null,
+    onQuickStart: (() -> Unit)? = null,
 ) {
     var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
@@ -192,6 +193,21 @@ fun OnboardingScreen(
 
                 SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
+                if (onQuickStart != null && !hasHistory && restoreOffer == null) {
+                    LunaButton(
+                        tr6("Noter ma journée sans configuration", "Log today without setup", "Zapisz dzień bez konfiguracji", "Записати день без налаштування", "Registrar hoy sin configurar", "Heute ohne Einrichtung eintragen"),
+                        onClick = onQuickStart,
+                        style = LunaButtonStyle.Outlined,
+                    )
+                    Muted(tr6(
+                        "Sans âge indiqué, les réglages pour les moins de 18 ans s’appliquent. Vous pouvez les modifier dans Ma situation.",
+                        "Until you enter your age, under-18 settings apply. Change them in My situation.",
+                        "Bez podania wieku obowiązują ustawienia dla osób poniżej 18 lat. Zmienisz je w sekcji Moja sytuacja.",
+                        "Без віку діють налаштування для осіб до 18 років. Їх можна змінити в розділі Моя ситуація.",
+                        "Sin edad se aplican los ajustes para menores de 18 años. Puedes cambiarlos en Mi situación.",
+                        "Ohne Altersangabe gelten die Einstellungen für unter 18-Jährige. Ändere sie unter Meine Situation.",
+                    ))
+                }
                 if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
                 val canImport = actions != null && importAvailable

@@ -120,6 +120,7 @@ data class AppSettings(
      * Choix de la personne pour les sections de la saisie du jour (« Choisir ce que je note ») : vrai pour afficher,
      * faux pour masquer. Une section absente suit sa valeur par défaut ([defaultLogSections]). Propre à chaque profil.
      */
+    val quickSymptoms: List<Symptom> = emptyList(),
     val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
     val showReadingSuggestions: Boolean = true,
     /** Dernier affichage de chaque suggestion sur l’accueil, indépendamment des lectures ouvertes à la demande. */
@@ -533,6 +534,8 @@ internal fun SettingsEntity.toModel() = AppSettings(
     postpartumReturnDismissed = postpartumReturnDismissed?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     // Valeur absente ou inconnue : on la déduit des drapeaux, comme pour une base d'avant la version 14.
     situation = Situation.fromName(situation) ?: inferredSituation(),
+    quickSymptoms = logSections.split(',').filter { it.startsWith("quick:") }
+        .mapNotNull { it.removePrefix("quick:").toEnumOrNull<Symptom>() }.distinct().take(3),
     logSectionChoices = LogSection.parseChoices(logSections),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.toArticleDates(),
@@ -582,7 +585,8 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     postpartumSince = postpartumSince?.toString(),
     postpartumReturnDismissed = postpartumReturnDismissed?.toString(),
     situation = situation.name,
-    logSections = LogSection.encodeChoices(logSectionChoices),
+    logSections = (listOf(LogSection.encodeChoices(logSectionChoices)) + quickSymptoms.distinct().take(3).map { "quick:${it.name}" })
+        .filter { it.isNotBlank() }.joinToString(","),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.encodeArticleDates(),
     partnerSharedOn = partnerSharedOn?.toString(),
