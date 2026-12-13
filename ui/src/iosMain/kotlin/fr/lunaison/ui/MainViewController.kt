@@ -19,6 +19,7 @@ private var requestedLink by mutableStateOf<String?>(null)
 /** Point d'entrée appelé par la coque SwiftUI (`iosApp`) : toute l'appli est dans `:ui`. */
 fun MainViewController(appVersion: String = "1.5.0"): UIViewController {
     val profiles = ProfileManager.create(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val biometric = IosBiometricUnlock()
     return ComposeUIViewController {
         // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
         val repo = remember { profiles.main }
@@ -30,6 +31,7 @@ fun MainViewController(appVersion: String = "1.5.0"): UIViewController {
                 versionName = appVersion,
                 link = requestedLink,
                 onLinkHandled = { requestedLink = null },
+                biometric = biometric,
             )
         }
     }

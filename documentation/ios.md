@@ -1,6 +1,6 @@
 # Préparation d'une version iOS
 
-État au 3 décembre 2026. Le socle Kotlin Multiplatform compile pour Android et iOS, mais la publication sur l'App Store reste conditionnée à la résolution du compte Apple Developer et à ses essais sur appareil réel.
+La CI prévoit une compilation sur simulateur iOS. La publication sur l’App Store dépend du compte Apple Developer, de la signature et des essais sur appareil réel.
 
 ## État fonctionnel Android / iOS
 
@@ -12,18 +12,18 @@
 | QR Code encoder/lecteur | Disponible | Disponible |
 | Rapport PDF | Disponible | Disponible |
 | Import de fichiers | Disponible | Disponible |
-| Sauvegarde `.pilmil` chiffrée | Disponible | Non connecté dans l'interface |
-| Restauration `.pilmil` | Disponible | Non connectée dans l'interface |
+| Sauvegarde `.pilmil` chiffrée | Disponible | Intégré, à vérifier sur appareil |
+| Restauration `.pilmil` | Disponible | Intégrée, à vérifier sur appareil |
 | Sauvegarde automatique vers un dossier | Disponible | Hors périmètre initial |
-| Déverrouillage biométrique | Disponible | À implémenter |
+| Déverrouillage biométrique | Disponible | Face ID et Touch ID intégrés, à vérifier sur appareil |
 | Sélecteur de contacts | Disponible | Disponible |
 | Distribution | Versions Android publiées | App Store à préparer |
 
-## Priorité actuelle : sauvegarde chiffrée iOS
+## Sauvegarde chiffrée iOS
 
-Cette première passe iOS doit rapprocher les parcours critiques Android et iOS sans modifier le format `.pilmil` ni la logique métier des sauvegardes.
+Dans Réglages, choisissez « Sauvegarder mes données », créez un mot de passe et choisissez une destination dans Fichiers. Conservez le mot de passe séparément. Pour récupérer la copie, choisissez « Restaurer une sauvegarde » au premier lancement ou « Récupérer une sauvegarde » dans les réglages. Le même fichier s’ouvre sur Android et iOS.
 
-### Inclus
+### Comportement
 
 1. Activer `encryptedBackupAvailable` sur iOS.
 2. Exporter toutes les données du gestionnaire de profils dans un fichier `.pilmil` protégé par une phrase secrète compatible avec Android.
@@ -36,11 +36,10 @@ Cette première passe iOS doit rapprocher les parcours critiques Android et iOS 
 9. Préserver les données existantes en cas de mot de passe incorrect, fichier altéré ou version inconnue.
 10. Ne jamais proposer une restauration depuis le mode leurre.
 
-### Hors périmètre de cette passe
+### Limites
 
 - Synchronisation iCloud automatique ; iCloud reste un choix de sauvegarde système contrôlé par la personne.
 - Sauvegarde automatique quotidienne dans un dossier iOS.
-- Biométrie Face ID / Touch ID, qui nécessite une PR séparée.
 - Publication TestFlight / App Store.
 
 ## Contrat technique
@@ -72,7 +71,8 @@ Le test de la CI macOS couvre la lecture d’un vecteur fixe au format v1 par `I
 
 - Sélecteur de fichiers, ouverture sécurisée des ressources, sauvegarde dans Fichiers.
 - Visualisation VoiceOver du dialogue de phrase secrète.
-- Texte dynamique et clavier, notamment sur iPhone réduit.
+- Texte dynamique et clavier, notamment sur petit iPhone.
+- Face ID et Touch ID activés depuis les réglages avec un code Lunaison. Annulation, refus ou échec de la biométrie avec retour au code.
 - Sortie d'application pendant le déchiffrement ou la restauration.
 - Restauration avec une grande sauvegarde proche des limites définies.
 - Exclusion ou inclusion iCloud et comportement après restauration du téléphone.
@@ -82,7 +82,7 @@ Le test de la CI macOS couvre la lecture d’un vecteur fixe au format v1 par `I
 Avant une publication réelle :
 
 1. Vérifier toutes les permissions et descriptions dans `Info.plist`.
-2. Mettre à jour la politique de confidentialité pour distinguer données locales, sauvegarde `.pilmil`, sauvegarde iCloud facultative et partage par les messageries.
+2. Vérifier les textes de confidentialité de la fiche App Store, dont la sauvegarde manuelle et la sauvegarde système facultative.
 3. Vérifier les mentions App Store, TestFlight, identifiant de bundle et compte Apple Developer.
 4. Terminer les essais VoiceOver et texte dynamique.
 5. Ajouter les tests d'interopérabilité `.pilmil` à la CI macOS.
