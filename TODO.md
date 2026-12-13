@@ -18,3 +18,4 @@ Observations — :core:cycle:jvmTest réussi, cas du jour frontière et des cycl
 Fiches FR et EN — limites des 18 champs revérifiées, aucune promesse de diagnostic ou durée fixe de lecture du bilan.
 Visuels — scénarios Paparazzi Analyse et Consultation sur données fictives, français et anglais. git diff --check réussi.
 Consultation — 82 tests JVM isolés réussis, migration SQLite 17 → 18 vérifiée avec le schéma Room généré. Valider la chaîne complète en CI.
+Site — chemins des images FR et EN vérifiés, huit entrées uniques par langue et fichiers présents dans le manifeste. git diff --check réussi.
