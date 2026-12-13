@@ -10,14 +10,15 @@ import androidx.compose.animation.AnimatedContent
 import kotlin.math.PI
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,7 +56,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -607,7 +607,12 @@ fun InteractiveUterusDiagram(
     var cycleDay by remember { mutableFloatStateOf(initialDay.toFloat()) }
     val sliderDay = cycleDay.roundToInt().coerceIn(1, 28)
     val colors = MaterialTheme.colorScheme
-    val isDarkScheme = colors.background.luminance() < 0.5f
+    val phaseColor = when (sliderDay) {
+        in 1..5 -> colors.error
+        in 6..13 -> colors.secondary
+        14 -> colors.tertiary
+        else -> colors.primary
+    }
 
     SectionTitle(tr("Voyage interactif dans votre cycle", "Interactive journey inside your cycle", pl = "Interaktywna podróż przez Twój cykl", uk = "Інтерактивна подорож вашим циклом", es = "Viaje interactivo por tu ciclo", de = "Interaktive Reise durch deinen Zyklus"))
     LunaCard {
@@ -656,33 +661,14 @@ fun InteractiveUterusDiagram(
                     )
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = when (sliderDay) {
-                            in 1..5 -> Color(0xFFEF5350).copy(alpha = 0.2f)
-                            in 6..13 -> Color(0xFF42A5F5).copy(alpha = 0.2f)
-                            14 -> Color(0xFFFFB300).copy(alpha = 0.25f)
-                            else -> Color(0xFFAB47BC).copy(alpha = 0.2f)
-                        },
+                        color = phaseColor.copy(alpha = 0.14f),
                     ) {
                         Text(
                             cyclePhaseName(sliderDay),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isDarkScheme) {
-                                when (sliderDay) {
-                                    in 1..5 -> Color(0xFFFF8A80)
-                                    in 6..13 -> Color(0xFF90CAF9)
-                                    14 -> Color(0xFFFFCC80)
-                                    else -> Color(0xFFE1BEE7)
-                                }
-                            } else {
-                                when (sliderDay) {
-                                    in 1..5 -> Color(0xFFC62828)
-                                    in 6..13 -> Color(0xFF1565C0)
-                                    14 -> Color(0xFFE65100)
-                                    else -> Color(0xFF6A1B9A)
-                                }
-                            },
+                            color = colors.onSurface,
                         )
                     }
                 }
@@ -697,7 +683,7 @@ fun InteractiveUterusDiagram(
 
                 // Raccourcis de sélection rapide de phase
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     listOf(
@@ -716,8 +702,8 @@ fun InteractiveUterusDiagram(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clickable { cycleDay = targetDay },
+                                .heightIn(min = 48.dp)
+                                .selectable(selected = isCurrent, role = Role.RadioButton) { cycleDay = targetDay },
                         ) {
                             Text(
                                 label,

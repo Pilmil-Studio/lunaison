@@ -74,6 +74,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusMonths
@@ -109,7 +110,14 @@ private data class YearMonth(val year: Int, val month: Int) {
     }
 }
 
-private enum class DayMark { PERIOD, SPOTTING, PREDICTED, NONE }
+internal enum class DayMark { PERIOD, SPOTTING, PREDICTED, NONE }
+
+internal fun calendarMark(date: LocalDate, today: LocalDate, flow: Flow?, predicted: Boolean): DayMark = when {
+    flow?.isBleeding == true -> DayMark.PERIOD
+    flow != null -> DayMark.SPOTTING
+    date >= today && predicted -> DayMark.PREDICTED
+    else -> DayMark.NONE
+}
 
 /** Les trois onglets de l'écran : seul « Calendrier » est affiché ici, les deux autres ouvrent les écrans existants. */
 private enum class CalendarTab { CALENDAR, INSIGHTS, REPORT }
@@ -138,15 +146,7 @@ fun CalendarScreen(
     val fertile = if (showWindow) projected?.fertileWindow else null
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 
-    fun markOf(date: LocalDate): DayMark {
-        val log = loggedDates[date]
-        return when {
-            log?.flow?.isBleeding == true -> DayMark.PERIOD
-            log?.flow != null -> DayMark.SPOTTING
-            (date == state.today || date.isAfter(state.today)) && date in predicted -> DayMark.PREDICTED
-            else -> DayMark.NONE
-        }
-    }
+    fun markOf(date: LocalDate) = calendarMark(date, state.today, loggedDates[date]?.flow, date in predicted)
 
     Page {
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
