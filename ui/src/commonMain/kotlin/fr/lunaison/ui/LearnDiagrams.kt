@@ -55,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -80,6 +81,7 @@ import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.tr
@@ -604,6 +606,7 @@ fun InteractiveUterusDiagram(
     var selectedPart by remember { mutableStateOf(initialPart) }
     // Toucher de nouveau l'organe sélectionné le désélectionne.
     val toggle: (UterusPart) -> Unit = { part -> selectedPart = if (part == selectedPart) null else part }
+    val haptics = rememberHaptics()
     var cycleDay by remember { mutableFloatStateOf(initialDay.toFloat()) }
     val sliderDay = cycleDay.roundToInt().coerceIn(1, 28)
     val colors = MaterialTheme.colorScheme
@@ -675,7 +678,10 @@ fun InteractiveUterusDiagram(
 
                 Slider(
                     value = cycleDay,
-                    onValueChange = { cycleDay = it },
+                    onValueChange = { value ->
+                        if (value.roundToInt() != cycleDay.roundToInt()) haptics.selection()
+                        cycleDay = value
+                    },
                     valueRange = 1f..28f,
                     steps = 26,
                     modifier = Modifier.fillMaxWidth(),
@@ -787,12 +793,12 @@ fun InteractiveUterusDiagram(
                             .clip(CircleShape)
                             .background(
                                 when (part) {
-                                    UterusPart.ENDOMETRIUM -> Color(0xFFD32F2F)
-                                    UterusPart.MYOMETRIUM -> Color(0xFFE57373)
-                                    UterusPart.CERVIX -> Color(0xFFD81B60)
-                                    UterusPart.TUBES -> Color(0xFFFF7043)
-                                    UterusPart.OVARIES -> Color(0xFFFFB300)
-                                    UterusPart.VAGINA -> Color(0xFFAB47BC)
+                                    UterusPart.ENDOMETRIUM -> colors.error
+                                    UterusPart.MYOMETRIUM -> lerp(colors.error, colors.secondary, 0.5f)
+                                    UterusPart.CERVIX -> lerp(colors.error, colors.primary, 0.5f)
+                                    UterusPart.TUBES -> colors.secondary
+                                    UterusPart.OVARIES -> colors.tertiary
+                                    UterusPart.VAGINA -> colors.primary
                                 }
                             )
                     )
