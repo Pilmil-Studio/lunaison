@@ -478,7 +478,7 @@ object HealthReportPdf {
             }
         }
 
-        // Libellé, barre proportionnelle sur 90 jours dans la couleur de la catégorie, nombre de jours à droite.
+        // Libellé, barre proportionnelle sur la période du journal dans la couleur de la catégorie, nombre de jours à droite.
         private inner class BarChunk(
             private val bar: ReportBar,
             private val palette: SectionPalette,
@@ -496,7 +496,7 @@ object HealthReportPdf {
                 val centerY = y + 3f + body.textSize * 0.6f
                 val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.soft }
                 canvas.drawRoundRect(RectF(x + trackLeft, centerY - 4f, x + trackLeft + trackWidth, centerY + 4f), 4f, 4f, track)
-                val ratio = (bar.days.toFloat() / ReportDocument.PERIOD_DAYS).coerceIn(0f, 1f)
+                val ratio = (bar.days.toFloat() / bar.journalDays).coerceIn(0f, 1f)
                 if (ratio > 0f) {
                     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = if (emphasized) 0xFF8F2D2C.toInt() else palette.accent

@@ -5,6 +5,7 @@ import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
@@ -20,8 +21,8 @@ import kotlinx.datetime.LocalDate
 /** Un chiffre clé de l'encadré « Situation actuelle ». */
 data class ReportTile(val value: String, val label: String, val detail: String? = null)
 
-/** Une barre de la liste des douleurs : [days] jours sur la période de [ReportDocument.PERIOD_DAYS]. */
-data class ReportBar(val label: String, val days: Int, val valueText: String)
+/** Une barre de la liste des douleurs : [days] jours sur la période de [journalDays]. */
+data class ReportBar(val label: String, val days: Int, val valueText: String, val journalDays: Int)
 
 /** Une alerte du bilan, titre et explication. */
 data class ReportAlert(val title: String, val message: String)
@@ -89,12 +90,7 @@ data class ReportDocument(
     val parts: List<ReportPart>,
     val referencesTitle: String,
     val references: List<String>,
-) {
-    companion object {
-        /** Période couverte par les rubriques chiffrées. */
-        const val PERIOD_DAYS = 90
-    }
-}
+)
 
 internal expect fun formatReportFullDate(date: LocalDate): String
 internal expect fun formatReportShortDate(date: LocalDate): String
@@ -108,7 +104,7 @@ private const val MAX_NOTE_LENGTH = 600
 fun buildReportDocument(
     report: HealthReport,
     medicationLabel: String,
-    logsLast90Days: List<DayLog>,
+    logs: List<DayLog>,
     sections: Set<ReportSection>,
     /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
     profileName: String? = null,
@@ -116,7 +112,10 @@ fun buildReportDocument(
     val overview = report.overview
     val recordedBleeding = report.recordedBleeding
     val pregnancyStatus = report.pregnancy
-    val period = ReportText.last90Days()
+    val journalDays = report.journalDays
+    val start = report.generatedOn.minusDays(journalDays - 1)
+    val journalLogs = logs.filter { it.date in start..report.generatedOn }
+    val period = ReportText.lastDays(journalDays)
 
     val tiles = buildList {
         if (ReportSection.OVERVIEW !in sections) return@buildList
@@ -176,11 +175,11 @@ fun buildReportDocument(
                 ),
             )
         }
-        if (report.spottingCountLast90Days > 0) {
+        if (report.spottingCount > 0) {
             add(
                 ReportTile(
-                    Format.days(report.spottingCountLast90Days),
-                    "${ReportText.spotting()} (${ReportText.ninetyDays()})",
+                    Format.days(report.spottingCount),
+                    "${ReportText.spotting()} (${ReportText.journalDays(journalDays)})",
                 ),
             )
         }
@@ -205,13 +204,13 @@ fun buildReportDocument(
                     }.orEmpty(),
                 )
             } ?: cyclesHistoryPart(overview)
-            ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(logsLast90Days, period)
+            ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(journalLogs, period, journalDays)
             ReportSection.SYMPTOMS_AND_MOODS -> symptomsPart(report)
-            ReportSection.MEDICATIONS -> medicationsPart(medicationLabel, logsLast90Days, period)
-            ReportSection.WEIGHT -> weightPart(logsLast90Days, period)
-            ReportSection.OVULATION_SIGNS -> ovulationPart(logsLast90Days, period)
-            ReportSection.INTIMACY -> intimacyPart(logsLast90Days, period)
-            ReportSection.NOTES -> notesPart(logsLast90Days, period)
+            ReportSection.MEDICATIONS -> medicationsPart(medicationLabel, journalLogs, period)
+            ReportSection.WEIGHT -> weightPart(journalLogs, period, journalDays)
+            ReportSection.OVULATION_SIGNS -> ovulationPart(journalLogs, period)
+            ReportSection.INTIMACY -> intimacyPart(journalLogs, period)
+            ReportSection.NOTES -> notesPart(journalLogs, period)
             ReportSection.ALERTS -> alertsPart(report)
         }
     }.sortedBy { if (it.section == ReportSection.ALERTS) 0 else 1 }
@@ -222,7 +221,7 @@ fun buildReportDocument(
         .sortedBy { if (it == ReportSection.ALERTS) 0 else 1 }
         .map { section -> ReportCategoryBadge(section, section.label, section in shown) }
 
-    val loggedDays = logsLast90Days.size
+    val loggedDays = journalLogs.size
     val earlyTracking = if (recordedBleeding == null && (overview == null || parts.isEmpty())) {
         ReportEarlyTracking(
             title = tr(
@@ -234,12 +233,12 @@ fun buildReportDocument(
                 de = "Beginn der Aufzeichnung",
             ),
             message = tr(
-                fr = "Suivi récent : $loggedDays jour(s) noté(s) sur les ${ReportDocument.PERIOD_DAYS} derniers jours, aucun cycle complet encore clôturé. Les courbes, moyennes et tendances par phase apparaîtront au fil des prochains cycles.",
-                en = "Recent tracking: $loggedDays day(s) logged over the last ${ReportDocument.PERIOD_DAYS} days, no completed cycle yet. Averages, tables and phase trends will populate over the coming cycles.",
-                pl = "Nowa obserwacja: zapisano dni ($loggedDays) w ciągu ostatnich ${ReportDocument.PERIOD_DAYS} dni, brak jeszcze pełnego zakończonego cyklu. Średnie i trendy faz pojawią się w kolejnych cyklach.",
-                uk = "Нещодавній початок: за останні ${ReportDocument.PERIOD_DAYS} днів занотовано днів ($loggedDays), завершених циклів ще немає. Середні показники та тенденції з'являться в наступних циклах.",
-                es = "Seguimiento reciente: $loggedDays día(s) registrado(s) en los últimos ${ReportDocument.PERIOD_DAYS} días, sin ciclo completo cerrado aún. Las medias y tendencias aparecerán en los próximos ciclos.",
-                de = "Kurze Beobachtungsdauer: $loggedDays Tag(e) in den letzten ${ReportDocument.PERIOD_DAYS} Tagen erfasst, noch kein vollständiger Zyklus abgeschlossen. Durchschnittswerte und Phasentrends folgen in den nächsten Zyklen.",
+                fr = "Suivi récent : $loggedDays jour(s) noté(s) sur les ${journalDays} derniers jours, aucun cycle complet encore clôturé. Les courbes, moyennes et tendances par phase apparaîtront au fil des prochains cycles.",
+                en = "Recent tracking: $loggedDays day(s) logged over the last ${journalDays} days, no completed cycle yet. Averages, tables and phase trends will populate over the coming cycles.",
+                pl = "Nowa obserwacja: zapisano dni ($loggedDays) w ciągu ostatnich ${journalDays} dni, brak jeszcze pełnego zakończonego cyklu. Średnie i trendy faz pojawią się w kolejnych cyklach.",
+                uk = "Нещодавній початок: за останні ${journalDays} днів занотовано днів ($loggedDays), завершених циклів ще немає. Середні показники та тенденції з'являться в наступних циклах.",
+                es = "Seguimiento reciente: $loggedDays día(s) registrado(s) en los últimos ${journalDays} días, sin ciclo completo cerrado aún. Las medias y tendencias aparecerán en los próximos ciclos.",
+                de = "Kurze Beobachtungsdauer: $loggedDays Tag(e) in den letzten ${journalDays} Tagen erfasst, noch kein vollständiger Zyklus abgeschlossen. Durchschnittswerte und Phasentrends folgen in den nächsten Zyklen.",
             ),
         )
     } else {
@@ -432,7 +431,7 @@ private fun cyclesHistoryPart(overview: CycleOverview?): ReportPart? {
     )
 }
 
-private fun painPart(logs: List<DayLog>, period: String): ReportPart? {
+private fun painPart(logs: List<DayLog>, period: String, journalDays: Int): ReportPart? {
     val severe = logs.count { it.pain == Pain.SEVERE }
     val moderate = logs.count { it.pain == Pain.MODERATE }
     val pelvic = logs.count { Symptom.PELVIC_PAIN in it.symptoms }
@@ -446,7 +445,7 @@ private fun painPart(logs: List<DayLog>, period: String): ReportPart? {
         digestive > 0 || urinary > 0 || radiating > 0 || cramps > 0
     if (!hasPainData) return null
 
-    fun bar(label: String, days: Int) = ReportBar(label, days, Format.days(days))
+    fun bar(label: String, days: Int) = ReportBar(label, days, Format.days(days), journalDays)
     val bars = buildList {
         details.forEach { (tag, count) -> add(bar(tag.label, count)) }
         if (severe > 0 || moderate > 0) {
@@ -475,12 +474,12 @@ private fun painPart(logs: List<DayLog>, period: String): ReportPart? {
         if (radiating > 0) add(bar(ReportText.painRadiating(), radiating))
     }
     val daysNote = tr(
-        fr = "Nombre de jours notés sur ${ReportDocument.PERIOD_DAYS}.",
-        en = "Number of days logged out of ${ReportDocument.PERIOD_DAYS}.",
-        pl = "Liczba dni z zapisem na ${ReportDocument.PERIOD_DAYS}.",
-        uk = "Кількість днів із записами з ${ReportDocument.PERIOD_DAYS}.",
-        es = "Número de días con registro sobre ${ReportDocument.PERIOD_DAYS}.",
-        de = "Anzahl der erfassten Tage von ${ReportDocument.PERIOD_DAYS}.",
+        fr = "Nombre de jours notés sur ${journalDays}.",
+        en = "Number of days logged out of ${journalDays}.",
+        pl = "Liczba dni z zapisem na ${journalDays}.",
+        uk = "Кількість днів із записами з ${journalDays}.",
+        es = "Número de días con registro sobre ${journalDays}.",
+        de = "Anzahl der erfassten Tage von ${journalDays}.",
     )
     return ReportPart(
         ReportSection.PAIN_AND_ENDOMETRIOSIS,
@@ -548,7 +547,7 @@ private fun medicationsPart(medicationLabel: String, logs: List<DayLog>, period:
     )
 }
 
-private fun weightPart(logs: List<DayLog>, period: String): ReportPart? {
+private fun weightPart(logs: List<DayLog>, period: String, journalDays: Int): ReportPart? {
     val weights = logs.mapNotNull { log -> log.weight?.let { log.date to it.toDouble() } }.sortedByDescending { it.first }
     if (weights.isEmpty()) return null
     val (latestDate, latest) = weights.first()
@@ -557,7 +556,7 @@ private fun weightPart(logs: List<DayLog>, period: String): ReportPart? {
         if (weights.size > 1) {
             val min = weights.minOf { it.second }
             val max = weights.maxOf { it.second }
-            add(ReportText.weightRange() to ReportText.weightRangeValue(min, max, weights.size))
+            add(ReportText.weightRange(journalDays) to ReportText.weightRangeValue(min, max, weights.size))
         }
     }
     return ReportPart(

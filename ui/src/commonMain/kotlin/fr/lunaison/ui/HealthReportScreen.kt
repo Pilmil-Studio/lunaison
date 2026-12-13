@@ -89,8 +89,9 @@ fun HealthReportScreen(
             ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
     }
     val paused = state.settings.pausePredictions
-    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding) {
-        cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }?.let { base ->
+    var journalDays by remember(state.activeProfileId) { mutableStateOf(90) }
+    val report = remember(journalDays, state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding) {
+        cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup, journalDays) }?.let { base ->
             when {
                 pregnancy != null -> base.copy(
                     alerts = CycleAlerts.evaluatePregnancy(pregnancy.lmpDate, state.logs, state.today),
@@ -130,8 +131,8 @@ fun HealthReportScreen(
         }
     }
 
-    val logsLast90Days = remember(state.logs, state.today) {
-        state.logs.filter { it.date in state.today.minusDays(89)..state.today }
+    val journalLogs = remember(state.logs, state.today, journalDays) {
+        state.logs.filter { it.date in state.today.minusDays(journalDays - 1)..state.today }
     }
 
     var selectedSections by remember(state.activeProfileId) {
@@ -149,6 +150,23 @@ fun HealthReportScreen(
 
         ConsultationPreparation(state.activeProfileId, state.settings.consultation, onSaveDraft) {
             selectedSections = it
+        }
+        if (report != null) {
+            SectionTitle(tr6("Période du journal", "Journal period", "Okres dziennika", "Період щоденника", "Período del diario", "Tagebuchzeitraum"))
+            ChoiceChips(
+                options = listOf(30, 60, 90),
+                label = { Format.days(it) },
+                isSelected = { it == journalDays },
+                onToggle = { journalDays = it },
+            )
+            Text(tr6(
+                "Les cycles, les tendances par phase et les alertes utilisent toujours leur historique.",
+                "Cycles, phase patterns and alerts still use their own history.",
+                "Cykle, wzorce faz i alerty nadal korzystają z własnej historii.",
+                "Цикли, тенденції за фазами й попередження зберігають власну історію.",
+                "Los ciclos, las tendencias por fase y las alertas conservan su propio historial.",
+                "Zyklen, Phasenmuster und Hinweise nutzen weiterhin ihren eigenen Verlauf.",
+            ))
         }
         if (cycle == null || report == null) {
             LunaCard {
@@ -244,11 +262,11 @@ fun HealthReportScreen(
                 Bullet(pregnancyWeeksLabelFull(status))
                 Bullet(pregnancyReportDetail(status))
             }
-            if (report.spottingCountLast90Days > 0) {
+            if (report.spottingCount > 0) {
                 Bullet(
                     ReportText.labelValue(
-                        "${ReportText.spotting()} (${ReportText.last90Days()})",
-                        Format.days(report.spottingCountLast90Days),
+                        "${ReportText.spotting()} (${ReportText.lastDays(journalDays)})",
+                        Format.days(report.spottingCount),
                     ),
                 )
             }
@@ -308,15 +326,15 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.PAIN_AND_ENDOMETRIOSIS in selectedSections) {
-            val severePainDays = logsLast90Days.count { it.pain == Pain.SEVERE }
-            val moderatePainDays = logsLast90Days.count { it.pain == Pain.MODERATE }
-            val pelvicPainDays = logsLast90Days.count { Symptom.PELVIC_PAIN in it.symptoms }
-            val dyspareuniaDays = logsLast90Days.count { Symptom.DYSPAREUNIA in it.symptoms }
-            val digestivePainDays = logsLast90Days.count { Symptom.DIGESTIVE_PAIN in it.symptoms }
-            val urinaryPainDays = logsLast90Days.count { Symptom.URINARY_PAIN in it.symptoms }
-            val radiatingPainDays = logsLast90Days.count { Symptom.RADIATING_PAIN in it.symptoms }
-            val crampsDays = logsLast90Days.count { Symptom.CRAMPS in it.symptoms }
-            val details = painDetailCounts(logsLast90Days)
+            val severePainDays = journalLogs.count { it.pain == Pain.SEVERE }
+            val moderatePainDays = journalLogs.count { it.pain == Pain.MODERATE }
+            val pelvicPainDays = journalLogs.count { Symptom.PELVIC_PAIN in it.symptoms }
+            val dyspareuniaDays = journalLogs.count { Symptom.DYSPAREUNIA in it.symptoms }
+            val digestivePainDays = journalLogs.count { Symptom.DIGESTIVE_PAIN in it.symptoms }
+            val urinaryPainDays = journalLogs.count { Symptom.URINARY_PAIN in it.symptoms }
+            val radiatingPainDays = journalLogs.count { Symptom.RADIATING_PAIN in it.symptoms }
+            val crampsDays = journalLogs.count { Symptom.CRAMPS in it.symptoms }
+            val details = painDetailCounts(journalLogs)
             val hasPainData = details.isNotEmpty() || severePainDays > 0 || moderatePainDays > 0 || pelvicPainDays > 0 ||
                 dyspareuniaDays > 0 || digestivePainDays > 0 || urinaryPainDays > 0 ||
                 radiatingPainDays > 0 || crampsDays > 0
@@ -324,12 +342,12 @@ fun HealthReportScreen(
             if (hasPainData) {
                 SectionTitle(
                     tr(
-                        fr = "Repères douleurs & endométriose (90 derniers jours)",
-                        en = "Pain & endometriosis indicators (last 90 days)",
-                        pl = "Wskaźniki bólu i endometriozy (ostatnie 90 dni)",
-                        uk = "Ознаки болю та ендометріозу (останні 90 днів)",
-                        es = "Indicadores de dolor y endometriosis (últimos 90 días)",
-                        de = "Schmerzen und Endometriose-Anhaltspunkte (letzte 90 Tage)",
+                        fr = "Repères douleurs & endométriose ($journalDays derniers jours)",
+                        en = "Pain & endometriosis indicators (last $journalDays days)",
+                        pl = "Wskaźniki bólu i endometriozy (ostatnie $journalDays dni)",
+                        uk = "Ознаки болю та ендометріозу (останні $journalDays днів)",
+                        es = "Indicadores de dolor y endometriosis (últimos $journalDays días)",
+                        de = "Schmerzen und Endometriose-Anhaltspunkte (letzte $journalDays Tage)",
                     ),
                 )
                 LunaCard {
@@ -386,18 +404,18 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.MEDICATIONS in selectedSections) {
-            val pillTakenCount = logsLast90Days.count { it.pillStatus == PillStatus.TAKEN || it.medicationTaken }
-            val pillMissedCount = logsLast90Days.count { it.pillStatus == PillStatus.MISSED }
-            val medsCount = logsLast90Days.flatMap { it.medications }.groupingBy { it }.eachCount()
+            val pillTakenCount = journalLogs.count { it.pillStatus == PillStatus.TAKEN || it.medicationTaken }
+            val pillMissedCount = journalLogs.count { it.pillStatus == PillStatus.MISSED }
+            val medsCount = journalLogs.flatMap { it.medications }.groupingBy { it }.eachCount()
             if (pillTakenCount > 0 || pillMissedCount > 0 || medsCount.isNotEmpty()) {
                 SectionTitle(
                     tr(
-                        fr = "Contraception & traitements notés (90 j)",
-                        en = "Contraception & medications (90 d)",
-                        pl = "Antykoncepcja i leki, zapisy (90 dni)",
-                        uk = "Контрацепція та ліки, записи (90 днів)",
-                        es = "Anticoncepción y tratamientos registrados (90 días)",
-                        de = "Verhütung und erfasste Medikamente (90 Tage)",
+                        fr = "Contraception & traitements notés ($journalDays j)",
+                        en = "Contraception & medications ($journalDays d)",
+                        pl = "Antykoncepcja i leki, zapisy ($journalDays dni)",
+                        uk = "Контрацепція та ліки, записи ($journalDays днів)",
+                        es = "Anticoncepción y tratamientos registrados ($journalDays días)",
+                        de = "Verhütung und erfasste Medikamente ($journalDays Tage)",
                     ),
                 )
                 LunaCard {
@@ -412,7 +430,7 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.WEIGHT in selectedSections) {
-            val weights = logsLast90Days.filter { it.weight != null }.sortedByDescending { it.date }
+            val weights = journalLogs.filter { it.weight != null }.sortedByDescending { it.date }
             if (weights.isNotEmpty()) {
                 SectionTitle(
                     tr(
@@ -440,15 +458,15 @@ fun HealthReportScreen(
                     if (weights.size > 1) {
                         val min = weights.minOf { it.weight!! }
                         val max = weights.maxOf { it.weight!! }
-                        Bullet(ReportText.labelValue(ReportText.weightRange(), ReportText.weightRangeValue(min.toDouble(), max.toDouble(), weights.size)))
+                        Bullet(ReportText.labelValue(ReportText.weightRange(journalDays), ReportText.weightRangeValue(min.toDouble(), max.toDouble(), weights.size)))
                     }
                 }
             }
         }
 
         if (ReportSection.OVULATION_SIGNS in selectedSections) {
-            val mucusDays = logsLast90Days.filter { it.mucus != null }
-            val tempDays = logsLast90Days.filter { it.basalTemperature != null }
+            val mucusDays = journalLogs.filter { it.mucus != null }
+            val tempDays = journalLogs.filter { it.basalTemperature != null }
             if (mucusDays.isNotEmpty() || tempDays.isNotEmpty()) {
                 SectionTitle(
                     tr(
@@ -475,19 +493,19 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.INTIMACY in selectedSections) {
-            val protectedCount = logsLast90Days.count { IntimacyKind.PROTECTED in it.intimacy }
-            val unprotectedCount = logsLast90Days.count { IntimacyKind.UNPROTECTED in it.intimacy }
-            val nonPenetrativeCount = logsLast90Days.count { IntimacyKind.NON_PENETRATIVE in it.intimacy }
+            val protectedCount = journalLogs.count { IntimacyKind.PROTECTED in it.intimacy }
+            val unprotectedCount = journalLogs.count { IntimacyKind.UNPROTECTED in it.intimacy }
+            val nonPenetrativeCount = journalLogs.count { IntimacyKind.NON_PENETRATIVE in it.intimacy }
             val totalIntimacy = protectedCount + unprotectedCount + nonPenetrativeCount
             if (totalIntimacy > 0) {
                 SectionTitle(
                     tr(
-                        fr = "Vie intime notée (90 derniers jours)",
-                        en = "Logged intimacy (last 90 days)",
-                        pl = "Życie intymne, zapisy (ostatnie 90 dni)",
-                        uk = "Інтимне життя, записи (останні 90 днів)",
-                        es = "Vida íntima registrada (últimos 90 días)",
-                        de = "Erfasste Intimität (letzte 90 Tage)",
+                        fr = "Vie intime notée ($journalDays derniers jours)",
+                        en = "Logged intimacy (last $journalDays days)",
+                        pl = "Życie intymne, zapisy (ostatnie $journalDays dni)",
+                        uk = "Інтимне життя, записи (останні $journalDays днів)",
+                        es = "Vida íntima registrada (últimos $journalDays días)",
+                        de = "Erfasste Intimität (letzte $journalDays Tage)",
                     ),
                 )
                 LunaCard {
@@ -499,8 +517,8 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.NOTES in selectedSections) {
-            val recentNotes = logsLast90Days.filter { it.note.isNotBlank() }.sortedByDescending { it.date }.take(5)
-            val tagCounts = dayTagCounts(logsLast90Days)
+            val recentNotes = journalLogs.filter { it.note.isNotBlank() }.sortedByDescending { it.date }.take(5)
+            val tagCounts = dayTagCounts(journalLogs)
             if (recentNotes.isNotEmpty() || tagCounts.isNotEmpty()) {
                 SectionTitle(
                     tr(
@@ -592,7 +610,7 @@ fun HealthReportScreen(
                             val medicationLabel = state.settings.reminders.medicationLabel
                             scope.launch {
                                 try {
-                                    shareHealthReportPdf(context, report, medicationLabel, logsLast90Days, sections, state.exportProfileName)
+                                    shareHealthReportPdf(context, report, medicationLabel, journalLogs, sections, state.exportProfileName)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
@@ -618,7 +636,7 @@ fun HealthReportScreen(
                         tr(fr = "Télécharger le PDF", en = "Download the PDF", pl = "Pobierz PDF", uk = "Завантажити PDF", es = "Descargar el PDF", de = "PDF herunterladen"),
                         onClick = {
                             exportError = null
-                            savePdf(report, state.settings.reminders.medicationLabel, logsLast90Days, selectedSections, state.exportProfileName)
+                            savePdf(report, state.settings.reminders.medicationLabel, journalLogs, selectedSections, state.exportProfileName)
                         },
                         style = LunaButtonStyle.Outlined,
                         enabled = !exporting,

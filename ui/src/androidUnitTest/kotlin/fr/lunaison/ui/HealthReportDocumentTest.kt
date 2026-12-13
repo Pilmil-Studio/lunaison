@@ -30,6 +30,16 @@ import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 
 class HealthReportDocumentTest {
+    @Test
+    fun journalWindowFiltersNotesEvenWhenTheCallerPassesAllLogs() {
+        val document = buildReportDocument(
+            report().copy(journalDays = 30), "",
+            listOf(DayLog(today.minusDays(29), note = "Incluse"), DayLog(today.minusDays(30), note = "Exclue")),
+            setOf(ReportSection.NOTES),
+        )
+        assertTrue("Incluse" in document.parts.toString())
+        assertFalse("Exclue" in document.parts.toString())
+    }
 
     @Test
     fun bleedingDiaryExportKeepsLongIntervalsAndRespectsTheSectionChoice() {
@@ -84,7 +94,7 @@ class HealthReportDocumentTest {
         recentPeriods = emptyList(),
         phasePatterns = emptyList(),
         alerts = alerts,
-        spottingCountLast90Days = spotting,
+        spottingCount = spotting,
         medicationDaysLast30Days = 0,
     )
 

@@ -19,3 +19,4 @@ Fiches FR et EN — limites des 18 champs revérifiées, aucune promesse de diag
 Visuels — scénarios Paparazzi Analyse et Consultation sur données fictives, français et anglais. git diff --check réussi.
 Consultation — 82 tests JVM isolés réussis, migration SQLite 17 → 18 vérifiée avec le schéma Room généré. Valider la chaîne complète en CI.
 Site — chemins des images FR et EN vérifiés, huit entrées uniques par langue et fichiers présents dans le manifeste. git diff --check réussi.
+Bilan — :core:cycle:jvmTest et git diff --check réussis. Test de conversion chiffrée étendu à la version 18, vérification Android en CI.
