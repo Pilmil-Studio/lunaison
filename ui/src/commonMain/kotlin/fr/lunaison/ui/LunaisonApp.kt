@@ -268,36 +268,36 @@ private fun LunaisonScreens(
     val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
     key(if (decoy != null) "decoy" else active.id, shown.repository) {
-        val profileHash = if (shown.isMain) null else {
-            val own by shown.repository.settings.collectAsStateWithLifecycle(initialValue = null)
-            (own ?: return@key).pinHash
-        }
-        val generation = lockGeneration
-        var opened by remember(profileHash, generation) { mutableStateOf(false) }
-        if (profileHash != null && !opened) {
-            key(profileHash, generation) {
-                PinUnlockScreen(
-                    expectedHash = profileHash,
-                    decoyHash = null,
-                    wipeHash = null,
-                    profileId = shown.id,
-                    onResult = { opened = it == AppSettings.PinMatchResult.PRIMARY },
-                    onCancel = { scope.launch { profiles.switchTo(Profile.MAIN_ID) } },
+        val own by shown.repository.settings.collectAsStateWithLifecycle(initialValue = null)
+        if (shown.isMain || own != null) {
+            val profileHash = if (shown.isMain) null else own?.pinHash
+            val generation = lockGeneration
+            var opened by remember(profileHash, generation) { mutableStateOf(false) }
+            if (profileHash != null && !opened) {
+                key(profileHash, generation) {
+                    PinUnlockScreen(
+                        expectedHash = profileHash,
+                        decoyHash = null,
+                        wipeHash = null,
+                        profileId = shown.id,
+                        onResult = { opened = it == AppSettings.PinMatchResult.PRIMARY },
+                        onCancel = { scope.launch { profiles.switchTo(Profile.MAIN_ID) } },
+                    )
+                }
+            } else {
+                ProfileContent(
+                    profiles = profiles,
+                    active = shown,
+                    profileLocked = profileHash != null,
+                    decoy = decoy != null,
+                    scope = scope,
+                    versionName = versionName,
+                    link = link,
+                    onLinkHandled = onLinkHandled,
+                    onUnlocked = { unlockedGeneration = lockGeneration },
                 )
             }
-            return@key
         }
-        ProfileContent(
-            profiles = profiles,
-            active = shown,
-            profileLocked = profileHash != null,
-            decoy = decoy != null,
-            scope = scope,
-            versionName = versionName,
-            link = link,
-            onLinkHandled = onLinkHandled,
-            onUnlocked = { unlockedGeneration = lockGeneration },
-        )
     }
 }
 
