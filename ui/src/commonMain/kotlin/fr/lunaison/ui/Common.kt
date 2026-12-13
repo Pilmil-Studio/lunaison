@@ -1,5 +1,8 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,10 +24,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,7 +40,11 @@ import fr.lunaison.core.model.tr
 
 /** Colonne de page défilante, avec les marges communes et un léger dégradé d'arrière-plan. */
 @Composable
-fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    modifier: Modifier = Modifier,
+    safeDrawing: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val bgBrush = Brush.verticalGradient(
         colors = listOf(
             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
@@ -41,17 +54,25 @@ fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
     )
     // La surface fixe la couleur du texte, y compris hors de la barre de navigation (démarrage, thème sombre).
     Surface(color = MaterialTheme.colorScheme.background) {
-        PageColumn(modifier.background(bgBrush), content)
+        PageColumn(modifier = modifier, safeDrawing = safeDrawing, bgBrush = bgBrush, content = content)
     }
 }
 
 @Composable
-private fun PageColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun PageColumn(
+    modifier: Modifier,
+    safeDrawing: Boolean,
+    bgBrush: Brush,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
+            .background(bgBrush)
+            .then(modifier)
             .imePadding()
             .verticalScroll(rememberScrollState())
+            .then(if (safeDrawing) Modifier.safeDrawingPadding() else Modifier)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = {
@@ -59,6 +80,22 @@ private fun PageColumn(modifier: Modifier, content: @Composable ColumnScope.() -
             Spacer(Modifier.height(24.dp))
         },
     )
+}
+
+// Une seule page reste interactive et exposée aux lecteurs d’écran pendant le fondu.
+@Composable
+internal fun Modifier.fadeOnChange(target: Any): Modifier {
+    if (LocalReduceMotion.current) return this
+    val opacity = remember { Animatable(1f) }
+    var previous by remember { mutableStateOf(target) }
+    LaunchedEffect(target) {
+        if (previous != target) {
+            previous = target
+            opacity.snapTo(0.7f)
+            opacity.animateTo(1f, tween(durationMillis = 150))
+        }
+    }
+    return graphicsLayer { alpha = opacity.value }
 }
 
 /** Titre de page, avec un retour libellé si la page n'est pas un onglet. */

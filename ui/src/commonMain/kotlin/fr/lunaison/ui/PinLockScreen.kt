@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.PinThrottle
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -74,6 +75,7 @@ fun PinUnlockScreen(
     /** Déverrouillage par empreinte ou visage : proposé d'emblée s'il est activé ; il ouvre toujours la vraie base. */
     biometric: BiometricUnlock? = null,
 ) {
+    val haptics = rememberHaptics()
     val throttleStore = rememberPinThrottleStore()
     val scope = rememberCoroutineScope()
     var throttleState by remember {
@@ -120,6 +122,7 @@ fun PinUnlockScreen(
     fun appendDigit(digit: Char) {
         val currentNow = currentElapsedRealtimeMs()
         if (verifying || PinThrottle.isBlocked(throttleState, currentNow) || entered.length >= 4) return
+        haptics.selection()
         val next = entered + digit
         error = false
         if (next.length == 4) {
@@ -199,7 +202,12 @@ fun PinUnlockScreen(
                         keySize = keySize,
                         keyGap = keyGap,
                         onDigit = { appendDigit(it) },
-                        onErase = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
+                        onErase = {
+                            if (entered.isNotEmpty() && !verifying) {
+                                haptics.selection()
+                                entered = entered.dropLast(1)
+                            }
+                        },
                     )
                     if (biometric != null) {
                         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))

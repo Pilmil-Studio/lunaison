@@ -1,6 +1,8 @@
 package fr.lunaison.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -35,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +59,14 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.CycleState
@@ -69,6 +75,7 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.designsystem.SegmentedTabs
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.tabular
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
@@ -169,20 +176,26 @@ fun CalendarScreen(
                 }
             },
         )
-        MonthHeader(month) { monthText = it.toString() }
+        val haptics = rememberHaptics()
+        fun selectMonth(next: YearMonth) {
+            haptics.selection()
+            monthText = next.toString()
+        }
+        MonthHeader(month, ::selectMonth)
 
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .fadeOnChange(month)
                 .pointerInput(monthText) {
                     detectHorizontalDragGestures(
                         onDragStart = { totalDrag = 0f },
                         onDragEnd = {
                             if (totalDrag < -60f) {
-                                monthText = month.plusMonths(1).toString()
+                                selectMonth(month.plusMonths(1))
                             } else if (totalDrag > 60f) {
-                                monthText = month.minusMonths(1).toString()
+                                selectMonth(month.minusMonths(1))
                             }
                         },
                         onHorizontalDrag = { change, dragAmount ->
@@ -192,7 +205,7 @@ fun CalendarScreen(
                     )
                 }
         ) {
-            MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay)
+            key(month) { MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay) }
         }
         Legend(showWindow)
 
@@ -206,7 +219,12 @@ private fun MonthHeader(month: YearMonth, onChange: (YearMonth) -> Unit) {
         IconButton(onClick = { onChange(month.minusMonths(1)) }) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Mois précédent", "Previous month", pl = "Poprzedni miesiąc", uk = "Попередній місяць", es = "Mes anterior", de = "Vorheriger Monat"))
         }
-        Text(Format.monthYear(month.atDay(1)), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Text(
+            Format.monthYear(month.atDay(1)),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
         IconButton(onClick = { onChange(month.plusMonths(1)) }) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Mois suivant", "Next month", pl = "Następny miesiąc", uk = "Наступний місяць", es = "Mes siguiente", de = "Nächster Monat"))
         }
@@ -399,10 +417,11 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
         }
         // Jour noté : petit point dans la marge haute de la case, hors de la bande. Il apparaît avec un léger rebond
         // quand la journée vient d'être notée (retour visuel de l'enregistrement, vocabulaire Pilmil « confirm »).
+        val reduceMotion = LocalReduceMotion.current
         AnimatedVisibility(
             visible = info.logged,
-            enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-            exit = scaleOut() + fadeOut(),
+            enter = if (reduceMotion) EnterTransition.None else scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
+            exit = if (reduceMotion) ExitTransition.None else scaleOut() + fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 1.dp),
