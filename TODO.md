@@ -21,3 +21,4 @@ Consultation — 82 tests JVM isolés réussis, migration SQLite 17 → 18 véri
 Site — chemins des images FR et EN vérifiés, huit entrées uniques par langue et fichiers présents dans le manifeste. git diff --check réussi.
 Bilan — :core:cycle:jvmTest et git diff --check réussis. Test de conversion chiffrée étendu à la version 18, vérification Android en CI.
 Verrou secondaire — 83 tests JVM isolés réussis. Vérifier le retour en premier plan, les tentatives et la sauvegarde automatique sur appareils. git diff --check réussi.
+Documentation — cohérence des durées et limites des codes relue en français et anglais. git diff --check réussi. Scénarios matériels à exécuter.
