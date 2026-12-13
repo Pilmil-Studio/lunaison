@@ -241,6 +241,31 @@ class ProfilesTest {
     }
 
     @Test
+    fun secondaryPinSurvivesEditsAndGuardsFullBackups() = runBlocking {
+        val manager = Env(this, listOf("lea00001")).manager
+        val id = manager.addProfile("Léa", AgeGroup.ADULT)!!
+        manager.switchTo(id)
+        val active = manager.active.value
+        val hash = AppSettings.hashPin("3851")
+        manager.setProfilePin(active, hash)
+        manager.updateSettings(active) { it.copy(myShareName = "Léa") }
+        assertEquals(hash, active.repository.settingsOnce().pinHash)
+        assertNull(manager.main.settingsOnce().pinHash)
+        assertTrue(manager.hasProfilePin())
+        assertFalse(manager.exportIndividual(active).contains(hash))
+        val automatic = manager.exportBackupJson(automatic = true)
+        assertFalse(automatic.contains(hash))
+        manager.switchTo(Profile.MAIN_ID)
+        manager.setProfilePin(active, null)
+        assertFailsWith<IllegalStateException> { manager.exportBackupJson() }
+        assertFailsWith<IllegalStateException> { manager.restoreBackupJson(automatic) }
+        manager.switchTo(id)
+        manager.setProfilePin(manager.active.value, null)
+        assertFalse(manager.hasProfilePin())
+        assertTrue(manager.exportBackupJson().isNotBlank())
+    }
+
+    @Test
     fun `les reglages globaux restent dans la base principale`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val pin = AppSettings.hashPin("2580")

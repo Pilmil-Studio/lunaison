@@ -39,6 +39,7 @@ data class AppState(
     val recordedBleeding: RecordedBleeding? = null,
     /** Aide quotidienne du mode irrégulier, présente avec [recordedBleeding]. */
     val irregularGuide: IrregularCycleGuide? = null,
+    val profileLocked: Boolean = false,
 ) {
     /**
      * Le cycle à projeter (phase, prévisions, fenêtre fertile) : rien pendant la pause des prévisions, qui couvre

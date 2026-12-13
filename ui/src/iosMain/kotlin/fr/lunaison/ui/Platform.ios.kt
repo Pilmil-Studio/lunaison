@@ -432,7 +432,7 @@ actual fun RestoreBackupButton(
 actual val autoBackupAvailable: Boolean = false
 
 @Composable
-actual fun AutoBackupSettings() = Unit
+actual fun AutoBackupSettings(allowChanges: Boolean) = Unit
 
 actual suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupStatus = AutoBackupStatus.Unavailable
 
@@ -672,21 +672,21 @@ actual fun currentElapsedRealtimeMs(): Long =
     (platform.Foundation.NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
 
 @Composable
-actual fun rememberPinThrottleStore(): PinThrottleStore = remember {
+actual fun rememberPinThrottleStore(profileId: String): PinThrottleStore = remember(profileId) {
     val defaults = platform.Foundation.NSUserDefaults.standardUserDefaults
     object : PinThrottleStore {
         override fun load(): PinThrottleState = PinThrottleState(
-            failures = defaults.integerForKey("lunaison.pin.failures").toInt(),
-            blockedUntil = defaults.doubleForKey("lunaison.pin.blocked_until").toLong(),
-            savedAt = defaults.doubleForKey("lunaison.pin.saved_at").toLong(),
-            lastDelayMs = defaults.doubleForKey("lunaison.pin.last_delay_ms").toLong(),
+            failures = defaults.integerForKey("lunaison.pin$profileId.failures").toInt(),
+            blockedUntil = defaults.doubleForKey("lunaison.pin$profileId.blocked_until").toLong(),
+            savedAt = defaults.doubleForKey("lunaison.pin$profileId.saved_at").toLong(),
+            lastDelayMs = defaults.doubleForKey("lunaison.pin$profileId.last_delay_ms").toLong(),
         )
 
         override fun save(state: PinThrottleState) {
-            defaults.setInteger(state.failures.toLong(), forKey = "lunaison.pin.failures")
-            defaults.setDouble(state.blockedUntil.toDouble(), forKey = "lunaison.pin.blocked_until")
-            defaults.setDouble(state.savedAt.toDouble(), forKey = "lunaison.pin.saved_at")
-            defaults.setDouble(state.lastDelayMs.toDouble(), forKey = "lunaison.pin.last_delay_ms")
+            defaults.setInteger(state.failures.toLong(), forKey = "lunaison.pin$profileId.failures")
+            defaults.setDouble(state.blockedUntil.toDouble(), forKey = "lunaison.pin$profileId.blocked_until")
+            defaults.setDouble(state.savedAt.toDouble(), forKey = "lunaison.pin$profileId.saved_at")
+            defaults.setDouble(state.lastDelayMs.toDouble(), forKey = "lunaison.pin$profileId.last_delay_ms")
         }
     }
 }

@@ -73,14 +73,16 @@ fun PinUnlockScreen(
     onResult: (AppSettings.PinMatchResult) -> Unit,
     /** Déverrouillage par empreinte ou visage : proposé d'emblée s'il est activé ; il ouvre toujours la vraie base. */
     biometric: BiometricUnlock? = null,
+    profileId: String = "",
+    onCancel: (() -> Unit)? = null,
 ) {
-    val throttleStore = rememberPinThrottleStore()
+    val throttleStore = rememberPinThrottleStore(profileId)
     val scope = rememberCoroutineScope()
     var throttleState by remember {
         mutableStateOf(PinThrottle.normalize(throttleStore.load(), currentElapsedRealtimeMs()))
     }
     var nowMs by remember { mutableStateOf(currentElapsedRealtimeMs()) }
-    var entered by rememberSaveable { mutableStateOf("") }
+    var entered by remember { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
     var verifying by remember { mutableStateOf(false) }
 
@@ -166,6 +168,7 @@ fun PinUnlockScreen(
             )
         }
         error -> tr("Code incorrect, réessayez", "Incorrect code, please try again", pl = "Nieprawidłowy kod, spróbuj ponownie", uk = "Неправильний код, спробуйте ще раз", es = "Código incorrecto, inténtalo de nuevo", de = "Falscher Code, bitte erneut versuchen")
+        profileId.isNotEmpty() -> tr6("Code du profil", "Profile PIN", "Kod PIN profilu", "ПІН профілю", "PIN del perfil", "Profil-PIN")
         else -> tr("Entrez votre code à 4 chiffres", "Enter your 4-digit code", pl = "Wpisz swój 4-cyfrowy kod", uk = "Введіть свій 4-значний код", es = "Introduce tu código de 4 dígitos", de = "Gib deinen 4-stelligen Code ein")
     }
     val inputEnabled = !isBlocked && !verifying
@@ -201,6 +204,11 @@ fun PinUnlockScreen(
                         onDigit = { appendDigit(it) },
                         onErase = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
                     )
+                    if (onCancel != null) {
+                        TextButton(onClick = onCancel) {
+                            Text(tr6("Retour au profil principal", "Back to main profile", "Wróć do głównego profilu", "До основного профілю", "Volver al perfil principal", "Zum Hauptprofil"))
+                        }
+                    }
                     if (biometric != null) {
                         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
                         TextButton(onClick = { askBiometric() }, enabled = inputEnabled) {

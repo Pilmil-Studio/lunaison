@@ -20,3 +20,4 @@ Visuels — scénarios Paparazzi Analyse et Consultation sur données fictives, 
 Consultation — 82 tests JVM isolés réussis, migration SQLite 17 → 18 vérifiée avec le schéma Room généré. Valider la chaîne complète en CI.
 Site — chemins des images FR et EN vérifiés, huit entrées uniques par langue et fichiers présents dans le manifeste. git diff --check réussi.
 Bilan — :core:cycle:jvmTest et git diff --check réussis. Test de conversion chiffrée étendu à la version 18, vérification Android en CI.
+Verrou secondaire — 83 tests JVM isolés réussis. Vérifier le retour en premier plan, les tentatives et la sauvegarde automatique sur appareils. git diff --check réussi.

@@ -35,7 +35,8 @@ class MainActivity : FragmentActivity() {
         setContent {
             val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
             val loaded = settings != null
-            val hasPin = settings?.pinHash != null
+            val active by profiles.active.collectAsStateWithLifecycle()
+            val hasPin = settings?.pinHash != null || !active.isMain
             LaunchedEffect(loaded, hasPin) {
                 if (!loaded) return@LaunchedEffect
                 if (hasPin) {

@@ -271,6 +271,24 @@ class ProfileManager(
         }
     }
 
+    /** Le champ local des bases secondaires est distinct du PIN global présenté par settingsOf. */
+    suspend fun setProfilePin(expected: ActiveProfile, hash: String?) = lock.withLock {
+        if (expected !== _active.value || expected.isMain) return@withLock
+        expected.repository.updateSettings { it.copy(pinHash = hash) }
+    }
+
+    private suspend fun hasProfilePinLocked(): Boolean = registry.profilesOnce().any { row ->
+        val existing = open[row.id]
+        val store = existing ?: factory.open(row.id)
+        try {
+            store.dao.settingsOnce()?.pinHash != null
+        } finally {
+            if (existing == null) store.close()
+        }
+    }
+
+    suspend fun hasProfilePin(): Boolean = lock.withLock { hasProfilePinLocked() }
+
     suspend fun exportIndividual(expected: ActiveProfile): String = lock.withLock {
         check(expected === _active.value)
         val content = expected.repository.backupContent()
@@ -325,13 +343,15 @@ class ProfileManager(
     }
 
     /** Sauvegarde de tous les profils (voir [LunaisonBackup]). */
-    suspend fun exportBackupJson(): String = lock.withLock {
+    suspend fun exportBackupJson(automatic: Boolean = false): String = lock.withLock {
         val rows = registry.profilesOnce()
         val others = rows.map { row ->
             val existing = open[row.id]
             val store = existing ?: factory.open(row.id)
             try {
-                BackupProfile(row.id, row.name, row.colorIndex, row.position, store.dao.logsOnce(), store.dao.settingsOnce())
+                val settings = store.dao.settingsOnce()
+                check(automatic || settings?.pinHash == null)
+                BackupProfile(row.id, row.name, row.colorIndex, row.position, store.dao.logsOnce(), settings)
             } finally {
                 if (existing == null) store.close()
             }
@@ -349,6 +369,7 @@ class ProfileManager(
         val profiles = content.profiles
         if (profiles == null) return main.restoreContent(content)
         return lock.withLock {
+            check(!hasProfilePinLocked())
             val previousIds = registry.profilesOnce().map { it.id }
             val reservedIds = (previousIds + profiles.map { it.id }).toMutableSet()
             val staged = mutableListOf<ProfileEntity>()

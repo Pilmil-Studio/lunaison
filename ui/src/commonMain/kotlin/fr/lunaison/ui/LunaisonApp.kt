@@ -206,7 +206,7 @@ private fun LunaisonScreens(
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
     val unlocked = unlockedGeneration == lockGeneration
     val lifecycleOwner = LocalLifecycleOwner.current
-    val pinActive = mainSettings?.pinHash != null
+    val pinActive = mainSettings?.pinHash != null || !active.isMain
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
@@ -267,10 +267,30 @@ private fun LunaisonScreens(
     val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
     val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(if (decoy != null) "decoy" else active.id) {
+    key(if (decoy != null) "decoy" else active.id, shown.repository) {
+        val profileHash = if (shown.isMain) null else {
+            val own by shown.repository.settings.collectAsStateWithLifecycle(initialValue = null)
+            (own ?: return@key).pinHash
+        }
+        val generation = lockGeneration
+        var opened by remember(profileHash, generation) { mutableStateOf(false) }
+        if (profileHash != null && !opened) {
+            key(profileHash, generation) {
+                PinUnlockScreen(
+                    expectedHash = profileHash,
+                    decoyHash = null,
+                    wipeHash = null,
+                    profileId = shown.id,
+                    onResult = { opened = it == AppSettings.PinMatchResult.PRIMARY },
+                    onCancel = { scope.launch { profiles.switchTo(Profile.MAIN_ID) } },
+                )
+            }
+            return@key
+        }
         ProfileContent(
             profiles = profiles,
             active = shown,
+            profileLocked = profileHash != null,
             decoy = decoy != null,
             scope = scope,
             versionName = versionName,
@@ -286,6 +306,7 @@ private fun LunaisonScreens(
 private fun ProfileContent(
     profiles: ProfileManager,
     active: ActiveProfile,
+    profileLocked: Boolean,
     /** Vrai avec le code PIN leurre : [active] est alors le dépôt factice en mémoire, sans lien avec les profils. */
     decoy: Boolean,
     scope: kotlinx.coroutines.CoroutineScope,
@@ -374,8 +395,9 @@ private fun ProfileContent(
         return
     }
 
-    val state = remember(currentLogs, currentSettings, today, profileList, active.id) {
+    val state = remember(currentLogs, currentSettings, today, profileList, active.id, profileLocked) {
         AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
+            .copy(profileLocked = profileLocked)
     }
     // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais, ni le leurre.
     // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
@@ -420,6 +442,7 @@ interface Actions {
     suspend fun exportCsv(): String
 
     /** Document JSON de la sauvegarde complète (sans le code PIN). */
+    suspend fun fullBackupAllowed(): Boolean = true
     suspend fun exportBackup(): String = ""
     suspend fun exportIndividual(): String = error("Profil indisponible")
     suspend fun restoreIndividual(json: String, asNew: Boolean): BackupRestoreSummary = error("Profil indisponible")
@@ -428,6 +451,7 @@ interface Actions {
     suspend fun restoreBackup(json: String): BackupRestoreSummary = BackupRestoreSummary(0, false)
 
     /** Passe au profil [id] : l'écran repart du profil choisi. */
+    fun setProfilePin(pin: String?) {}
     fun switchProfile(id: String) {}
 
     /** Ajoute un profil puis l'ouvre. [onRefused] est appelé si la limite est atteinte ou si le prénom est vide. */
@@ -488,11 +512,21 @@ class RepositoryActions(
     override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 
     /** La sauvegarde contient tous les profils. */
+    override suspend fun fullBackupAllowed(): Boolean = withContext(Dispatchers.Default) {
+        !profiles.hasProfilePin()
+    }
+
     override suspend fun exportBackup(): String = profiles.exportBackupJson()
     override suspend fun exportIndividual(): String = profiles.exportIndividual(active)
     override suspend fun restoreIndividual(json: String, asNew: Boolean): BackupRestoreSummary =
         profiles.restoreIndividual(json, active, asNew)
     override suspend fun restoreBackup(json: String): BackupRestoreSummary = profiles.restoreBackupJson(json)
+
+    override fun setProfilePin(pin: String?) {
+        scope.launch(Dispatchers.Default) {
+            profiles.setProfilePin(active, pin?.let { AppSettings.hashPin(it) })
+        }
+    }
 
     override fun switchProfile(id: String) {
         scope.launch { profiles.switchTo(id) }
