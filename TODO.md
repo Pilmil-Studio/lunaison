@@ -17,3 +17,4 @@ Saisie rapide — 81 tests isolés réussis dont la lecture des réglages avec e
 Observations — :core:cycle:jvmTest réussi, cas du jour frontière et des cycles sans évaluation inclus.
 Fiches FR et EN — limites des 18 champs revérifiées, aucune promesse de diagnostic ou durée fixe de lecture du bilan.
 Visuels — scénarios Paparazzi Analyse et Consultation sur données fictives, français et anglais. git diff --check réussi.
+Consultation — 82 tests JVM isolés réussis, migration SQLite 17 → 18 vérifiée avec le schéma Room généré. Valider la chaîne complète en CI.

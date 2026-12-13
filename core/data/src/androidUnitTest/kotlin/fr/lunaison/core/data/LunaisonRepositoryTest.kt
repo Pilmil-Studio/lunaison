@@ -240,6 +240,7 @@ class LunaisonRepositoryTest {
             discreetNotifications = true,
             country = "FR",
             situation = Situation.CONTINUOUS_CONTRACEPTION,
+            consultation = ConsultationDraft("PAIN", "Question", "Compte rendu"),
             quickSymptoms = listOf(Symptom.FATIGUE, Symptom.CRAMPS),
             logSectionChoices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false),
             showReadingSuggestions = false,

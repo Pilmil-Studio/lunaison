@@ -57,6 +57,12 @@ enum class PartnerChannel {
 
 data class Partner(val name: String, val phone: String?, val channel: PartnerChannel)
 
+data class ConsultationDraft(
+    val purpose: String? = null,
+    val questions: String = "",
+    val notes: String = "",
+)
+
 data class AppSettings(
     val onboarded: Boolean = false,
     val baseline: Baseline = Baseline(AgeGroup.UNDER_18),
@@ -120,7 +126,6 @@ data class AppSettings(
      * Choix de la personne pour les sections de la saisie du jour (« Choisir ce que je note ») : vrai pour afficher,
      * faux pour masquer. Une section absente suit sa valeur par défaut ([defaultLogSections]). Propre à chaque profil.
      */
-    val quickSymptoms: List<Symptom> = emptyList(),
     val logSectionChoices: Map<LogSection, Boolean> = emptyMap(),
     val showReadingSuggestions: Boolean = true,
     /** Dernier affichage de chaque suggestion sur l’accueil, indépendamment des lectures ouvertes à la demande. */
@@ -129,6 +134,8 @@ data class AppSettings(
     val partnerSharedOn: LocalDate? = null,
     /** « Plus tard » sur le rappel de mise à jour : il revient au cycle suivant. */
     val partnerUpdateDismissed: LocalDate? = null,
+    val quickSymptoms: List<Symptom> = emptyList(),
+    val consultation: ConsultationDraft = ConsultationDraft(),
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -478,6 +485,7 @@ internal fun DayLog.toEntity() = DayLogEntity(
 )
 
 internal fun SettingsEntity.toModel() = AppSettings(
+    consultation = ConsultationDraft(consultationPurpose, consultationQuestions.orEmpty(), consultationNotes.orEmpty()),
     onboarded = onboarded,
     baseline = Baseline(
         ageGroup = ageGroup.toEnumOrNull<AgeGroup>() ?: AgeGroup.UNDER_18,
@@ -544,6 +552,9 @@ internal fun SettingsEntity.toModel() = AppSettings(
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
+    consultationPurpose = consultation.purpose,
+    consultationQuestions = consultation.questions.ifBlank { null },
+    consultationNotes = consultation.notes.ifBlank { null },
     onboarded = onboarded,
     ageGroup = baseline.ageGroup.name,
     lastPeriodStart = baseline.lastPeriodStart?.toString(),

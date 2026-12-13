@@ -78,6 +78,7 @@ enum class ReportSection(
 fun HealthReportScreen(
     state: AppState,
     onBack: () -> Unit,
+    onSaveDraft: (fr.lunaison.core.data.ConsultationDraft) -> Unit = {},
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
@@ -146,6 +147,9 @@ fun HealthReportScreen(
             subtitle = ReportText.subtitle(),
         )
 
+        ConsultationPreparation(state.activeProfileId, state.settings.consultation, onSaveDraft) {
+            selectedSections = it
+        }
         if (cycle == null || report == null) {
             LunaCard {
                 Text(
@@ -165,7 +169,6 @@ fun HealthReportScreen(
 
         val recordedBleeding = report.recordedBleeding
 
-        ConsultationPreparation(state.activeProfileId) { selectedSections = it }
 
         // Sélecteur de sections pour l'export médical
         SectionTitle(
