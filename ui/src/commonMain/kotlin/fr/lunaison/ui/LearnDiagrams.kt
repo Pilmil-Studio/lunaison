@@ -1,12 +1,14 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import kotlin.math.PI
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -31,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -619,10 +620,11 @@ fun InteractiveUterusDiagram(
 
     SectionTitle(tr("Voyage interactif dans votre cycle", "Interactive journey inside your cycle", pl = "Interaktywna podróż przez Twój cykl", uk = "Інтерактивна подорож вашим циклом", es = "Viaje interactivo por tu ciclo", de = "Interaktive Reise durch deinen Zyklus"))
     LunaCard {
+        val reduceMotion = LocalReduceMotion.current
         // 1. Schéma : le jour affiché glisse vers celui du curseur, sans saut ; voir UterusIllustration.
         val shownDay by animateFloatAsState(
             targetValue = cycleDay,
-            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 420, easing = FastOutSlowInEasing),
             label = "jour-schema",
         )
         Box(
@@ -688,9 +690,10 @@ fun InteractiveUterusDiagram(
                 )
 
                 // Raccourcis de sélection rapide de phase
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     listOf(
                         Triple(1f, "1. " + PhaseLabels.short(Phase.MENSTRUAL), 1..5),
@@ -707,14 +710,13 @@ fun InteractiveUterusDiagram(
                                 if (isCurrent) colors.primary else colors.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
-                                .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .selectable(selected = isCurrent, role = Role.RadioButton) { cycleDay = targetDay },
                         ) {
                             Text(
                                 label,
                                 modifier = Modifier
-                                    .padding(vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                                     .wrapContentHeight(Alignment.CenterVertically),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
@@ -730,7 +732,10 @@ fun InteractiveUterusDiagram(
         // Synthèse physiologique de la phase active, sous le curseur
         AnimatedContent(
             targetState = sliderDay,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+            transitionSpec = {
+                if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
+                else fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+            },
             contentKey = { cyclePhaseName(it) },
             label = "description-phase",
         ) { day ->

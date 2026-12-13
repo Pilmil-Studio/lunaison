@@ -1,5 +1,7 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -153,7 +155,12 @@ fun LunaisonApp(
  */
 @Composable
 private fun StartupVeil(ready: Boolean) {
-    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    val reduceMotion = LocalReduceMotion.current
+    val veilAlpha by animateFloatAsState(
+        if (ready) 0f else 1f,
+        tween(durationMillis = if (reduceMotion) 0 else 250),
+        label = "startup-veil",
+    )
     if (veilAlpha > 0f) {
         val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
@@ -604,15 +611,28 @@ private fun MainScaffold(
             }
         },
     ) { padding ->
+        val reduceMotion = LocalReduceMotion.current
         // Bord à bord : le Scaffold gère barres système ; imePadding ne retient que la part du clavier non déjà couverte.
         NavHost(
             navController,
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
-            enterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
-            exitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popEnterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popExitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+            enterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
+            exitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popEnterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popExitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
         ) {
             composable(Tab.HOME.route) {
                 HomeScreen(

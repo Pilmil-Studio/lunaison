@@ -29,7 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -117,7 +118,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     var showGuide by rememberSaveable { mutableStateOf(false) }
                     LunaCard {
                         Row(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showGuide = !showGuide },
+                            modifier = Modifier.expandableHeader(expanded = showGuide) { showGuide = !showGuide },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -150,7 +151,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             var showPrivacy by rememberSaveable { mutableStateOf(false) }
             LunaCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showPrivacy = !showPrivacy },
+                    modifier = Modifier.expandableHeader(expanded = showPrivacy) { showPrivacy = !showPrivacy },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -533,7 +534,7 @@ private fun CalendarShareSection(
         val painOption = painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)
         if (fertilityOption || painOption) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showOptions = !showOptions },
+                modifier = Modifier.expandableHeader(expanded = showOptions) { showOptions = !showOptions },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -702,4 +703,23 @@ private fun ReceiveCodeSection(
             onDismiss = { showScanner = false },
         )
     }
+}
+
+@Composable
+private fun Modifier.expandableHeader(expanded: Boolean, onToggle: () -> Unit): Modifier {
+    val stateText = if (expanded) {
+        tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+    } else {
+        tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr("Replier", "Collapse", pl = "Zwiń", uk = "Згорнути", es = "Plegar", de = "Zuklappen")
+    } else {
+        tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
+    }
+    return this
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .clickable(onClickLabel = actionText, role = Role.Button, onClick = onToggle)
+        .semantics(mergeDescendants = true) { stateDescription = stateText }
 }
