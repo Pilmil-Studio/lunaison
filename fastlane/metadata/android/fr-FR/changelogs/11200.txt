@@ -1,0 +1,6 @@
+• Calendrier : prévisions du jour visibles, mois annoncé, repère 21–35 jours en analyse.
+• Saisie : poids et température avec − et +, accueil adapté aux grandes polices.
+• Schémas aux couleurs du thème (clair et sombre) et nouvelles icônes dans Comprendre.
+• Zones d'appui élargies, clavier mieux géré, transitions douces et retours tactiles.
+
+Un bug, une idée, une formulation qui vous gêne ? Écrivez-nous : pilmil.studio@proton.me
