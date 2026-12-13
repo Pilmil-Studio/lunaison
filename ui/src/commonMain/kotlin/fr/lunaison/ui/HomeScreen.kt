@@ -2,6 +2,8 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -384,7 +386,7 @@ fun HomeScreen(
                             } else tr("Les estimations de règles sont en pause (grossesse, allaitement ou contraception continue). Vous pouvez continuer à noter vos journées librement.", "Period estimates are paused (pregnancy, breastfeeding, or continuous contraception). You can keep logging your days freely.", pl = "Prognozy miesiączki są wstrzymane (ciąża, karmienie piersią lub antykoncepcja ciągła). Możesz dalej swobodnie notować swoje dni.", uk = "Прогнози місячних призупинено (вагітність, годування груддю або безперервна контрацепція). Ви можете й далі вільно записувати свої дні.", es = "Las estimaciones de la regla están en pausa (embarazo, lactancia o anticoncepción continua). Puedes seguir anotando tus días libremente.", de = "Die Periodenschätzungen sind pausiert (Schwangerschaft, Stillzeit oder durchgehende Verhütung). Du kannst deine Tage weiter frei eintragen."),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        HomeActions {
                             if (postpartum) {
                                 TextButton(onClick = { showEditEndedOn = true }) {
                                     Text(tr("Modifier la date", "Change the date", pl = "Zmień datę", uk = "Змінити дату", es = "Cambiar la fecha", de = "Datum ändern"))
@@ -581,7 +583,7 @@ private fun PossiblePregnancyCard(onPause: () -> Unit, onLearnMore: () -> Unit) 
             tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. Si une grossesse est possible, un test urinaire est fiable dès le premier jour de retard présumé, ou 3 semaines après le rapport.", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        HomeActions {
             TextButton(onClick = onPause) {
                 Text(tr("Mettre les prévisions en pause", "Pause predictions", pl = "Wstrzymaj prognozy", uk = "Призупинити прогнози", es = "Pausar previsiones", de = "Vorhersagen pausieren"))
             }
@@ -705,7 +707,7 @@ private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -
     LunaCard {
         Text(tr("Votre cycle qui vient de finir", "Your cycle that just ended", pl = "Cykl, który właśnie się skończył", uk = "Цикл, що щойно завершився", es = "Tu ciclo que acaba de terminar", de = "Dein gerade beendeter Zyklus"), style = MaterialTheme.typography.titleMedium)
         InsightTexts.recapLines(recap).forEach { Bullet(it) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        HomeActions {
             TextButton(onClick = onDismiss) { Text(tr("Masquer", "Hide", pl = "Ukryj", uk = "Сховати", es = "Ocultar", de = "Ausblenden")) }
             TextButton(onClick = onInsights) { Text(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen")) }
         }
@@ -777,6 +779,16 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeActions(
+    arrangement: Arrangement.Horizontal = Arrangement.End,
+    content: @Composable () -> Unit,
+) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = arrangement) { content() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
     val profile = remember(phase) { PhaseHormoneInfo.profile(phase) }
@@ -786,16 +798,20 @@ private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
     LunaCard {
         Text(profile.title, style = MaterialTheme.typography.titleMedium)
         Text(profile.hormones.summary, style = MaterialTheme.typography.bodyMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column {
                 Text(tr("Œstrogènes :", "Estrogen:", pl = "Estrogeny:", uk = "Естрогени:", es = "Estrógenos:", de = "Östrogene:"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(profile.hormones.estrogen.label, style = MaterialTheme.typography.bodySmall)
             }
-            Column(Modifier.weight(1f)) {
+            Column {
                 Text(tr("Progestérone :", "Progesterone:", pl = "Progesteron:", uk = "Прогестерон:", es = "Progesterona:", de = "Progesteron:"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(profile.hormones.progesterone.label, style = MaterialTheme.typography.bodySmall)
             }
-            Column(Modifier.weight(1f)) {
+            Column {
                 Text(tr("LH / FSH :", "LH / FSH:", pl = "LH / FSH:", uk = "ЛГ / ФСГ:", es = "LH / FSH:", de = "LH / FSH:"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text("${profile.hormones.lh.label} / ${profile.hormones.fsh.label}", style = MaterialTheme.typography.bodySmall)
             }
@@ -808,11 +824,11 @@ private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
             Text(tr("Ce qui vous soutient :", "What supports you:", pl = "Co Cię wspiera:", uk = "Що вас підтримує:", es = "Lo que te ayuda:", de = "Was dich unterstützt:"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             profile.supportAdvice.forEach { Bullet(it) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.weight(1f, fill = false)) {
+        HomeActions(Arrangement.SpaceBetween) {
+            TextButton(onClick = { expanded = !expanded }) {
                 Text(if (expanded) tr("Moins de détails", "Show less", pl = "Mniej szczegółów", uk = "Менше деталей", es = "Menos detalles", de = "Weniger anzeigen") else tr("Observations & conseils", "Observations & advice", pl = "Obserwacje i porady", uk = "Спостереження й поради", es = "Observaciones y consejos", de = "Beobachtungen & Tipps"))
             }
-            TextButton(onClick = { onArticle("cycle") }, modifier = Modifier.weight(1f, fill = false)) {
+            TextButton(onClick = { onArticle("cycle") }) {
                 Text(tr("Courbe des hormones", "Hormone curve", pl = "Krzywa hormonów", uk = "Крива гормонів", es = "Curva de hormonas", de = "Hormonkurve"))
             }
         }
@@ -831,7 +847,7 @@ private fun AlertCard(alert: AlertKind, onRead: () -> Unit, onDismiss: () -> Uni
             Text(alert.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
         Text(alert.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        HomeActions {
             TextButton(onClick = onDismiss) { Text(tr("Masquer", "Hide", pl = "Ukryj", uk = "Сховати", es = "Ocultar", de = "Ausblenden")) }
             TextButton(onClick = onRead) { Text(tr("Quand consulter", "When to see a doctor", pl = "Kiedy iść do lekarza", uk = "Коли звернутися до лікаря", es = "Cuándo consultar", de = "Wann zum Arzt")) }
         }
@@ -874,7 +890,7 @@ private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (Stri
             Text(tr("Le conseil du jour", "Tip of the day", pl = "Wskazówka dnia", uk = "Порада дня", es = "Consejo del día", de = "Tipp des Tages"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(tip.text, style = MaterialTheme.typography.bodyMedium)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        HomeActions(Arrangement.SpaceBetween) {
             if (tip != null && guide.tips.size > 1) {
                 TextButton(
                     onClick = {

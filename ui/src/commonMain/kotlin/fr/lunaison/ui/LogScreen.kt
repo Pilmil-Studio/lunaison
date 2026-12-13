@@ -10,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
@@ -29,7 +32,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -472,17 +479,13 @@ private fun WeightLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> Unit)
                 },
                 what = tr("le poids", "weight", pl = "wagę", uk = "вагу", es = "el peso", de = "das Gewicht"),
             )
-            DecimalField(
+            MeasureActions(
                 value = w,
                 min = 30f,
                 max = 250f,
                 label = tr("Poids en kg (30 à 250)", "Weight in kg (30 to 250)", pl = "Waga w kg (30–250)", uk = "Вага, кг (30–250)", es = "Peso en kg (30 a 250)", de = "Gewicht in kg (30 bis 250)"),
+                clearLabel = tr("Effacer le poids", "Clear weight", pl = "Usuń wagę", uk = "Видалити вагу", es = "Borrar el peso", de = "Gewicht löschen"),
                 onValue = { onDraft(draft.copy(weight = it)) },
-            )
-            LunaButton(
-                tr("Effacer le poids", "Clear weight", pl = "Usuń wagę", uk = "Видалити вагу", es = "Borrar el peso", de = "Gewicht löschen"),
-                onClick = { onDraft(draft.copy(weight = null)) },
-                style = LunaButtonStyle.Quiet,
             )
         }
     }
@@ -513,11 +516,12 @@ private fun TemperatureLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> 
                 },
                 what = tr("la température", "temperature", pl = "temperaturę", uk = "температуру", es = "la temperatura", de = "die Temperatur"),
             )
-            DecimalField(
+            MeasureActions(
                 value = temp,
                 min = 35.5f,
                 max = 38.5f,
                 label = tr("Température en °C (35,5 à 38,5)", "Temperature in °C (35.5 to 38.5)", pl = "Temperatura w °C (35,5–38,5)", uk = "Температура, °C (35,5–38,5)", es = "Temperatura en °C (35,5 a 38,5)", de = "Temperatur in °C (35,5 bis 38,5)"),
+                clearLabel = tr("Effacer la température", "Clear temperature", pl = "Usuń temperaturę", uk = "Видалити температуру", es = "Borrar la temperatura", de = "Temperatur löschen"),
                 onValue = { onDraft(draft.copy(basalTemperature = it)) },
             )
             if (draft.tags.any { it.disturbsTemperature }) {
@@ -533,11 +537,6 @@ private fun TemperatureLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> 
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            LunaButton(
-                tr("Effacer la température", "Clear temperature", pl = "Usuń temperaturę", uk = "Видалити температуру", es = "Borrar la temperatura", de = "Temperatur löschen"),
-                onClick = { onDraft(draft.copy(basalTemperature = null)) },
-                style = LunaButtonStyle.Quiet,
-            )
         }
     }
 }
@@ -568,29 +567,86 @@ internal fun painOpensMoreSymptoms(pain: Pain?): Boolean = pain == Pain.MODERATE
 private const val DEFAULT_WEIGHT = 60.0f
 private const val DEFAULT_TEMPERATURE = 36.5f
 
-/** Lit un nombre décimal saisi avec un point ou une virgule ; `null` s'il est illisible ou hors de la plage. */
+/** Vérifie la plage avant de ramener la mesure au dixième affiché. */
 internal fun parseDecimalInRange(text: String, min: Float, max: Float): Float? =
-    text.trim().replace(',', '.').toFloatOrNull()?.takeIf { it in min..max }
+    text.trim().replace(',', '.').toFloatOrNull()
+        ?.takeIf { it in min..max }
+        ?.let { (it * 10).roundToInt() / 10f }
 
-/** Saisie décimale directe, avec validation de plage ; les boutons − et + restent pour l'ajustement fin. */
 @Composable
-private fun DecimalField(value: Float, min: Float, max: Float, label: String, onValue: (Float) -> Unit) {
-    var text by remember { mutableStateOf(ReportText.decimal(value.toDouble())) }
-    // Un changement venu des boutons − et + remplace le texte ; la frappe en cours n'est pas écrasée.
-    LaunchedEffect(value) {
-        if (parseDecimalInRange(text, min, max) != value) text = ReportText.decimal(value.toDouble())
+private fun MeasureActions(
+    value: Float,
+    min: Float,
+    max: Float,
+    label: String,
+    clearLabel: String,
+    onValue: (Float?) -> Unit,
+) {
+    var editing by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(
+            onClick = { editing = true },
+            modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = label },
+        ) {
+            Text(
+                tr(
+                    "Saisir au clavier", "Type a value", pl = "Wpisz wartość",
+                    uk = "Ввести значення", es = "Introducir un valor", de = "Wert eingeben",
+                ),
+            )
+        }
+        IconButton(onClick = { onValue(null) }) {
+            Icon(Icons.Filled.Delete, contentDescription = clearLabel)
+        }
     }
-    val parsed = parseDecimalInRange(text, min, max)
-    OutlinedTextField(
-        value = text,
-        onValueChange = { input ->
-            text = input
-            parseDecimalInRange(input, min, max)?.let { onValue((it * 10).roundToInt() / 10f) }
+    if (!editing) return
+
+    val focus = remember { FocusRequester() }
+    var input by remember(value) {
+        val text = ReportText.decimal(value.toDouble())
+        mutableStateOf(TextFieldValue(text, selection = TextRange(0, text.length)))
+    }
+    val parsed = parseDecimalInRange(input.text, min, max)
+    AlertDialog(
+        onDismissRequest = { editing = false },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(label, style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    singleLine = true,
+                    isError = parsed == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
+                )
+            }
+            LaunchedEffect(focus) { focus.requestFocus() }
         },
-        label = { Text(label) },
-        singleLine = true,
-        isError = parsed == null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth(),
+        confirmButton = {
+            TextButton(
+                enabled = parsed != null,
+                onClick = {
+                    if (parsed != null) {
+                        onValue(parsed)
+                        editing = false
+                    }
+                },
+            ) {
+                Text(tr("Valider", "Apply", pl = "Zatwierdź", uk = "Підтвердити", es = "Confirmar", de = "Übernehmen"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { editing = false }) {
+                Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
+            }
+        },
     )
 }
