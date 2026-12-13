@@ -583,6 +583,10 @@ private fun MeasureActions(
     onValue: (Float?) -> Unit,
 ) {
     var editing by remember { mutableStateOf(false) }
+    val actionLabel = tr(
+        "Saisir au clavier", "Type a value", pl = "Wpisz wartość",
+        uk = "Ввести значення", es = "Introducir un valor", de = "Wert eingeben",
+    )
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -590,14 +594,11 @@ private fun MeasureActions(
     ) {
         TextButton(
             onClick = { editing = true },
-            modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = label },
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .semantics { contentDescription = "$actionLabel, $label" },
         ) {
-            Text(
-                tr(
-                    "Saisir au clavier", "Type a value", pl = "Wpisz wartość",
-                    uk = "Ввести значення", es = "Introducir un valor", de = "Wert eingeben",
-                ),
-            )
+            Text(actionLabel)
         }
         IconButton(onClick = { onValue(null) }) {
             Icon(Icons.Filled.Delete, contentDescription = clearLabel)

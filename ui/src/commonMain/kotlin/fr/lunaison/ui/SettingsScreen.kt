@@ -48,12 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
@@ -770,7 +770,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             CompanionAppRow(
-                badge = "🌿",
+                icon = GuideIcons.respire,
                 name = "Respire",
                 description = tr(
                     "Pause de respiration & anti-doomscrolling, libre et sans compte",
@@ -784,7 +784,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CompanionAppRow(
-                badge = "🛏️",
+                icon = GuideIcons.sommelle,
                 name = "Sommelle",
                 description = tr(
                     "Accompagnement de l'insomnie chronique par TCC-I, libre et sans compte",
@@ -1063,7 +1063,7 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
 
 @Composable
 private fun CompanionAppRow(
-    badge: String,
+    icon: ImageVector,
     name: String,
     description: String,
     onClick: () -> Unit,
@@ -1085,7 +1085,12 @@ private fun CompanionAppRow(
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Text(badge, fontSize = 18.sp)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
         }
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
