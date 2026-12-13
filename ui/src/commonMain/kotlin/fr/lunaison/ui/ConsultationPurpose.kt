@@ -1,6 +1,8 @@
 package fr.lunaison.ui
 
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import fr.lunaison.core.data.ConsultationDraft
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,9 +44,16 @@ internal enum class ConsultationPurpose {
 }
 
 @Composable
-internal fun ConsultationPreparation(profile: String, onSelect: (Set<ReportSection>) -> Unit) {
-    var purpose by remember(profile) { mutableStateOf(ConsultationPurpose.GENERAL) }
-    var questions by remember(profile) { mutableStateOf("") }
+internal fun ConsultationPreparation(
+    profile: String,
+    saved: ConsultationDraft,
+    onSave: (ConsultationDraft) -> Unit,
+    onSelect: (Set<ReportSection>) -> Unit,
+) {
+    var purpose by remember(profile) { mutableStateOf<ConsultationPurpose?>(null) }
+    var editing by remember(profile) { mutableStateOf(false) }
+    var questions by remember(profile) { mutableStateOf(saved.questions) }
+    var notes by remember(profile) { mutableStateOf(saved.notes) }
     SectionTitle(tr("Préparer ma consultation", "Prepare for my appointment", "Przygotuj wizytę", "Підготовка до візиту", "Preparar mi consulta", "Termin vorbereiten"))
     LunaCard {
         Text(tr(
@@ -58,7 +67,7 @@ internal fun ConsultationPreparation(profile: String, onSelect: (Set<ReportSecti
         ChoiceChips(
             options = ConsultationPurpose.entries,
             label = { it.label },
-            isSelected = { it == purpose },
+            isSelected = { it == (purpose ?: ConsultationPurpose.GENERAL) },
             onToggle = {
                 if (purpose != it) {
                     purpose = it
@@ -66,19 +75,56 @@ internal fun ConsultationPreparation(profile: String, onSelect: (Set<ReportSecti
                 }
             },
         )
-        OutlinedTextField(
-            value = questions,
-            onValueChange = { questions = it },
-            label = { Text(tr("Mes questions", "My questions", "Moje pytania", "Мої запитання", "Mis preguntas", "Meine Fragen")) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(tr(
-            "Questions temporaires, effacées en quittant cet écran et exclues du PDF.",
-            "Questions are cleared when you leave this screen and excluded from the PDF.",
-            "Pytania znikają po wyjściu z ekranu i nie trafiają do PDF.",
-            "Запитання видаляються після виходу з екрана і не входять у PDF.",
-            "Las preguntas se borran al salir y no aparecen en el PDF.",
-            "Fragen werden beim Verlassen gelöscht und nicht ins PDF aufgenommen.",
-        ))
+        TextButton(onClick = { editing = !editing }) {
+            Text(if (editing) tr6("Masquer mes notes", "Hide my notes", "Ukryj notatki", "Сховати нотатки", "Ocultar mis notas", "Notizen ausblenden")
+            else tr6("Questions et notes privées", "Private questions and notes", "Prywatne pytania i notatki", "Приватні запитання та нотатки", "Preguntas y notas privadas", "Private Fragen und Notizen"))
+        }
+        if (editing) {
+            ConsultationPurpose.entries.firstOrNull { it.name == saved.purpose }?.let { previous ->
+                Text(tr6("Motif enregistré", "Saved reason", "Zapisany powód", "Збережена причина", "Motivo guardado", "Gespeicherter Anlass") + " · " + previous.label)
+            }
+            Text(tr6(
+                "Les notes enregistrées remplacent les précédentes. Elles restent dans ce profil et ses sauvegardes, hors du PDF et du CSV.",
+                "Saving replaces the previous notes. They stay in this profile and its backups, outside the PDF and CSV.",
+                "Zapis zastępuje poprzednie notatki. Pozostają w profilu i kopiach, poza PDF i CSV.",
+                "Збереження замінить старі нотатки. Вони залишаться у профілі та резервних копіях, поза PDF і CSV.",
+                "Guardar sustituye las notas anteriores. Quedan en este perfil y sus copias, fuera del PDF y del CSV.",
+                "Speichern ersetzt frühere Notizen. Sie bleiben im Profil und in Sicherungen, außerhalb von PDF und CSV.",
+            ))
+            OutlinedTextField(
+                value = questions,
+                onValueChange = { questions = it },
+                label = { Text(tr6("Mes questions", "My questions", "Moje pytania", "Мої запитання", "Mis preguntas", "Meine Fragen")) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text(tr6("Après le rendez-vous", "After the appointment", "Po wizycie", "Після візиту", "Después de la cita", "Nach dem Termin")) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = {
+                onSave(ConsultationDraft(purpose?.name ?: saved.purpose ?: ConsultationPurpose.GENERAL.name, questions, notes))
+                editing = false
+            }) {
+                Text(tr6("Enregistrer dans ce profil", "Save to this profile", "Zapisz w profilu", "Зберегти у профілі", "Guardar en este perfil", "Im Profil speichern"))
+            }
+            if (saved != ConsultationDraft()) {
+                var confirm by remember { mutableStateOf(false) }
+                TextButton(onClick = {
+                    if (confirm) {
+                        purpose = null
+                        onSelect(ConsultationPurpose.GENERAL.sections())
+                        questions = ""
+                        notes = ""
+                        onSave(ConsultationDraft())
+                        editing = false
+                    } else confirm = true
+                }) {
+                    Text(if (confirm) tr6("Confirmer la suppression", "Confirm deletion", "Potwierdź usunięcie", "Підтвердити видалення", "Confirmar eliminación", "Löschen bestätigen")
+                    else tr6("Effacer la préparation", "Delete preparation", "Usuń przygotowanie", "Видалити підготовку", "Eliminar preparación", "Vorbereitung löschen"))
+                }
+            }
+        }
     }
 }

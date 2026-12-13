@@ -337,6 +337,24 @@ class ProfilesTest {
     }
 
     @Test
+    fun consultationIsPrivateToTheProfileAndRestoredOnlyFromBackup() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
+        filled(env)
+        val active = env.manager.active.value
+        val draft = ConsultationDraft("PAIN", "Question privée", "Retour privé")
+        env.manager.updateSettings(active) { it.copy(consultation = draft) }
+        assertEquals(ConsultationDraft(), env.manager.main.settingsOnce().consultation)
+        val csv = active.repository.exportCsv()
+        assertFalse(csv.contains(draft.questions))
+        assertFalse(csv.contains(draft.notes))
+        val json = env.manager.exportIndividual(active)
+        env.manager.restoreIndividual(json, active, true)
+        env.manager.switchTo("copy0003")
+        assertEquals(draft, env.manager.active.value.repository.settingsOnce().consultation)
+        env.manager.settle()
+    }
+
+    @Test
     fun individualBackupIsIsolatedAndCannotReplaceAllProfiles() = runBlocking {
         val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
         filled(env)

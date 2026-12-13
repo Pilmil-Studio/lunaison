@@ -690,6 +690,7 @@ private fun MainScaffold(
             composable("bilan") {
                 HealthReportScreen(
                     state = state,
+                    onSaveDraft = { draft -> actions.updateSettings { it.copy(consultation = draft) } },
                     onBack = { navController.popBackStack() },
                 )
             }
