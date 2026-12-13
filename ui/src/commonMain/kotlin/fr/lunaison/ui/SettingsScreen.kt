@@ -539,11 +539,13 @@ fun SettingsScreen(
                         onProducePayload = { actions.exportBackup() },
                         onResult = { importResultMessage = it },
                     )
-                    RestoreBackupButton(
-                        label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
-                        onRestore = { actions.restoreBackup(it) },
-                        onResult = { importResultMessage = it },
-                    )
+                    if (!actions.isDecoy) {
+                        RestoreBackupButton(
+                            label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                            onRestore = { actions.restoreBackup(it) },
+                            onResult = { importResultMessage = it },
+                        )
+                    }
                 }
                 // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
                 if (autoBackupAvailable && !actions.isDecoy) {

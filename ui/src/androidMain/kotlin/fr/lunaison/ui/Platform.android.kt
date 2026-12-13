@@ -192,97 +192,67 @@ actual fun EncryptedBackupButton(
     val scope = rememberCoroutineScope()
     val produce by rememberUpdatedState(onProducePayload)
     val notify by rememberUpdatedState(onResult)
-    var showDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var passphrase by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var pendingPassphrase by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<CharArray?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<ByteArray?>(null) }
+    val failure = tr6(
+        "Impossible d’enregistrer la sauvegarde.", "Could not save the backup.", "Nie udało się zapisać kopii.",
+        "Не вдалося зберегти копію.", "No se pudo guardar la copia.", "Die Sicherung konnte nicht gespeichert werden.",
+    )
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val pwd = pendingPassphrase
-        pendingPassphrase = null
-        if (uri != null && pwd != null) {
+        val encrypted = pending
+        pending = null
+        if (uri == null || encrypted == null) {
+            busy = false
+        } else {
             scope.launch {
                 try {
-                    val payload = produce()
-                    val encrypted = withContext(Dispatchers.Default) {
-                        fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, pwd)
-                    }
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                        checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(encrypted) }
                     }
-                    notify(tr("Sauvegarde chiffrée (.pilmil) enregistrée.", "Encrypted backup (.pilmil) saved.", pl = "Zaszyfrowana kopia (.pilmil) zapisana.", uk = "Зашифровану копію (.pilmil) збережено.", es = "Copia cifrada (.pilmil) guardada.", de = "Verschlüsselte Sicherung (.pilmil) gespeichert."))
-                } catch (e: Exception) {
-                    notify(tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}"))
+                    notify(tr6(
+                        "Sauvegarde enregistrée.", "Backup saved.", "Zapisano kopię.", "Копію збережено.",
+                        "Copia guardada.", "Sicherung gespeichert.",
+                    ))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    notify(failure)
                 } finally {
-                    pwd.fill('\u0000')
+                    busy = false
                 }
             }
         }
     }
 
-    LunaButton(label, onClick = {
-        passphrase = ""
-        confirm = ""
-        showDialog = true
-    }, style = LunaButtonStyle.Outlined)
-
-    if (showDialog) {
-        val mismatch = confirm.isNotEmpty() && passphrase != confirm
-        val valid = passphrase.isNotEmpty() && passphrase == confirm
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { androidx.compose.material3.Text(tr("Mot de passe de la sauvegarde", "Backup password", pl = "Hasło kopii zapasowej", uk = "Пароль резервної копії", es = "Contraseña de la copia", de = "Passwort der Sicherung")) },
-            text = {
-                androidx.compose.foundation.layout.Column(
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                ) {
-                    androidx.compose.material3.Text(
-                        tr(
-                            "Ce mot de passe chiffre votre fichier .pilmil (AES-256-GCM). Il contient tout votre journal et vos réglages. Conservez-le : sans lui, le fichier est illisible. Le code PIN n'est pas sauvegardé.",
-                            "This password encrypts your .pilmil file (AES-256-GCM). It holds your whole log and your settings. Keep it: without it the file cannot be read. The PIN code is not backed up.",
-                            pl = "To hasło szyfruje plik .pilmil (AES-256-GCM). Zawiera cały dziennik i ustawienia. Zachowaj je: bez niego plik jest nieczytelny. Kod PIN nie jest zapisywany w kopii.",
-                            uk = "Цей пароль шифрує ваш файл .pilmil (AES-256-GCM). У ньому весь щоденник і налаштування. Збережіть його: без нього файл не прочитати. PIN-код не зберігається в копії.",
-                            es = "Esta contraseña cifra tu archivo .pilmil (AES-256-GCM). Contiene todo tu diario y tus ajustes. Guárdala: sin ella no se puede leer el archivo. El código PIN no se incluye en la copia.",
-                            de = "Dieses Passwort verschlüsselt deine .pilmil-Datei (AES-256-GCM). Sie enthält dein ganzes Tagebuch und deine Einstellungen. Bewahre es auf: ohne es ist die Datei nicht lesbar. Der PIN-Code wird nicht gesichert.",
-                        ),
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = passphrase,
-                        onValueChange = { passphrase = it },
-                        label = { androidx.compose.material3.Text(passwordLabel()) },
-                        singleLine = true,
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = confirm,
-                        onValueChange = { confirm = it },
-                        label = { androidx.compose.material3.Text(tr("Confirmer", "Confirm", pl = "Potwierdź", uk = "Підтвердити", es = "Confirmar", de = "Bestätigen")) },
-                        singleLine = true,
-                        isError = mismatch,
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    )
+    LunaButton(label, onClick = { asking = true }, style = LunaButtonStyle.Outlined, enabled = !busy)
+    if (asking) BackupPasswordDialog(
+        creating = true,
+        action = tr6("Choisir où enregistrer", "Choose where to save", "Wybierz miejsce zapisu", "Вибрати місце збереження", "Elegir dónde guardar", "Speicherort auswählen"),
+        onDismiss = { asking = false },
+        onConfirm = { password ->
+            asking = false
+            busy = true
+            scope.launch {
+                try {
+                    val payload = produce()
+                    pending = withContext(Dispatchers.Default) {
+                        fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, password)
+                    }
+                    launcher.launch(fileName)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    pending = null
+                    busy = false
+                    notify(failure)
+                } finally {
+                    password.fill('\u0000')
                 }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = valid,
-                    onClick = {
-                        pendingPassphrase = passphrase.toCharArray()
-                        passphrase = ""
-                        confirm = ""
-                        showDialog = false
-                        launcher.launch(fileName)
-                    },
-                ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDialog = false }) {
-                    androidx.compose.material3.Text(cancelLabel())
-                }
-            },
-        )
-    }
+            }
+        },
+    )
 }
 
 private val PILMIL_FILE_MAGIC = "PILMIL".toByteArray(Charsets.US_ASCII)
