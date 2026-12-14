@@ -793,7 +793,7 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 cycle,
                 showFertility = showWindow,
                 irregular = irregular,
-                modifier = Modifier.widthIn(max = 224.dp),
+                modifier = Modifier.widthIn(max = 264.dp),
                 container = paperColor(),
             )
             CycleRingLegend(cycle.phase, showWindow)
