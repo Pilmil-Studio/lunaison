@@ -76,12 +76,52 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
+import fr.lunaison.core.model.now
 import fr.lunaison.core.model.ofEpochDay
 import fr.lunaison.core.model.toEpochDay
+
+private const val DEFAULT_GREETING_HOUR = 12
+
+/** Salutation douce selon l'heure locale (0..23), repliée sur la nuit hors plage. */
+internal fun greetingForHour(hour: Int): String = when (hour) {
+    in 5..11 -> tr(
+        "Bon matin",
+        "Good morning",
+        pl = "Dobrego poranka",
+        uk = "Доброго ранку",
+        es = "Buenos días",
+        de = "Guten Morgen",
+    )
+    in 12..17 -> tr(
+        "Bonjour",
+        "Hello",
+        pl = "Dzień dobry",
+        uk = "Добрий день",
+        es = "Hola",
+        de = "Guten Tag",
+    )
+    in 18..21 -> tr(
+        "Bonsoir",
+        "Good evening",
+        pl = "Dobry wieczór",
+        uk = "Доброго вечора",
+        es = "Buenas tardes",
+        de = "Guten Abend",
+    )
+    else -> tr(
+        "Douce nuit",
+        "Quiet night",
+        pl = "Spokojnej nocy",
+        uk = "Спокійної ночі",
+        es = "Noche tranquila",
+        de = "Ruhige Nacht",
+    )
+}
 
 @Composable
 fun HomeScreen(
@@ -94,6 +134,7 @@ fun HomeScreen(
     onInsights: () -> Unit = {},
     onBreathe: () -> Unit = {},
     onBackupSettings: () -> Unit = {},
+    greetingHour: Int? = null,
 ) {
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
@@ -134,11 +175,28 @@ fun HomeScreen(
         else -> null
     }
 
+    val effectiveGreetingHour = remember(greetingHour, state.today) {
+        greetingHour ?: if (state.today == LocalDate.now()) LocalDateTime.now().hour else DEFAULT_GREETING_HOUR
+    }
+
     Page {
         ProfileSwitcher(state, actions)
         // Le jour du cycle est celui du profil actif : on ne l'affiche pas quand une personne suivie est montrée en grand.
         if (paused || effectivePartnerIndex == null) ActiveProfileDay(state)
-        PageTitle(Format.weekday(state.today))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LunaCrescentMark()
+                Text(
+                    greetingForHour(effectiveGreetingHour),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            PageTitle(Format.weekday(state.today))
+        }
 
         if (showPregnancyDate) {
             PregnancyDateDialog(
@@ -350,7 +408,7 @@ fun HomeScreen(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            // Le cycle d'abord : l'anneau, puis une seule action principale, les autres en tonal.
+            // Le cycle d'abord : l'anneau, puis une seule action principale pleine, la seconde au contour.
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {
                     pregnancyStatus != null -> PregnancyCard(
@@ -369,10 +427,17 @@ fun HomeScreen(
                             tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),
                             Modifier.align(Alignment.CenterHorizontally),
                         )
-                        Text(
-                            tr("Prévisions en pause", "Predictions paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            CalmHorizonMark()
+                            Text(
+                                tr("Prévisions en pause", "Predictions paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         Text(
                             if (postpartum) {
                                 tr(
@@ -439,10 +504,12 @@ fun HomeScreen(
                 }
                 if (periodIsMain) {
                     LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Primary, icon = Icons.Filled.Add)
-                    TonalAction(logLabel, onClick = { onLog(state.today, false) }, icon = Icons.Filled.Edit)
+                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Edit)
                 } else {
                     LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Primary, icon = Icons.Filled.Edit)
-                    if (canStartPeriod) TonalAction(periodLabel, onClick = startPeriod, icon = Icons.Filled.Add)
+                    if (canStartPeriod) {
+                        LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                    }
                 }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
                 // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
@@ -561,11 +628,18 @@ fun HomeScreen(
 @Composable
 private fun DifficultDayCard(onBreathe: () -> Unit) {
     LunaCard(container = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(
-            tr("Douleur forte notée aujourd’hui", "Severe pain logged today", pl = "Dziś zapisano silny ból", uk = "Сьогодні записано сильний біль", es = "Dolor intenso anotado hoy", de = "Heute starke Schmerzen eingetragen"),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            WarmCupMark()
+            Text(
+                tr("Douleur forte notée aujourd’hui", "Severe pain logged today", pl = "Dziś zapisano silny ból", uk = "Сьогодні записано сильний біль", es = "Dolor intenso anotado hoy", de = "Heute starke Schmerzen eingetragen"),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+        }
         LunaButton(
             tr("Exercice de respiration", "Breathing exercise", pl = "Ćwiczenie oddechowe", uk = "Дихальна вправа", es = "Ejercicio de respiración", de = "Atemübung"),
             onClick = onBreathe,

@@ -45,15 +45,16 @@ fun Page(
     safeDrawing: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val bgBrush = Brush.verticalGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.background,
+            colors.secondary.copy(alpha = 0.05f),
+            colors.primary.copy(alpha = 0.04f),
+            colors.background,
         ),
     )
     // La surface fixe la couleur du texte, y compris hors de la barre de navigation (démarrage, thème sombre).
-    Surface(color = MaterialTheme.colorScheme.background) {
+    Surface(color = colors.background) {
         PageColumn(modifier = modifier, safeDrawing = safeDrawing, bgBrush = bgBrush, content = content)
     }
 }
