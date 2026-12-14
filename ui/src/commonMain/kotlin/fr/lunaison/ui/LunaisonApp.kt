@@ -593,16 +593,12 @@ private fun MainScaffold(
         es = "Anotado.",
         de = "Notiert.",
     )
-    LaunchedEffect(snackbar.currentSnackbarData) {
-        val current = snackbar.currentSnackbarData ?: return@LaunchedEffect
-        delay(SAVED_NOTICE_MS)
-        current.dismiss()
-    }
     val showSavedNotice: (LocalDate) -> Unit = { savedDate ->
         val message = if (savedDate == state.today) savedTodayMessage else savedOtherDayMessage
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(message = message, duration = SnackbarDuration.Indefinite)
+            // Short suit le délai d’accessibilité choisi sur le téléphone.
+            snackbar.showSnackbar(message = message, duration = SnackbarDuration.Short)
         }
     }
 
@@ -767,9 +763,6 @@ private fun MainScaffold(
         }
     }
 }
-
-/** Durée d'affichage du bandeau discret de confirmation après enregistrement d'une journée. */
-private const val SAVED_NOTICE_MS = 2_500L
 
 @Composable
 private fun SavedNoticeSnackbar(message: String) {

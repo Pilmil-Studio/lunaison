@@ -90,7 +90,7 @@ private const val DEFAULT_GREETING_HOUR = 12
 /** Salutation douce selon l'heure locale (0..23), repliée sur la nuit hors plage. */
 internal fun greetingForHour(hour: Int): String = when (hour) {
     in 5..11 -> tr(
-        "Bon matin",
+        "Belle matinée",
         "Good morning",
         pl = "Dobrego poranka",
         uk = "Доброго ранку",
@@ -175,9 +175,7 @@ fun HomeScreen(
         else -> null
     }
 
-    val effectiveGreetingHour = remember(greetingHour, state.today) {
-        greetingHour ?: if (state.today == LocalDate.now()) LocalDateTime.now().hour else DEFAULT_GREETING_HOUR
-    }
+    val effectiveGreetingHour = greetingHour ?: if (state.today == LocalDate.now()) LocalDateTime.now().hour else DEFAULT_GREETING_HOUR
 
     Page {
         ProfileSwitcher(state, actions)

@@ -17,7 +17,7 @@ class CosyGreetingTest {
     )
 
     private fun expectedForCurrentLanguage(): ExpectedGreetings = when (Language.current()) {
-        Language.FR -> ExpectedGreetings("Bon matin", "Bonjour", "Bonsoir", "Douce nuit")
+        Language.FR -> ExpectedGreetings("Belle matinée", "Bonjour", "Bonsoir", "Douce nuit")
         Language.EN -> ExpectedGreetings("Good morning", "Hello", "Good evening", "Quiet night")
         Language.PL -> ExpectedGreetings("Dobrego poranka", "Dzień dobry", "Dobry wieczór", "Spokojnej nocy")
         Language.UK -> ExpectedGreetings("Доброго ранку", "Добрий день", "Доброго вечора", "Спокійної ночі")
