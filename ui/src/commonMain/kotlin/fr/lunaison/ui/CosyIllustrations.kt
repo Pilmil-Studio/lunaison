@@ -17,32 +17,6 @@ import androidx.compose.ui.unit.dp
  * Purement décoratives : aucun nœud sémantique n'est exposé à TalkBack.
  */
 
-/** Fin croissant de lune accompagné d'un point lumineux discret, posé à côté du salut sur l'accueil. */
-@Composable
-fun LunaCrescentMark(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    Canvas(modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val crescent = Path().apply {
-            moveTo(w * 0.60f, h * 0.14f)
-            cubicTo(w * 0.14f, h * 0.18f, w * 0.12f, h * 0.78f, w * 0.74f, h * 0.84f)
-            cubicTo(w * 0.34f, h * 0.74f, w * 0.34f, h * 0.32f, w * 0.60f, h * 0.14f)
-            close()
-        }
-        drawPath(crescent, color = primary.copy(alpha = 0.16f))
-        drawPath(
-            crescent,
-            color = primary,
-            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        val star = Offset(w * 0.77f, h * 0.34f)
-        drawCircle(color = secondary.copy(alpha = 0.22f), radius = 3.1.dp.toPx(), center = star)
-        drawCircle(color = secondary, radius = 1.6.dp.toPx(), center = star)
-    }
-}
-
 /** Petite tasse chaude aux deux volutes de vapeur organiques, pour adoucir la carte des jours douloureux. */
 @Composable
 fun WarmCupMark(modifier: Modifier = Modifier) {

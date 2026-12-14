@@ -1,5 +1,7 @@
 package fr.lunaison.ui
 
+import fr.lunaison.core.designsystem.pageColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -31,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,16 +47,10 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val bgBrush = Brush.verticalGradient(
-        colors = listOf(
-            colors.secondary.copy(alpha = 0.05f),
-            colors.primary.copy(alpha = 0.04f),
-            colors.background,
-        ),
-    )
+    val ground = pageColor(colors)
     // La surface fixe la couleur du texte, y compris hors de la barre de navigation (démarrage, thème sombre).
     Surface(color = colors.background) {
-        PageColumn(modifier = modifier, safeDrawing = safeDrawing, bgBrush = bgBrush, content = content)
+        PageColumn(modifier = modifier, safeDrawing = safeDrawing, ground = ground, content = content)
     }
 }
 
@@ -63,13 +58,13 @@ fun Page(
 private fun PageColumn(
     modifier: Modifier,
     safeDrawing: Boolean,
-    bgBrush: Brush,
+    ground: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgBrush)
+            .background(ground)
             .then(modifier)
             .imePadding()
             .verticalScroll(rememberScrollState())

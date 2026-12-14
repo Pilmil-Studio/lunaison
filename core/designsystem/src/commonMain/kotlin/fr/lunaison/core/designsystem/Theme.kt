@@ -11,6 +11,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -362,6 +364,18 @@ internal val AllColorSchemes: List<Triple<String, Boolean, ColorScheme>> = listO
     Triple("OCEAN", false, OceanLightColors), Triple("OCEAN", true, OceanDarkColors),
     Triple("TERRACOTTA", false, TerracottaLightColors), Triple("TERRACOTTA", true, TerracottaDarkColors),
 )
+
+private val NightBase = Color(0xFF1C1230)
+
+/** Ciel du soir de l'accueil, teinté par la palette. Les deux premières teintes portent du texte clair. */
+fun nightSky(colors: ColorScheme): List<Color> = listOf(
+    lerp(NightBase, colors.primary, 0.18f),
+    lerp(NightBase, colors.primary, 0.34f),
+    lerp(NightBase, colors.secondary, 0.65f),
+)
+
+/** Fond de page : le fond de la palette, réchauffé d'un soupçon de terre cuite. */
+fun pageColor(colors: ColorScheme): Color = colors.secondary.copy(alpha = 0.07f).compositeOver(colors.background)
 
 /** Vrai si le système fournit des couleurs dynamiques (Android 12 et plus) ; faux sur iOS et Android plus ancien. */
 expect val dynamicColorsSupported: Boolean

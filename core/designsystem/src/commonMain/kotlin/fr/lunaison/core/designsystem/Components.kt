@@ -129,7 +129,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Carte de contenu tonale (Material 3) : surface `surfaceContainerLow`, coins de 26 dp, sans ombre, cernée d'un filet discret.
+ * Carte de contenu : papier clair à ombre douce le jour, surface tonale cernée d'un filet la nuit, coins de 26 dp.
  * Avec [featured], la carte est mise en avant sur `primaryContainer` (information principale de l'écran).
  * [container] permet une autre teinte tonale (par exemple `secondaryContainer`) ; le texte s'y adapte seul.
  */
@@ -137,14 +137,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 fun LunaCard(
     modifier: Modifier = Modifier,
     featured: Boolean = false,
-    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else paperColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = cardShadow(),
         border = cardBorder(),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
@@ -152,17 +152,24 @@ fun LunaCard(
 }
 
 private val CardShape = RoundedCornerShape(26.dp)
+
+/** Surface d'une carte : papier clair et ombre douce le jour, surface tonale et filet la nuit. */
+@Composable
+fun paperColor(): Color {
+    val colors = MaterialTheme.colorScheme
+    return if (colors.surface.luminance() < 0.5f) colors.surfaceContainerLow else colors.surface
+}
+
+@Composable
+private fun cardShadow() = CardDefaults.cardElevation(
+    defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 4.dp,
+)
 private val ChipShape = RoundedCornerShape(16.dp)
 
 @Composable
-private fun cardBorder(): BorderStroke {
+private fun cardBorder(): BorderStroke? {
     val colors = MaterialTheme.colorScheme
-    val borderColor = if (colors.surface.luminance() < 0.5f) {
-        colors.onSurface.copy(alpha = 0.08f)
-    } else {
-        colors.outlineVariant.copy(alpha = 0.55f)
-    }
-    return BorderStroke(1.dp, borderColor)
+    return if (colors.surface.luminance() < 0.5f) BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.08f)) else null
 }
 
 /**
@@ -196,7 +203,7 @@ fun CollapsibleSection(
         modifier = modifier.fillMaxWidth().animateContentSize(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = cardShadow(),
         border = cardBorder(),
     ) {
         Row(

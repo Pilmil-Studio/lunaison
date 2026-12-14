@@ -114,6 +114,15 @@ class ThemeContrastTest {
     }
 
     @Test
+    fun skyAndWarmPageStayReadable() {
+        AllColorSchemes.forEach { (name, dark, c) ->
+            nightSky(c).take(2).forEach { assertTrue(contrast(Color(0xFFFFF7EC), it) >= 4.5, "$name $dark : texte du ciel") }
+            assertTrue(contrast(c.onSurfaceVariant, pageColor(c)) >= 4.5, "$name $dark : texte secondaire sur la page")
+            assertTrue(contrast(c.onBackground, pageColor(c)) >= 4.5, "$name $dark : texte sur la page")
+        }
+    }
+
+    @Test
     fun blendEndpoints() {
         val fg = Color(0xFF204060)
         val bg = Color(0xFFF0F0F0)

@@ -69,6 +69,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.designsystem.paperColor
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
@@ -178,23 +179,10 @@ fun HomeScreen(
     val effectiveGreetingHour = greetingHour ?: if (state.today == LocalDate.now()) LocalDateTime.now().hour else DEFAULT_GREETING_HOUR
 
     Page {
+        NightSkyHeader(greetingForHour(effectiveGreetingHour), Format.weekday(state.today), moonLit(cycle))
         ProfileSwitcher(state, actions)
         // Le jour du cycle est celui du profil actif : on ne l'affiche pas quand une personne suivie est montrée en grand.
         if (paused || effectivePartnerIndex == null) ActiveProfileDay(state)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LunaCrescentMark()
-                Text(
-                    greetingForHour(effectiveGreetingHour),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            PageTitle(Format.weekday(state.today))
-        }
 
         if (showPregnancyDate) {
             PregnancyDateDialog(
@@ -501,14 +489,15 @@ fun HomeScreen(
                     onLog(state.today, true)
                 }
                 if (periodIsMain) {
-                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Primary, icon = Icons.Filled.Add)
+                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Accent, icon = Icons.Filled.Add)
                     LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Edit)
                 } else {
-                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Primary, icon = Icons.Filled.Edit)
+                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
                     if (canStartPeriod) {
                         LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
                     }
                 }
+                QuickMoodRow(todayLog, onChange = actions::save)
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
                 // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
                 if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
@@ -791,13 +780,13 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
     val predicting = !cycle.inPeriod && cycle.daysLate == 0
     // La fenêtre n'est montrée que si l'estimation est disponible ; sinon une ligne explique pourquoi.
     val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
-    LunaCard(featured = true) {
+    LunaCard {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CycleRing(cycle, showFertility = showWindow, irregular = irregular)
+            CycleRing(cycle, showFertility = showWindow, irregular = irregular, container = paperColor())
             CycleRingLegend(cycle.phase, showWindow)
             // Une seule phrase : la plage probable, jamais une date unique.
             Text(
