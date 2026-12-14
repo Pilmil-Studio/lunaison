@@ -61,24 +61,24 @@ internal fun NightSkyHeader(greeting: String, date: String, lit: Float, modifier
         Canvas(Modifier.matchParentSize()) {
             drawRect(Brush.verticalGradient(sky))
             drawStars()
-            val radius = 22.dp.toPx()
-            val center = Offset(size.width - 52.dp.toPx(), (size.height - 20.dp.toPx()) / 2f)
+            val radius = 20.dp.toPx()
+            val center = Offset(size.width - 46.dp.toPx(), (size.height - 14.dp.toPx()) / 2f)
             drawCircle(
                 Brush.radialGradient(listOf(MoonLight.copy(alpha = 0.42f), Color.Transparent), center, radius * 2.1f),
                 radius * 2.1f,
                 center,
             )
             drawMoon(center, radius, lit, lerp(sky[1], MoonLight, 0.16f))
-            drawHill(farHill, 30.dp.toPx(), 10.dp.toPx(), rising = true)
-            drawHill(nearHill, 19.dp.toPx(), 8.dp.toPx(), rising = false)
-            drawHill(ground, 9.dp.toPx(), 6.dp.toPx(), rising = true)
+            drawHill(farHill, 24.dp.toPx(), 8.dp.toPx(), rising = true)
+            drawHill(nearHill, 15.dp.toPx(), 6.dp.toPx(), rising = false)
+            drawHill(ground, 7.dp.toPx(), 5.dp.toPx(), rising = true)
         }
         // Marge droite réservée à la lune pour éviter tout chevauchement, même à grande police.
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 92.dp, top = 20.dp, bottom = 34.dp)) {
-            Text(greeting, style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic), color = SkyInk)
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 84.dp, top = 12.dp, bottom = 22.dp)) {
+            Text(greeting, style = MaterialTheme.typography.titleSmall.copy(fontStyle = FontStyle.Italic), color = SkyInk)
             Text(
                 date,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = SkyInk,
                 modifier = Modifier.semantics { heading() },
             )

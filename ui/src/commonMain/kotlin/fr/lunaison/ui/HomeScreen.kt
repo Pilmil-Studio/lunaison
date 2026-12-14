@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -488,13 +489,15 @@ fun HomeScreen(
                     actions.startPeriod(todayLog)
                     onLog(state.today, true)
                 }
-                if (periodIsMain) {
-                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Accent, icon = Icons.Filled.Add)
-                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Edit)
-                } else {
-                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
-                    if (canStartPeriod) {
-                        LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (periodIsMain) {
+                        LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Accent, icon = Icons.Filled.Add)
+                        LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Edit)
+                    } else {
+                        LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
+                        if (canStartPeriod) {
+                            LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                        }
                     }
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
@@ -784,9 +787,15 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CycleRing(cycle, showFertility = showWindow, irregular = irregular, container = paperColor())
+            CycleRing(
+                cycle,
+                showFertility = showWindow,
+                irregular = irregular,
+                modifier = Modifier.widthIn(max = 224.dp),
+                container = paperColor(),
+            )
             CycleRingLegend(cycle.phase, showWindow)
             // Une seule phrase : la plage probable, jamais une date unique.
             Text(
