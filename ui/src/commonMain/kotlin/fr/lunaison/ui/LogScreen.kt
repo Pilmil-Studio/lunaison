@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -131,21 +129,33 @@ fun LogScreen(
     Box(Modifier.weight(1f)) {
     Page {
         PageTitle(logScreenTitle(state.logTitleName()), onBack = { leave(onBack) })
-        Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLow),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            IconButton(onClick = { leave { date = date.minusDays(1) } }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Jour précédent", "Previous day", pl = "Poprzedni dzień", uk = "Попередній день", es = "Día anterior", de = "Vorheriger Tag"))
-            }
-            Text(
-                Format.relativeDay(date, state.today),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { leave { date = date.plusDays(1) } }, enabled = date.isBefore(state.today)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Jour suivant", "Next day", pl = "Następny dzień", uk = "Наступний день", es = "Día siguiente", de = "Nächster Tag"))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { leave { date = date.minusDays(1) } }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = tr("Jour précédent", "Previous day", pl = "Poprzedni dzień", uk = "Попередній день", es = "Día anterior", de = "Vorheriger Tag"),
+                    )
+                }
+                Text(
+                    Format.relativeDay(date, state.today),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                )
+                IconButton(onClick = { leave { date = date.plusDays(1) } }, enabled = date.isBefore(state.today)) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = tr("Jour suivant", "Next day", pl = "Następny dzień", uk = "Наступний день", es = "Día siguiente", de = "Nächster Tag"),
+                    )
+                }
             }
         }
 
@@ -323,6 +333,19 @@ fun LogScreen(
                         value = draft.note,
                         onValueChange = { draft = draft.copy(note = it.take(500)) },
                         label = { Text(tr("Note personnelle (facultatif)", "Personal note (optional)", pl = "Notatka osobista (opcjonalnie)", uk = "Особиста нотатка (необов’язково)", es = "Nota personal (opcional)", de = "Persönliche Notiz (optional)")) },
+                        placeholder = {
+                            Text(
+                                tr(
+                                    "Un mot pour vous souvenir de cette journée…",
+                                    "A short note to remember this day…",
+                                    pl = "Krótka myśl, by zapamiętać ten dzień…",
+                                    uk = "Кілька слів на згадку про цей день…",
+                                    es = "Unas palabras para recordar este día…",
+                                    de = "Ein paar Worte zur Erinnerung an diesen Tag…",
+                                ),
+                            )
+                        },
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                     )
@@ -384,6 +407,7 @@ fun LogScreen(
             text = { Text(tr("Ce que vous venez de noter n'est pas encore enregistré.", "What you just logged is not saved yet.", pl = "To, co właśnie zanotowałaś, nie jest jeszcze zapisane.", uk = "Те, що ви щойно записали, ще не збережено.", es = "Lo que acabas de anotar aún no está guardado.", de = "Was du gerade eingetragen hast, ist noch nicht gespeichert.")) },
             confirmButton = {
                 TextButton(onClick = {
+                    haptics.confirm()
                     pendingLeave = null
                     onPersist(draft)
                     then()

@@ -10,12 +10,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -24,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -42,12 +48,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -569,7 +577,34 @@ private fun MainScaffold(
         }
         onLinkHandled()
     }
-    val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
+    val savedTodayMessage = tr(
+        "C'est noté pour aujourd'hui.",
+        "Noted for today.",
+        pl = "Zapisano na dziś.",
+        uk = "Записано на сьогодні.",
+        es = "Anotado para hoy.",
+        de = "Für heute notiert.",
+    )
+    val savedOtherDayMessage = tr(
+        "C'est noté.",
+        "Noted.",
+        pl = "Zapisano.",
+        uk = "Записано.",
+        es = "Anotado.",
+        de = "Notiert.",
+    )
+    LaunchedEffect(snackbar.currentSnackbarData) {
+        val current = snackbar.currentSnackbarData ?: return@LaunchedEffect
+        delay(SAVED_NOTICE_MS)
+        current.dismiss()
+    }
+    val showSavedNotice: (LocalDate) -> Unit = { savedDate ->
+        val message = if (savedDate == state.today) savedTodayMessage else savedOtherDayMessage
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message = message, duration = SnackbarDuration.Indefinite)
+        }
+    }
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -580,7 +615,11 @@ private fun MainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                SavedNoticeSnackbar(data.visuals.message)
+            }
+        },
         bottomBar = {
             if (showBar) {
                 val navLabel = tr(
@@ -672,18 +711,28 @@ private fun MainScaffold(
                 arguments = listOf(navArgument("debut") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
                 val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: state.today
+                var lastPersistedDate by remember { mutableStateOf<LocalDate?>(null) }
                 LogScreen(
                     state = state,
                     initialDate = date,
                     periodStart = entry.arguments?.getBoolean("debut") == true,
                     onSave = { log ->
+                        lastPersistedDate = null
                         actions.save(log)
                         navController.popBackStack()
                         // Confirmation discrète : la saisie est bien prise en compte.
-                        scope.launch { snackbar.showSnackbar(savedMessage) }
+                        showSavedNotice(log.date)
                     },
-                    onBack = { navController.popBackStack() },
-                    onPersist = { log -> actions.save(log) },
+                    onBack = {
+                        val persisted = lastPersistedDate
+                        lastPersistedDate = null
+                        navController.popBackStack()
+                        if (persisted != null) showSavedNotice(persisted)
+                    },
+                    onPersist = { log ->
+                        actions.save(log)
+                        lastPersistedDate = log.date
+                    },
                     onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
@@ -715,6 +764,37 @@ private fun MainScaffold(
                     onArticle = openArticle,
                 )
             }
+        }
+    }
+}
+
+/** Durée d'affichage du bandeau discret de confirmation après enregistrement d'une journée. */
+private const val SAVED_NOTICE_MS = 2_500L
+
+@Composable
+private fun SavedNoticeSnackbar(message: String) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

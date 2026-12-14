@@ -29,7 +29,10 @@ Ce document fige la direction artistique et les principes ergonomiques de **Luna
 ## Socle du design moderne (core/designsystem)
 
 - Typographie contrastée : chiffres très gros (`displayLarge` 64 sp), titres affirmés (ExtraBold), corps en graisse normale. `TextStyle.tabular()` et `Typography.numberLarge/numberMedium/numberSmall` activent les chiffres à chasse fixe pour dates, durées et compteurs.
+- Chaleur éditoriale : une police à empattements doux habille les grands titres et les chiffres phares, tandis qu'Atkinson Hyperlegible Next assure la lecture courante du corps de texte et des libellés.
 - Surfaces tonales : chaque palette définit `surfaceContainerLowest` à `Highest`. `LunaCard` utilise `surfaceContainerLow` (coins de 24 dp, sans ombre ni bordure) ; `LunaCard(featured = true)` passe sur `primaryContainer`.
+- Confort visuel et tactile : les puces de saisie privilégient des surfaces tonales pleines sans contour dur, et le sélecteur de date comme le bandeau de confirmation après enregistrement utilisent des contenants arrondis discrets accompagnés d'un léger retour haptique.
+- Repères organiques : un halo translucide enveloppe l'anneau du cycle sur l'accueil ainsi que le cercle de respiration guidée (figé lorsque la réduction des animations est activée), complété par un mot d'accueil sobre selon le moment.
 - Palette « Couleurs du téléphone » (`ThemePalette.DYNAMIC`, Android 12 et plus) : absente du sélecteur ailleurs, repli sur Prune.
 - Composants : `SegmentedChoice`, `CollapsibleSection`, `SegmentedTabs`, `InfoPill`, `rememberHaptics()`.
 - Mouvement : fondu et glissement léger entre écrans, retour arrière prédictif Android, affichage bord à bord.
