@@ -3,9 +3,7 @@ package fr.lunaison.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,28 +61,27 @@ internal fun NightSkyHeader(greeting: String, date: String, lit: Float, modifier
         Canvas(Modifier.matchParentSize()) {
             drawRect(Brush.verticalGradient(sky))
             drawStars()
-            val radius = 52.dp.toPx()
-            val center = Offset(size.width / 2f, size.height - 126.dp.toPx())
+            val radius = 22.dp.toPx()
+            val center = Offset(size.width - 52.dp.toPx(), (size.height - 20.dp.toPx()) / 2f)
             drawCircle(
-                Brush.radialGradient(listOf(MoonLight.copy(alpha = 0.45f), Color.Transparent), center, radius * 2f),
-                radius * 2f,
+                Brush.radialGradient(listOf(MoonLight.copy(alpha = 0.42f), Color.Transparent), center, radius * 2.1f),
+                radius * 2.1f,
                 center,
             )
             drawMoon(center, radius, lit, lerp(sky[1], MoonLight, 0.16f))
-            drawHill(farHill, 82.dp.toPx(), 34.dp.toPx(), rising = true)
-            drawHill(nearHill, 52.dp.toPx(), 28.dp.toPx(), rising = false)
-            drawHill(ground, 22.dp.toPx(), 16.dp.toPx(), rising = true)
+            drawHill(farHill, 30.dp.toPx(), 10.dp.toPx(), rising = true)
+            drawHill(nearHill, 19.dp.toPx(), 8.dp.toPx(), rising = false)
+            drawHill(ground, 9.dp.toPx(), 6.dp.toPx(), rising = true)
         }
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp)) {
-            Text(greeting, style = MaterialTheme.typography.headlineSmall.copy(fontStyle = FontStyle.Italic), color = SkyInk)
+        // Marge droite réservée à la lune pour éviter tout chevauchement, même à grande police.
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 92.dp, top = 20.dp, bottom = 34.dp)) {
+            Text(greeting, style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic), color = SkyInk)
             Text(
                 date,
                 style = MaterialTheme.typography.headlineMedium,
                 color = SkyInk,
                 modifier = Modifier.semantics { heading() },
             )
-            // Place réservée à la lune et aux collines : le texte grandit au-dessus sans les recouvrir.
-            Spacer(Modifier.height(196.dp))
         }
     }
 }
