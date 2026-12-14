@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSObject
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
@@ -28,6 +27,7 @@ import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UniformTypeIdentifiers.UTTypeData
+import platform.darwin.NSObject
 import platform.posix.fclose
 import platform.posix.ferror
 import platform.posix.fopen

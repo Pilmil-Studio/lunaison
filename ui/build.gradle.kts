@@ -56,7 +56,7 @@ kotlin {
             implementation(libs.androidx.camera.view)
             implementation(libs.zxing.core)
         }
-        iosTest.dependencies {
+        iosMain.dependencies {
             implementation("fr.pilmil.core:core-platform:0.1.0")
         }
     }
