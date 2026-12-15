@@ -248,6 +248,7 @@ fun CycleRing(
         Canvas(Modifier.fillMaxSize()) {
             val stroke = RING_STROKE.toPx()
             val radius = size.minDimension / 2f - stroke * 1.4f
+            if (radius <= 0f) return@Canvas
             val topLeft = Offset(center.x - radius, center.y - radius)
             val arcSize = Size(radius * 2f, radius * 2f)
             drawCircle(track, radius, style = Stroke(stroke))

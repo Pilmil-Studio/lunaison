@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +91,7 @@ fun SettingsScreen(
     versionName: String,
     onArticle: (String) -> Unit,
     onReplayWelcome: () -> Unit = {},
+    onUnlocked: () -> Unit = {},
 ) {
     val context = rememberPlatformContext()
     val settings = state.settings
@@ -305,10 +307,21 @@ fun SettingsScreen(
                         onPlus = { actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderTime = medTime.shiftMinutes(REMINDER_STEP_MINUTES))) } },
                         what = tr("l'heure du rappel du traitement", "the medication reminder time", pl = "godzinę przypomnienia o leku", uk = "час нагадування про ліки", es = "la hora del recordatorio del tratamiento", de = "die Erinnerungszeit für die Einnahme"),
                     )
+                    var medLabel by rememberSaveable { mutableStateOf(reminders.medicationLabel) }
+                    var lastSentMedLabel by remember { mutableStateOf(reminders.medicationLabel) }
+                    LaunchedEffect(reminders.medicationLabel) {
+                        if (reminders.medicationLabel != lastSentMedLabel) {
+                            medLabel = reminders.medicationLabel
+                            lastSentMedLabel = reminders.medicationLabel
+                        }
+                    }
                     OutlinedTextField(
-                        value = reminders.medicationLabel,
+                        value = medLabel,
                         onValueChange = { text ->
-                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationLabel = text.take(40))) }
+                            val trimmed = text.take(40)
+                            medLabel = trimmed
+                            lastSentMedLabel = trimmed
+                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationLabel = trimmed)) }
                         },
                         label = { Text(tr("Nom du traitement ou contraceptif (facultatif)", "Medication or contraceptive name (optional)", pl = "Nazwa leku lub środka antykoncepcyjnego (opcjonalnie)", uk = "Назва ліків або контрацептиву (необов'язково)", es = "Nombre del tratamiento o anticonceptivo (opcional)", de = "Name des Medikaments oder Verhütungsmittels (optional)")) },
                         singleLine = true,
@@ -798,6 +811,7 @@ fun SettingsScreen(
         PinSetupDialog(
             onSavePin = { pin ->
                 showPinSetup = false
+                onUnlocked()
                 actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showPinSetup = false },

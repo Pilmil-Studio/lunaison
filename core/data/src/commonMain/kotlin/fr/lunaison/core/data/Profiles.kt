@@ -201,11 +201,15 @@ class ProfileManager(
     suspend fun deleteProfile(id: String) {
         if (id == Profile.MAIN_ID) return
         lock.withLock {
-            if (_active.value.id == id) _active.value = ActiveProfile(Profile.MAIN_ID, main)
-            closeLocked(id)
-            // Le fichier d'abord : un plantage entre les deux laisserait une entrée vide, jamais des données « supprimées ».
-            factory.delete(id)
+            val wasActive = _active.value.id == id
+            if (wasActive) _active.value = ActiveProfile(Profile.MAIN_ID, main)
             registry.deleteProfile(id)
+            if (wasActive) {
+                scheduleClose(id, deleteFile = true)
+            } else {
+                closeLocked(id)
+                factory.delete(id)
+            }
         }
     }
 
@@ -230,10 +234,17 @@ class ProfileManager(
     /** Efface tout : bases secondaires, registre, puis profil principal. */
     suspend fun eraseEverything() {
         lock.withLock {
+            val previousId = _active.value.id.takeIf { it != Profile.MAIN_ID }
             _active.value = ActiveProfile(Profile.MAIN_ID, main)
-            open.keys.toList().forEach { closeLocked(it) }
-            factory.deleteAllExcept(emptySet())
             registry.deleteProfiles()
+            open.keys.toList().forEach { id ->
+                if (id == previousId) {
+                    scheduleClose(id, deleteFile = true)
+                } else {
+                    closeLocked(id)
+                }
+            }
+            factory.deleteAllExcept(setOfNotNull(previousId))
         }
         main.eraseAll()
     }
@@ -258,16 +269,21 @@ class ProfileManager(
             main.updateSettings(transform)
             return
         }
-        val global = main.settingsOnce()
-        var result: AppSettings? = null
+        val globalBefore = main.settingsOnce()
+        var ownBefore: AppSettings? = null
+        var ownAfter: AppSettings? = null
         profile.repository.updateSettings { own ->
-            val merged = transform(own.withGlobalFrom(global))
-            result = merged
+            ownBefore = own
+            val merged = transform(own.withGlobalFrom(globalBefore))
+            ownAfter = merged
             merged.withGlobalFrom(own)
         }
-        val merged = result ?: return
-        if (merged.withGlobalFrom(global) != merged) {
-            main.updateSettings { it.withGlobalFrom(merged) }
+        val before = ownBefore ?: return
+        val after = ownAfter ?: return
+        if (after.withGlobalFrom(globalBefore) != after) {
+            main.updateSettings { latestGlobal ->
+                latestGlobal.withGlobalFrom(transform(before.withGlobalFrom(latestGlobal)))
+            }
         }
     }
 
@@ -320,9 +336,17 @@ class ProfileManager(
                 withContext(NonCancellable) {
                     val summary = main.restoreContent(content, staged)
                     committed = true
+                    val previousId = _active.value.id.takeIf { it != Profile.MAIN_ID }
                     _active.value = ActiveProfile(Profile.MAIN_ID, main)
-                    open.keys.toList().forEach { id -> runCatching { closeLocked(id) } }
-                    runCatching { factory.deleteAllExcept(staged.map { it.id }.toSet()) }
+                    open.keys.toList().forEach { id ->
+                        if (id == previousId) {
+                            runCatching { scheduleClose(id, deleteFile = true) }
+                        } else {
+                            runCatching { closeLocked(id) }
+                        }
+                    }
+                    val retained = staged.map { it.id }.toSet() + setOfNotNull(previousId)
+                    runCatching { factory.deleteAllExcept(retained) }
                     summary.copy(daysCount = summary.daysCount + profiles.sumOf { it.logs.size }, profilesCount = profiles.size)
                 }
             } finally {
@@ -347,13 +371,14 @@ class ProfileManager(
         }
     }
 
-    private fun scheduleClose(id: String) {
+    private fun scheduleClose(id: String, deleteFile: Boolean = false) {
         pendingClose.remove(id)?.cancel()
         pendingClose[id] = scope.launch {
             delay(closeDelayMs)
             lock.withLock {
                 if (_active.value.id != id) {
                     closeLocked(id)
+                    if (deleteFile) runCatching { factory.delete(id) }
                 }
                 pendingClose.remove(id)
             }

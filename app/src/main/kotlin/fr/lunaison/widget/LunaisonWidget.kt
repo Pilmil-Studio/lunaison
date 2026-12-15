@@ -28,13 +28,15 @@ import fr.lunaison.core.model.now
 class LunaisonWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val pendingResult = goAsync()
-        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository
-        CoroutineScope(Dispatchers.Default).launch {
+        CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (repository != null) {
-                    renderWidgets(context, repository, appWidgetManager, appWidgetIds)
-                }
+                renderWidgets(context, provider.repository, appWidgetManager, appWidgetIds)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("LunaisonWidget", "Échec mise à jour widget", e)
             } finally {
                 pendingResult.finish()
             }

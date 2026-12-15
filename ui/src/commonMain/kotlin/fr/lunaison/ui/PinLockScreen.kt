@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -105,8 +109,20 @@ fun PinUnlockScreen(
         biometric?.authenticate(DiscretionTexts.biometricPromptTitle, DiscretionTexts.useCode) { unlockedByBiometric() }
     }
 
-    // La demande du système s'affiche d'elle-même à chaque ouverture ; « Utiliser le code » la referme.
-    LaunchedEffect(biometric) { if (biometric != null) askBiometric() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // La demande du système s'affiche d'elle-même dès que l'écran est actif ; « Utiliser le code » la referme.
+    LaunchedEffect(biometric, isResumed) { if (biometric != null && isResumed) askBiometric() }
 
     LaunchedEffect(throttleState, isBlocked) {
         if (!isBlocked) return@LaunchedEffect

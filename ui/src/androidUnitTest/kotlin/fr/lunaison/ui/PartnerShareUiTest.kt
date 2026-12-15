@@ -5,6 +5,8 @@ import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
+import fr.lunaison.core.model.PartnerMode
+import fr.lunaison.core.model.PartnerSnapshot
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -70,5 +72,30 @@ class PartnerShareUiTest {
     fun `la carte de mise a jour passe apres le bilan et avant le rappel de sauvegarde`() {
         val sharedOn = lastStart.minusDays(20)
         assertEquals(ContextCard.PartnerUpdate(sharedOn), pickContextCard(partnerUpdate = sharedOn, backupReminder = true, discoverGuide = true))
+    }
+
+    @Test
+    fun `rawPartnerIndex retrouve l indice brut apres filtrage d un partenaire invalide`() {
+        val today = lastStart.plusDays(3)
+        val invalid = PartnerSnapshot(
+            partnerName = "Futur",
+            sharedAt = today.plusDays(10),
+            periods = emptyList(),
+            mode = PartnerMode.CYCLE,
+        )
+        val valid = PartnerSnapshot(
+            partnerName = "Camille",
+            sharedAt = today,
+            periods = emptyList(),
+            mode = PartnerMode.PAUSED,
+        )
+        val state = AppState.compute(
+            logs = emptyList(),
+            settings = adult.copy(followedPartners = listOf(invalid, valid)),
+            today = today,
+        )
+        assertEquals(1, state.followedPartnerCycles.size)
+        assertEquals("Camille", state.followedPartnerCycles.first().first.partnerName)
+        assertEquals(1, state.rawPartnerIndex(0))
     }
 }

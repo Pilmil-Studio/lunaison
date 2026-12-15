@@ -58,6 +58,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import fr.lunaison.core.cycle.ReminderPlanner
+import kotlinx.coroutines.CancellationException
 import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
@@ -205,21 +206,26 @@ private fun LunaisonScreens(
     val scope = rememberCoroutineScope()
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
     val unlocked = unlockedGeneration == lockGeneration
+    val platformContext = rememberPlatformContext()
+    var openingDecoy by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val pinActive = mainSettings?.pinHash != null
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                lockGeneration++
-                releaseDecoy(scope)
+            when (event) {
+                Lifecycle.Event.ON_STOP -> if (shouldLockOnStop(platformContext)) {
+                    lockGeneration++
+                    releaseDecoy(scope)
+                }
+                Lifecycle.Event.ON_RESUME -> onActivityResumed(platformContext)
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val platformContext = rememberPlatformContext()
     val currentMainSettings = mainSettings
     // Une fois l'accueil passé (restauration faite ou « Commencer »), le message sur une base mise de côté n'a plus lieu d'être.
     LaunchedEffect(currentMainSettings?.onboarded) {
@@ -243,12 +249,25 @@ private fun LunaisonScreens(
                         unlockedGeneration = lockGeneration
                     }
                     // Le leurre ouvre l'appli sur des données factices en mémoire : jamais les vraies données.
-                    AppSettings.PinMatchResult.DECOY -> scope.launch {
-                        val session = runCatching { profiles.openDecoy(LocalDate.now(), currentMainSettings) }.getOrNull()
-                        if (session != null) {
-                            releaseDecoy(scope)
-                            decoyState = DecoyState(lockGeneration, session)
-                            unlockedGeneration = lockGeneration
+                    AppSettings.PinMatchResult.DECOY -> {
+                        if (openingDecoy) return@PinUnlockScreen
+                        openingDecoy = true
+                        val attemptGeneration = lockGeneration
+                        scope.launch {
+                            try {
+                                val session = runCatchingCancellable {
+                                    profiles.openDecoy(LocalDate.now(), currentMainSettings)
+                                }.getOrNull() ?: return@launch
+                                if (attemptGeneration != lockGeneration) {
+                                    runCatchingCancellable { session.close() }
+                                    return@launch
+                                }
+                                releaseDecoy(scope)
+                                decoyState = DecoyState(attemptGeneration, session)
+                                unlockedGeneration = attemptGeneration
+                            } finally {
+                                openingDecoy = false
+                            }
                         }
                     }
                     // Même effacement que « Tout effacer » des réglages, tous profils compris : l'appli redevient neuve.
@@ -386,6 +405,7 @@ private fun ProfileContent(
         actions,
         versionName,
         onReplayWelcome = { replayWelcome = true },
+        onUnlocked = onUnlocked,
         link = link ?: localLink,
         onLinkHandled = {
             localLink = null
@@ -491,7 +511,7 @@ class RepositoryActions(
 
     override fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit) {
         scope.launch {
-            val id = runCatching { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
+            val id = runCatchingCancellable { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
             if (id == null) onRefused() else profiles.switchTo(id)
         }
     }
@@ -517,15 +537,15 @@ private class DecoyActions(
 
     // Une écriture qui arrive après la fermeture de la base en mémoire est ignorée, sans interrompre l'appli.
     override fun save(log: DayLog) {
-        scope.launch { runCatching { repository.save(log) } }
+        scope.launch { runCatchingCancellable { repository.save(log) } }
     }
 
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        scope.launch { runCatching { repository.updateSettings(transform) } }
+        scope.launch { runCatchingCancellable { repository.updateSettings(transform) } }
     }
 
     override fun eraseAll() {
-        scope.launch { runCatching { repository.eraseAll() } }
+        scope.launch { runCatchingCancellable { repository.eraseAll() } }
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
@@ -538,12 +558,22 @@ private class DecoyActions(
     override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 }
 
+private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
 @Composable
 private fun MainScaffold(
     state: AppState,
     actions: Actions,
     versionName: String,
     onReplayWelcome: () -> Unit,
+    onUnlocked: () -> Unit,
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
@@ -563,6 +593,7 @@ private fun MainScaffold(
         onLinkHandled()
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
+    val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -645,6 +676,7 @@ private fun MainScaffold(
                     versionName = versionName,
                     onArticle = openArticle,
                     onReplayWelcome = onReplayWelcome,
+                    onUnlocked = onUnlocked,
                 )
             }
             composable(
@@ -659,8 +691,9 @@ private fun MainScaffold(
                     onSave = { log ->
                         actions.save(log)
                         navController.popBackStack()
-                        // Confirmation discrète : la saisie est bien prise en compte.
-                        scope.launch { snackbar.showSnackbar(savedMessage) }
+                        // Confirmation discrète : la saisie ou l'effacement est bien pris en compte.
+                        val msg = if (log.isEmpty) clearedMessage else savedMessage
+                        scope.launch { snackbar.showSnackbar(msg) }
                     },
                     onBack = { navController.popBackStack() },
                     onPersist = { log -> actions.save(log) },

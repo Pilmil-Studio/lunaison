@@ -297,7 +297,21 @@ internal class DatabaseEncryptor(
     private fun open(main: DatabaseFileKind): PreparedDatabase {
         if (main == DatabaseFileKind.ENCRYPTED) {
             // Une erreur passagère du Keystore remonte : mieux vaut ne pas démarrer que perdre la base.
-            keys.existing()?.let { return PreparedDatabase.Encrypted(it) }
+            val existing = keys.existing()
+            if (existing != null) {
+                val passphrase = sqlCipherRawKey(existing)
+                val readable = try {
+                    runCatching { engine.inspectEncrypted(files.main, passphrase) }.isSuccess
+                } finally {
+                    passphrase.fill(0)
+                }
+                if (readable) return PreparedDatabase.Encrypted(existing)
+                existing.fill(0)
+                val moved = files.quarantineMain()
+                log("Base chiffrée illisible avec la clé actuelle : mise de côté (${moved.name})")
+                runCatching { files.markKeyLost() }
+                return PreparedDatabase.Encrypted(keys.create())
+            }
             val moved = files.quarantineMain()
             log("Clé de la base introuvable : base illisible mise de côté (${moved.name})")
             // Sans effet sur la suite si le repère ne s'écrit pas : l'appli démarre de toute façon sur une base neuve.

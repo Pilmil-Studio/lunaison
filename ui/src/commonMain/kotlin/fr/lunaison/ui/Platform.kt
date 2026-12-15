@@ -222,3 +222,9 @@ expect fun rememberPinThrottleStore(): PinThrottleStore
 
 /** Horloge monotone en millisecondes (Android : `SystemClock.elapsedRealtime()`). */
 expect fun currentElapsedRealtimeMs(): Long
+
+/** Indique si l'arrêt de l'écran (`ON_STOP`) doit verrouiller l'appli (faux sur rotation ou sélecteur système). */
+expect fun shouldLockOnStop(context: PlatformContext): Boolean
+
+/** Réinitialise l'exemption temporaire de verrouillage lorsque l'écran redevient actif (`ON_RESUME`). */
+expect fun onActivityResumed(context: PlatformContext)

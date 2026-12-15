@@ -671,6 +671,10 @@ actual fun scheduleProtectionReminder(context: PlatformContext, afterHours: Int?
 actual fun currentElapsedRealtimeMs(): Long =
     (platform.Foundation.NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
 
+actual fun shouldLockOnStop(context: PlatformContext): Boolean = true
+
+actual fun onActivityResumed(context: PlatformContext) = Unit
+
 @Composable
 actual fun rememberPinThrottleStore(): PinThrottleStore = remember {
     val defaults = platform.Foundation.NSUserDefaults.standardUserDefaults

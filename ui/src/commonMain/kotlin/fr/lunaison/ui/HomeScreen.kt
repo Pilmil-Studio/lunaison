@@ -25,6 +25,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import fr.lunaison.ui.backup.AutoBackupStatus
 import fr.lunaison.ui.backup.BackupProblemCard
 import fr.lunaison.ui.backup.BackupReminder
 import fr.lunaison.ui.backup.BackupReminderCard
@@ -264,8 +265,9 @@ fun HomeScreen(
                     showPartnerScanner = false
                     actions.updateSettings { s ->
                         val updated = s.followedPartners.toMutableList()
-                        if (targetIdx != null && targetIdx in updated.indices) {
-                            updated[targetIdx] = scanned
+                        val rawIdx = targetIdx?.let { state.rawPartnerIndex(it) }
+                        if (rawIdx != null && rawIdx in updated.indices) {
+                            updated[rawIdx] = scanned
                         } else {
                             updated.add(scanned)
                         }
@@ -289,8 +291,9 @@ fun HomeScreen(
                     showPartnerScanner = true
                 },
                 onRemove = {
+                    val rawIdx = state.rawPartnerIndex(effectivePartnerIndex)
                     actions.updateSettings { s ->
-                        s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != effectivePartnerIndex })
+                        s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != rawIdx })
                     }
                     selectedProfileIndex = -1
                 },
@@ -456,7 +459,7 @@ fun HomeScreen(
             }
 
             // Étage 3 : UNE seule carte contextuelle à la fois, choisie par pickContextCard (priorité et masquages).
-            val backupStatus = rememberAutoBackupStatus()
+            val backupStatus = if (actions.isDecoy) AutoBackupStatus.Unavailable else rememberAutoBackupStatus()
             var backupSnoozed by rememberSaveable { mutableStateOf(false) }
             val loggedDays = remember(state.logs) { state.logs.count { !it.isEmpty } }
             val contextCard = pickContextCard(

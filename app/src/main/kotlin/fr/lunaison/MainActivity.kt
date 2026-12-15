@@ -9,11 +9,21 @@ import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.lunaison.core.data.ProfileManager
+import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.ui.LunaisonApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** FragmentActivity plutôt que ComponentActivity : la demande d'empreinte du système en a besoin. */
 class MainActivity : FragmentActivity() {
@@ -28,12 +38,20 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
         val app = application as LunaisonApplication
-        val profiles = app.profiles
-        // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
-        val repository = profiles.main
         val biometric = AndroidBiometricUnlock(this)
         setContent {
-            val settings by repository.settings.collectAsStateWithLifecycle(initialValue = null)
+            // Ouverture de la base chiffrée (Keystore + SQLCipher) hors du fil principal pour éviter tout ANR.
+            val profiles by produceState<ProfileManager?>(initialValue = null, app) {
+                value = withContext(Dispatchers.IO) { app.profiles }
+            }
+            val currentProfiles = profiles
+            if (currentProfiles == null) {
+                val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
+                Box(Modifier.fillMaxSize().background(color))
+                return@setContent
+            }
+            // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
+            val settings by currentProfiles.main.settings.collectAsStateWithLifecycle(initialValue = null)
             val loaded = settings != null
             val hasPin = settings?.pinHash != null
             LaunchedEffect(loaded, hasPin) {
@@ -47,7 +65,7 @@ class MainActivity : FragmentActivity() {
             // Tant que les réglages sont inconnus, LunaisonApp n'affiche qu'un voile uni : la palette de repli ne se voit pas.
             LunaisonTheme(palette = settings?.themePalette?.name ?: "PLUM") {
                 LunaisonApp(
-                    profiles,
+                    currentProfiles,
                     settings,
                     BuildConfig.VERSION_NAME,
                     link = pendingLink,

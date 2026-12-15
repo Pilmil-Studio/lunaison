@@ -21,6 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import fr.lunaison.core.model.of
+import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
 
@@ -148,6 +149,24 @@ class CycleAnalyzerTest {
         val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(58)))
         assertTrue(state.inPeriod)
         assertEquals(Phase.MENSTRUAL, state.phase)
+    }
+
+    @Test
+    fun `la frise des 7 prochains jours passe en phase folliculaire apres les regles probables`() {
+        val logs = period(0, 3) + period(28, 3) + period(56, 3)
+        // Prochaines règles prévues à J84 pour 3 jours (J84..J86) ; à J82, J+5..J+7 (J87..J89) sont après les règles.
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(82)))
+        val forecasts = state.upcomingDayForecasts(7)
+        val afterLikely = forecasts.filter { !it.inLikelyPeriod && !it.date.isBefore(state.next.start) }
+        assertTrue(afterLikely.isNotEmpty())
+        assertTrue(afterLikely.all { it.phase == Phase.FOLLICULAR })
+    }
+
+    @Test
+    fun `la duree habituelle des regles calculee depuis l historique est bornee a 10 jours`() {
+        val logs = period(0, 18) + period(28, 3)
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(40)))
+        assertTrue(state.stats.periodLength <= 10)
     }
 }
 

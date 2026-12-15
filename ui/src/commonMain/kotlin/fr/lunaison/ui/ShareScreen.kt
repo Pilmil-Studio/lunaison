@@ -21,6 +21,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -245,7 +246,10 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
     val context = rememberPlatformContext()
     val suggestions = remember(state.predictedCycle) { ShareMessages.suggestions(state.predictedCycle) }
     var kind by rememberSaveable { mutableStateOf(suggestions.first()) }
-    var text by rememberSaveable(kind) { mutableStateOf(ShareMessages.text(kind, state.predictedCycle)) }
+    LaunchedEffect(suggestions) {
+        if (kind !in suggestions) kind = suggestions.first()
+    }
+    var text by rememberSaveable(kind, state.predictedCycle) { mutableStateOf(ShareMessages.text(kind, state.predictedCycle)) }
     // Tendance seulement, jamais un jour précis : la phrase est générique et facultative (décochée par défaut).
     val painTendency = remember(state.logs, state.cycle, state.today) {
         (state.cycle as? CycleState.Known)?.let { PainTendency.compute(state.logs, it.periods, state.today) }
@@ -447,9 +451,22 @@ private fun CalendarShareSection(
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        var shareName by rememberSaveable { mutableStateOf(state.settings.myShareName) }
+        var lastSentShareName by remember { mutableStateOf(state.settings.myShareName) }
+        LaunchedEffect(state.settings.myShareName) {
+            if (state.settings.myShareName != lastSentShareName) {
+                shareName = state.settings.myShareName
+                lastSentShareName = state.settings.myShareName
+            }
+        }
         OutlinedTextField(
-            value = state.settings.myShareName,
-            onValueChange = { name -> actions.updateSettings { it.copy(myShareName = name.take(30)) } },
+            value = shareName,
+            onValueChange = { name ->
+                val trimmed = name.take(30)
+                shareName = trimmed
+                lastSentShareName = trimmed
+                actions.updateSettings { it.copy(myShareName = trimmed) }
+            },
             label = { Text(tr("Mon prénom (affiché chez mon ou ma partenaire)", "My first name (shown to my partner)", pl = "Moje imię (wyświetlane u partnera lub partnerki)", uk = "Моє ім'я (відображається у мого партнера чи партнерки)", es = "Mi nombre (se muestra a mi pareja)", de = "Mein Vorname (wird meiner Partnerin oder meinem Partner angezeigt)")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -667,16 +684,16 @@ private fun ReceiveCodeSection(
     onArticle: (String) -> Unit,
 ) {
     var showScanner by rememberSaveable { mutableStateOf(false) }
-    val followed = state.settings.followedPartner
-    // Le cycle recalculé est absent en plage seule, pause ou grossesse : la carte a alors son propre affichage.
     val followedEntry = state.followedPartnerCycles.firstOrNull()
-    if (followed != null && followedEntry != null) {
+    val rawIdx = if (followedEntry != null) state.rawPartnerIndex(0) else null
+    val followed = rawIdx?.let { state.settings.followedPartners.getOrNull(it) } ?: followedEntry?.first
+    if (followed != null && followedEntry != null && rawIdx != null) {
         PartnerSnapshotCard(
             snapshot = followed,
             cycle = followedEntry.second,
             today = state.today,
             onRescan = { showScanner = true },
-            onRemove = { actions.updateSettings { s -> s.copy(followedPartners = s.followedPartners.drop(1)) } },
+            onRemove = { actions.updateSettings { s -> s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != rawIdx }) } },
             showFertilityWindow = state.settings.isAdult,
             onArticle = onArticle,
         )

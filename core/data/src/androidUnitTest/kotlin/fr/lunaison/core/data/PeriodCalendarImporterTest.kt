@@ -360,4 +360,30 @@ class PeriodCalendarImporterLimitsTest {
             PeriodCalendarImporter.extractZip(zipOf("x".toByteArray(), deflate = true, rawData = garbage))
         }
     }
+
+    @Test
+    fun truncatedZipHeaderThrowsCorruptArchiveException() {
+        // En-tête local ZIP annonçant fnlen=200 mais le buffer s'arrête à 32 octets.
+        val truncated = ByteArray(32)
+        truncated[0] = 0x50
+        truncated[1] = 0x4B
+        truncated[2] = 0x03
+        truncated[3] = 0x04
+        truncated[26] = 200.toByte()
+        assertFailsWith<CorruptArchiveException> {
+            PeriodCalendarImporter.extractZip(truncated)
+        }
+    }
+
+    @Test
+    fun deeplyNestedJsonAndAbnormalSpanDoNotCrashOrOom() {
+        val nested = "[".repeat(64) + "]".repeat(64)
+        assertFailsWith<IllegalStateException> {
+            PeriodCalendarImporter.importFromTexts(nested)
+        }
+        val hugeSpanCycles = """{"cycleList":[{"cycleStartDate":19000101,"cycleEndDate":29991231},null,42]}"""
+        val dayEntries = """{"entryList":[{"entrydatekey":20260301,"flow":2},"invalide"]}"""
+        val res = PeriodCalendarImporter.importFromTexts(dayEntries, cyclesJson = hugeSpanCycles)
+        assertEquals(1, res.dayLogs.size)
+    }
 }

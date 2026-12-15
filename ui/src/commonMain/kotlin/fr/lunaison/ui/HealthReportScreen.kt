@@ -90,7 +90,7 @@ fun HealthReportScreen(
             ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
     }
     val paused = state.settings.pausePredictions
-    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding) {
+    val report = remember(state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding, state.today, state.alerts) {
         cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup) }?.let { base ->
             when {
                 pregnancy != null -> base.copy(

@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +120,7 @@ actual fun ImportDialogs(
         if (uri != null) {
             scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }.getOrNull()
                 }
                 when {
                     bytes == null || bytes.isEmpty() ->
@@ -145,7 +146,7 @@ actual fun ImportDialogs(
             when {
                 status != HealthAvailability.AVAILABLE -> importResult(healthAvailabilityMessage(status))
                 health.hasPermission() -> readHealth()
-                else -> healthPermissions.launch(HealthConnectSource.REQUESTED_PERMISSIONS)
+                else -> healthPermissions.launchBypassingPin(HealthConnectSource.REQUESTED_PERMISSIONS)
             }
         }
     }
@@ -155,7 +156,7 @@ actual fun ImportDialogs(
             scope.launch {
                 try {
                     val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() }
                     }
                     if (bytes == null || bytes.isEmpty()) {
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))
@@ -209,7 +210,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            importer.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
+                            importer.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -260,7 +261,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            clueImporter.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
+                            clueImporter.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -284,7 +285,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            importer.launch(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
+                            importer.launchBypassingPin(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -331,7 +332,11 @@ actual fun ImportDialogs(
         )
     }
 
-    if (showPasswordDialog) {
+    LaunchedEffect(showPasswordDialog, pendingZipBytes) {
+        if (showPasswordDialog && pendingZipBytes == null) showPasswordDialog = false
+    }
+
+    if (showPasswordDialog && pendingZipBytes != null) {
         AlertDialog(
             onDismissRequest = {
                 showPasswordDialog = false

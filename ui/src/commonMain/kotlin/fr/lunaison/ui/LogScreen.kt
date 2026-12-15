@@ -85,17 +85,27 @@ fun LogScreen(
     /** Modifie les réglages (choix des sections à noter). */
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit = {},
 ) {
-    var date by remember { mutableStateOf(initialDate) }
+    var dateIso by rememberSaveable(initialDate) { mutableStateOf(initialDate.toString()) }
+    LaunchedEffect(initialDate) { dateIso = initialDate.toString() }
+    val date = remember(dateIso) { LocalDate.parse(dateIso) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     val savedLog = state.logFor(date)
+    // Cache bref des saisies juste persistées en changeant de jour, le temps que Room ré-émette le flux.
+    val recentPersisted = remember { mutableMapOf<LocalDate, DayLog>() }
+    val effectiveSaved = recentPersisted[date]?.also { if (it == savedLog) recentPersisted.remove(date) } ?: savedLog
     // Le brouillon repart de ce qui est enregistré à chaque changement de jour.
     var draft by remember(date) {
-        val saved = state.logFor(date)
-        mutableStateOf(if (periodStart && date == initialDate && saved.flow?.isBleeding != true) saved.copy(flow = Flow.MEDIUM) else saved)
+        mutableStateOf(
+            if (periodStart && date == initialDate && effectiveSaved.flow?.isBleeding != true) {
+                effectiveSaved.copy(flow = Flow.MEDIUM)
+            } else {
+                effectiveSaved
+            },
+        )
     }
 
     // Modifications non enregistrées : on demande avant de les perdre (retour ou changement de jour).
-    val dirty = draft != savedLog
+    val dirty = draft != effectiveSaved
     var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun leave(then: () -> Unit) {
         if (dirty) pendingLeave = then else then()
@@ -128,7 +138,7 @@ fun LogScreen(
             Modifier.fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerLow),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { leave { date = date.minusDays(1) } }) {
+            IconButton(onClick = { leave { dateIso = date.minusDays(1).toString() } }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Jour précédent", "Previous day", pl = "Poprzedni dzień", uk = "Попередній день", es = "Día anterior", de = "Vorheriger Tag"))
             }
             Text(
@@ -137,7 +147,7 @@ fun LogScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { leave { date = date.plusDays(1) } }, enabled = date.isBefore(state.today)) {
+            IconButton(onClick = { leave { dateIso = date.plusDays(1).toString() } }, enabled = date.isBefore(state.today)) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Jour suivant", "Next day", pl = "Następny dzień", uk = "Наступний день", es = "Día siguiente", de = "Nächster Tag"))
             }
         }
@@ -378,6 +388,7 @@ fun LogScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingLeave = null
+                    recentPersisted[date] = draft
                     onPersist(draft)
                     then()
                 }) { Text(tr("Enregistrer", "Save", pl = "Zapisz", uk = "Зберегти", es = "Guardar", de = "Speichern")) }
@@ -422,8 +433,8 @@ fun LogScreen(
                 TextButton(
                     onClick = {
                         confirmClear = false
+                        recentPersisted.remove(date)
                         onSave(DayLog(date))
-                        onBack()
                     },
                 ) {
                     Text(
@@ -473,6 +484,7 @@ private fun WeightLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> Unit)
                 what = tr("le poids", "weight", pl = "wagę", uk = "вагу", es = "el peso", de = "das Gewicht"),
             )
             DecimalField(
+                dayKey = draft.date.toString(),
                 value = w,
                 min = 30f,
                 max = 250f,
@@ -514,6 +526,7 @@ private fun TemperatureLog(state: AppState, draft: DayLog, onDraft: (DayLog) -> 
                 what = tr("la température", "temperature", pl = "temperaturę", uk = "температуру", es = "la temperatura", de = "die Temperatur"),
             )
             DecimalField(
+                dayKey = draft.date.toString(),
                 value = temp,
                 min = 35.5f,
                 max = 38.5f,
@@ -574,10 +587,10 @@ internal fun parseDecimalInRange(text: String, min: Float, max: Float): Float? =
 
 /** Saisie décimale directe, avec validation de plage ; les boutons − et + restent pour l'ajustement fin. */
 @Composable
-private fun DecimalField(value: Float, min: Float, max: Float, label: String, onValue: (Float) -> Unit) {
-    var text by remember { mutableStateOf(ReportText.decimal(value.toDouble())) }
+private fun DecimalField(dayKey: String, value: Float, min: Float, max: Float, label: String, onValue: (Float) -> Unit) {
+    var text by remember(dayKey) { mutableStateOf(ReportText.decimal(value.toDouble())) }
     // Un changement venu des boutons − et + remplace le texte ; la frappe en cours n'est pas écrasée.
-    LaunchedEffect(value) {
+    LaunchedEffect(dayKey, value) {
         if (parseDecimalInRange(text, min, max) != value) text = ReportText.decimal(value.toDouble())
     }
     val parsed = parseDecimalInRange(text, min, max)

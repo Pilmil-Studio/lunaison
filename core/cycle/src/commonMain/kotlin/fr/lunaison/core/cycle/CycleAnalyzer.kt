@@ -174,7 +174,8 @@ sealed interface CycleState {
             val targetPhase = when {
                 inLikelyPeriod -> Phase.MENSTRUAL
                 daysLate > 0 -> Phase.LATE
-                !targetDate.isBefore(next.start) -> Phase.MENSTRUAL
+                !targetDate.isBefore(next.start) ->
+                    CycleAnalyzer.phaseAround(targetDate, next.start.plusDays((stats.cycleLength - lutealDays).toLong()))
                 else -> phaseAt(targetDate)
             }
             UpcomingDayForecast(
@@ -215,7 +216,7 @@ object CycleAnalyzer {
         val lastPeriod = periods.lastOrNull()?.takeIf { it.start == lastStart }
         // Les règles en cours ne comptent pas dans la durée habituelle : elles ne sont pas finies.
         val finished = periods.filter { it !== lastPeriod || daysBetween(it.end, today) > 1 }
-        val periodLength = finished.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }.takeIf { it.isNotEmpty() }?.let(::median)
+        val periodLength = finished.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }.takeIf { it.isNotEmpty() }?.let(::median)?.coerceIn(1, 10)
             ?: baseline?.usualPeriodLength?.coerceIn(1, 10)
             ?: CycleConfig.DEFAULT_PERIOD_LENGTH
 
