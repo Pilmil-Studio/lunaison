@@ -68,7 +68,7 @@ jobs:
   emulator:
     name: Émulateur arm64-v8a (API 34)
     needs: build-release
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/download-artifact@v4
