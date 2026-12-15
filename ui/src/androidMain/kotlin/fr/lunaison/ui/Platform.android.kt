@@ -52,8 +52,27 @@ import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
+
+internal const val MAX_IMPORT_BYTES = 16 * 1024 * 1024
+
+internal fun InputStream.readBytesLimited(maxBytes: Int = MAX_IMPORT_BYTES): ByteArray {
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        if (total > maxBytes) throw IOException("File exceeds $maxBytes bytes limit")
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
+}
 
 actual typealias PlatformContext = Context
 
@@ -213,14 +232,45 @@ actual fun rememberFileExporter(mimeType: String, content: suspend () -> String)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = produce()
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                val ok = try {
+                    val text = produce()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } != null
+                    }
+                } catch (_: Exception) {
+                    false
+                }
+                if (!ok) {
+                    showToast(
+                        context,
+                        tr(
+                            "Impossible d'enregistrer le fichier.",
+                            "Could not save the file.",
+                            pl = "Nie udało się zapisać pliku.",
+                            uk = "Не вдалося зберегти файл.",
+                            es = "No se pudo guardar el archivo.",
+                            de = "Datei konnte nicht gespeichert werden.",
+                        ),
+                    )
                 }
             }
         }
     }
-    return { fileName -> launcher.launchBypassingPin(fileName) }
+    return { fileName ->
+        launcher.launchBypassingPin(fileName) {
+            showToast(
+                context,
+                tr(
+                    "Aucun sélecteur de fichiers disponible.",
+                    "No file picker available.",
+                    pl = "Brak dostępnego selektora plików.",
+                    uk = "Немає доступного вибору файлів.",
+                    es = "No hay selector de archivos disponible.",
+                    de = "Keine Dateiauswahl verfügbar.",
+                ),
+            )
+        }
+    }
 }
 
 actual val encryptedBackupAvailable: Boolean = true
@@ -263,6 +313,12 @@ actual fun EncryptedBackupButton(
                 } finally {
                     pwd.fill('\u0000')
                 }
+            }
+        } else {
+            pwd?.fill('\u0000')
+            if (uri != null) {
+                runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                notify(tr("Sauvegarde annulée : veuillez réessayer.", "Backup cancelled: please try again.", pl = "Kopia anulowana: spróbuj ponownie.", uk = "Резервне копіювання скасовано: спробуйте ще раз.", es = "Copia cancelada: inténtalo de nuevo.", de = "Sicherung abgebrochen: Bitte erneut versuchen."))
             }
         }
     }
@@ -374,7 +430,7 @@ actual fun RestoreBackupButton(
         if (uri != null) {
             scope.launch {
                 val bytes = try {
-                    withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+                    withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }
                 } catch (e: Exception) {
                     null
                 }
@@ -547,20 +603,30 @@ actual fun RestoreBackupButton(
 @Composable
 actual fun rememberContactPicker(onPicked: (name: String, phone: String) -> Unit): (() -> Unit)? {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val picked by rememberUpdatedState(onPicked)
     // Le sélecteur de contacts du système ne donne accès qu'au contact choisi : aucune autorisation n'est nécessaire.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-        context.contentResolver.query(
-            uri,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                picked(cursor.getString(0).orEmpty().substringBefore(" "), cursor.getString(1).orEmpty())
+        scope.launch {
+            val contact = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.query(
+                        uri,
+                        arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            cursor.getString(0).orEmpty().substringBefore(" ") to cursor.getString(1).orEmpty()
+                        } else {
+                            null
+                        }
+                    }
+                }.getOrNull()
             }
+            if (contact != null) picked(contact.first, contact.second)
         }
     }
     return {
@@ -625,6 +691,9 @@ actual fun rememberHealthReportPdfSaver(
                 }
                 done(success)
             }
+        } else if (uri != null) {
+            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            done(false)
         }
     }
     return { report, medicationLabel, logs, sections, profileName ->

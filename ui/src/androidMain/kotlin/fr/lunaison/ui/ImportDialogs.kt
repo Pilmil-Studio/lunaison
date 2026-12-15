@@ -119,7 +119,7 @@ actual fun ImportDialogs(
         if (uri != null) {
             scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }.getOrNull()
                 }
                 when {
                     bytes == null || bytes.isEmpty() ->
@@ -155,7 +155,7 @@ actual fun ImportDialogs(
             scope.launch {
                 try {
                     val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() }
                     }
                     if (bytes == null || bytes.isEmpty()) {
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))
@@ -331,7 +331,11 @@ actual fun ImportDialogs(
         )
     }
 
-    if (showPasswordDialog) {
+    LaunchedEffect(showPasswordDialog, pendingZipBytes) {
+        if (showPasswordDialog && pendingZipBytes == null) showPasswordDialog = false
+    }
+
+    if (showPasswordDialog && pendingZipBytes != null) {
         AlertDialog(
             onDismissRequest = {
                 showPasswordDialog = false
