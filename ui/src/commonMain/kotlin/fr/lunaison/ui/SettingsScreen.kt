@@ -90,6 +90,7 @@ fun SettingsScreen(
     versionName: String,
     onArticle: (String) -> Unit,
     onReplayWelcome: () -> Unit = {},
+    onUnlocked: () -> Unit = {},
 ) {
     val context = rememberPlatformContext()
     val settings = state.settings
@@ -798,6 +799,7 @@ fun SettingsScreen(
         PinSetupDialog(
             onSavePin = { pin ->
                 showPinSetup = false
+                onUnlocked()
                 actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showPinSetup = false },

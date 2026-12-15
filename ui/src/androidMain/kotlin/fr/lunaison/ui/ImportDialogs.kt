@@ -145,7 +145,7 @@ actual fun ImportDialogs(
             when {
                 status != HealthAvailability.AVAILABLE -> importResult(healthAvailabilityMessage(status))
                 health.hasPermission() -> readHealth()
-                else -> healthPermissions.launch(HealthConnectSource.REQUESTED_PERMISSIONS)
+                else -> healthPermissions.launchBypassingPin(HealthConnectSource.REQUESTED_PERMISSIONS)
             }
         }
     }
@@ -209,7 +209,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            importer.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
+                            importer.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -260,7 +260,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            clueImporter.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
+                            clueImporter.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -284,7 +284,7 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
-                            importer.launch(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
+                            importer.launchBypassingPin(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

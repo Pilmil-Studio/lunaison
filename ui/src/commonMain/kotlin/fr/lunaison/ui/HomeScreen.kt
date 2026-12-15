@@ -25,6 +25,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import fr.lunaison.ui.backup.AutoBackupStatus
 import fr.lunaison.ui.backup.BackupProblemCard
 import fr.lunaison.ui.backup.BackupReminder
 import fr.lunaison.ui.backup.BackupReminderCard
@@ -456,7 +457,7 @@ fun HomeScreen(
             }
 
             // Étage 3 : UNE seule carte contextuelle à la fois, choisie par pickContextCard (priorité et masquages).
-            val backupStatus = rememberAutoBackupStatus()
+            val backupStatus = if (actions.isDecoy) AutoBackupStatus.Unavailable else rememberAutoBackupStatus()
             var backupSnoozed by rememberSaveable { mutableStateOf(false) }
             val loggedDays = remember(state.logs) { state.logs.count { !it.isEmpty } }
             val contextCard = pickContextCard(

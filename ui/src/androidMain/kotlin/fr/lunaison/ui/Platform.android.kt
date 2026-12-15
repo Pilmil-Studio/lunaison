@@ -1,10 +1,12 @@
 package fr.lunaison.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -51,8 +53,53 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 actual typealias PlatformContext = Context
+
+/**
+ * Suspend temporairement le verrouillage PIN sur `ON_STOP` lorsqu'une activité système
+ * (sélecteur de fichiers, contacts, demande d'autorisation) est ouverte par l'appli elle-même.
+ */
+internal object PinLockBypass {
+    private val suppressNextStop = AtomicBoolean(false)
+
+    fun arm() {
+        suppressNextStop.set(true)
+    }
+
+    fun consume(): Boolean = suppressNextStop.getAndSet(false)
+
+    fun clear() {
+        suppressNextStop.set(false)
+    }
+}
+
+internal inline fun <I> androidx.activity.result.ActivityResultLauncher<I>.launchBypassingPin(
+    input: I,
+    onUnavailable: () -> Unit = {},
+) {
+    PinLockBypass.arm()
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        PinLockBypass.clear()
+        onUnavailable()
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+actual fun shouldLockOnStop(context: PlatformContext): Boolean =
+    context.findActivity()?.isChangingConfigurations != true && !PinLockBypass.consume()
+
+actual fun onActivityResumed(context: PlatformContext) {
+    PinLockBypass.clear()
+}
 
 @Composable
 actual fun rememberPlatformContext(): PlatformContext = LocalContext.current
@@ -117,7 +164,7 @@ actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): N
         allowed = allowed,
         request = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                launcher.launchBypassingPin(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 allowed = notificationsAllowed(context)
                 answered(allowed)
@@ -173,7 +220,7 @@ actual fun rememberFileExporter(mimeType: String, content: suspend () -> String)
             }
         }
     }
-    return { fileName -> launcher.launch(fileName) }
+    return { fileName -> launcher.launchBypassingPin(fileName) }
 }
 
 actual val encryptedBackupAvailable: Boolean = true
@@ -272,7 +319,7 @@ actual fun EncryptedBackupButton(
                         passphrase = ""
                         confirm = ""
                         showDialog = false
-                        launcher.launch(fileName)
+                        launcher.launchBypassingPin(fileName)
                     },
                 ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
             },
@@ -350,7 +397,7 @@ actual fun RestoreBackupButton(
                 close()
                 pendingBytes = preselected
             } else {
-                picker.launch(arrayOf("*/*"))
+                picker.launchBypassingPin(arrayOf("*/*"))
             }
         },
         style = if (primary) LunaButtonStyle.Primary else LunaButtonStyle.Outlined,
@@ -517,11 +564,9 @@ actual fun rememberContactPicker(onPicked: (name: String, phone: String) -> Unit
         }
     }
     return {
-        try {
-            picker.launch(Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE))
-        } catch (_: ActivityNotFoundException) {
-            // Pas de carnet d'adresses : la saisie manuelle reste possible.
-        }
+        picker.launchBypassingPin(
+            Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
+        )
     }
 }
 
@@ -584,9 +629,7 @@ actual fun rememberHealthReportPdfSaver(
     }
     return { report, medicationLabel, logs, sections, profileName ->
         pending = PendingReport(report, medicationLabel, logs, sections, profileName)
-        try {
-            launcher.launch(pdfFileName(profileName))
-        } catch (_: ActivityNotFoundException) {
+        launcher.launchBypassingPin(pdfFileName(profileName)) {
             pending = null
             done(false)
         }
