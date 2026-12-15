@@ -75,7 +75,6 @@ internal fun DemoBanner(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 tr(
@@ -87,9 +86,11 @@ internal fun DemoBanner(
                     de = "Beispieldaten",
                 ),
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.align(Alignment.CenterVertically),
             )
             TextButton(
                 onClick = onExit,
+                modifier = Modifier.align(Alignment.CenterVertically),
                 colors = ButtonDefaults.textButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary,
