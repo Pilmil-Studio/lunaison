@@ -236,7 +236,7 @@ actual fun AutoBackupSettings() {
                 tr("Changer de dossier", "Change folder", pl = "Zmień folder", uk = "Змінити теку", es = "Cambiar la carpeta", de = "Ordner ändern"),
                 onClick = {
                     purpose = FolderPurpose.CHANGE
-                    folderPicker.launch(null)
+                    folderPicker.launchOrNotify(context, null) { message = noPickerMessage() }
                 },
                 style = LunaButtonStyle.Outlined,
                 enabled = !working,
@@ -277,7 +277,7 @@ actual fun AutoBackupSettings() {
                                 tr("Choisir un dossier", "Choose a folder", pl = "Wybierz folder", uk = "Вибрати теку", es = "Elegir una carpeta", de = "Ordner wählen"),
                                 onClick = {
                                     purpose = FolderPurpose.SETUP
-                                    folderPicker.launch(null)
+                                    folderPicker.launchOrNotify(context, null) { message = noPickerMessage() }
                                 },
                                 style = LunaButtonStyle.Outlined,
                             )

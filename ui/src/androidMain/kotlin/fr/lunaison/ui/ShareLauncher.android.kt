@@ -25,14 +25,18 @@ actual object ShareLauncher {
             PartnerChannel.OTHER -> null
         }
         try {
-            context.startActivity(intent ?: Intent.createChooser(plainText(text), null))
+            if (intent != null) context.startActivity(intent) else shareAny(context, text)
         } catch (_: ActivityNotFoundException) {
-            context.startActivity(Intent.createChooser(plainText(text), null))
+            shareAny(context, text)
         }
     }
 
     actual fun shareAny(context: PlatformContext, text: String) {
-        context.startActivity(Intent.createChooser(plainText(text), null))
+        try {
+            context.startActivity(Intent.createChooser(plainText(text), null))
+        } catch (_: ActivityNotFoundException) {
+            // Aucune appli de partage disponible.
+        }
     }
 
     private fun plainText(text: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)

@@ -74,7 +74,9 @@ actual fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState 
 
     LaunchedEffect(Unit) {
         if (!hasCameraPermission) {
-            permissionLauncher.launch(Manifest.permission.CAMERA)
+            permissionLauncher.launchOrNotify(context, Manifest.permission.CAMERA) {
+                hasCameraPermission = false
+            }
         }
     }
 

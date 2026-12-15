@@ -12,6 +12,7 @@ import android.provider.ContactsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +48,7 @@ import fr.lunaison.ui.backup.RestoreReason
 import fr.lunaison.ui.backup.BackupPolicy
 import fr.lunaison.ui.backup.CloudBackupConsent
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,6 +92,29 @@ actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
 
 actual val platformName: String = "Android"
 
+/** Message affiché quand le système n'a aucun sélecteur de fichiers ou d'application compatible. */
+internal fun noPickerMessage(): String = tr(
+    fr = "Aucune application disponible sur cet appareil pour ouvrir le sélecteur.",
+    en = "No app available on this device to open the picker.",
+    pl = "Brak aplikacji na tym urządzeniu do otwarcia wyboru.",
+    uk = "На цьому пристрої немає застосунку для вибору.",
+    es = "No hay ninguna aplicación disponible en este dispositivo para abrir el selector.",
+    de = "Auf diesem Gerät ist keine App zum Öffnen der Auswahl verfügbar.",
+)
+
+/** Lance une demande système sans planter si aucune activité ne sait y répondre. */
+internal inline fun <I> ActivityResultLauncher<I>.launchOrNotify(
+    context: Context,
+    input: I,
+    onUnavailable: () -> Unit = { showToast(context, noPickerMessage()) },
+) {
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        onUnavailable()
+    }
+}
+
 actual fun showToast(context: PlatformContext, message: String) {
     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 }
@@ -117,7 +142,10 @@ actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): N
         allowed = allowed,
         request = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                launcher.launchOrNotify(context, Manifest.permission.POST_NOTIFICATIONS) {
+                    allowed = notificationsAllowed(context)
+                    answered(allowed)
+                }
             } else {
                 allowed = notificationsAllowed(context)
                 answered(allowed)
@@ -166,14 +194,31 @@ actual fun rememberFileExporter(mimeType: String, content: suspend () -> String)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = produce()
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                try {
+                    val text = produce()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                            ?: throw java.io.IOException("Flux d'écriture indisponible")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    showToast(
+                        context,
+                        tr(
+                            "Erreur : ${e.localizedMessage}",
+                            "Error: ${e.localizedMessage}",
+                            pl = "Błąd: ${e.localizedMessage}",
+                            uk = "Помилка: ${e.localizedMessage}",
+                            es = "Error: ${e.localizedMessage}",
+                            de = "Fehler: ${e.localizedMessage}",
+                        ),
+                    )
                 }
             }
         }
     }
-    return { fileName -> launcher.launch(fileName) }
+    return { fileName -> launcher.launchOrNotify(context, fileName) }
 }
 
 actual val encryptedBackupAvailable: Boolean = true
@@ -272,7 +317,11 @@ actual fun EncryptedBackupButton(
                         passphrase = ""
                         confirm = ""
                         showDialog = false
-                        launcher.launch(fileName)
+                        launcher.launchOrNotify(context, fileName) {
+                            pendingPassphrase?.fill('\u0000')
+                            pendingPassphrase = null
+                            notify(noPickerMessage())
+                        }
                     },
                 ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
             },
@@ -350,7 +399,7 @@ actual fun RestoreBackupButton(
                 close()
                 pendingBytes = preselected
             } else {
-                picker.launch(arrayOf("*/*"))
+                picker.launchOrNotify(context, arrayOf("*/*")) { notify(noPickerMessage()) }
             }
         },
         style = if (primary) LunaButtonStyle.Primary else LunaButtonStyle.Outlined,

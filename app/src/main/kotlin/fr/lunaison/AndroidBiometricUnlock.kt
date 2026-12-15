@@ -18,7 +18,7 @@ class AndroidBiometricUnlock(private val activity: FragmentActivity) : Biometric
         get() = BiometricManager.from(activity).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
     override fun authenticate(title: String, cancelLabel: String, onSuccess: () -> Unit) {
-        if (!available || activity.isFinishing) return
+        if (!available || activity.isFinishing || activity.isDestroyed || activity.supportFragmentManager.isStateSaved) return
         val prompt = BiometricPrompt(
             activity,
             ContextCompat.getMainExecutor(activity),
@@ -33,6 +33,6 @@ class AndroidBiometricUnlock(private val activity: FragmentActivity) : Biometric
             .setNegativeButtonText(cancelLabel)
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .build()
-        prompt.authenticate(info)
+        runCatching { prompt.authenticate(info) }
     }
 }
