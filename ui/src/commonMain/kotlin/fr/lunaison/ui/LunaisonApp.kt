@@ -593,6 +593,7 @@ private fun MainScaffold(
         onLinkHandled()
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
+    val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -690,8 +691,9 @@ private fun MainScaffold(
                     onSave = { log ->
                         actions.save(log)
                         navController.popBackStack()
-                        // Confirmation discrète : la saisie est bien prise en compte.
-                        scope.launch { snackbar.showSnackbar(savedMessage) }
+                        // Confirmation discrète : la saisie ou l'effacement est bien pris en compte.
+                        val msg = if (log.isEmpty) clearedMessage else savedMessage
+                        scope.launch { snackbar.showSnackbar(msg) }
                     },
                     onBack = { navController.popBackStack() },
                     onPersist = { log -> actions.save(log) },

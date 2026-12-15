@@ -265,8 +265,9 @@ fun HomeScreen(
                     showPartnerScanner = false
                     actions.updateSettings { s ->
                         val updated = s.followedPartners.toMutableList()
-                        if (targetIdx != null && targetIdx in updated.indices) {
-                            updated[targetIdx] = scanned
+                        val rawIdx = targetIdx?.let { state.rawPartnerIndex(it) }
+                        if (rawIdx != null && rawIdx in updated.indices) {
+                            updated[rawIdx] = scanned
                         } else {
                             updated.add(scanned)
                         }
@@ -290,8 +291,9 @@ fun HomeScreen(
                     showPartnerScanner = true
                 },
                 onRemove = {
+                    val rawIdx = state.rawPartnerIndex(effectivePartnerIndex)
                     actions.updateSettings { s ->
-                        s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != effectivePartnerIndex })
+                        s.copy(followedPartners = s.followedPartners.filterIndexed { i, _ -> i != rawIdx })
                     }
                     selectedProfileIndex = -1
                 },

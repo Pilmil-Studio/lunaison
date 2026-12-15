@@ -42,7 +42,7 @@ fun InsightsScreen(
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
-    val overview = remember(state.logs, cycle) { cycle?.let { CycleInsights.overview(state.logs, it, ageGroup) } }
+    val overview = remember(state.logs, cycle, ageGroup) { cycle?.let { CycleInsights.overview(state.logs, it, ageGroup) } }
     val onsets = remember(state.logs, cycle) { cycle?.let { CycleInsights.onsets(state.logs, it) }.orEmpty() }
     val duringPeriod = remember(state.logs, cycle) { cycle?.let { PhasePatterns.compute(state.logs, it, Phase.MENSTRUAL) } }
     val phasePatterns = remember(state.logs, cycle) { cycle?.let { CycleInsights.allPhasePatterns(state.logs, it) }.orEmpty() }
