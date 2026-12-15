@@ -93,11 +93,11 @@ fun Muted(text: String, modifier: Modifier = Modifier) {
 
 object Links {
     val PRIVACY: String
-        get() = tr("https://pilmil-studio.github.io/lunaison/confidentialite.html", "https://pilmil-studio.github.io/lunaison/en/privacy.html")
-    const val SOURCES = "https://pilmil-studio.github.io/lunaison/references.html"
+        get() = tr("https://lunaison.pilmil.org/confidentialite.html", "https://lunaison.pilmil.org/en/privacy.html")
+    const val SOURCES = "https://lunaison.pilmil.org/references.html"
 
     /** Ancre de la fiche sur la page des sources, au format de documentation/sources.md. */
     fun sourcesOf(articleId: String) = "$SOURCES#fiche-$articleId"
     const val SOURCE = "https://github.com/Pilmil-Studio/lunaison"
-    const val CONTACT = "mailto:pilmil.studio@proton.me"
+    const val CONTACT = "mailto:contact@pilmil.org"
 }
