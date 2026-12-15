@@ -167,6 +167,12 @@ interface LunaisonDao : ProfileDao {
     @Query("DELETE FROM settings")
     suspend fun deleteSettings()
 
+    @Transaction
+    suspend fun eraseAll() {
+        deleteLogs()
+        deleteSettings()
+    }
+
     /** Remplace tout le contenu de la base en une seule transaction : tout est remplacé, ou rien. */
     @Transaction
     suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?, profiles: List<ProfileEntity>? = null) {
