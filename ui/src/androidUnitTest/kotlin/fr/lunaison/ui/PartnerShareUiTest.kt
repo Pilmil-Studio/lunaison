@@ -79,16 +79,15 @@ class PartnerShareUiTest {
         val today = lastStart.plusDays(3)
         val invalid = PartnerSnapshot(
             partnerName = "Futur",
+            sharedAt = today.plusDays(10),
+            periods = emptyList(),
             mode = PartnerMode.CYCLE,
-            lastPeriodStart = today.plusDays(10),
-            cycleLength = 28,
-            periodLength = 5,
-            generatedOn = today,
         )
         val valid = PartnerSnapshot(
             partnerName = "Camille",
+            sharedAt = today,
+            periods = emptyList(),
             mode = PartnerMode.PAUSED,
-            generatedOn = today,
         )
         val state = AppState.compute(
             logs = emptyList(),
