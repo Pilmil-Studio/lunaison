@@ -44,9 +44,9 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
-            // Le moteur de chiffrement SQLCipher pèse 4 à 7 Mo par architecture. Les téléphones Android sont ARM :
-            // les versions x86 ne servent qu'aux émulateurs, que la version de développement (debug) garde.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // Le moteur de chiffrement SQLCipher pèse 4 à 7 Mo par architecture. On garde ARM (téléphones) et x86_64
+            // (émulateurs et appareils de revue Google Play ; l'AAB découpe par ABI pour les utilisatrices).
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
     }
 
