@@ -1,0 +1,6 @@
+• PIN lock: no longer re-locks on screen rotation or when opening backup, import, or PDF pickers.
+• Biometrics: prompt reliably appears when returning to the app.
+• Daily log: keeps drafts across rotation and navigates back properly after clearing a day.
+• Stability: off-main-thread database startup, QR camera, imports, and encryption hardened.
+
+Bug or feedback? pilmil.studio@proton.me

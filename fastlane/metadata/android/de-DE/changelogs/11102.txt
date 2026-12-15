@@ -1,0 +1,6 @@
+• PIN-Sperre: kein erneutes Sperren mehr bei Drehung oder beim Öffnen von Sicherungs-, Import- oder PDF-Auswahl.
+• Biometrie: Abfrage erscheint zuverlässig beim Zurückkehren in die App.
+• Eingabe: Entwürfe bleiben bei Drehung erhalten, korrektes Zurückkehren nach dem Löschen eines Tages.
+• Stabilität: Datenbankstart außerhalb des Hauptthreads, QR-Kamera, Importe und Verschlüsselung verbessert.
+
+Fehler oder Feedback? pilmil.studio@proton.me
