@@ -1,18 +1,9 @@
 name: Test émulateur
 
-# Lance l'APK de release (R8 + abiFilters) sur émulateur Android x86_64 et x86
+# Lance l'APK de release (R8 + abiFilters) sur émulateur Android arm64-v8a
 # pour détecter les crashs natifs ou d'interface lors d'appuis aléatoires (monkey).
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "t3/fix-crash-boutons-archis"
-    paths:
-      - "app/**"
-      - "core/**"
-      - "ui/**"
-      - "gradle/**"
-      - ".github/workflows/emulator-test.yml"
 
 permissions:
   contents: read
