@@ -22,12 +22,12 @@ class DemoSessionTest {
         val state = AppState.compute(logs, settings, today)
 
         val cycle = assertNotNull(state.predictedKnown)
-        assertEquals(FertilityStatus.ESTIMATED, cycle.fertilityStatus)
+        assertEquals(FertilityStatus.AVAILABLE, cycle.fertilityStatus)
         assertNotNull(cycle.fertileWindow)
 
         val report = CycleInsights.healthReport(logs, cycle, settings.baseline.ageGroup)
         assertNotNull(report.overview)
-        assertTrue(report.cycles.isNotEmpty())
+        assertTrue(report.recentPeriods.isNotEmpty())
         assertTrue(report.phasePatterns.isNotEmpty())
         assertTrue(logs.any { it.medications.isNotEmpty() })
         assertTrue(logs.any { it.weight != null })
