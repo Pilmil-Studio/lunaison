@@ -214,12 +214,22 @@ class ProfileManager(
      * n'en fournit pas. Jamais écrit sur le disque, sans lien avec les profils : l'appelant le ferme au verrouillage.
      * [global] sert à reprendre le thème et l'état du verrouillage, pour que les réglages paraissent inchangés.
      */
-    suspend fun openDecoy(today: LocalDate, global: AppSettings): DecoySession? {
+    suspend fun openDecoy(today: LocalDate, global: AppSettings): DecoySession? =
+        openInMemorySession { DecoyData.seed(it, today, global) }
+
+    /**
+     * Ouvre un jeu de données fictives complet en mémoire pour explorer toute l'application à la date [today],
+     * ou null si la plateforme ne fournit pas de base en mémoire. Jamais écrit sur le disque.
+     */
+    suspend fun openDemo(today: LocalDate, global: AppSettings): DecoySession? =
+        openInMemorySession { DemoData.seed(it, today, global) }
+
+    private suspend fun openInMemorySession(seed: suspend (LunaisonRepository) -> Unit): DecoySession? {
         val create = decoyFactory ?: return null
         val store = create()
         val repository = LunaisonRepository(store.dao)
         try {
-            DecoyData.seed(repository, today, global)
+            seed(repository)
         } catch (e: Exception) {
             store.close()
             throw e

@@ -67,6 +67,7 @@ import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.designsystem.LunaColors
+import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
@@ -175,6 +176,7 @@ private var lockGeneration by mutableLongStateOf(Random.nextLong())
 private class DecoyState(val generation: Long, val session: DecoySession)
 
 private var decoyState by mutableStateOf<DecoyState?>(null)
+private var demoState by mutableStateOf<DecoyState?>(null)
 
 /** Délai avant de fermer la base en mémoire : le temps que l'écran cesse d'observer ses flux. */
 private const val DECOY_CLOSE_DELAY_MS = 1_000L
@@ -183,6 +185,16 @@ private const val DECOY_CLOSE_DELAY_MS = 1_000L
 private fun releaseDecoy(scope: kotlinx.coroutines.CoroutineScope) {
     val previous = decoyState ?: return
     decoyState = null
+    scope.launch {
+        delay(DECOY_CLOSE_DELAY_MS)
+        runCatching { previous.session.close() }
+    }
+}
+
+/** Ferme la session de démonstration en mémoire et rend la main aux données précédentes. */
+private fun releaseDemo(scope: kotlinx.coroutines.CoroutineScope) {
+    val previous = demoState ?: return
+    demoState = null
     scope.launch {
         delay(DECOY_CLOSE_DELAY_MS)
         runCatching { previous.session.close() }
@@ -213,6 +225,7 @@ private fun LunaisonScreens(
             if (event == Lifecycle.Event.ON_STOP) {
                 lockGeneration++
                 releaseDecoy(scope)
+                releaseDemo(scope)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -263,20 +276,44 @@ private fun LunaisonScreens(
         return
     }
 
-    // Avec le code leurre, les écrans reposent sur le dépôt en mémoire : une seule personne, aucun autre profil.
+    val enterDemo: () -> Unit = {
+        scope.launch {
+            val session = runCatching { profiles.openDemo(LocalDate.now(), currentMainSettings) }.getOrNull()
+            if (session != null) {
+                releaseDemo(scope)
+                demoState = DecoyState(lockGeneration, session)
+            }
+        }
+    }
+
+    // Avec le mode démo ou le code leurre, les écrans reposent sur le dépôt en mémoire : une seule personne, aucun autre profil.
+    val demo = demoState?.takeIf { !pinActive || (unlocked && it.generation == lockGeneration) }
     val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
-    val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
-    // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(if (decoy != null) "decoy" else active.id) {
+    val shown = when {
+        demo != null -> ActiveProfile(Profile.MAIN_ID, demo.session.repository)
+        decoy != null -> ActiveProfile(Profile.MAIN_ID, decoy.session.repository)
+        else -> active
+    }
+    val contentKey = when {
+        demo != null -> "demo"
+        decoy != null -> "decoy"
+        else -> active.id
+    }
+    // Changer de profil ou entrer/sortir de la démo repart d'un écran neuf : aucun état ne traîne.
+    key(contentKey) {
         ProfileContent(
             profiles = profiles,
             active = shown,
-            decoy = decoy != null,
+            decoy = decoy != null && demo == null,
+            demo = demo != null,
+            mainOnboarded = currentMainSettings.onboarded,
             scope = scope,
             versionName = versionName,
             link = link,
             onLinkHandled = onLinkHandled,
             onUnlocked = { unlockedGeneration = lockGeneration },
+            onEnterDemo = enterDemo,
+            onExitDemo = { releaseDemo(scope) },
         )
     }
 }
@@ -288,20 +325,25 @@ private fun ProfileContent(
     active: ActiveProfile,
     /** Vrai avec le code PIN leurre : [active] est alors le dépôt factice en mémoire, sans lien avec les profils. */
     decoy: Boolean,
+    /** Vrai en mode « Données fictives » : toute l'appli tourne sur une base en mémoire avec bandeau de sortie. */
+    demo: Boolean = false,
+    mainOnboarded: Boolean = true,
     scope: kotlinx.coroutines.CoroutineScope,
     versionName: String,
     link: String?,
     onLinkHandled: () -> Unit,
     onUnlocked: () -> Unit,
+    onEnterDemo: (() -> Unit)? = null,
+    onExitDemo: () -> Unit = {},
 ) {
     val repository = active.repository
     val logs by repository.logs.collectAsStateWithLifecycle(initialValue = null)
-    val settings by remember(active.id, decoy) {
-        if (decoy) repository.settings else profiles.settingsOf(active)
+    val settings by remember(active.id, decoy, demo) {
+        if (decoy || demo) repository.settings else profiles.settingsOf(active)
     }.collectAsStateWithLifecycle(initialValue = null)
-    // Le leurre ne montre qu'une personne : pas de sélecteur ni de section de profils.
-    val profileList by remember(decoy) {
-        if (decoy) flowOf(emptyList<Profile>()) else profiles.profiles
+    // Le leurre et la démo ne montrent qu'une personne : pas de sélecteur ni de section de profils.
+    val profileList by remember(decoy, demo) {
+        if (decoy || demo) flowOf(emptyList<Profile>()) else profiles.profiles
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     // La date change à minuit sans redémarrer l'appli.
     val today by produceState(LocalDate.now()) {
@@ -314,8 +356,12 @@ private fun ProfileContent(
     var localLink by rememberSaveable { mutableStateOf<String?>(null) }
     // Accueil rouvert depuis les réglages : il se ferme sans rien effacer.
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
-    val actions = remember(profiles, active.id, decoy) {
-        if (decoy) DecoyActions(repository, scope) else RepositoryActions(profiles, active, scope)
+    val actions = remember(profiles, active.id, decoy, demo) {
+        when {
+            demo -> DemoActions(repository, scope)
+            decoy -> DecoyActions(repository, scope)
+            else -> RepositoryActions(profiles, active, scope)
+        }
     }
 
     val currentLogs = logs
@@ -328,11 +374,10 @@ private fun ProfileContent(
     // Les profils supplémentaires sont créés déjà configurés : seul le profil principal passe par l'accueil.
     if (active.isMain && (OnboardingFlow.shouldShow(currentSettings.onboarded) || replayWelcome)) {
         val firstLaunch = !currentSettings.onboarded
-        var showDemo by remember { mutableStateOf(false) }
         val platformContext = rememberPlatformContext()
         val restoreOffer by produceState<RestoreOffer?>(null, firstLaunch) {
-            // Le leurre ne propose jamais la restauration d'une vraie copie.
-            value = if (firstLaunch && !decoy) readRestoreOffer(platformContext) else null
+            // Le leurre et la démo ne proposent jamais la restauration d'une vraie copie.
+            value = if (firstLaunch && !decoy && !demo) readRestoreOffer(platformContext) else null
         }
         fun finish(result: OnboardingResult, log: Boolean) {
             if (log) localLink = LINK_LOG
@@ -364,34 +409,44 @@ private fun ProfileContent(
             actions = actions,
             onClose = if (firstLaunch) null else ({ replayWelcome = false }),
             restoreOffer = restoreOffer,
-            onDemo = if (decoy) null else ({ showDemo = true }),
+            onDemo = if (decoy || demo) null else onEnterDemo,
         )
-        if (showDemo && !decoy) DemoPreviewDialog(today, onDismiss = { showDemo = false })
         return
     }
 
     val state = remember(currentLogs, currentSettings, today, profileList, active.id) {
         AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
     }
-    // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais, ni le leurre.
+    // Les rappels ne concernent que le profil principal : ni un autre profil, ni le leurre, ni la démo.
     // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
-    if (active.isMain && !decoy) {
+    if (active.isMain && !decoy && !demo) {
         val predictedPeriod = ReminderPlanner.periodToAnnounce(state.cycle, currentSettings.pausePredictions)
         LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
             syncReminders(currentSettings, predictedPeriod)
         }
     }
-    MainScaffold(
-        state,
-        actions,
-        versionName,
-        onReplayWelcome = { replayWelcome = true },
-        link = link ?: localLink,
-        onLinkHandled = {
-            localLink = null
-            onLinkHandled()
-        },
-    )
+    val scaffoldContent: @Composable () -> Unit = {
+        MainScaffold(
+            state,
+            actions,
+            versionName,
+            onReplayWelcome = { replayWelcome = true },
+            link = link ?: localLink,
+            onLinkHandled = {
+                localLink = null
+                onLinkHandled()
+            },
+            demoBanner = if (demo) ({ DemoBanner(mainOnboarded = mainOnboarded, onExit = onExitDemo) }) else null,
+            onEnterDemo = if (demo) null else onEnterDemo,
+        )
+    }
+    if (demo) {
+        LunaisonTheme(palette = currentSettings.themePalette.name) {
+            scaffoldContent()
+        }
+    } else {
+        scaffoldContent()
+    }
 }
 
 const val LINK_LOG = "log"
@@ -413,6 +468,9 @@ interface Actions {
 
     /** Vrai avec le code PIN leurre : données factices en mémoire, sans réglages de codes ni sauvegarde automatique. */
     val isDecoy: Boolean get() = false
+
+    /** Vrai en mode « Données fictives » : session en mémoire isolée avec bandeau permanent de sortie. */
+    val isDemo: Boolean get() = false
     suspend fun exportCsv(): String
 
     /** Document JSON de la sauvegarde complète (sans le code PIN). */
@@ -538,6 +596,49 @@ private class DecoyActions(
     override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 }
 
+/**
+ * Les actions du mode « Données fictives » : tout passe par le dépôt EN MÉMOIRE, jamais par le gestionnaire
+ * de profils ni par le disque. Les réglages de verrouillage restent toujours désactivés.
+ */
+private class DemoActions(
+    private val repository: LunaisonRepository,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+) : Actions {
+    override val isDemo: Boolean get() = true
+
+    override fun save(log: DayLog) {
+        scope.launch { runCatching { repository.save(log) } }
+    }
+
+    override fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        scope.launch {
+            runCatching {
+                repository.updateSettings { current ->
+                    transform(current).copy(
+                        pinHash = null,
+                        decoyPinHash = null,
+                        wipePinHash = null,
+                        biometricUnlock = false,
+                    )
+                }
+            }
+        }
+    }
+
+    override fun eraseAll() {
+        scope.launch { runCatching { repository.eraseAll() } }
+    }
+
+    override suspend fun exportCsv(): String = repository.exportCsv()
+    override suspend fun exportBackup(): String = repository.exportBackupJson()
+    override suspend fun restoreBackup(json: String): BackupRestoreSummary = repository.restoreBackupJson(json)
+    override suspend fun previewFile(bytes: ByteArray, password: String?): ImportPreview =
+        withContext(Dispatchers.Default) { previewAuto(bytes, password) }
+    override suspend fun previewClue(bytes: ByteArray, password: String?): ImportPreview = previewClueFile(bytes, password)
+    override suspend fun planImport(preview: ImportPreview): ImportPlan = repository.planImport(preview)
+    override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
+}
+
 @Composable
 private fun MainScaffold(
     state: AppState,
@@ -546,6 +647,8 @@ private fun MainScaffold(
     onReplayWelcome: () -> Unit,
     link: String? = null,
     onLinkHandled: () -> Unit = {},
+    demoBanner: (@Composable () -> Unit)? = null,
+    onEnterDemo: (() -> Unit)? = null,
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -573,6 +676,7 @@ private fun MainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        topBar = { demoBanner?.invoke() },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (showBar) {
@@ -645,6 +749,7 @@ private fun MainScaffold(
                     versionName = versionName,
                     onArticle = openArticle,
                     onReplayWelcome = onReplayWelcome,
+                    onEnterDemo = onEnterDemo,
                 )
             }
             composable(

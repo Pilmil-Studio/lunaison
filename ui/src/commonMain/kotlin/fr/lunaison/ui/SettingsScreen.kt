@@ -90,6 +90,7 @@ fun SettingsScreen(
     versionName: String,
     onArticle: (String) -> Unit,
     onReplayWelcome: () -> Unit = {},
+    onEnterDemo: (() -> Unit)? = null,
 ) {
     val context = rememberPlatformContext()
     val settings = state.settings
@@ -123,15 +124,14 @@ fun SettingsScreen(
     Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
-        // Proposée aussi dans le leurre : son absence trahirait la session. La démonstration ne lit que des données
-        // fictives en mémoire, distinctes de celles du leurre, et n'a accès à aucun dépôt.
-        var showDemo by remember { mutableStateOf(false) }
-        LunaButton(
-            demoLauncherLabel(),
-            onClick = { showDemo = true },
-            style = LunaButtonStyle.Outlined,
-        )
-        if (showDemo) DemoPreviewDialog(state.today, onDismiss = { showDemo = false })
+        // Proposée aussi dans le leurre : son absence trahirait la session.
+        if (!actions.isDemo && onEnterDemo != null) {
+            LunaButton(
+                demoLauncherLabel(),
+                onClick = onEnterDemo,
+                style = LunaButtonStyle.Outlined,
+            )
+        }
 
         SectionTitle(tr("Ma situation", "My situation", pl = "Moja sytuacja", uk = "Моя ситуація", es = "Mi situación", de = "Meine Situation"))
         LunaCard {
@@ -388,6 +388,7 @@ fun SettingsScreen(
             }
         }
 
+        if (!actions.isDemo) {
         CollapsibleSection(
             title = tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"),
             summary = if (settings.pinHash != null) {
@@ -485,6 +486,7 @@ fun SettingsScreen(
                 ),
             )
         }
+        }
 
         CollapsibleSection(
             title = tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"),
@@ -497,7 +499,7 @@ fun SettingsScreen(
                 "Sicherung, Export und Löschen",
             ),
         ) {
-            if (cloudBackupControllable) {
+            if (cloudBackupControllable && !actions.isDemo) {
                 val platformContext = rememberPlatformContext()
                 var backupOn by remember { mutableStateOf(isCloudBackupEnabled(platformContext)) }
                 if (cloudBackupOptIn) {
@@ -543,7 +545,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy)) {
+            if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy && !actions.isDemo)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DataSubtitle(tr6("Sauvegarde", "Backup", "Kopia zapasowa", "Резервне копіювання", "Copia de seguridad", "Sicherung"))
                 if (encryptedBackupAvailable) {
@@ -570,7 +572,7 @@ fun SettingsScreen(
                     )
                 }
                 // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
-                if (autoBackupAvailable && !actions.isDecoy) {
+                if (autoBackupAvailable && !actions.isDecoy && !actions.isDemo) {
                     AutoBackupSettings()
                 }
             }
@@ -983,7 +985,7 @@ fun SettingsScreen(
                     confirmErase = false
                     actions.eraseAll()
                     // Avec le leurre, seules les données factices sont effacées : la vraie sauvegarde automatique n'est pas touchée.
-                    if (!actions.isDecoy) onAllDataErased(context)
+                    if (!actions.isDecoy && !actions.isDemo) onAllDataErased(context)
                 }) { Text(tr("Effacer", "Erase", pl = "Usuń", uk = "Стерти", es = "Borrar", de = "Löschen")) }
             },
             dismissButton = { TextButton(onClick = { confirmErase = false }) { Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen")) } },
