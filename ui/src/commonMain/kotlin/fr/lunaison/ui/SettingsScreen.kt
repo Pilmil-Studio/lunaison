@@ -60,6 +60,7 @@ import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.withSituation
 import fr.lunaison.core.designsystem.ChoiceChips
+import fr.lunaison.core.designsystem.CollapsibleSection
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
@@ -217,8 +218,19 @@ fun SettingsScreen(
             ))
         }
 
-        SectionTitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
-        LunaCard {
+        val remindersSummary = if (
+            reminders.periodReminder ||
+            reminders.logReminder != LogReminderMode.OFF ||
+            reminders.medicationReminder
+        ) {
+            tr6("Actifs", "On", "Włączone", "Увімкнено", "Activos", "Aktiv")
+        } else {
+            tr6("Désactivés", "Off", "Wyłączone", "Вимкнено", "Inactivos", "Aus")
+        }
+        CollapsibleSection(
+            title = tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"),
+            summary = remindersSummary,
+        ) {
             ReminderProfileNote(state)
             Text(tr("Règles et carnet", "Period & daily log", pl = "Miesiączka i dziennik", uk = "Менструація й щоденник", es = "Regla y registro diario", de = "Periode und Tagebuch"), style = MaterialTheme.typography.titleSmall)
             SwitchRow(
@@ -379,8 +391,14 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle(tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"))
-        LunaCard {
+        CollapsibleSection(
+            title = tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"),
+            summary = if (settings.pinHash != null) {
+                tr6("Code PIN actif", "PIN active", "PIN aktywny", "PIN активний", "PIN activo", "PIN aktiv")
+            } else {
+                tr6("Verrouillage et discrétion", "Lock and privacy", "Blokada i dyskrecja", "Блокування й конфіденційність", "Bloqueo y discreción", "Sperre und Diskretion")
+            },
+        ) {
             Muted(
                 tr6(
                     "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
@@ -471,8 +489,17 @@ fun SettingsScreen(
             )
         }
 
-        SectionTitle(tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"))
-        LunaCard {
+        CollapsibleSection(
+            title = tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"),
+            summary = tr6(
+                "Sauvegarde, export et suppression",
+                "Backup, export and erasure",
+                "Kopia, eksport i usuwanie",
+                "Резервна копія, експорт і видалення",
+                "Copia, exportación y borrado",
+                "Sicherung, Export und Löschen",
+            ),
+        ) {
             if (cloudBackupControllable) {
                 val platformContext = rememberPlatformContext()
                 var backupOn by remember { mutableStateOf(isCloudBackupEnabled(platformContext)) }
@@ -604,8 +631,10 @@ fun SettingsScreen(
 
         ProfilesSection(state, actions)
 
-        SectionTitle(tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"))
-        LunaCard {
+        CollapsibleSection(
+            title = tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"),
+            summary = settings.themePalette.label,
+        ) {
             Text(tr("Palette de couleurs", "Color palette", pl = "Paleta kolorów", uk = "Колірна палітра", es = "Paleta de colores", de = "Farbpalette"), style = MaterialTheme.typography.titleSmall)
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
@@ -659,9 +688,7 @@ fun SettingsScreen(
                     "Die Sprache von Lunaison folgt der Sprache deines Telefons.",
                 ),
             )
-        }
-
-        LunaCard {
+            HorizontalDivider()
             SwitchRow(
                 label = tr6(
                     "Suggestions de lecture",
