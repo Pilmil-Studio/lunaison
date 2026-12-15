@@ -3,4 +3,5 @@
 • Ovulation affichée comme une plage probable, pas un seul jour.
 • Pilule en continu : plus d'annonce de règles.
 • Après une grossesse : libellé neutre, partenaire mis à jour sans explication.
-• Appli en version alpha : vos retours sont précieux.
+
+Un bug, une idée, une formulation qui vous gêne ? Écrivez-nous : pilmil.studio@proton.me

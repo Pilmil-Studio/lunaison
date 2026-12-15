@@ -3,4 +3,5 @@
 • Ovulation shown as a likely range, not a single day.
 • Continuous pill: no more period announcements.
 • After a pregnancy: neutral wording, partner updated without explanation.
-• Alpha version: your feedback is precious.
+
+A bug, an idea, wording that bothers you? Write to us: pilmil.studio@proton.me
