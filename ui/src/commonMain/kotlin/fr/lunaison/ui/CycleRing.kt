@@ -105,10 +105,10 @@ internal fun ringGeometry(cycle: CycleState.Known, showFertility: Boolean): Ring
 
 internal fun phaseColor(phase: Phase, colors: ColorScheme): Color = when (phase) {
     Phase.MENSTRUAL, Phase.LATE -> colors.secondary
-    // Teinte claire de la couleur principale, nettement plus pâle que la phase lutéale (primary pleine).
-    Phase.FOLLICULAR -> lerp(colors.primary, colors.primaryContainer, 0.55f)
-    // Ambre vif tiré de la couleur des règles par rotation de teinte : le thème n'a pas de couleur tertiaire propre.
-    Phase.OVULATION -> rotateHue(colors.secondary, 42f, minSaturation = 0.6f, minValue = 0.85f)
+    // Teinte adoucie de la couleur principale, contrastée (>= 3,7:1 sur les 8 palettes) et plus pâle que la phase lutéale.
+    Phase.FOLLICULAR -> lerp(colors.primary, colors.primaryContainer, 0.35f)
+    // Couleur tertiaire dédiée du thème (contrastée en clair comme en sombre).
+    Phase.OVULATION -> colors.tertiary
     Phase.LUTEAL -> colors.primary
 }
 
@@ -117,26 +117,6 @@ internal fun phaseHaloColor(phase: Phase, colors: ColorScheme): Color = when (ph
     Phase.MENSTRUAL -> colors.secondary
     Phase.OVULATION -> colors.tertiary
     Phase.FOLLICULAR, Phase.LUTEAL, Phase.LATE -> colors.primary
-}
-
-private fun rotateHue(color: Color, degrees: Float, minSaturation: Float, minValue: Float): Color {
-    val r = color.red
-    val g = color.green
-    val b = color.blue
-    val max = maxOf(r, g, b)
-    val delta = max - minOf(r, g, b)
-    val hue = when {
-        delta == 0f -> 0f
-        max == r -> 60f * (((g - b) / delta) % 6f)
-        max == g -> 60f * ((b - r) / delta + 2f)
-        else -> 60f * ((r - g) / delta + 4f)
-    }
-    val saturation = if (max == 0f) 0f else delta / max
-    return Color.hsv(
-        hue = ((hue + degrees) % 360f + 360f) % 360f,
-        saturation = maxOf(saturation, minSaturation),
-        value = maxOf(max, minValue),
-    )
 }
 
 /** Légende compacte de l'anneau : une pastille de couleur et le nom de chaque phase, la phase en cours en gras. */

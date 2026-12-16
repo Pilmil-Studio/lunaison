@@ -149,26 +149,27 @@ internal fun RecentDaysStrip(
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                     textAlign = TextAlign.Center,
                 )
-                if (weekOffset > 0) {
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .widthIn(min = 48.dp)
-                            .clickable(role = Role.Button) { weekOffset = 0 },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        )
-                    }
-                }
                 IconButton(onClick = { if (weekOffset > 0) weekOffset-- }, enabled = weekOffset > 0) {
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = tr("Semaine suivante", "Next week", pl = "Następny tydzień", uk = "Наступний тиждень", es = "Semana siguiente", de = "Nächste Woche"),
+                    )
+                }
+            }
+            if (weekOffset > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp)
+                        .clickable(role = Role.Button) { weekOffset = 0 },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
             }
