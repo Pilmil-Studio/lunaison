@@ -53,7 +53,10 @@ internal fun ConsultationPreparation(
     onSelect: (Set<ReportSection>) -> Unit,
 ) {
     // Saisie conservée à la rotation ; `key` empêche qu'elle passe d'un profil à l'autre.
-    var purpose by key(profile) { rememberSaveable { mutableStateOf<ConsultationPurpose?>(null) } }
+    var purposeName by key(profile) { rememberSaveable { mutableStateOf<String?>(null) } }
+    val purpose = remember(purposeName) {
+        purposeName?.let { name -> ConsultationPurpose.entries.firstOrNull { it.name == name } }
+    }
     var editing by key(profile) { rememberSaveable { mutableStateOf(false) } }
     var questions by key(profile) { rememberSaveable { mutableStateOf(saved.questions) } }
     var notes by key(profile) { rememberSaveable { mutableStateOf(saved.notes) } }
@@ -73,7 +76,7 @@ internal fun ConsultationPreparation(
             isSelected = { it == (purpose ?: ConsultationPurpose.GENERAL) },
             onToggle = {
                 if (purpose != it) {
-                    purpose = it
+                    purposeName = it.name
                     onSelect(it.sections())
                 }
             },
@@ -107,7 +110,7 @@ internal fun ConsultationPreparation(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(onClick = {
-                onSave(ConsultationDraft(purpose?.name ?: saved.purpose ?: ConsultationPurpose.GENERAL.name, questions, notes))
+                onSave(ConsultationDraft(purposeName ?: saved.purpose ?: ConsultationPurpose.GENERAL.name, questions, notes))
                 editing = false
             }) {
                 Text(tr6("Enregistrer dans ce profil", "Save to this profile", "Zapisz w profilu", "Зберегти у профілі", "Guardar en este perfil", "Im Profil speichern"))
@@ -116,7 +119,7 @@ internal fun ConsultationPreparation(
                 var confirm by remember { mutableStateOf(false) }
                 TextButton(onClick = {
                     if (confirm) {
-                        purpose = null
+                        purposeName = null
                         onSelect(ConsultationPurpose.GENERAL.sections())
                         questions = ""
                         notes = ""

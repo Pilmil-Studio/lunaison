@@ -2,6 +2,9 @@
 
 ## Prochaine version · brouillon d’intégration
 
+- Tendances et suivi des douleurs : nouvel onglet Tendances comparant les jours notés et les douleurs sur 6 mois, carte « Journée difficile ? » sur l’accueil, et schéma corporel interactif face/dos relié aux repères des 5 « D ».
+- Bilan de consultation amélioré : préparation de rendez-vous (motif, questions et notes privées par profil, hors PDF et CSV), sélection des rubriques et de la période du journal (30, 60 ou 90 jours), et export PDF adapté sur une ou plusieurs pages.
+- Code de profil optionnel pour isoler l’accès à un profil secondaire sur l’appareil.
 - Accueil repensé avec bandeau de ciel du soir, cartes papier, anneau élargi à 264 dp avec actions accessibles dès le premier écran et ressenti rapide du jour.
 - Accessibilité et grandes polices : confirmation obligatoire lors de la création d’un code PIN (et contour des points vides), boîtes de dialogue défilables, état conservé à la rotation dans les dialogues de cycle et de profil, barres segmentées/onglets/barres de cycles/respiration/frise adaptés aux grandes polices, contraste des arcs de l’anneau et de la frise relevé, sections repliables annoncées comme titres, et prise en compte réelle du réglage système de réduction des animations sur Android et iOS.
 - Conformité Google Play et fiabilité : écran de justification Health Connect aligné sur les deux autorisations (`READ_MENSTRUATION` et historique facultatif `READ_HEALTH_DATA_HISTORY`) avec marges système, AAB aligné sur les pages mémoire 16 Ko (APK GitHub toujours compressé), fiche Play alignée dans les 6 langues avec captures 1080×1920 RGB, scanner QR résilient aux codes invalides, garde PIN sur les actions de notification et widget sans prévision en mode cycles irréguliers ni en grossesse.

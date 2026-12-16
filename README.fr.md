@@ -97,12 +97,12 @@ L'appli est disponible en **6 langues** (`fr`, `en`, `pl`, `uk`, `es`, `de`), se
 <!-- couverture-langues:debut -->
 | Langue | Textes de l'appli (`tr`) | Fiches Comprendre | Chaînes Android | Couverture |
 |---|---|---|---|---|
-| Français | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Anglais | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Polonais | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Ukrainien | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Espagnol | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Allemand | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Français | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Anglais | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Polonais | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Ukrainien | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Espagnol | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Allemand | 1601 / 1601 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
 
 1 texte(s) affiché(s) en dur hors `tr`, donc jamais traduit(s).
 Un texte non traduit s'affiche en anglais. Tableau produit par `scripts/couverture-langues.py`.

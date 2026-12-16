@@ -138,8 +138,13 @@ fun HealthReportScreen(
         state.logs.filter { it.date in state.today.minusDays(journalDays - 1)..state.today }
     }
 
-    var selectedSections by key(state.activeProfileId) {
-        rememberSaveable { mutableStateOf(ConsultationPurpose.GENERAL.sections()) }
+    var selectedSectionNames by key(state.activeProfileId) {
+        rememberSaveable { mutableStateOf(ConsultationPurpose.GENERAL.sections().joinToString(",") { it.name }) }
+    }
+    val selectedSections = remember(selectedSectionNames) {
+        selectedSectionNames.split(',')
+            .mapNotNull { name -> ReportSection.entries.firstOrNull { it.name == name } }
+            .toSet()
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -152,7 +157,7 @@ fun HealthReportScreen(
         )
 
         ConsultationPreparation(state.activeProfileId, state.settings.consultation, onSaveDraft) {
-            selectedSections = it
+            selectedSectionNames = it.joinToString(",") { section -> section.name }
         }
         if (report != null) {
             SectionTitle(tr6("Période du journal", "Journal period", "Okres dziennika", "Період щоденника", "Período del diario", "Tagebuchzeitraum"))
@@ -219,7 +224,8 @@ fun HealthReportScreen(
                 label = { it.label },
                 isSelected = { it in selectedSections },
                 onToggle = { section ->
-                    selectedSections = if (section in selectedSections) selectedSections - section else selectedSections + section
+                    val updated = if (section in selectedSections) selectedSections - section else selectedSections + section
+                    selectedSectionNames = updated.joinToString(",") { it.name }
                 },
             )
         }
