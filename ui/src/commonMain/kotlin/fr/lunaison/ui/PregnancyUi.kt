@@ -2,6 +2,8 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -523,6 +525,7 @@ internal fun PostpartumOfferDialog(afterBirth: Boolean, onKeepPaused: () -> Unit
 }
 
 /** Carte d'accueil : un saignement a été noté après la fin de la grossesse ; proposer, sans forcer, de reprendre les prévisions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
     LunaCard {
@@ -541,7 +544,7 @@ internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onLater) {
                 Text(tr("Pas encore", "Not yet", pl = "Jeszcze nie", uk = "Ще ні", es = "Todavía no", de = "Noch nicht"))
             }
