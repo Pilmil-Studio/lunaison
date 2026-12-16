@@ -15,6 +15,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -443,6 +447,7 @@ actual fun RestoreBackupButton(
             title = { androidx.compose.material3.Text(tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")) },
             text = {
                 androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
@@ -470,15 +475,27 @@ actual fun RestoreBackupButton(
                     androidx.compose.material3.OutlinedTextField(
                         value = passphrase,
                         onValueChange = { passphrase = it; error = null },
+                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
                         isError = error != null,
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                        ),
                     )
                     if (replacesData) androidx.compose.foundation.layout.Row(
+                        modifier = androidx.compose.ui.Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = understood,
+                                role = androidx.compose.ui.semantics.Role.Checkbox,
+                                onValueChange = { understood = it },
+                            ),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        androidx.compose.material3.Checkbox(checked = understood, onCheckedChange = { understood = it })
+                        androidx.compose.material3.Checkbox(checked = understood, onCheckedChange = null)
                         androidx.compose.material3.Text(
                             tr(
                                 "Je comprends que cela remplace les données actuelles",
