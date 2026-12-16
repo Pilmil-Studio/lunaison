@@ -495,7 +495,12 @@ fun PinSetupDialog(
                             // Comparer à d'autres codes coûte une dérivation PBKDF2 chacun : hors du fil principal.
                             val refused = withContext(Dispatchers.Default) { isRejected(candidate) }
                             checking = false
-                            if (refused) rejected = true else onSavePin(candidate)
+                            if (refused) {
+                                rejected = true
+                                confirm = ""
+                            } else {
+                                onSavePin(candidate)
+                            }
                         }
                     }
                 },
