@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawBehind
@@ -494,21 +495,38 @@ private fun History(state: CycleState.Known) {
 @Composable
 private fun CycleBar(start: LocalDate, length: Int, periodLength: Int?, longest: Int) {
     val colors = MaterialTheme.colorScheme
+    val largeFont = LocalDensity.current.fontScale >= 1.3f
     val periodText = periodLength?.let { tr(", règles de ${Format.days(it)}", ", period of ${Format.days(it)}", pl = ", miesiączka: ${Format.days(it)}", uk = ", менструація: ${Format.days(it)}", es = ", regla de ${Format.days(it)}", de = ", Periode: ${Format.days(it)}") }.orEmpty()
     val description = tr("Depuis le ${Format.dayMonth(start)} : ${Format.days(length)}$periodText", "From ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", pl = "Od ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", uk = "Від ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", es = "Desde el ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", de = "Ab dem ${Format.dayMonth(start)}: ${Format.days(length)}$periodText")
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
-        Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
+    val bar: @Composable (Modifier) -> Unit = { barModifier ->
+        Box(barModifier.height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
             Box(Modifier.fillMaxWidth(length.toFloat() / longest).fillMaxHeight().clip(CircleShape).background(colors.primary.copy(alpha = 0.55f))) {
                 if (periodLength != null) {
                     Box(Modifier.fillMaxWidth((periodLength.toFloat() / length).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colors.secondary))
                 }
             }
         }
-        Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
+    }
+    if (largeFont) {
+        Column(
+            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular())
+                Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular())
+            }
+            bar(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
+            bar(Modifier.weight(1f))
+            Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
+        }
     }
 }

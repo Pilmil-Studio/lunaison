@@ -3,6 +3,7 @@ package fr.lunaison.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -157,17 +159,13 @@ private fun CycleBars(overview: CycleOverview) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    val largeFont = LocalDensity.current.fontScale >= 1.3f
     overview.records.forEach { record ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics { contentDescription = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}") },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 84.dp))
+        val description = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}")
+        val lengthLabel = tr("${record.length} j", "${record.length} d", pl = "${record.length} dn.", uk = "${record.length} дн.", es = "${record.length} d", de = "${record.length} T")
+        val bar: @Composable (Modifier) -> Unit = { barModifier ->
             Box(
-                Modifier.weight(1f).height(20.dp).drawBehind {
+                barModifier.height(20.dp).drawBehind {
                     drawRect(
                         color = band,
                         topLeft = Offset(size.width * scale.bandStart, 0f),
@@ -183,7 +181,30 @@ private fun CycleBars(overview: CycleOverview) {
                         .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(7.dp)),
                 )
             }
-            Text(tr("${record.length} j", "${record.length} d", pl = "${record.length} dn.", uk = "${record.length} дн.", es = "${record.length} d", de = "${record.length} T"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 40.dp))
+        }
+        if (largeFont) {
+            Column(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall)
+                    Text(lengthLabel, style = MaterialTheme.typography.bodySmall)
+                }
+                bar(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 84.dp))
+                bar(Modifier.weight(1f))
+                Text(lengthLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 40.dp))
+            }
         }
     }
 }
