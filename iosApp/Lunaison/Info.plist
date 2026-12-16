@@ -31,6 +31,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Déverrouiller Lunaison avec Face ID.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Utilisée uniquement pour lire le QR Code de partage partenaire.</string>
 	<key>LSRequiresIPhoneOS</key>

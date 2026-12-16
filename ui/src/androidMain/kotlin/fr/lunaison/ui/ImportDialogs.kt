@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -195,7 +197,10 @@ actual fun ImportDialogs(
             onDismissRequest = { onDismiss() },
             title = { Text(tr("Importer des données", "Import data", pl = "Importuj dane", uk = "Імпорт даних", es = "Importar datos", de = "Daten importieren")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         tr(
                             fr = "De quelle application souhaitez-vous récupérer votre historique ?",
@@ -344,7 +349,10 @@ actual fun ImportDialogs(
             },
             title = { Text(tr("Sauvegarde protégée", "Protected backup", pl = "Chroniona kopia zapasowa", uk = "Захищена резервна копія", es = "Copia de seguridad protegida", de = "Geschützte Sicherung")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         if (passwordForClue) tr(
                             fr = "Cette archive Clue est protégée par un mot de passe. Entrez celui que Clue vous a fourni :",

@@ -2,11 +2,14 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.ImportPreview
@@ -166,7 +169,10 @@ internal fun ImportPlanDialog(plan: ImportPlan, onConfirm: () -> Unit, onDismiss
         onDismissRequest = onDismiss,
         title = { Text(tr("Aperçu de l'import", "Import preview", pl = "Podgląd importu", uk = "Попередній перегляд імпорту", es = "Vista previa de la importación", de = "Vorschau des Imports")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     tr("Source : ${importSourceName(plan.preview.source)}", "Source: ${importSourceName(plan.preview.source)}", pl = "Źródło: ${importSourceName(plan.preview.source)}", uk = "Джерело: ${importSourceName(plan.preview.source)}", es = "Origen: ${importSourceName(plan.preview.source)}", de = "Quelle: ${importSourceName(plan.preview.source)}"),
                     style = MaterialTheme.typography.titleSmall,

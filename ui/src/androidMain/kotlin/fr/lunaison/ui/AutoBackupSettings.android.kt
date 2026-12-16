@@ -365,8 +365,14 @@ actual fun AutoBackupSettings() {
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = understood, onCheckedChange = { understood = it })
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(value = understood, role = Role.Checkbox, onValueChange = { understood = it }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = understood, onCheckedChange = null)
                             Text(
                                 tr(
                                     "J'ai compris : sans cette phrase, la sauvegarde est inutilisable",

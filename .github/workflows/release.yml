@@ -81,7 +81,10 @@ jobs:
           LUNAISON_KEY_PASSWORD: ${{ secrets.LUNAISON_KEY_PASSWORD }}
           LUNAISON_VERSION_NAME: ${{ env.VERSION_NAME }}
           LUNAISON_VERSION_CODE: ${{ env.VERSION_CODE }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease
+        run: |
+          # APK GitHub compressé pour rester léger, puis AAB aligné 16 Ko (et mapping.txt) pour Google Play.
+          ./gradlew :app:assembleRelease -Ppilmil.legacyJniPackaging=true
+          ./gradlew :app:bundleRelease
 
       - name: Renommer les fichiers
         run: |

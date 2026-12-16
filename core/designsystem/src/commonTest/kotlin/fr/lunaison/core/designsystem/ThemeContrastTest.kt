@@ -40,7 +40,7 @@ class ThemeContrastTest {
     private fun containerPairs(c: ColorScheme) = listOf(
         "Lowest" to c.surfaceContainerLowest,
         "Low" to c.surfaceContainerLow,
-        "Container" to c.surfaceContainer,
+        "" to c.surfaceContainer,
         "High" to c.surfaceContainerHigh,
         "Highest" to c.surfaceContainerHighest,
     ).flatMap { (name, bg) ->
@@ -55,6 +55,8 @@ class ThemeContrastTest {
         "outline/background" to (c.outline to c.background),
         "outline/surfaceVariant" to (c.outline to c.surfaceVariant),
         "primary/surface (bordure sélectionnée)" to (c.primary to c.surface),
+        "primary/surfaceContainerLow (puce choisie sur carte)" to (c.primary to c.surfaceContainerLow),
+        "primary/surfaceContainer (bordure puce choisie)" to (c.primary to c.surfaceContainer),
         "primary/primaryContainer" to (c.primary to c.primaryContainer),
         "outline/surfaceContainerLow (carte)" to (c.outline to c.surfaceContainerLow),
         "primary/surfaceContainerHigh (onglets)" to (c.primary to c.surfaceContainerHigh),
@@ -89,6 +91,35 @@ class ThemeContrastTest {
                 .map { "$name${if (dark) " sombre" else ""} ${it.first} = ${(kotlin.math.round(contrast(it.second.first, it.second.second) * 100) / 100).toString()}" }
         }
         assertTrue(failures.isEmpty(), "Bordure ou état sous 3:1 : $failures")
+    }
+
+    @Test
+    fun tonalChipContrastsReach4Point5() {
+        AllColorSchemes.forEach { (name, dark, c) ->
+            val tag = if (dark) "$name sombre" else "$name clair"
+            assertEquals(dark, c.surface.luminance() < 0.5f, "$tag : détection clair/sombre par luminance")
+            assertTrue(
+                contrast(c.onSurface, c.surfaceContainer) >= 4.5,
+                "$tag : onSurface/surfaceContainer < 4,5",
+            )
+            assertTrue(
+                contrast(c.onSurfaceVariant, c.surfaceContainer) >= 4.5,
+                "$tag : onSurfaceVariant/surfaceContainer < 4,5",
+            )
+            assertTrue(
+                contrast(c.onPrimaryContainer, c.primaryContainer) >= 4.5,
+                "$tag : onPrimaryContainer/primaryContainer < 4,5",
+            )
+        }
+    }
+
+    @Test
+    fun skyAndWarmPageStayReadable() {
+        AllColorSchemes.forEach { (name, dark, c) ->
+            nightSky(c).take(2).forEach { assertTrue(contrast(Color(0xFFFFF7EC), it) >= 4.5, "$name $dark : texte du ciel") }
+            assertTrue(contrast(c.onSurfaceVariant, pageColor(c)) >= 4.5, "$name $dark : texte secondaire sur la page")
+            assertTrue(contrast(c.onBackground, pageColor(c)) >= 4.5, "$name $dark : texte sur la page")
+        }
     }
 
     @Test

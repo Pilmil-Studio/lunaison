@@ -1,6 +1,6 @@
-Lunaison es un diario del ciclo y de los síntomas para todas las personas que menstrúan, desde la adolescencia hasta la perimenopausia. Lunaison no es un producto sanitario ni un método anticonceptivo.
+Lunaison es un diario del ciclo y de los síntomas para todas las personas que menstrúan, desde la adolescencia hasta la perimenopausia. Lunaison no es un producto sanitario: no diagnostica, trata, cura ni previene ninguna enfermedad, y no es un método anticonceptivo. Para consejo médico, diagnóstico o tratamiento, consulta a un profesional sanitario.
 
-Libre (MPL-2.0), gratuita, sin anuncios, sin cuenta y sin internet: Lunaison no solicita ningún permiso de red. Tus datos del ciclo se quedan en tu teléfono y no se envían a ninguna parte.
+Libre (MPL-2.0), gratuita, sin anuncios, sin cuenta y sin internet: Lunaison no solicita ningún permiso de red. Tus datos del ciclo se guardan en tu teléfono y la aplicación no los envía a ningún servidor. Solo salen de él si tú lo decides: exportación, envío a tu pareja o copia cifrada con una frase secreta, en una carpeta que elijas o, si la activas (Android 12 o posterior), en tu cuenta de Google.
 
 ANOTA TU DÍA EN POCOS SEGUNDOS
 • Sangrado, dolor (descrito por su efecto), síntomas, estado de ánimo, anticoncepción o medicación y una nota personal.
@@ -8,7 +8,7 @@ ANOTA TU DÍA EN POCOS SEGUNDOS
 • Cinta de la última semana en la pantalla de inicio para completar un día olvidado con un toque.
 
 PREVISIONES CON CAUTELA
-• Inicio estimado de la regla como rango de fechas, calculado con los últimos seis ciclos.
+• Inicio estimado de la regla como rango de fechas, calculado con tus últimos ciclos.
 • Modo para ciclos naturalmente irregulares (perimenopausia, SOP, posparto) y modo pausa (embarazo, lactancia, anticoncepción continua).
 • Las previsiones son estimaciones. Lunaison no es un método anticonceptivo.
 
@@ -22,8 +22,9 @@ PARA LA CONSULTA
 
 CAMBIO DE APP Y PRIVACIDAD
 • Importación de tu copia de seguridad de la app «Calendrier des règles» (ZIP o JSON) y de archivos CSV de Lunaison, todo en el dispositivo.
+• Health Connect (opcional, solo lectura): importación de la menstruación y el flujo guardados por otras aplicaciones. Lunaison no escribe nada en Health Connect.
 • Bloqueo opcional con PIN, notificaciones neutras («Lunaison») y exportación en CSV.
 • Compartir con tu pareja (mayores de 18 años) por mensaje o código QR, sin servidor y solo cuando tú lo decides.
 • Sin recogida de datos, sin rastreadores, sin identificador publicitario.
 
-Disponible en español, francés, inglés, alemán, polaco y ucraniano. Lunaison no es un producto sanitario ni un método anticonceptivo. Existe una estimación de la ventana fértil para las personas adultas que la activan en los ajustes. Está desactivada por defecto, nunca se ofrece a menores de 18 años, a menudo es errónea y no sustituye a un método anticonceptivo.
+Disponible en español, francés, inglés, alemán, polaco y ucraniano. Existe una estimación de la ventana fértil para las personas adultas que la activan en los ajustes. Está desactivada por defecto, nunca se ofrece a menores de 18 años, a menudo es errónea y no sustituye a un método anticonceptivo.

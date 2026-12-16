@@ -2,8 +2,12 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.AlertDialog
@@ -386,7 +390,10 @@ internal fun PregnancyEndDialog(onChoose: (PregnancyEnding) -> Unit, onDismiss: 
             Text(tr("Fin de grossesse", "End of pregnancy", pl = "Koniec ciąży", uk = "Завершення вагітності", es = "Fin del embarazo", de = "Ende der Schwangerschaft"))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     tr(
                         "Le suivi par semaines s'arrête. Rien n'est enregistré sur votre choix.",
@@ -453,7 +460,10 @@ internal fun PostpartumOfferDialog(afterBirth: Boolean, onKeepPaused: () -> Unit
         },
         text = {
             if (afterBirth) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         tr(
                             "Lunaison peut garder les prévisions en pause jusqu'au retour de vos règles.",
@@ -489,6 +499,7 @@ internal fun PostpartumOfferDialog(afterBirth: Boolean, onKeepPaused: () -> Unit
                         de = "Vorhersagen pausiert lassen, bis deine nächste Periode kommt?",
                     ),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             }
         },
@@ -514,6 +525,7 @@ internal fun PostpartumOfferDialog(afterBirth: Boolean, onKeepPaused: () -> Unit
 }
 
 /** Carte d'accueil : un saignement a été noté après la fin de la grossesse ; proposer, sans forcer, de reprendre les prévisions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
     LunaCard {
@@ -532,7 +544,7 @@ internal fun PostpartumReturnCard(onResume: () -> Unit, onLater: () -> Unit) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onLater) {
                 Text(tr("Pas encore", "Not yet", pl = "Jeszcze nie", uk = "Ще ні", es = "Todavía no", de = "Noch nicht"))
             }
@@ -559,6 +571,7 @@ internal fun PregnancyAfterCareDialog(onLearnMore: () -> Unit, onDismiss: () -> 
                     de = "Es tut uns leid. Eine Hebamme oder ein Arzt kann dich begleiten, auch bei dem, was du fühlst.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
             )
         },
         confirmButton = {
@@ -605,7 +618,10 @@ internal fun PregnancyEndDateDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -733,7 +749,10 @@ internal fun PregnancyDateDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Mode grossesse", "Pregnancy mode", pl = "Tryb ciąży", uk = "Режим вагітності", es = "Modo embarazo", de = "Schwangerschaftsmodus")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     tr(
                         "Indiquez une date de départ pour compter les semaines. L'échographie du premier trimestre fixe la date de référence : si elle diffère de celle calculée à partir de vos dernières règles, saisissez la date donnée par l'échographie.",

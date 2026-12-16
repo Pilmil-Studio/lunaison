@@ -1,16 +1,17 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +33,8 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.rememberHaptics
+import fr.lunaison.core.designsystem.tabular
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.delay
 
@@ -41,6 +44,8 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun BreathingScreen(onBack: () -> Unit) {
+    val haptics = rememberHaptics()
+    val reduceMotion = LocalReduceMotion.current
     var running by rememberSaveable { mutableStateOf(false) }
     var inhaling by remember { mutableStateOf(true) }
     var secondsLeft by remember { mutableIntStateOf(4) }
@@ -65,14 +70,43 @@ fun BreathingScreen(onBack: () -> Unit) {
                     secondsLeft = 4
                     completedCycles += 1
                 }
+                if (running) haptics.selection()
             }
         }
     }
 
-    val scale by animateFloatAsState(
-        targetValue = if (!running) 0.78f else if (inhaling) 1.0f else 0.68f,
-        animationSpec = tween(durationMillis = if (inhaling) 4_000 else 6_000),
-        label = "breathing_scale",
+    val animDurationMs = when {
+        reduceMotion -> 0
+        !running -> 400
+        inhaling -> 4_000
+        else -> 6_000
+    }
+    val coreScale by animateFloatAsState(
+        targetValue = when {
+            reduceMotion || !running -> 0.78f
+            inhaling -> 0.94f
+            else -> 0.68f
+        },
+        animationSpec = tween(durationMillis = animDurationMs, easing = FastOutSlowInEasing),
+        label = "breathing_core_scale",
+    )
+    val innerHaloScale by animateFloatAsState(
+        targetValue = when {
+            reduceMotion || !running -> 0.82f
+            inhaling -> 0.97f
+            else -> 0.70f
+        },
+        animationSpec = tween(durationMillis = animDurationMs, easing = FastOutSlowInEasing),
+        label = "breathing_inner_halo_scale",
+    )
+    val outerHaloScale by animateFloatAsState(
+        targetValue = when {
+            reduceMotion || !running -> 0.86f
+            inhaling -> 1.0f
+            else -> 0.72f
+        },
+        animationSpec = tween(durationMillis = animDurationMs, easing = FastOutSlowInEasing),
+        label = "breathing_outer_halo_scale",
     )
 
     val instruction = when {
@@ -88,37 +122,61 @@ fun BreathingScreen(onBack: () -> Unit) {
             subtitle = tr("Respiration abdominale apaisante (4 s / 6 s)", "Soothing abdominal breathing (4 s / 6 s)", pl = "Kojące oddychanie brzuszne (4 s / 6 s)", uk = "Заспокійливе дихання животом (4 с / 6 с)", es = "Respiración abdominal relajante (4 s / 6 s)", de = "Beruhigende Bauchatmung (4 s / 6 s)"),
         )
 
+        Text(
+            tr(
+                "Prenez une minute pour relâcher les épaules.",
+                "Take a minute to relax your shoulders.",
+                pl = "Poświęć chwilę, by rozluźnić ramiona.",
+                uk = "Приділіть хвилину, щоб розслабити плечі.",
+                es = "Tómate un minuto para relajar los hombros.",
+                de = "Nimm dir eine Minute, um die Schultern zu entspannen.",
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp),
+                    .heightIn(min = 236.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
+                Box(
+                    modifier = Modifier
+                        .size(224.dp)
+                        .scale(outerHaloScale)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(196.dp)
+                        .scale(innerHaloScale)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), CircleShape),
+                )
+                Box(
                     modifier = Modifier
                         .size(168.dp)
-                        .scale(scale),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                if (running) "${secondsLeft}s" else "4s / 6s",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                            if (completedCycles > 0) {
-                                Text(
-                                    tr("$completedCycles cycles", "$completedCycles cycles", pl = "cykle oddechowe: $completedCycles", uk = "дихальні цикли: $completedCycles", es = "$completedCycles ciclos", de = "$completedCycles Zyklen"),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            }
-                        }
-                    }
-                }
+                        .scale(coreScale)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
+            // Sous le cercle, purement décoratif : en grande police le texte n'y serait pas contenu et changerait d'échelle.
+            Text(
+                if (running) "${secondsLeft}s" else "4s / 6s",
+                style = MaterialTheme.typography.headlineLarge.tabular(),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (completedCycles > 0) {
+                Text(
+                    tr("$completedCycles cycles", "$completedCycles cycles", pl = "cykle oddechowe: $completedCycles", uk = "дихальні цикли: $completedCycles", es = "$completedCycles ciclos", de = "$completedCycles Zyklen"),
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Text(
                 instruction,
