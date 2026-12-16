@@ -50,10 +50,11 @@ jobs:
             echo "::error::${line}"
           done
 
-      - name: Copier dans docs/captures
-        # La fiche Play a ses propres visuels (docs/marketing/out) : ce workflow ne touche plus à fastlane.
+      - name: Copier dans docs/captures et docs/marketing/captures
+        # La fiche Play a ses propres visuels (docs/marketing/out) : ce workflow met à jour les captures sources
+        # (documentation et marketing pleine résolution) sans toucher à fastlane.
         run: |
-          mkdir -p docs/captures docs/captures/en
+          mkdir -p docs/captures docs/captures/en docs/marketing/captures/fr docs/marketing/captures/en
           for f in screenshots/src/test/snapshots/images/*_ScreensTest_*.png; do
             name=$(basename "$f")
             cp "$f" "docs/captures/${name#*_ScreensTest_captures_}"
@@ -62,20 +63,31 @@ jobs:
             name=$(basename "$f")
             cp "$f" "docs/captures/en/${name#*_ScreensEnTest_captures_}"
           done
+          for f in screenshots/src/test/snapshots/images/*_MarketingScreensFrTest_*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            cp "$f" "docs/marketing/captures/fr/${name#*_MarketingScreensFrTest_captures_}"
+          done
+          for f in screenshots/src/test/snapshots/images/*_MarketingScreensEnTest_*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            cp "$f" "docs/marketing/captures/en/${name#*_MarketingScreensEnTest_captures_}"
+          done
+          rm -f screenshots/src/test/snapshots/images/*_MarketingScreens*.png
           # Schémas pédagogiques, pour les relire sans lancer l'appli.
           mkdir -p docs/captures/schemas
           for f in screenshots/src/test/snapshots/images/*_DiagrammesTest_*.png; do
             name=$(basename "$f")
             cp "$f" "docs/captures/schemas/${name#*_DiagrammesTest_captures_}"
           done
-          ls -la docs/captures docs/captures/en
+          ls -la docs/captures docs/captures/en docs/marketing/captures/fr docs/marketing/captures/en
 
       # Un envoi fait avec le jeton de la CI ne relance pas les workflows : pas de boucle.
       - name: Enregistrer si elles ont changé
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/captures
+          git add docs/captures docs/marketing/captures
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "main est protégée : régénérez les captures depuis une branche de PR."
           elif git diff --cached --quiet; then
