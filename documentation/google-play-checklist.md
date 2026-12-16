@@ -46,7 +46,7 @@ Traduction française :
 
 > Les estimations du cycle demandent plusieurs cycles passés. Sans accès à l'historique, Health Connect ne donne que les 30 jours qui précèdent l'autorisation, soit en général une seule période de règles. Cet accès ne sert qu'à l'import des règles demandé par la personne, décrit ci-dessus. Il est facultatif : en cas de refus, l'import fonctionne sur les 30 derniers jours.
 
-- [ ] Point à corriger avant l'envoi : l'écran de justification (`HealthRationaleScreen.kt`) annonce « une seule autorisation » et ne mentionne pas l'accès à l'historique. L'aligner sur la déclaration.
+- [x] L'écran de justification (`HealthRationaleScreen.kt`) décrit bien les deux autorisations (règles et historique facultatif au-delà de 30 jours), en lecture seule et à la demande, en cohérence avec la déclaration ci-dessus.
 
 ### Vidéo de démonstration
 
