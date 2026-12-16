@@ -168,6 +168,22 @@ actual fun showToast(context: PlatformContext, message: String) {
 private fun notificationsAllowed(context: Context): Boolean =
     runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(false)
 
+/** « Supprimer les animations » (accessibilité) comme l'échelle d'animation à 0 des options développeur mettent ce réglage à 0. */
+private fun animationsDisabled(context: Context): Boolean =
+    runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        .getOrDefault(false)
+
+@Composable
+actual fun rememberSystemReduceMotion(): Boolean {
+    val context = LocalContext.current
+    var reduce by remember(context) { mutableStateOf(animationsDisabled(context)) }
+    LifecycleResumeEffect(context) {
+        reduce = animationsDisabled(context)
+        onPauseOrDispose { }
+    }
+    return reduce
+}
+
 @Composable
 actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): NotificationAccess {
     val context = LocalContext.current

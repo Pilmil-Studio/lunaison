@@ -37,6 +37,10 @@ expect val storePageAvailable: Boolean
 @Composable
 expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
+/** Vrai si la personne a demandé au système de réduire ou couper les animations ; revérifié au retour dans l'appli. */
+@Composable
+expect fun rememberSystemReduceMotion(): Boolean
+
 /** Nom du système, pour les textes qui renvoient à ses réglages. */
 expect val platformName: String
 

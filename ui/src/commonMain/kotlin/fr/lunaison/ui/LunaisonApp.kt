@@ -148,7 +148,10 @@ fun LunaisonApp(
     biometric: BiometricUnlock? = null,
 ) {
     val discretion = remember(biometric) { DiscretionSupport(biometric = biometric) }
-    CompositionLocalProvider(LocalDiscretion provides discretion) {
+    // « ou » : un appelant (tests, captures) peut imposer la réduction, le système ne la retire pas.
+    val systemReduceMotion = rememberSystemReduceMotion()
+    val reduceMotion = LocalReduceMotion.current || systemReduceMotion
+    CompositionLocalProvider(LocalDiscretion provides discretion, LocalReduceMotion provides reduceMotion) {
         // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
         Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
             LunaisonScreens(profiles, settings, versionName, link, onLinkHandled, biometric)

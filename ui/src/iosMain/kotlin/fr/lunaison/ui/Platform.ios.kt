@@ -80,6 +80,7 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleDefault
@@ -134,6 +135,16 @@ actual val storePageAvailable: Boolean = false
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 actual val platformName: String = "iOS"
+
+@Composable
+actual fun rememberSystemReduceMotion(): Boolean {
+    var reduce by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        reduce = UIAccessibilityIsReduceMotionEnabled()
+        onPauseOrDispose { }
+    }
+    return reduce
+}
 
 private fun onMain(block: () -> Unit) {
     dispatch_async(dispatch_get_main_queue()) { block() }
