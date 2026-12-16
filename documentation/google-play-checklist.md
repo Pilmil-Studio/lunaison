@@ -5,7 +5,7 @@ Paquet `fr.lunaison`. Règles Google vérifiées le 16 décembre 2026 ; elles ch
 ## Avant de commencer
 
 - [ ] Ne pas lancer le workflow « Promotion Google Play » tant que les sections ci-dessous ne sont pas remplies et acceptées.
-- [ ] Captures de la fiche : les visuels de `fastlane/metadata/android/{fr-FR,en-US}/images/` montrent une ancienne interface (accueil avec bandeau « 7 derniers jours », saisie, schéma de la fiche douleurs avec des mots coupés). Les régénérer depuis la version réellement publiée avant la production (`pilmil-core/marketing/capture.sh`, qui demande un JDK, puis `generate.py` ; voir `pilmil-core/marketing/README.md`).
+- [x] Captures de la fiche : les visuels de `fastlane/metadata/android/{fr-FR,en-US}/images/` sont régénérés (1080×1920 et bannière 1024×500 RGB sans alpha) depuis la nouvelle interface (`pilmil-core/marketing/generate.py`).
 - [ ] Envoyer la fiche : workflow « Fiche Play Store », piste `alpha` (celle de `release.yml`), case images cochée. Les langues sans images (de, es, pl, uk) reprennent les visuels de la langue par défaut de la fiche.
 - [ ] Relire les textes dans la console dans les six langues.
 
