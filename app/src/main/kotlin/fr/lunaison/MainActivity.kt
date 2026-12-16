@@ -53,7 +53,7 @@ class MainActivity : FragmentActivity() {
             // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.
             val settings by currentProfiles.main.settings.collectAsStateWithLifecycle(initialValue = null)
             val loaded = settings != null
-            val active by profiles.active.collectAsStateWithLifecycle()
+            val active by currentProfiles.active.collectAsStateWithLifecycle()
             val hasPin = settings?.pinHash != null || !active.isMain
             LaunchedEffect(loaded, hasPin) {
                 if (!loaded) return@LaunchedEffect
