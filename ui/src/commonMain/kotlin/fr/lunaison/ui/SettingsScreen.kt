@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -36,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +44,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -53,13 +52,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.withSituation
 import fr.lunaison.core.designsystem.ChoiceChips
+import fr.lunaison.core.designsystem.CollapsibleSection
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
@@ -92,6 +91,7 @@ fun SettingsScreen(
     versionName: String,
     onArticle: (String) -> Unit,
     onReplayWelcome: () -> Unit = {},
+    onUnlocked: () -> Unit = {},
 ) {
     val context = rememberPlatformContext()
     val settings = state.settings
@@ -125,9 +125,17 @@ fun SettingsScreen(
     val privacyTitle = tr6("Ma confidentialité", "My privacy", "Moja prywatność", "Моя приватність", "Mi privacidad", "Meine Privatsphäre")
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = showPrivacy) { showPrivacy = false }
-    val privacyControls: @Composable () -> Unit = {
-        SectionTitle(tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"))
-        LunaCard {
+    // Repliées dans les réglages, ouvertes sur la page de confidentialité.
+    val privacyControls: @Composable (Boolean) -> Unit = { expanded ->
+        CollapsibleSection(
+            title = tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"),
+            summary = if (settings.pinHash != null) {
+                tr6("Code PIN actif", "PIN active", "PIN aktywny", "PIN активний", "PIN activo", "PIN aktiv")
+            } else {
+                tr6("Verrouillage et discrétion", "Lock and privacy", "Blokada i dyskrecja", "Блокування й конфіденційність", "Bloqueo y discreción", "Sperre und Diskretion")
+            },
+            initiallyExpanded = expanded,
+        ) {
             Muted(
                 tr6(
                     "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
@@ -218,8 +226,18 @@ fun SettingsScreen(
             )
         }
 
-        SectionTitle(tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"))
-        LunaCard {
+        CollapsibleSection(
+            title = tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"),
+            summary = tr6(
+                "Sauvegarde, export et suppression",
+                "Backup, export and erasure",
+                "Kopia, eksport i usuwanie",
+                "Резервна копія, експорт і видалення",
+                "Copia, exportación y borrado",
+                "Sicherung, Export und Löschen",
+            ),
+            initiallyExpanded = expanded,
+        ) {
             if (cloudBackupControllable) {
                 val platformContext = rememberPlatformContext()
                 var backupOn by remember { mutableStateOf(isCloudBackupEnabled(platformContext)) }
@@ -320,11 +338,13 @@ fun SettingsScreen(
                             onProducePayload = { actions.exportBackup() },
                             onResult = { importResultMessage = it },
                         )
-                        RestoreBackupButton(
-                            label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
-                            onRestore = { actions.restoreBackup(it) },
-                            onResult = { importResultMessage = it },
-                        )
+                        if (!actions.isDecoy) {
+                            RestoreBackupButton(
+                                label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                                onRestore = { actions.restoreBackup(it) },
+                                onResult = { importResultMessage = it },
+                            )
+                        }
                     } else {
                         Muted(tr6(
                             "Un profil a son propre code. Utilisez les copies individuelles. Pour gérer les sauvegardes complètes, retirez les codes de profil.",
@@ -418,7 +438,7 @@ fun SettingsScreen(
                 Text(tr6("Politique de confidentialité", "Privacy policy", "Polityka prywatności", "Політика конфіденційності", "Política de privacidad", "Datenschutz"))
             }
         }
-        privacyControls()
+        privacyControls(true)
     } else Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
 
@@ -516,8 +536,19 @@ fun SettingsScreen(
             ))
         }
 
-        SectionTitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
-        LunaCard {
+        val remindersSummary = if (
+            reminders.periodReminder ||
+            reminders.logReminder != LogReminderMode.OFF ||
+            reminders.medicationReminder
+        ) {
+            tr6("Actifs", "On", "Włączone", "Увімкнено", "Activos", "Aktiv")
+        } else {
+            tr6("Désactivés", "Off", "Wyłączone", "Вимкнено", "Inactivos", "Aus")
+        }
+        CollapsibleSection(
+            title = tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"),
+            summary = remindersSummary,
+        ) {
             ReminderProfileNote(state)
             Text(tr("Règles et carnet", "Period & daily log", pl = "Miesiączka i dziennik", uk = "Менструація й щоденник", es = "Regla y registro diario", de = "Periode und Tagebuch"), style = MaterialTheme.typography.titleSmall)
             SwitchRow(
@@ -595,10 +626,21 @@ fun SettingsScreen(
                         onPlus = { actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderTime = medTime.shiftMinutes(REMINDER_STEP_MINUTES))) } },
                         what = tr("l'heure du rappel du traitement", "the medication reminder time", pl = "godzinę przypomnienia o leku", uk = "час нагадування про ліки", es = "la hora del recordatorio del tratamiento", de = "die Erinnerungszeit für die Einnahme"),
                     )
+                    var medLabel by rememberSaveable { mutableStateOf(reminders.medicationLabel) }
+                    var lastSentMedLabel by remember { mutableStateOf(reminders.medicationLabel) }
+                    LaunchedEffect(reminders.medicationLabel) {
+                        if (reminders.medicationLabel != lastSentMedLabel) {
+                            medLabel = reminders.medicationLabel
+                            lastSentMedLabel = reminders.medicationLabel
+                        }
+                    }
                     OutlinedTextField(
-                        value = reminders.medicationLabel,
+                        value = medLabel,
                         onValueChange = { text ->
-                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationLabel = text.take(40))) }
+                            val trimmed = text.take(40)
+                            medLabel = trimmed
+                            lastSentMedLabel = trimmed
+                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationLabel = trimmed)) }
                         },
                         label = { Text(tr("Nom du traitement ou contraceptif (facultatif)", "Medication or contraceptive name (optional)", pl = "Nazwa leku lub środka antykoncepcyjnego (opcjonalnie)", uk = "Назва ліків або контрацептиву (необов'язково)", es = "Nombre del tratamiento o anticonceptivo (opcional)", de = "Name des Medikaments oder Verhütungsmittels (optional)")) },
                         singleLine = true,
@@ -678,10 +720,12 @@ fun SettingsScreen(
             }
         }
 
-        privacyControls()
+        privacyControls(false)
 
-        SectionTitle(tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"))
-        LunaCard {
+        CollapsibleSection(
+            title = tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"),
+            summary = settings.themePalette.label,
+        ) {
             Text(tr("Palette de couleurs", "Color palette", pl = "Paleta kolorów", uk = "Колірна палітра", es = "Paleta de colores", de = "Farbpalette"), style = MaterialTheme.typography.titleSmall)
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
@@ -735,9 +779,7 @@ fun SettingsScreen(
                     "Die Sprache von Lunaison folgt der Sprache deines Telefons.",
                 ),
             )
-        }
-
-        LunaCard {
+            HorizontalDivider()
             SwitchRow(
                 label = tr6(
                     "Suggestions de lecture",
@@ -831,47 +873,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DataSubtitle(tr("Dans la même démarche", "In the same spirit", pl = "W tym samym duchu", uk = "У тому ж дусі", es = "En la misma línea", de = "Im gleichen Sinne"))
-            Text(
-                tr(
-                    "Applications libres, 100 % hors-ligne et respectueuses de votre santé.",
-                    "Free, 100% offline apps that respect your health and attention.",
-                    pl = "Wolne, w 100% działające offline aplikacje szanujące Twoje zdrowie i uwagę.",
-                    uk = "Вільні, на 100% офлайн-програми, що поважають ваше здоров'я та увагу.",
-                    es = "Aplicaciones libres, 100 % sin conexión que respetan tu salud y atención.",
-                    de = "Freie, 100 % Offline-Apps, die Ihre Gesundheit und Aufmerksamkeit respektieren.",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CompanionAppRow(
-                badge = "🌿",
-                name = "Respire",
-                description = tr(
-                    "Pause de respiration & anti-doomscrolling, libre et sans compte",
-                    "Breathing pause & anti-doomscrolling, free and offline",
-                    pl = "Pauza oddechowa i ochrona przed doomscrollingiem, bez konta i offline",
-                    uk = "Дихальна пауза та захист від думскролінгу, вільна та офлайн",
-                    es = "Pausa de respiración y anti-doomscrolling, libre y sin conexión",
-                    de = "Atempause & Anti-Doomscrolling, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/respire/") },
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CompanionAppRow(
-                badge = "🛏️",
-                name = "Sommelle",
-                description = tr(
-                    "Accompagnement de l'insomnie chronique par TCC-I, libre et sans compte",
-                    "CBT-I accompaniment for chronic insomnia, free and offline",
-                    pl = "Wsparcie w przewlekłej bezsenności metodą CBT-I, bez konta i offline",
-                    uk = "Супровід при хронічному безсонні за методом КПТ-Б, вільна та офлайн",
-                    es = "Acompañamiento del insomnio crónico con TCC-I, libre y sin conexión",
-                    de = "KVT-I-Begleitung bei chronischer Schlaflosigkeit, frei und offline",
-                ),
-                onClick = { openLink(context, "https://pilmil-studio.github.io/sommelle/") },
-            )
             PilmilLegalBlock()
         }
     }
@@ -891,6 +892,7 @@ fun SettingsScreen(
         PinSetupDialog(
             onSavePin = { pin ->
                 showPinSetup = false
+                onUnlocked()
                 actions.updateSettings { it.copy(pinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showPinSetup = false },
@@ -1134,38 +1136,6 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-@Composable
-private fun CompanionAppRow(
-    badge: String,
-    name: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(badge, fontSize = 18.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleSmall)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

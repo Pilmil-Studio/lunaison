@@ -39,6 +39,7 @@ import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
 import fr.lunaison.core.model.PartnerSnapshot
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 actual fun encodeQr(content: String): QrMatrix? = runCatching {
     val matrix = QRCodeWriter().encode(
@@ -74,26 +75,31 @@ actual fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState 
 
     LaunchedEffect(Unit) {
         if (!hasCameraPermission) {
-            permissionLauncher.launch(Manifest.permission.CAMERA)
+            permissionLauncher.launchBypassingPin(Manifest.permission.CAMERA)
         }
     }
 
     return ScannerState(
         hasCamera = hasCameraPermission,
-        preview = { CameraQrPreview(onCodeDetected = { raw -> PartnerSnapshot.decode(raw)?.let { deliver(it) } }) },
+        preview = { CameraQrPreview(onSnapshotDetected = { deliver(it) }) },
     )
 }
 
 @Composable
-private fun CameraQrPreview(onCodeDetected: (String) -> Unit) {
+private fun CameraQrPreview(onSnapshotDetected: (PartnerSnapshot) -> Unit) {
+    // La factory d'AndroidView n'est exécutée qu'une fois : elle doit lire la dernière lambda.
+    val currentOnDetected by rememberUpdatedState(onSnapshotDetected)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val executor = remember { Executors.newSingleThreadExecutor() }
     val reader = remember { QRCodeReader() }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var disposed by remember { mutableStateOf(false) }
+    val delivered = remember { AtomicBoolean(false) }
 
     DisposableEffect(Unit) {
         onDispose {
+            disposed = true
             cameraProvider?.unbindAll()
             executor.shutdown()
         }
@@ -114,6 +120,10 @@ private fun CameraQrPreview(onCodeDetected: (String) -> Unit) {
                 cameraProviderFuture.addListener(
                     {
                         val provider = runCatching { cameraProviderFuture.get() }.getOrNull() ?: return@addListener
+                        if (disposed) {
+                            runCatching { provider.unbindAll() }
+                            return@addListener
+                        }
                         cameraProvider = provider
                         val preview = Preview.Builder().build().also {
                             it.surfaceProvider = previewView.surfaceProvider
@@ -162,8 +172,12 @@ private fun CameraQrPreview(onCodeDetected: (String) -> Unit) {
                                     )
                                     val bitmap = BinaryBitmap(HybridBinarizer(source))
                                     val result = runCatching { reader.decode(bitmap) }.getOrNull()
-                                    if (result != null && "LUNA1:" in result.text) {
-                                        previewView.post { onCodeDetected(result.text) }
+                                    // Verrouiller seulement après un décodage valide : un code tronqué ne doit pas figer le scan.
+                                    val snapshot = result?.let { PartnerSnapshot.decode(it.text) }
+                                    if (snapshot != null && !disposed && delivered.compareAndSet(false, true)) {
+                                        previewView.post {
+                                            if (!disposed) currentOnDetected(snapshot)
+                                        }
                                     }
                                 }
                             } finally {

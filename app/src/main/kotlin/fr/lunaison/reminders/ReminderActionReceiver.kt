@@ -21,11 +21,14 @@ import fr.lunaison.core.model.now
 class ReminderActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository ?: return
+        val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val action = intent.action ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val repository = provider.repository
+                // Notification affichée avant l'activation du code PIN : rien ne s'écrit sans déverrouillage.
+                if (repository.settingsOnce().pinHash != null) return@launch
                 val today = LocalDate.now()
                 val log = repository.logsOnce().firstOrNull { it.date == today } ?: DayLog(today)
                 when (action) {
@@ -39,6 +42,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                         NotificationManagerCompat.from(context).cancel(ReminderWorker.notificationId(ReminderKind.MEDICATION))
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ReminderActionReceiver", "Échec action notification", e)
             } finally {
                 pending.finish()
             }

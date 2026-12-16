@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -105,8 +106,11 @@ internal fun upcomingChangeText(change: UpcomingChange): String = when (change) 
     )
 }
 
-/** Couleur du texte lisible sur une pastille de couleur [background]. */
-private fun readableOn(background: Color): Color = if (background.luminance() > 0.5f) Color.Black else Color.White
+/**
+ * Noir ou blanc, celui qui contraste le plus avec [background]. Le seuil 0,179 est la luminance où les deux rapports
+ * WCAG s'égalent (environ 4,58:1) : le texte reste donc au-dessus de 4,5:1 sur toute couleur opaque.
+ */
+private fun readableOn(background: Color): Color = if (background.luminance() > 0.179f) Color.Black else Color.White
 
 /**
  * Frise compacte des 7 prochains jours : une pastille par jour (jour de la semaine abrégé, numéro du jour, couleur de la
@@ -125,6 +129,8 @@ internal fun UpcomingFrieze(cycle: CycleState.Known) {
     // Police normale : 7 colonnes égales. Grande police : largeur fixe qui suit la police, la frise défile.
     val fitsScreen = fontScale <= 1.15f
     val itemWidth = (46 * fontScale.coerceIn(1f, 2f)).dp
+    // La pastille grandit avec la police, sans dépasser la colonne : elle reste ronde sur écran étroit.
+    val circleSize = (40 * fontScale.coerceIn(1f, 2f)).dp
 
     SectionTitle(tr("Dans les 7 prochains jours", "In the next 7 days", pl = "W ciągu najbliższych 7 dni", uk = "Протягом наступних 7 днів", es = "En los próximos 7 días", de = "In den nächsten 7 Tagen"))
     LunaCard {
@@ -156,7 +162,9 @@ internal fun UpcomingFrieze(cycle: CycleState.Known) {
                     )
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .widthIn(max = circleSize)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
                             .drawBehind {
                                 if (f.inLikelyPeriod) {
                                     val stroke = 2.dp.toPx()

@@ -1,6 +1,8 @@
 package fr.lunaison.ui.backup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -106,6 +108,7 @@ fun BackupProblemCard(problem: BackupProblem, onOpenSettings: () -> Unit) {
  * Accueil, simple rappel : les données ne sont que sur ce téléphone tant qu'aucune sauvegarde n'est configurée.
  * « Plus tard » masque la carte (voir [BackupReminder.HIDDEN_DAYS]) puis appelle [onSnooze] pour qu'elle laisse la place.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BackupReminderCard(today: LocalDate, onOpenSettings: () -> Unit, onSnooze: () -> Unit) {
     val context = rememberPlatformContext()
@@ -132,7 +135,7 @@ fun BackupReminderCard(today: LocalDate, onOpenSettings: () -> Unit, onSnooze: (
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = {
                 hideBackupCardUntil(context, BackupReminder.hiddenUntilAfterLater(today))
                 onSnooze()

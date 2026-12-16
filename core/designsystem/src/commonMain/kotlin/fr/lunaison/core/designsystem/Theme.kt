@@ -11,6 +11,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -363,6 +365,18 @@ internal val AllColorSchemes: List<Triple<String, Boolean, ColorScheme>> = listO
     Triple("TERRACOTTA", false, TerracottaLightColors), Triple("TERRACOTTA", true, TerracottaDarkColors),
 )
 
+private val NightBase = Color(0xFF1C1230)
+
+/** Ciel du soir de l'accueil, teinté par la palette. Les deux premières teintes portent du texte clair. */
+fun nightSky(colors: ColorScheme): List<Color> = listOf(
+    lerp(NightBase, colors.primary, 0.18f),
+    lerp(NightBase, colors.primary, 0.34f),
+    lerp(NightBase, colors.secondary, 0.65f),
+)
+
+/** Fond de page : le fond de la palette, réchauffé d'un soupçon de terre cuite. */
+fun pageColor(colors: ColorScheme): Color = colors.secondary.copy(alpha = 0.07f).compositeOver(colors.background)
+
 /** Vrai si le système fournit des couleurs dynamiques (Android 12 et plus) ; faux sur iOS et Android plus ancien. */
 expect val dynamicColorsSupported: Boolean
 
@@ -410,16 +424,16 @@ private fun style(
 )
 
 /**
- * Échelle contrastée : de très gros chiffres et des titres affirmés, un corps de texte plus léger (graisse normale,
- * interlignage aéré). Le corps reste à 17 sp, jamais sous 14 sp ; la taille suit le réglage du téléphone.
+ * Échelle éditoriale chaleureuse : grands chiffres et titres d'écran en empattements doux (`FontFamily.Serif`),
+ * titres de cartes, corps aéré (17 sp, jamais sous 14 sp) et libellés en Atkinson Hyperlegible Next.
  */
 private fun lunaTypography(family: FontFamily) = Typography(
-    displayLarge = style(family, 64, FontWeight.ExtraBold, 68, -1.5),
-    displayMedium = style(family, 48, FontWeight.ExtraBold, 54, -1.0),
-    displaySmall = style(family, 36, FontWeight.ExtraBold, 42, -0.5),
-    headlineLarge = style(family, 32, FontWeight.ExtraBold, 38, -0.5),
-    headlineMedium = style(family, 28, FontWeight.ExtraBold, 34, -0.25),
-    headlineSmall = style(family, 24, FontWeight.Bold, 30),
+    displayLarge = style(FontFamily.Serif, 64, FontWeight.SemiBold, 68, -0.8),
+    displayMedium = style(FontFamily.Serif, 48, FontWeight.SemiBold, 54, -0.5),
+    displaySmall = style(FontFamily.Serif, 36, FontWeight.SemiBold, 42, -0.25),
+    headlineLarge = style(FontFamily.Serif, 32, FontWeight.SemiBold, 38, -0.25),
+    headlineMedium = style(FontFamily.Serif, 28, FontWeight.SemiBold, 34, -0.15),
+    headlineSmall = style(FontFamily.Serif, 24, FontWeight.SemiBold, 30),
     titleLarge = style(family, 22, FontWeight.ExtraBold, 28),
     titleMedium = style(family, 18, FontWeight.Bold, 24),
     titleSmall = style(family, 16, FontWeight.Bold, 22),

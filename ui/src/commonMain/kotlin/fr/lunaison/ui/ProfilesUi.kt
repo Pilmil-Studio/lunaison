@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.Profile
@@ -58,6 +61,8 @@ import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
 
@@ -129,7 +134,7 @@ fun ProfileSwitcher(state: AppState, actions: Actions, modifier: Modifier = Modi
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             state.profiles.forEach { profile ->
                 DropdownMenuItem(
-                    text = { Text(profile.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
+                    text = { Text(profile.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { ProfileBadge(profile, size = 28) },
                     trailingIcon = {
                         if (profile.id == state.activeProfileId) Icon(Icons.Filled.Check, contentDescription = null)
@@ -261,7 +266,7 @@ fun ProfilesSection(state: AppState, actions: Actions) {
             ) {
                 ProfileBadge(profile)
                 Column(Modifier.weight(1f)) {
-                    Text(profile.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(profile.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val tag = when {
                         active -> tr("Profil actif", "Active profile", pl = "Aktywny profil", uk = "Активний профіль", es = "Perfil activo", de = "Aktives Profil")
                         profile.isMain -> tr("Profil principal", "Main profile", pl = "Profil główny", uk = "Основний профіль", es = "Perfil principal", de = "Hauptprofil")
@@ -428,15 +433,20 @@ private fun AddProfileDialog(
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var ageGroup by remember { mutableStateOf(AgeGroup.ADULT) }
-    var lastPeriod by remember { mutableStateOf<LocalDate?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    // Conservés à la rotation : sinon un profil de mineur repasserait en adulte sans que la personne le voie.
+    var ageGroup by rememberSaveable { mutableStateOf(AgeGroup.ADULT) }
+    var lastPeriodDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val lastPeriod = lastPeriodDay?.let { LocalDate.ofEpochDay(it) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Nouveau profil", "New profile", pl = "Nowy profil", uk = "Новий профіль", es = "Nuevo perfil", de = "Neues Profil")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(Profile.MAX_NAME_LENGTH) },
@@ -467,26 +477,25 @@ private fun AddProfileDialog(
                     tr("Dernières règles (facultatif)", "Last period (optional)", pl = "Ostatnia miesiączka (opcjonalnie)", uk = "Остання менструація (необов'язково)", es = "Última regla (opcional)", de = "Letzte Periode (optional)"),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                val picked = lastPeriod
                 LunaButton(
-                    if (picked == null) {
+                    if (lastPeriod == null) {
                         tr("Choisir la date", "Choose a date", pl = "Wybierz datę", uk = "Обрати дату", es = "Elegir la fecha", de = "Datum wählen")
                     } else {
                         tr(
-                            "Le ${Format.dayMonth(picked)} (changer)",
-                            "${Format.dayMonth(picked)} (change)",
-                            pl = "${Format.dayMonth(picked)} (zmień)",
-                            uk = "${Format.dayMonth(picked)} (змінити)",
-                            es = "${Format.dayMonth(picked)} (cambiar)",
-                            de = "${Format.dayMonth(picked)} (ändern)",
+                            "Le ${Format.dayMonth(lastPeriod)} (changer)",
+                            "${Format.dayMonth(lastPeriod)} (change)",
+                            pl = "${Format.dayMonth(lastPeriod)} (zmień)",
+                            uk = "${Format.dayMonth(lastPeriod)} (змінити)",
+                            es = "${Format.dayMonth(lastPeriod)} (cambiar)",
+                            de = "${Format.dayMonth(lastPeriod)} (ändern)",
                         )
                     },
                     onClick = { showDatePicker = true },
                     style = LunaButtonStyle.Outlined,
                     icon = Icons.Filled.DateRange,
                 )
-                if (picked != null) {
-                    TextButton(onClick = { lastPeriod = null }) {
+                if (lastPeriod != null) {
+                    TextButton(onClick = { lastPeriodDay = null }) {
                         Text(tr("Effacer la date", "Clear the date", pl = "Wyczyść datę", uk = "Очистити дату", es = "Borrar la fecha", de = "Datum entfernen"))
                     }
                 }
@@ -504,7 +513,7 @@ private fun AddProfileDialog(
         PastDatePickerDialog(
             today = today,
             initial = lastPeriod ?: today,
-            onPicked = { lastPeriod = it; showDatePicker = false },
+            onPicked = { lastPeriodDay = it.toEpochDay(); showDatePicker = false },
             onDismiss = { showDatePicker = false },
         )
     }

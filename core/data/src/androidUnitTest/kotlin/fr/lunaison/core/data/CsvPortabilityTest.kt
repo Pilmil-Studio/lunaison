@@ -151,4 +151,15 @@ class CsvPortabilityTest {
         target.confirmImport(previewLunaisonCsv(csv))
         assertEquals(note, target.logsOnce().single().note)
     }
+
+    @Test
+    fun `un csv separe par des virgules garde une note contenant un point-virgule`() = runBlocking {
+        val csv = "date,flow,pain,symptoms,moods,medication,note\n" +
+            "2026-03-01,HEAVY,,,,false,jour 1; fatigue\n"
+        val preview = previewLunaisonCsv(csv)
+        assertEquals(1, preview.daysCount)
+        val target = LunaisonRepository(InMemoryLunaisonDao())
+        target.confirmImport(preview)
+        assertEquals(Flow.HEAVY, target.logsOnce().single().flow)
+    }
 }

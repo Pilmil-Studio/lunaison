@@ -1,0 +1,6 @@
+• Blokada PIN: brak ponownego blokowania przy obrocie ekranu lub wyborze kopii, importu czy PDF.
+• Biometria: monit wyświetla się niezawodnie po powrocie do aplikacji.
+• Dziennik: szkic nie znika po obrocie ekranu, poprawny powrót po wyczyszczeniu dnia.
+• Stabilność: uruchamianie bazy poza wątkiem głównym, skaner QR, importy i szyfrowanie poprawione.
+
+Błąd lub sugestia? pilmil.studio@proton.me

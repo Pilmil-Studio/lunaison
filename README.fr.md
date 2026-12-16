@@ -7,23 +7,27 @@
 </p>
 
 [![CI](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml/badge.svg)](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/release/Pilmil-Studio/lunaison?label=Version)](https://github.com/Pilmil-Studio/lunaison/releases/latest)
 [![Licence : MPL 2.0](https://img.shields.io/badge/Licence-MPL_2.0-brightgreen.svg)](LICENSE)
 [![Réseau : 100 % Hors ligne](https://img.shields.io/badge/R%C3%A9seau-100%25%20Hors%20ligne-4A2C4F.svg)](app/src/main/AndroidManifest.xml)
-[![Plateformes : Android | iOS](https://img.shields.io/badge/Plateformes-Android%20%7C%20iOS-blue.svg)](https://pilmil-studio.github.io/lunaison/)
+[![Plateformes : Android | iOS](https://img.shields.io/badge/Plateformes-Android%20%7C%20iOS-blue.svg)](https://lunaison.pilmil.org/)
+[![Langues : 6](https://img.shields.io/badge/Langues-FR%20%7C%20EN%20%7C%20DE%20%7C%20ES%20%7C%20PL%20%7C%20UK-6B4C72.svg)](#couverture-par-langue)
 
 Suivi du cycle menstruel, libre et sans compte. Pour noter ses règles, ses symptômes et son humeur, comprendre ce qui se passe à chaque phase, savoir quand arrivent les prochaines règles, et prévenir son ou sa partenaire si on le souhaite.
 
 Lunaison est une appli gratuite et libre (MPL-2.0, Android et iOS), sans publicité, sans traceur et **sans accès à Internet**. Tout reste sur le téléphone.
 
-**[Site de Lunaison](https://pilmil-studio.github.io/lunaison/)** · **Google Play** (bientôt) · **App Store** (bientôt) · **[Télécharger l'APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [Pour les professionnels de santé](https://pilmil-studio.github.io/lunaison/professionnels.html) · [Sources médicales](https://pilmil-studio.github.io/lunaison/sources.html) · [Confidentialité](https://pilmil-studio.github.io/lunaison/confidentialite.html)
+**[Site de Lunaison](https://lunaison.pilmil.org/)** · **Google Play** (bientôt) · **App Store** (bientôt) · **[Télécharger l'APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [Pour les professionnels de santé](https://lunaison.pilmil.org/professionnels.html) · [Sources médicales](https://lunaison.pilmil.org/sources.html) · [Confidentialité](https://lunaison.pilmil.org/confidentialite.html) · [Contribuer](CONTRIBUTING.md) · [Sécurité](SECURITY.md)
 
-**Avant la sortie sur Google Play :** [rejoindre le test interne](https://play.google.com/apps/internaltest/4699280816823618019) (réservé aux personnes déjà ajoutées à la liste de testeurs : [comment devenir testeur ou testeuse](https://pilmil-studio.github.io/lunaison/testeur.html)).
+**Avant la sortie sur Google Play :** [rejoindre le test interne](https://play.google.com/apps/internaltest/4699280816823618019) (réservé aux personnes déjà ajoutées à la liste de testeurs : [comment devenir testeur ou testeuse](https://lunaison.pilmil.org/testeur.html)).
+
+[Aperçu](#aperçu) · [Ce que fait l'appli](#ce-que-fait-lappli) · [Parti pris](#parti-pris) · [Vie privée](#vie-privée) · [Technique](#technique)
 
 ## Ce que fait l'appli
 
 - **Noter ses journées en quelques secondes** : flux, douleur (décrite par son effet), symptômes (8 symptômes courants affichés par défaut, plus symptômes cliniques dédiés aux douleurs pelviennes, à l'endométriose et à la périménopause), humeurs, prise de contraception, médicaments, glaires et pertes (dont des pertes inhabituelles à signaler en consultation), température basale et poids facultatifs, note personnelle. **Une saisie qui s'adapte à chacun** : Règles et Douleur sont toujours là, les autres sections s'activent ou se masquent via « Choisir ce que je note » (en bas de la saisie et dans Réglages > Ma situation), par profil. Sans choix, des valeurs par défaut tiennent compte de la situation, de l'âge, du suivi des signes d'ovulation et des rappels ; les sections se rangent dans l'ordre de ce que vous notez le plus sur 60 jours, et une section qui contient déjà une valeur n'est jamais cachée. **Ruban des 7 derniers jours sur l'accueil** pour visualiser ses journées récentes et compléter un jour oublié en un tap.
-- **Prévoir les règles et s'adapter à chaque étape de vie** : une date estimée et une plage plausible calculées sur les six derniers cycles, une **situation** en choix unique, à l'accueil puis dans Réglages > Ma situation (cycle habituel, cycles irréguliers pour la périménopause, le SOPK ou l'arrêt de pilule, contraception en continu, enceinte, après une grossesse, ou « je préfère ne pas dire »), qui règle les prévisions : plages élargies sans alerte de retard, ou prévisions en pause. Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
-- **Contexte du jour, rappel de protection, après une grossesse** (branche `journal`, pas encore compilée) : étiquettes facultatives (malade ou fièvre, nuit courte, alcool la veille, voyage, stress inhabituel, réveil à une heure inhabituelle), comptées dans le bilan pour soignant, présentes dans le CSV (dernière colonne `tags`) et dans la sauvegarde `.pilmil` ; celles qui faussent une température sont signalées à la saisie, l'analyse de température est branchée à part. Rappel de changement de protection facultatif, désactivé par défaut (tampon 6 h, coupe ou disque 6 h, serviette 6 h, réglable de 2 à 12 h) : bouton « Protection mise » sur l'accueil pendant les règles, une seule notification neutre (« Lunaison », « Vous avez un rappel. »). À la fin du mode grossesse, Lunaison demande la date de fin (aujourd'hui par défaut, ni future ni antérieure à la date de départ), propose de garder les prévisions en pause jusqu'aux prochaines règles (avec un repère sur l'allaitement seulement après une naissance), puis de les reprendre avec le mode cycles irréguliers au premier saignement noté après cette date.
+- **Prévoir les règles et s'adapter à chaque étape de vie** : une date estimée et une plage plausible calculées sur vos derniers cycles, une **situation** en choix unique, à l'accueil puis dans Réglages > Ma situation (cycle habituel, cycles irréguliers pour la périménopause, le SOPK ou l'arrêt de pilule, contraception en continu, enceinte, après une grossesse, ou « je préfère ne pas dire »), qui règle les prévisions : plages élargies sans alerte de retard, ou prévisions en pause. Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
+- **Contexte du jour, rappel de protection, après une grossesse** : étiquettes facultatives (malade ou fièvre, nuit courte, alcool la veille, voyage, stress inhabituel, réveil à une heure inhabituelle), comptées dans le bilan pour soignant, présentes dans le CSV (dernière colonne `tags`) et dans la sauvegarde `.pilmil` ; celles qui faussent une température sont signalées à la saisie, l'analyse de température est branchée à part. Rappel de changement de protection facultatif, désactivé par défaut (tampon 6 h, coupe ou disque 6 h, serviette 6 h, réglable de 2 à 12 h) : bouton « Protection mise » sur l'accueil pendant les règles, une seule notification neutre (« Lunaison », « Vous avez un rappel. »). À la fin du mode grossesse, Lunaison demande la date de fin (aujourd'hui par défaut, ni future ni antérieure à la date de départ), propose de garder les prévisions en pause jusqu'aux prochaines règles (avec un repère sur l'allaitement seulement après une naissance), puis de les reprendre avec le mode cycles irréguliers au premier saignement noté après cette date.
 - **Comprendre la phase en cours et les quatre phases** : ce qui se passe dans le corps, ce qui aide, et ce qui revient chez soi pendant chacune des quatre phases d'après les cycles précédents.
 - **Préparer un bilan de consultation à afficher ou à exporter en PDF** : accessible en un tap depuis l'onglet Calendrier, rubrique Bilan (`HealthReportPdf`). Durée médiane et régularité des 6 derniers cycles (repères FIGO/ACOG), durée des règles, jours de douleur modérée ou forte, saignements hors règles, **repères douleurs et endométriose sur 30, 60 ou 90 jours (les 5 « D »)** et symptômes récurrents, prêt à montrer ou partager en consultation.
 - **Un conseil sourcé par jour et une minute de respiration guidée** : le conseil change chaque jour selon la phase et répond en priorité à ce qui a été noté ; un exercice de respiration abdominale (4 s / 6 s) aide à relâcher les crampes ou la tension prémenstruelle.
@@ -72,7 +76,7 @@ Les captures sont générées automatiquement à partir du code des écrans à c
 
 Lunaison est née d'un besoin de ma compagne : suivre son cycle plus facilement, et me permettre de l'accompagner au quotidien. Les applications existantes réservent souvent leurs fonctions utiles à un abonnement, ou se financent avec les données de leurs utilisatrices, alors que ce sont parmi les plus intimes qui soient. Lunaison fait l'inverse : elle est gratuite, libre, fonctionne sans Internet et garde tout sur le téléphone.
 
-L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où viennent ses repères et pourquoi elle est faite ainsi, est expliqué dans [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html).
+L'appli reste au strict nécessaire. Ce qu'elle ne dit pas elle-même, d'où viennent ses repères et pourquoi elle est faite ainsi, est expliqué dans [Sources et choix de conception](https://lunaison.pilmil.org/sources.html).
 
 ## Vie privée
 
@@ -93,14 +97,14 @@ L'appli est disponible en **6 langues** (`fr`, `en`, `pl`, `uk`, `es`, `de`), se
 <!-- couverture-langues:debut -->
 | Langue | Textes de l'appli (`tr`) | Fiches Comprendre | Chaînes Android | Couverture |
 |---|---|---|---|---|
-| Français | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Anglais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Polonais | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Ukrainien | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Espagnol | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
-| Allemand | 1039 / 1039 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Français | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Anglais | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Polonais | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Ukrainien | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Espagnol | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
+| Allemand | 1517 / 1517 (100 %) | 10 / 10 | 4 / 4 | **100 %** |
 
-Aucun texte affiché en dur hors `tr` repéré.
+1 texte(s) affiché(s) en dur hors `tr`, donc jamais traduit(s).
 Un texte non traduit s'affiche en anglais. Tableau produit par `scripts/couverture-langues.py`.
 <!-- couverture-langues:fin -->
 
@@ -127,7 +131,7 @@ Les traductions polonaise, ukrainienne, espagnole et allemande ont été écrite
 iosApp               Coque Xcode / SwiftUI iOS
 ```
 
-Les règles du moteur et leurs références sont dans [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). Les sources des contenus et les choix de conception sont dans [documentation/sources.md](documentation/sources.md), publié sur le site : [Sources et choix de conception](https://pilmil-studio.github.io/lunaison/sources.html). Après une modification, régénérer la page avec `python3 scripts/site-sources.py`.
+Les règles du moteur et leurs références sont dans [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). Les sources des contenus et les choix de conception sont dans [documentation/sources.md](documentation/sources.md), publié sur le site : [Sources et choix de conception](https://lunaison.pilmil.org/sources.html). Après une modification, régénérer la page avec `python3 scripts/site-sources.py`.
 
 Tests : `./gradlew test`. Construction : `./gradlew :app:assembleDebug`.
 
@@ -145,7 +149,7 @@ Les fonctions étudiées mais pas encore réalisées sont décrites dans [docume
 
 ## Contact et licence
 
-Contact : [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distribuée sous licence [Mozilla Public License 2.0](LICENSE) (MPL-2.0) : vous pouvez l'utiliser, l'étudier, la modifier et la redistribuer ; les fichiers que vous modifiez doivent rester publiés sous la même licence, avec leur code source.
+Contact : [contact@pilmil.org](mailto:contact@pilmil.org). Distribuée sous licence [Mozilla Public License 2.0](LICENSE) (MPL-2.0) : vous pouvez l'utiliser, l'étudier, la modifier et la redistribuer ; les fichiers que vous modifiez doivent rester publiés sous la même licence, avec leur code source.
 
 ## Note sur le développement
 

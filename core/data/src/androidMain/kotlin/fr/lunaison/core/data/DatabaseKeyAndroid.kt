@@ -5,11 +5,14 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.UnrecoverableKeyException
 import javax.crypto.AEADBadTagException
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
+import javax.crypto.IllegalBlockSizeException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -38,18 +41,24 @@ internal class AndroidKeystoreKeyWrapper(
     }
 
     override fun unwrap(wrapped: ByteArray): ByteArray? {
-        if (wrapped.size <= 1 + IV_BYTES || wrapped[0] != FORMAT_VERSION) return null
+        if (wrapped.size < 1 + IV_BYTES + TAG_BYTES || wrapped[0] != FORMAT_VERSION) return null
         val key = try {
             secretKey()
-        } catch (e: UnrecoverableKeyException) {
+        } catch (_: UnrecoverableKeyException) {
             null
         } ?: return null
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, wrapped, 1, IV_BYTES))
-        cipher.updateAAD(aad)
         return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, wrapped, 1, IV_BYTES))
+            cipher.updateAAD(aad)
             cipher.doFinal(wrapped, 1 + IV_BYTES, wrapped.size - 1 - IV_BYTES)
-        } catch (e: AEADBadTagException) {
+        } catch (_: AEADBadTagException) {
+            null
+        } catch (_: InvalidKeyException) {
+            null
+        } catch (_: IllegalBlockSizeException) {
+            null
+        } catch (_: BadPaddingException) {
             null
         }
     }
@@ -80,6 +89,7 @@ internal class AndroidKeystoreKeyWrapper(
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_BITS = 256
         const val TAG_BITS = 128
+        const val TAG_BYTES = TAG_BITS / 8
         const val IV_BYTES = 12
         const val FORMAT_VERSION: Byte = 1
         val AAD = "lunaison-cle-base-v1".encodeToByteArray()

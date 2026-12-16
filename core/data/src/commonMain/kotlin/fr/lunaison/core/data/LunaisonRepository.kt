@@ -227,10 +227,10 @@ class LunaisonRepository(private val dao: LunaisonDao) {
 
     private val settingsMutex = Mutex()
 
-    val logs: kotlinx.coroutines.flow.Flow<List<DayLog>> = dao.logs().map { list -> list.map { it.toModel() } }
+    val logs: kotlinx.coroutines.flow.Flow<List<DayLog>> = dao.logs().map { list -> list.mapNotNull { it.toModelOrNull() } }
     val settings: kotlinx.coroutines.flow.Flow<AppSettings> = dao.settings().map { it?.toModel() ?: AppSettings() }
 
-    suspend fun logsOnce(): List<DayLog> = dao.logsOnce().map { it.toModel() }
+    suspend fun logsOnce(): List<DayLog> = dao.logsOnce().mapNotNull { it.toModelOrNull() }
     suspend fun settingsOnce(): AppSettings = dao.settingsOnce()?.toModel() ?: AppSettings()
 
     /** Une journée vide est supprimée plutôt qu'enregistrée. */
@@ -251,8 +251,9 @@ class LunaisonRepository(private val dao: LunaisonDao) {
 
     /** Efface tout, sans retour possible. */
     suspend fun eraseAll() {
-        dao.deleteLogs()
-        dao.deleteSettings()
+        settingsMutex.withLock {
+            dao.eraseAll()
+        }
     }
 
     /**
@@ -338,8 +339,8 @@ fun previewLunaisonCsv(content: String): ImportPreview {
     var skipped = 0
     var unknown = 0
     val lines = content.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+    val delimiter = if (lines.firstOrNull()?.contains(';') == true) ';' else ','
     for ((index, line) in lines.withIndex()) {
-        val delimiter = if (';' in line) ';' else ','
         val cols = line.split(delimiter).map { it.trim().removeSurrounding("\"") }
         val date = cols.firstOrNull()?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (date == null) {
@@ -435,24 +436,29 @@ private inline fun <reified T : Enum<T>> String?.toEnumOrNull(): T? =
 private inline fun <reified T : Enum<T>> String.toEnumSet(): Set<T> =
     split(",").mapNotNull { it.trim().toEnumOrNull<T>() }.toSet()
 
-internal fun DayLogEntity.toModel() = DayLog(
-    date = LocalDate.parse(date),
-    flow = flow.toEnumOrNull<Flow>(),
-    pain = pain.toEnumOrNull<Pain>(),
-    symptoms = symptoms.toEnumSet<Symptom>(),
-    moods = moods.toEnumSet<Mood>(),
-    note = note,
-    medicationTaken = medicationTaken,
-    pillStatus = pillStatus.toEnumOrNull<PillStatus>(),
-    medications = medications.toEnumSet<MedicationKind>(),
-    weight = weight,
-    intimacy = intimacy.toEnumSet<IntimacyKind>(),
-    libido = libido.toEnumOrNull<Libido>(),
-    mucus = mucus.toEnumOrNull<CervicalMucus>(),
-    basalTemperature = basalTemperature,
-    tags = tags.toEnumSet<DayTag>(),
-    wellbeing = tags.split(",").mapNotNull(::scoreToken).toMap(),
-)
+internal fun DayLogEntity.toModelOrNull(): DayLog? {
+    val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return null
+    return DayLog(
+        date = parsedDate,
+        flow = flow.toEnumOrNull<Flow>(),
+        pain = pain.toEnumOrNull<Pain>(),
+        symptoms = symptoms.toEnumSet<Symptom>(),
+        moods = moods.toEnumSet<Mood>(),
+        note = note,
+        medicationTaken = medicationTaken,
+        pillStatus = pillStatus.toEnumOrNull<PillStatus>(),
+        medications = medications.toEnumSet<MedicationKind>(),
+        weight = weight,
+        intimacy = intimacy.toEnumSet<IntimacyKind>(),
+        libido = libido.toEnumOrNull<Libido>(),
+        mucus = mucus.toEnumOrNull<CervicalMucus>(),
+        basalTemperature = basalTemperature,
+        tags = tags.toEnumSet<DayTag>(),
+        wellbeing = tags.split(",").mapNotNull(::scoreToken).toMap(),
+    )
+}
+
+internal fun DayLogEntity.toModel() = toModelOrNull() ?: DayLog(LocalDate.parse(date))
 
 // Même représentation dans Room, le CSV et la sauvegarde. Les anciens lecteurs ignorent les jetons inconnus.
 private fun DayLog.dayTokens(): List<String> = tags.map { it.name } +
@@ -489,7 +495,7 @@ internal fun SettingsEntity.toModel() = AppSettings(
     onboarded = onboarded,
     baseline = Baseline(
         ageGroup = ageGroup.toEnumOrNull<AgeGroup>() ?: AgeGroup.UNDER_18,
-        lastPeriodStart = lastPeriodStart?.let { LocalDate.parse(it) },
+        lastPeriodStart = lastPeriodStart?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         usualCycleLength = usualCycleLength,
         usualPeriodLength = usualPeriodLength,
     ),

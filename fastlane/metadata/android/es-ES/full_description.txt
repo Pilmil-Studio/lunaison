@@ -1,18 +1,24 @@
-Anota tu regla y tus dolores. Recuerda los días difíciles y elige qué mostrar en tu próxima consulta.
+¿Cuándo empezó tu última regla? ¿Cuántos días el dolor alteró tu rutina? Lunaison te ayuda a recuperar lo que anotaste, para ti y para tu consulta.
 
-Lunaison funciona sin conexión, sin cuenta y sin anuncios. Tus datos se quedan en tu teléfono hasta que decidas exportarlos o compartirlos.
+Lunaison es un diario del ciclo y de los síntomas para todas las personas que menstrúan, desde la adolescencia hasta la perimenopausia. Lunaison no es un producto sanitario: no diagnostica, trata, cura ni previene ninguna enfermedad, y no es un método anticonceptivo. Para consejo médico, diagnóstico o tratamiento, consulta a un profesional sanitario.
 
-Lunaison es un diario del ciclo y de los síntomas para todas las personas que menstrúan, desde la adolescencia hasta la perimenopausia. Lunaison no es un producto sanitario ni un método anticonceptivo.
+Libre (MPL-2.0), gratuita, sin anuncios, sin cuenta y sin internet: Lunaison no solicita ningún permiso de red. Tus datos del ciclo se guardan en tu teléfono y la aplicación no los envía a ningún servidor. Solo salen de él si tú lo decides: exportación, envío a tu pareja o copia cifrada con una frase secreta, en una carpeta que elijas o, si la activas (Android 12 o posterior), en tu cuenta de Google.
 
 ANOTA TU DÍA EN POCOS SEGUNDOS
-• Sangrado, dolor (descrito por su efecto), síntomas, estado de ánimo, anticoncepción o medicación y una nota personal.
+• Sangrado, dolor, síntomas, estado de ánimo, anticoncepción o medicación y una nota personal.
+• Dolor: zonas en una silueta de frente y de espalda (o en una lista) y su efecto en tu día.
+• Opcional: energía, sueño, estrés y carga mental de 1 a 5, y hasta tres accesos rápidos a síntomas.
 • Opcional: moco cervical y temperatura basal para observar la ovulación.
 • Cinta de la última semana en la pantalla de inicio para completar un día olvidado con un toque.
 
 PREVISIONES CON CAUTELA
-• Inicio estimado de la regla como rango de fechas, calculado con los últimos seis ciclos.
+• Inicio estimado de la regla como rango de fechas, calculado con tus últimos ciclos.
 • Modo para ciclos naturalmente irregulares (perimenopausia, SOP, posparto) y modo pausa (embarazo, lactancia, anticoncepción continua).
 • Las previsiones son estimaciones. Lunaison no es un método anticonceptivo.
+• También puedes usarlo como diario sin previsiones.
+
+TENDENCIAS PERSONALES
+• 3, 6 o 12 meses o todo el historial: días registrados, días con dolor por mes, síntomas y estados de ánimo.
 
 COMPRENDER
 • Fichas breves y con fuentes sobre el ciclo, el dolor menstrual, el síndrome premenstrual, la alimentación, la anticoncepción, la endometriosis, el SOP, la adenomiosis y la perimenopausia (entre otras, SEGO, ESHRE, FIGO y ACOG).
@@ -20,12 +26,17 @@ COMPRENDER
 • Señales que justifican consultar a un profesional. Nunca un diagnóstico.
 
 PARA LA CONSULTA
-• Informe médico en PDF o en una página: duración del ciclo, duración de la regla, días de dolor, sangrados fuera de la regla y pautas de dolor.
+• Elige un motivo (dolor, reglas abundantes, ciclos irregulares…) y las secciones que mostrar.
+• Informe en el teléfono o en PDF: ciclos y diario de los últimos 30, 60 o 90 días.
+• Tus preguntas y notas privadas quedan en el perfil y sus copias, fuera del PDF y del CSV.
 
 CAMBIO DE APP Y PRIVACIDAD
 • Importación de tu copia de seguridad de la app «Calendrier des règles» (ZIP o JSON) y de archivos CSV de Lunaison, todo en el dispositivo.
+• Health Connect (opcional, solo lectura): importación de la menstruación y el flujo guardados por otras aplicaciones. Lunaison no escribe nada en Health Connect.
+• Hasta 6 perfiles, con un PIN adicional opcional para cada perfil secundario.
 • Bloqueo opcional con PIN, notificaciones neutras («Lunaison») y exportación en CSV.
-• Compartir con tu pareja (mayores de 18 años) por mensaje o código QR, sin servidor y solo cuando tú lo decides.
+• Copia cifrada de todo o de un solo perfil.
+• Compartir con tu pareja (mayores de 18 años) por mensaje o código QR, sin servidor, con vista previa de lo que se envía y solo cuando tú lo decides.
 • Sin recogida de datos, sin rastreadores, sin identificador publicitario.
 
-Disponible en español, francés, inglés, alemán, polaco y ucraniano. Lunaison no es un producto sanitario ni un método anticonceptivo. Existe una estimación de la ventana fértil para las personas adultas que la activan en los ajustes. Está desactivada por defecto, nunca se ofrece a menores de 18 años, a menudo es errónea y no sustituye a un método anticonceptivo.
+Disponible en español, francés, inglés, alemán, polaco y ucraniano. Existe una estimación de la ventana fértil para las personas adultas que la activan en los ajustes. Está desactivada por defecto, nunca se ofrece a menores de 18 años, a menudo es errónea y no sustituye a un método anticonceptivo.

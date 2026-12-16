@@ -37,6 +37,10 @@ expect val storePageAvailable: Boolean
 @Composable
 expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
+/** Vrai si la personne a demandé au système de réduire ou couper les animations ; revérifié au retour dans l'appli. */
+@Composable
+expect fun rememberSystemReduceMotion(): Boolean
+
 /** Nom du système, pour les textes qui renvoient à ses réglages. */
 expect val platformName: String
 
@@ -222,3 +226,9 @@ expect fun rememberPinThrottleStore(profileId: String = ""): PinThrottleStore
 
 /** Horloge monotone en millisecondes (Android : `SystemClock.elapsedRealtime()`). */
 expect fun currentElapsedRealtimeMs(): Long
+
+/** Indique si l'arrêt de l'écran (`ON_STOP`) doit verrouiller l'appli (faux sur rotation ou sélecteur système). */
+expect fun shouldLockOnStop(context: PlatformContext): Boolean
+
+/** Réinitialise l'exemption temporaire de verrouillage lorsque l'écran redevient actif (`ON_RESUME`). */
+expect fun onActivityResumed(context: PlatformContext)

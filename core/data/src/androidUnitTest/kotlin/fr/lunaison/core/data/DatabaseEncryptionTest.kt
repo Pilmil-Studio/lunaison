@@ -245,6 +245,19 @@ class DatabaseEncryptorTest {
         assertNotNull(keys.existing())
         assertEquals(0, engine.exports)
     }
+
+    @Test
+    fun `base chiffree avec une cle incompatible est mise de cote sans boucle de crash`() {
+        keys.create()
+        val foreign = ByteArray(64) { 0x42 }
+        files.main.writeBytes(foreign)
+
+        assertIs<PreparedDatabase.Encrypted>(encryptor.prepare())
+        assertFalse(files.main.exists())
+        val kept = dir.listFiles().orEmpty().single { it.name.startsWith("lunaison.db-illisible-") }
+        assertContentEquals(foreign, kept.readBytes())
+        assertTrue(files.keyLostMarker.exists())
+    }
 }
 
 /** Enveloppe simulée : XOR avec une clé interne et une étiquette de contrôle. */

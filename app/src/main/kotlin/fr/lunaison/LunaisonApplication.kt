@@ -1,12 +1,14 @@
 package fr.lunaison
 
 import android.app.Application
+import android.util.Log
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.LunaisonRepositoryProvider
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.reminders.ReminderScheduler
 import fr.lunaison.ui.backup.AutoBackupScheduler
 import fr.lunaison.widget.LunaisonWidget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,16 +34,33 @@ class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileMa
     override fun onCreate() {
         super.onCreate()
         // La sauvegarde automatique, si la personne l'a activée : la tâche quotidienne doit exister (hors du fil principal, le Keystore est lu).
-        scope.launch { AutoBackupScheduler.ensureScheduled(this@LunaisonApplication) }
+        scope.launch {
+            try {
+                AutoBackupScheduler.ensureScheduled(this@LunaisonApplication)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LunaisonApplication", "Planification sauvegarde auto impossible", e)
+            }
+        }
         // Un seul endroit replanifie les rappels : à chaque changement des journées notées ou des réglages.
         scope.launch {
-            combine(repository.logs, repository.settings) { logs, settings -> logs to settings }
-                .distinctUntilChanged()
-                .collect { (_, settings) ->
-                    ReminderScheduler.reschedule(this@LunaisonApplication, repository)
-                    AppShortcuts.update(this@LunaisonApplication, settings)
-                    LunaisonWidget.updateAll(this@LunaisonApplication, repository)
-                }
+            try {
+                combine(repository.logs, repository.settings) { logs, settings -> logs to settings }
+                    .distinctUntilChanged()
+                    .collect { (_, settings) ->
+                        runCatching { ReminderScheduler.reschedule(this@LunaisonApplication, repository) }
+                            .onFailure { Log.w("LunaisonApplication", "Replanification rappels échouée", it) }
+                        runCatching { AppShortcuts.update(this@LunaisonApplication, settings) }
+                            .onFailure { Log.w("LunaisonApplication", "Mise à jour raccourcis échouée", it) }
+                        runCatching { LunaisonWidget.updateAll(this@LunaisonApplication, repository) }
+                            .onFailure { Log.w("LunaisonApplication", "Mise à jour widget échouée", it) }
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LunaisonApplication", "Observation des données interrompue", e)
+            }
         }
     }
 }

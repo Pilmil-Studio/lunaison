@@ -33,6 +33,8 @@ data class AppState(
      * transporte pas de règles (plage seule, pause, grossesse) : il n'y a alors rien à recalculer.
      */
     val followedPartnerCycles: List<Pair<fr.lunaison.core.model.PartnerSnapshot, CycleState.Known?>> = emptyList(),
+    /** Indices correspondants dans [AppSettings.followedPartners] (après filtrage des entrées invalides). */
+    val followedPartnerRawIndices: List<Int> = emptyList(),
     /** Tous les profils de ce téléphone (le principal en tête). Un seul élément : pas de sélecteur. */
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: String = Profile.MAIN_ID,
@@ -58,6 +60,9 @@ data class AppState(
     /** Prénom du profil actif à mentionner dans un export, seulement s'il y a plusieurs profils. */
     val exportProfileName: String? get() = if (hasSeveralProfiles) activeProfile?.name else null
     fun logFor(date: LocalDate): DayLog = logs.firstOrNull { it.date == date } ?: DayLog(date)
+
+    fun rawPartnerIndex(filteredIndex: Int): Int =
+        followedPartnerRawIndices.getOrElse(filteredIndex) { filteredIndex }
 
     companion object {
         fun compute(
@@ -91,17 +96,19 @@ data class AppState(
             }
             val anticipation = if (settings.pausePredictions) null else known?.let { CycleInsights.anticipation(logs, it) }
             // Un snapshot persisté illisible ne doit jamais provoquer une boucle de plantage au démarrage.
-            val followedPartnerCycles = settings.followedPartners.mapNotNull { snap ->
+            val followedPartnerResults = settings.followedPartners.mapIndexedNotNull { rawIndex, snap ->
                 runCatching {
                     if (!snap.isPlausible(today)) return@runCatching null
-                    if (snap.mode != fr.lunaison.core.model.PartnerMode.CYCLE) return@runCatching snap to null
+                    if (snap.mode != fr.lunaison.core.model.PartnerMode.CYCLE) return@runCatching rawIndex to (snap to null)
                     val partnerCycle = (CycleAnalyzer.analyze(snap.toDayLogs(), snap.toBaseline(), today) as? CycleState.Known)
                         ?.takeIf { known ->
                             known.dayOfCycle in 1..365 && !known.lastStart.isBefore(today.minusYears(3)) && !known.lastStart.isAfter(today)
                         }
-                    partnerCycle?.let { snap to it }
+                    partnerCycle?.let { rawIndex to (snap to it) }
                 }.getOrNull()
             }
+            val followedPartnerCycles = followedPartnerResults.map { it.second }
+            val followedPartnerRawIndices = followedPartnerResults.map { it.first }
             val recordedBleeding = if (settings.irregularCyclesMode && !settings.pausePredictions && !settings.pregnancyMode) {
                 RecordedBleeding.summarize(logs, today)
             } else {
@@ -109,7 +116,7 @@ data class AppState(
             }
             val irregularGuide = recordedBleeding?.let { IrregularCycleGuide.build(logs, today) }
             return AppState(
-                today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, profiles, activeProfileId,
+                today, logs, settings, cycle, alerts, recap, anticipation, followedPartnerCycles, followedPartnerRawIndices, profiles, activeProfileId,
                 recordedBleeding, irregularGuide,
             )
         }

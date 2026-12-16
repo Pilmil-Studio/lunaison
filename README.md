@@ -7,22 +7,26 @@
 </p>
 
 [![CI](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml/badge.svg)](https://github.com/Pilmil-Studio/lunaison/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Pilmil-Studio/lunaison?label=Release)](https://github.com/Pilmil-Studio/lunaison/releases/latest)
 [![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE)
 [![Network: 100% Offline](https://img.shields.io/badge/Network-100%25%20Offline-4A2C4F.svg)](app/src/main/AndroidManifest.xml)
-[![Platforms: Android | iOS](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-blue.svg)](https://pilmil-studio.github.io/lunaison/en/)
+[![Platforms: Android | iOS](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-blue.svg)](https://lunaison.pilmil.org/en/)
+[![Languages: 6](https://img.shields.io/badge/Languages-FR%20%7C%20EN%20%7C%20DE%20%7C%20ES%20%7C%20PL%20%7C%20UK-6B4C72.svg)](README.fr.md#couverture-par-langue)
 
 A free and open source menstrual cycle tracker, with no account. To log your periods, symptoms and mood, understand what is happening in each phase, know when your next period is coming, and let your partner know if you wish.
 
 Lunaison is a free, open source (MPL-2.0) app for Android and iOS, with no ads, no trackers and **no Internet access**. Everything stays on the phone.
 
-**[Lunaison website](https://pilmil-studio.github.io/lunaison/en/)** · **Google Play** (soon) · **App Store** (soon) · **[Download APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [For health professionals](https://pilmil-studio.github.io/lunaison/en/professionals.html) · [Medical evidence](https://pilmil-studio.github.io/lunaison/en/evidence.html) · [Privacy](https://pilmil-studio.github.io/lunaison/en/privacy.html)
+**[Lunaison website](https://lunaison.pilmil.org/en/)** · **Google Play** (soon) · **App Store** (soon) · **[Download APK](https://github.com/Pilmil-Studio/lunaison/releases/latest)** · [For health professionals](https://lunaison.pilmil.org/en/professionals.html) · [Medical evidence](https://lunaison.pilmil.org/en/evidence.html) · [Privacy](https://lunaison.pilmil.org/en/privacy.html) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-**Before the Google Play release:** [join the internal test](https://play.google.com/apps/internaltest/4699280816823618019) (only for people already on the tester list: [how to become a tester](https://pilmil-studio.github.io/lunaison/en/tester.html)).
+**Before the Google Play release:** [join the internal test](https://play.google.com/apps/internaltest/4699280816823618019) (only for people already on the tester list: [how to become a tester](https://lunaison.pilmil.org/en/tester.html)).
+
+[Preview](#preview) · [What the app does](#what-the-app-does) · [Design commitments](#design-commitments) · [Privacy](#privacy) · [Technical details](#technical-details)
 
 ## What the app does
 
 - **Log your days in a few seconds**: flow, pain (described by its effect), symptoms (8 common symptoms shown by default, plus clinical symptoms for pelvic pain, endometriosis and perimenopause), moods, contraception, medications, discharge and mucus (including unusual discharge worth mentioning to a doctor), optional basal temperature and weight, and a personal note. **A log that adapts to each person**: Period and Pain are always shown, the other sections can be switched on or off through "Choose what I log" (at the bottom of the log and in Settings > My situation), per profile. Until you choose, defaults take your situation, age, ovulation-sign tracking and reminders into account; sections are ordered by what you log most over the last 60 days, and a section that already holds a value is never hidden. **Recent 7-day strip on home screen** to quickly view recent logs and fill in a forgotten day in one tap.
-- **Forecast periods and adapt to every life stage**: an estimated date and a plausible range calculated from your last six cycles, a single-choice **situation**, asked at first launch and changeable in Settings > My situation (usual cycle, irregular cycles for perimenopause, PCOS or after stopping the pill, continuous contraception, pregnant, after a pregnancy, or "I prefer not to say"), which sets the predictions: wider ranges without late alerts, or predictions paused. An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.
+- **Forecast periods and adapt to every life stage**: an estimated date and a plausible range calculated from your recent cycles, a single-choice **situation**, asked at first launch and changeable in Settings > My situation (usual cycle, irregular cycles for perimenopause, PCOS or after stopping the pill, continuous contraception, pregnant, after a pregnancy, or "I prefer not to say"), which sets the predictions: wider ranges without late alerts, or predictions paused. An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.
 - **Context of the day, protection reminder, after a pregnancy**: optional day tags (ill or feverish, short night, alcohol the day before, travel, unusual stress, unusual waking time) with a count in the clinician report, in the CSV (last column `tags`) and in the `.pilmil` backup; the tags that disturb a temperature reading are flagged in the log screen, the temperature analysis itself is wired separately. An optional, off-by-default reminder to change protection (tampon 6 h, cup or disc 6 h, pad 6 h, adjustable from 2 to 12 h): a 'Protection changed' button on the home screen during a period, one neutral notification ('Lunaison', 'You have a reminder.'). When pregnancy mode ends, Lunaison asks for the end date (today by default, never in the future or before the start date), then offers to keep predictions paused until the next period (with a note on breastfeeding only after a birth), and offers to resume them with the irregular cycles mode on the first bleeding logged after that date.
 - **Understand the current phase and all four phases**: what is happening in the body, what helps, and what tends to come back for you across each of the four phases based on your previous cycles.
 - **Prepare a consultation report to display or export as a PDF**: accessible in 1 tap from the Calendar tab, under Report (`HealthReportPdf`). Median length and regularity of the last 6 cycles (FIGO/ACOG reference ranges), bleeding duration, moderate/severe pain days, spotting, **pain and endometriosis indicators over 30, 60 or 90 days (the 5 "Ds")** and recurring symptoms, ready to show or share during a medical appointment.
@@ -72,7 +76,7 @@ Screenshots are generated automatically from the screen code on every change.
 
 Lunaison grew out of my partner's need: to track her cycle more easily, and to let me support her day to day. Existing apps often keep their useful features behind a subscription, or fund themselves with their users' data, even though it is some of the most intimate data there is. Lunaison does the opposite: it is free, open source, works without the Internet and keeps everything on the phone.
 
-The app sticks to what is necessary. What it does not say itself, where its reference ranges come from and why it is built this way, is explained in [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
+The app sticks to what is necessary. What it does not say itself, where its reference ranges come from and why it is built this way, is explained in [What the studies say](https://lunaison.pilmil.org/en/evidence.html).
 
 ## Privacy
 
@@ -100,7 +104,7 @@ The app is available in **6 languages** (`fr`, `en`, `pl`, `uk`, `es`, `de`), fo
 iosApp               iOS Xcode / SwiftUI shell
 ```
 
-The engine's rules and their references are in [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). The sources for the content and the design choices are in [documentation/sources.md](documentation/sources.md), published on the website as [What the studies say](https://pilmil-studio.github.io/lunaison/en/evidence.html).
+The engine's rules and their references are in [`CycleConfig.kt`](core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt). The sources for the content and the design choices are in [documentation/sources.md](documentation/sources.md), published on the website as [What the studies say](https://lunaison.pilmil.org/en/evidence.html).
 
 Tests: `./gradlew test`. Build: `./gradlew :app:assembleDebug`.
 
@@ -118,7 +122,7 @@ Features that have been studied but not yet built are described in [documentatio
 
 ## Contact and license
 
-Contact: [pilmil.studio@proton.me](mailto:pilmil.studio@proton.me). Distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): you can use, study, modify and redistribute it; files you modify must stay under the same license, with their source code.
+Contact: [contact@pilmil.org](mailto:contact@pilmil.org). Distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): you can use, study, modify and redistribute it; files you modify must stay under the same license, with their source code.
 
 ## A note on development
 

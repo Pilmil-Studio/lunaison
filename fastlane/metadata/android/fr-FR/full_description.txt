@@ -1,36 +1,39 @@
-Quand ont commencé vos dernières règles ? Combien de jours vos douleurs ont-elles perturbé vos activités ? Lunaison vous aide à retrouver ces informations pour vous et pour vos rendez-vous médicaux.
+Quand ont commencé vos dernières règles ? Combien de jours vos douleurs ont-elles gêné vos activités ? Lunaison vous aide à les retrouver, pour vous et pour vos rendez-vous.
 
-L’application est gratuite et libre. Elle fonctionne sans connexion, sans compte et sans publicité. Votre journal reste sur votre téléphone, sauf si vous choisissez de le sauvegarder, de l’exporter ou de le partager.
+Lunaison est une application de suivi du cycle menstruel et des symptômes intimes, conçue pour toutes les personnes menstruées (adolescentes, adultes, péri-ménopause). Lunaison n'est pas un dispositif médical : elle ne diagnostique, ne traite, ne guérit ni ne prévient aucune maladie, et n'est pas une méthode de contraception. Pour un avis médical, un diagnostic ou un traitement, consultez un ou une professionnelle de santé.
 
-SUIVRE VOS RÈGLES
-• Repérez les jours de règles dans votre calendrier.
-• Consultez la plage estimée des prochaines règles, calculée à partir des cycles disponibles.
-• Revenez sur une journée oubliée depuis l’accueil.
-• Choisissez les rappels dont vous avez besoin.
+Libre (MPL-2.0), gratuite, sans publicité ni inscription. Lunaison n'a aucune permission réseau et fonctionne sans connexion Internet. Vos données sont enregistrées sur votre téléphone et l'application ne les envoie à aucun serveur. Elles n'en sortent que si vous le décidez : export, partage, ou sauvegarde chiffrée par une phrase secrète, dans un dossier de votre choix ou, si vous l'activez (Android 12 ou plus), dans votre compte Google.
 
-RETROUVER VOS DOULEURS ET VOS SYMPTÔMES
-• Décrivez vos douleurs selon leur effet sur votre journée.
-• Notez le flux, les symptômes, l’humeur, la contraception et les traitements.
-• Gardez une note personnelle pour vous souvenir des moments difficiles.
-• Choisissez les rubriques utiles et masquez les autres.
+La date des prochaines règles est estimée à partir de vos derniers cycles et affichée sous forme de fourchette, pas de date unique.
+
+CALENDRIER ET SUIVI PHYSIOLOGIQUE
+• Calendrier des règles notées et prévues, avec des repères sur les phases du cycle.
+• Saisie quotidienne adaptée à votre situation : flux, douleurs, symptômes (dont douleur pelvienne, endométriose, péri-ménopause), humeur, glaire, contraception, traitements et contexte du jour.
+• Douleurs : zones sur une silhouette de face et de dos (ou dans une liste) et retentissement sur votre journée.
+• Facultatif : énergie, sommeil, stress et charge mentale de 1 à 5, et jusqu’à trois raccourcis de symptômes.
+• Tendances personnelles sur 3, 6, 12 mois ou tout l’historique : jours renseignés, jours de douleur par mois, symptômes et humeurs.
+• Mode grossesse, post-partum, péri-ménopause, SOPK et cycles irréguliers : prédictions élargies ou mises en pause sans alerte de retard.
+• Journal sans prévisions, si vous voulez seulement noter.
+• Jusqu'à 6 profils sur un même téléphone, avec un code supplémentaire facultatif pour chaque profil secondaire.
+• Schéma interactif de l'appareil reproducteur : une glissière de J1 à J28 montre l'endomètre, les follicules, l'ovulation et le corps jaune.
 
 PRÉPARER VOTRE CONSULTATION
-Ouvrez le bilan depuis le calendrier. Retrouvez la durée de vos cycles, les jours de douleur et les saignements entre les règles. Choisissez les rubriques à montrer à votre médecin, votre sage-femme ou votre gynécologue.
+• Choisissez un motif (douleurs, règles abondantes, cycles irréguliers…) et les rubriques à montrer.
+• Bilan à présenter sur le téléphone ou en PDF : cycles (repères FIGO/ACOG) et journal des 30, 60 ou 90 derniers jours.
+• Vos questions et notes privées restent dans le profil et ses sauvegardes, hors du PDF et du CSV.
 
-Vous pouvez présenter le bilan sur votre téléphone ou créer un PDF. Une fois envoyé, le fichier peut être conservé par le destinataire.
+PÉDAGOGIE MÉDICALE ET ÉDUCATION
+• Fiches courtes, rigoureuses et sourcées (ACOG, ESHRE, FIGO, Inserm) pour comprendre son corps sans métaphores infantilisantes.
+• Repères physiologiques clairs sur la variabilité naturelle du cycle chez l'adolescente (21 à 45 jours selon l'ACOG 2015).
+• Guide d'information et signaux d'alerte sur l'endométriose et les douleurs invalidantes.
 
-ADAPTER VOTRE SUIVI
-Les réglages permettent de tenir compte des cycles irréguliers, d’une contraception en continu, d’une grossesse ou de la période qui suit. Les prévisions peuvent être élargies ou suspendues.
+RESPECT ABSOLU DE LA VIE PRIVÉE
+• Aucune collecte de données, aucun traceur.
+• Verrouillage par code PIN, code PIN leurre (données fictives) et code d'effacement rapide.
+• Partage avec un ou une partenaire (à partir de 18 ans), sans serveur, par QR code ou message, avec aperçu de ce qui sera transmis.
+• Import local avec aperçu préalable : Calendrier des règles (Period Calendar), Clue (expérimental) ou CSV.
+• Health Connect (facultatif, lecture seule) : import des règles et du flux enregistrés par d'autres applis. Lunaison n'écrit rien dans Health Connect.
+• Sauvegarde chiffrée (.pilmil), complète ou d’un seul profil, et export CSV.
+• Interface disponible en 6 langues.
 
-Des fiches sourcées expliquent les premières règles, les douleurs, le syndrome prémenstruel, l’endométriose, le SOPK et la périménopause. Elles donnent aussi des repères pour savoir quand consulter.
-
-GARDER LA MAIN SUR VOS DONNÉES
-• Verrouillage facultatif par code PIN et rappels discrets.
-• Import local des historiques compatibles, avec aperçu avant validation.
-• Export CSV et sauvegarde chiffrée sur Android.
-• Partage facultatif entre adultes par message ou QR Code.
-• Aucun traceur publicitaire. Code source ouvert sous licence MPL-2.0.
-
-Lunaison est un outil de suivi et d’information. L’application n’est pas un dispositif médical, ne pose aucun diagnostic et ne remplace pas un professionnel de santé.
-
-Les dates prévues sont des estimations. La fenêtre fertile, réservée aux adultes et désactivée par défaut, peut être inexacte. Elle ne constitue pas une méthode de contraception.
+Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.

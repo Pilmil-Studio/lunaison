@@ -215,6 +215,7 @@ class ProfilesTest {
         // Supprimer le profil affiché ramène au principal.
         env.manager.switchTo(lea)
         env.manager.deleteProfile(lea)
+        env.manager.settle()
         assertEquals(Profile.MAIN_ID, env.manager.active.value.id)
         assertFalse(lea in env.factory.files)
         assertEquals(listOf(Profile.MAIN_ID, zoe), env.manager.profilesOnce().map { it.id })
@@ -231,6 +232,7 @@ class ProfilesTest {
         env.factory.files["orphelin1"] = InMemoryLunaisonDao() // fichier que le registre ne connaît pas
 
         env.manager.eraseEverything()
+        env.manager.settle()
 
         assertTrue(env.factory.files.isEmpty())
         assertTrue(env.registry.profilesOnce().isEmpty())

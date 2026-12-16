@@ -17,9 +17,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -89,8 +91,9 @@ fun HealthReportScreen(
             ?.let { PregnancyCalculator.calculate(it, state.today, TermConvention.forCurrentLanguage()) }
     }
     val paused = state.settings.pausePredictions
-    var journalDays by remember(state.activeProfileId) { mutableStateOf(90) }
-    val report = remember(journalDays, state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding) {
+    // Conservés à la rotation, propres à chaque profil.
+    var journalDays by key(state.activeProfileId) { rememberSaveable { mutableStateOf(90) } }
+    val report = remember(journalDays, state.logs, cycle, ageGroup, pregnancy, paused, state.recordedBleeding, state.today, state.alerts) {
         cycle?.let { CycleInsights.healthReport(state.logs, it, ageGroup, journalDays) }?.let { base ->
             when {
                 pregnancy != null -> base.copy(
@@ -135,8 +138,8 @@ fun HealthReportScreen(
         state.logs.filter { it.date in state.today.minusDays(journalDays - 1)..state.today }
     }
 
-    var selectedSections by remember(state.activeProfileId) {
-        mutableStateOf(ConsultationPurpose.GENERAL.sections())
+    var selectedSections by key(state.activeProfileId) {
+        rememberSaveable { mutableStateOf(ConsultationPurpose.GENERAL.sections()) }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -186,7 +189,6 @@ fun HealthReportScreen(
         }
 
         val recordedBleeding = report.recordedBleeding
-
 
         // Sélecteur de sections pour l'export médical
         SectionTitle(

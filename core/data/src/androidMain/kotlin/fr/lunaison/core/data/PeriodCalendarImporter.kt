@@ -105,6 +105,8 @@ object PeriodCalendarImporter {
     /** Volume décompressé maximal, toutes entrées confondues, contre les archives piégées. */
     const val MAX_UNCOMPRESSED_BYTES: Long = 64L * 1024 * 1024
 
+    private const val MAX_IMPORTED_PERIOD_DAYS: Long = 31L
+
     fun extractZip(
         bytes: ByteArray,
         password: String? = null,
@@ -133,6 +135,9 @@ object PeriodCalendarImporter {
             buf.int // usize
             val fnlen = buf.short.toInt() and 0xFFFF
             val exlen = buf.short.toInt() and 0xFFFF
+            if (pos.toLong() + 30L + fnlen + exlen > total.toLong()) {
+                throw CorruptArchiveException("En-tête ZIP tronqué")
+            }
 
             val nameBytes = ByteArray(fnlen)
             buf.get(nameBytes)
@@ -246,17 +251,18 @@ object PeriodCalendarImporter {
         val settingsObj = settingsJson?.let { MiniJson.parse(it) as? Map<String, Any?> }
 
         val cycleSpans = mutableListOf<ClosedRange<LocalDate>>()
-        val rawCycleList = cyclesObj?.get("cycleList") as? List<Map<String, Any?>>
+        val rawCycleList = (cyclesObj?.get("cycleList") as? List<*>)?.mapNotNull { it as? Map<String, Any?> }
         if (rawCycleList != null) {
             for (c in rawCycleList) {
                 val s = parseDateKey(c["cycleStartDate"]) ?: continue
                 val e = parseDateKey(c["cycleEndDate"]) ?: s
+                if (s.isAfter(e) || e.isAfter(s.plusDays(MAX_IMPORTED_PERIOD_DAYS))) continue
                 cycleSpans += s..e
             }
         }
 
         val entriesByDate = mutableMapOf<LocalDate, Map<String, Any?>>()
-        val rawEntryList = dayEntriesObj["entryList"] as? List<Map<String, Any?>>
+        val rawEntryList = (dayEntriesObj["entryList"] as? List<*>)?.mapNotNull { it as? Map<String, Any?> }
         if (rawEntryList != null) {
             for (entry in rawEntryList) {
                 val date = parseDateKey(entry["entrydatekey"]) ?: continue
@@ -476,16 +482,19 @@ object PeriodCalendarImporter {
  * Parser JSON minimaliste et robuste sans aucune dépendance.
  */
 internal object MiniJson {
+    private const val MAX_DEPTH = 32
+
     fun parse(text: String): Any? {
         val tokenizer = JsonTokenizer(text)
-        return parseValue(tokenizer)
+        return parseValue(tokenizer, depth = 0)
     }
 
-    private fun parseValue(t: JsonTokenizer): Any? {
+    private fun parseValue(t: JsonTokenizer, depth: Int): Any? {
+        if (depth > MAX_DEPTH) error("Profondeur JSON maximale dépassée")
         t.skipWhitespace()
         return when (val ch = t.peek()) {
-            '{' -> parseObject(t)
-            '[' -> parseArray(t)
+            '{' -> parseObject(t, depth)
+            '[' -> parseArray(t, depth)
             '"' -> parseString(t)
             't', 'f' -> parseBoolean(t)
             'n' -> parseNull(t)
@@ -494,7 +503,7 @@ internal object MiniJson {
         }
     }
 
-    private fun parseObject(t: JsonTokenizer): Map<String, Any?> {
+    private fun parseObject(t: JsonTokenizer, depth: Int): Map<String, Any?> {
         t.expect('{')
         val map = mutableMapOf<String, Any?>()
         t.skipWhitespace()
@@ -507,7 +516,7 @@ internal object MiniJson {
             val key = parseString(t)
             t.skipWhitespace()
             t.expect(':')
-            val value = parseValue(t)
+            val value = parseValue(t, depth + 1)
             map[key] = value
             t.skipWhitespace()
             when (t.peek()) {
@@ -525,7 +534,7 @@ internal object MiniJson {
         return map
     }
 
-    private fun parseArray(t: JsonTokenizer): List<Any?> {
+    private fun parseArray(t: JsonTokenizer, depth: Int): List<Any?> {
         t.expect('[')
         val list = mutableListOf<Any?>()
         t.skipWhitespace()
@@ -534,7 +543,7 @@ internal object MiniJson {
             return list
         }
         while (true) {
-            list += parseValue(t)
+            list += parseValue(t, depth + 1)
             t.skipWhitespace()
             when (t.peek()) {
                 ',' -> {
@@ -570,7 +579,8 @@ internal object MiniJson {
                     'u' -> {
                         val hex = StringBuilder()
                         repeat(4) { hex.append(t.next() ?: error("Séquence unicode incomplète")) }
-                        sb.append(hex.toString().toInt(16).toChar())
+                        val code = hex.toString().toIntOrNull(16) ?: error("Séquence unicode invalide : $hex")
+                        sb.append(code.toChar())
                     }
                     else -> sb.append(esc)
                 }
@@ -598,7 +608,11 @@ internal object MiniJson {
             while (t.peek() != null && t.peek() in '0'..'9') t.next()
         }
         val s = t.text.substring(start, t.pos)
-        return if (isFloat) s.toDouble() else s.toLong()
+        return if (isFloat) {
+            s.toDoubleOrNull() ?: error("Nombre JSON invalide : $s")
+        } else {
+            s.toLongOrNull() ?: s.toDoubleOrNull() ?: error("Nombre JSON invalide : $s")
+        }
     }
 
     private fun parseBoolean(t: JsonTokenizer): Boolean {

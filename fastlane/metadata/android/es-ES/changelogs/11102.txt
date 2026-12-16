@@ -1,0 +1,6 @@
+• Bloqueo por PIN: ya no se vuelve a bloquear al girar la pantalla ni al abrir selectores de copia, importación o PDF.
+• Biometría: la solicitud aparece de forma fiable al volver a la aplicación.
+• Registro diario: conserva el borrador al girar y vuelve correctamente tras borrar un día.
+• Estabilidad: inicio de la base fuera del hilo principal, cámara QR, importaciones y cifrado reforzados.
+
+¿Un fallo o sugerencia? pilmil.studio@proton.me

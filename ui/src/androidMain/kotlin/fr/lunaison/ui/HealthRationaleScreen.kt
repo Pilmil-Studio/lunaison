@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.model.tr
 
@@ -26,27 +29,39 @@ fun HealthRationaleScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 tr("Pourquoi Lunaison lit Health Connect", "Why Lunaison reads Health Connect", pl = "Dlaczego Lunaison czyta Health Connect", uk = "Чому Lunaison читає Health Connect", es = "Por qué Lunaison lee Health Connect", de = "Warum Lunaison Health Connect liest"),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 tr(
-                    fr = "Lunaison demande une seule autorisation, en lecture : les données de règles (périodes et flux). Elle sert uniquement à importer votre historique depuis une autre appli, quand vous le demandez dans les réglages, rubrique d'import.",
-                    en = "Lunaison asks for a single read permission: menstruation data (periods and flow). It is only used to import your history from another app, when you ask for it in the settings import section.",
-                    pl = "Lunaison prosi o jedno uprawnienie do odczytu: dane o miesiączkach (okresy i natężenie). Służy tylko do zaimportowania historii z innej aplikacji, na Twoją prośbę, w ustawieniach importu.",
-                    uk = "Lunaison просить один дозвіл на читання: дані про менструації (періоди й інтенсивність). Він потрібен лише для імпорту вашої історії з іншого застосунку, коли ви цього просите в розділі імпорту налаштувань.",
-                    es = "Lunaison pide un único permiso de lectura: los datos de menstruación (periodos y flujo). Solo sirve para importar tu historial desde otra aplicación, cuando lo pides en la sección de importación de los ajustes.",
-                    de = "Lunaison fragt nur eine Leseberechtigung an: Menstruationsdaten (Perioden und Stärke). Sie dient allein dazu, deinen Verlauf aus einer anderen App zu importieren, wenn du es in den Einstellungen beim Import verlangst.",
+                    fr = "Lunaison demande deux autorisations, en lecture seule. La première porte sur les données de règles (périodes et flux). La seconde, facultative, porte sur leur historique : sans elle, seuls les 30 jours qui précèdent l'autorisation sont lus.",
+                    en = "Lunaison asks for two read-only permissions. The first covers menstruation data (periods and flow). The second, optional, covers its history: without it, only the 30 days before the permission was granted are read.",
+                    pl = "Lunaison prosi o dwa uprawnienia, tylko do odczytu. Pierwsze dotyczy danych o miesiączkach (okresy i natężenie). Drugie, opcjonalne, dotyczy ich historii: bez niego odczytywane jest tylko 30 dni sprzed przyznania zgody.",
+                    uk = "Lunaison просить два дозволи, лише на читання. Перший стосується даних про менструації (періоди й інтенсивність). Другий, необов'язковий, стосується їхньої історії: без нього читаються лише 30 днів перед наданням дозволу.",
+                    es = "Lunaison pide dos permisos, solo de lectura. El primero es para los datos de menstruación (periodos y flujo). El segundo, opcional, es para su historial: sin él, solo se leen los 30 días anteriores a la concesión del permiso.",
+                    de = "Lunaison fragt zwei Berechtigungen an, beide nur zum Lesen. Die erste betrifft Menstruationsdaten (Perioden und Stärke). Die zweite, freiwillige, betrifft deren Verlauf: Ohne sie werden nur die 30 Tage vor der Berechtigung gelesen.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
                 tr(
-                    fr = "Avant toute écriture, Lunaison vous montre un aperçu et vous demandez confirmation. Vos saisies dans Lunaison ne sont jamais écrasées. Lunaison n'écrit rien dans Health Connect.",
+                    fr = "Elles servent uniquement à importer votre historique depuis une autre appli. La lecture n'a lieu que lorsque vous la lancez depuis l'écran d'import, jamais en arrière-plan.",
+                    en = "They are only used to import your history from another app. Reading only happens when you start it from the import screen, never in the background.",
+                    pl = "Służą tylko do zaimportowania historii z innej aplikacji. Odczyt następuje wyłącznie wtedy, gdy uruchomisz go z ekranu importu, nigdy w tle.",
+                    uk = "Вони потрібні лише для імпорту вашої історії з іншого застосунку. Читання відбувається тільки тоді, коли ви запускаєте його з екрана імпорту, ніколи у фоновому режимі.",
+                    es = "Solo sirven para importar tu historial desde otra aplicación. La lectura solo se hace cuando la inicias desde la pantalla de importación, nunca en segundo plano.",
+                    de = "Sie dienen allein dazu, deinen Verlauf aus einer anderen App zu importieren. Gelesen wird nur, wenn du es auf dem Importbildschirm startest, nie im Hintergrund.",
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                tr(
+                    fr = "Avant toute écriture, Lunaison vous montre un aperçu et vous demande confirmation. Vos saisies dans Lunaison ne sont jamais écrasées. Lunaison n'écrit rien dans Health Connect.",
                     en = "Before anything is written, Lunaison shows you a preview and asks for your confirmation. What you logged in Lunaison is never overwritten. Lunaison writes nothing to Health Connect.",
                     pl = "Zanim cokolwiek zostanie zapisane, Lunaison pokazuje podgląd i prosi o potwierdzenie. To, co zapisano w Lunaison, nigdy nie jest nadpisywane. Lunaison nic nie zapisuje w Health Connect.",
                     uk = "Перш ніж щось записати, Lunaison показує попередній перегляд і просить підтвердження. Ваші записи в Lunaison ніколи не перезаписуються. Lunaison нічого не записує в Health Connect.",

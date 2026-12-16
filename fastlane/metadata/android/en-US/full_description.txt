@@ -1,36 +1,38 @@
-When did your last period start? How often did pain get in the way of your daily activities? Lunaison helps you look back at what you recorded and prepare for your next appointment.
+When did your last period start? How often did pain get in the way of your day? Lunaison helps you look back at what you recorded and prepare for your next appointment.
 
-Lunaison is free and open source. It works offline, without an account or ads. Your journal stays on your phone unless you choose to back it up, export it or share it.
+Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It is not a method of contraception. For medical advice, diagnosis or treatment, consult a healthcare professional.
 
-TRACK YOUR PERIOD
-• Find previous periods on the calendar.
-• See an estimated range for your next period based on your recorded cycles.
-• Fill in a missed day from the home screen.
-• Choose the reminders you find useful.
+Open source (MPL-2.0), free, with no ads and no account. Lunaison requests no network permission and works without an Internet connection. Your data is stored on your phone and the app sends it to no server. It only leaves the phone when you decide so: export, sharing, or a backup encrypted with a secret phrase, in a folder you choose or, if you turn it on (Android 12 or later), in your Google account.
 
-LOOK BACK AT PAIN AND SYMPTOMS
-• Describe pain by how it affects your day.
-• Log flow, symptoms, mood, contraception and medication.
-• Write a personal note to remember difficult days.
-• Choose which sections appear in your journal.
+Your next period is estimated from your recent cycles and shown as a date range, not a single date.
+
+CYCLE TRACKING AND PHYSIOLOGY
+• Calendar of logged and predicted periods, with landmarks for the phases of the cycle.
+• Daily logging: flow, pain, symptoms, mood, cervical mucus, contraception, medication and context of the day.
+• Pain: areas on a front and back body map (or in a list) and how it affected your day.
+• Optional: energy, sleep, stress and mental load from 1 to 5, and up to three symptom shortcuts.
+• Personal trends over 3, 6 or 12 months or your whole history: days logged, days with pain per month, symptoms and moods.
+• Irregular cycles, pregnancy, postpartum and perimenopause: wider or paused predictions. A journal without predictions is available too.
+• Up to 6 profiles on one phone, with an optional extra PIN for each secondary profile.
+• Interactive reproductive anatomy diagram: explore uterine and ovarian structures and use the cycle slider (D1 to D28) to observe endometrial thickening, follicular growth, ovulation, and corpus luteum regression.
+• Patterns: which symptoms tend to come back at which phase of your cycle.
 
 PREPARE FOR AN APPOINTMENT
-Open your report from the calendar. Review cycle lengths, days with pain and bleeding between periods. Choose which sections to show your healthcare professional.
+• Choose a reason (pain, heavy periods, irregular cycles…) and the sections to show.
+• Report to show on your phone or as a PDF: cycles (FIGO/ACOG landmarks) and your journal for the last 30, 60 or 90 days.
+• Your private questions and notes stay in the profile and its backups, outside the PDF and CSV.
 
-Show the report on your phone or create a PDF. Anyone you send the file to may keep a copy.
+EVIDENCE-BASED EDUCATION
+• Concise, referenced articles (ACOG, ESHRE, FIGO, Inserm) explaining physiology without condescending metaphors.
+• Adolescent cycle variability guidelines (21 to 45 days according to ACOG 2015).
+• Comprehensive guide on endometriosis, chronic pelvic pain, and red flag symptoms.
 
-ADAPT YOUR TRACKING
-Settings cover irregular cycles, continuous contraception, pregnancy and the time after pregnancy. Predictions can use a wider range or pause entirely.
-
-Browse guides with sources on first periods, menstrual pain, PMS, endometriosis, PCOS, perimenopause and when to seek care.
-
-MANAGE YOUR DATA
+STRICT PRIVACY
+• Zero data collection, zero analytics, zero trackers.
+• Optional Health Connect import (read-only): periods and flow saved by other apps. Lunaison writes nothing to Health Connect.
 • Optional PIN lock and discreet reminders.
-• Import compatible records locally and review them before confirming.
-• Export a CSV or create an encrypted backup on Android.
-• Adults can choose to share by message or QR code.
-• No advertising trackers. Open source under MPL-2.0.
+• Adults can share by message or QR code, without a server, and preview what will be sent.
+• Import past records locally and review them before confirming.
+• CSV export and encrypted backup, of everything or of a single profile.
 
-Lunaison is a tracking and information tool. It is not a medical device, does not diagnose conditions and cannot replace a healthcare professional.
-
-Predicted dates are estimates. Fertile window estimates are optional, off by default and only available to adults. They can be inaccurate and must not be used as contraception.
+An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.
