@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -17,7 +18,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,9 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -120,7 +119,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     var showGuide by rememberSaveable { mutableStateOf(false) }
                     LunaCard {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { showGuide = !showGuide },
+                            modifier = Modifier.expandableHeader(expanded = showGuide) { showGuide = !showGuide },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -153,7 +152,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             var showPrivacy by rememberSaveable { mutableStateOf(false) }
             LunaCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
+                    modifier = Modifier.expandableHeader(expanded = showPrivacy) { showPrivacy = !showPrivacy },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -282,7 +281,7 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
             de = "Einen Satz zu meiner schmerzhaften Periode hinzufügen",
         )
         Row(
-            Modifier.fillMaxWidth().toggleable(value = includePain, role = Role.Checkbox, onValueChange = { includePain = it }),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includePain, role = Role.Checkbox, onValueChange = { includePain = it }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = includePain, onCheckedChange = null)
@@ -499,7 +498,7 @@ private fun CalendarShareSection(
         }
         if (pregnancyLmp != null && dueDate != null) {
             val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
-            SwitchRow(pregnancyLabel, includePregnancy) { includePregnancy = it }
+            SwitchRow(pregnancyLabel, includePregnancy, onChange = { includePregnancy = it })
             Muted(
                 tr(
                     "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours, avec le terme estimé vers le ${Format.dayMonthYear(dueDate)}.",
@@ -552,7 +551,7 @@ private fun CalendarShareSection(
         val painOption = painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)
         if (fertilityOption || painOption) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { showOptions = !showOptions },
+                modifier = Modifier.expandableHeader(expanded = showOptions) { showOptions = !showOptions },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -565,13 +564,15 @@ private fun CalendarShareSection(
                         SwitchRow(
                             tr("Ajouter la fenêtre fertile estimée", "Add the estimated fertile window", pl = "Dodaj szacowane dni płodne", uk = "Додати орієнтовне фертильне вікно", es = "Añadir la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster hinzufügen"),
                             includeFertility,
-                        ) { includeFertility = it }
+                            onChange = { includeFertility = it },
+                        )
                     }
                     if (painOption && painTendency != null) {
                         SwitchRow(
                             tr("Ajouter ma tendance de douleur", "Add my pain tendency", pl = "Dodaj moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Añadir mi tendencia de dolor", de = "Meine Schmerztendenz hinzufügen"),
                             includePain,
-                        ) { includePain = it }
+                            onChange = { includePain = it },
+                        )
                         // La phrase exacte que verra la personne qui reçoit le code, jamais une date.
                         Muted(painTendency.toPartnerPain().ownSentence())
                     }
@@ -659,23 +660,6 @@ private fun CalendarShareSection(
     }
 }
 
-/** Interrupteur avec son libellé, lu aussi par le lecteur d'écran. */
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            modifier = Modifier.semantics { contentDescription = label },
-        )
-    }
-}
-
 /** « Recevoir un code » : suivre le cycle d'un ou d'une partenaire, ou le mettre à jour. */
 @Composable
 private fun ReceiveCodeSection(
@@ -736,4 +720,23 @@ private fun ReceiveCodeSection(
             onDismiss = { showScanner = false },
         )
     }
+}
+
+@Composable
+private fun Modifier.expandableHeader(expanded: Boolean, onToggle: () -> Unit): Modifier {
+    val stateText = if (expanded) {
+        tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+    } else {
+        tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr("Replier", "Collapse", pl = "Zwiń", uk = "Згорнути", es = "Plegar", de = "Zuklappen")
+    } else {
+        tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
+    }
+    return this
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .clickable(onClickLabel = actionText, role = Role.Button, onClick = onToggle)
+        .semantics(mergeDescendants = true) { stateDescription = stateText }
 }

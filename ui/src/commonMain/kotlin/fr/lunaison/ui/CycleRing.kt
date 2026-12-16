@@ -112,6 +112,13 @@ internal fun phaseColor(phase: Phase, colors: ColorScheme): Color = when (phase)
     Phase.LUTEAL -> colors.primary
 }
 
+/** Teinte du halo radial derrière l'anneau : chaleureuse pendant les règles, brume apaisée à l'ovulation, douce ailleurs. */
+internal fun phaseHaloColor(phase: Phase, colors: ColorScheme): Color = when (phase) {
+    Phase.MENSTRUAL -> colors.secondary
+    Phase.OVULATION -> colors.tertiary
+    Phase.FOLLICULAR, Phase.LUTEAL, Phase.LATE -> colors.primary
+}
+
 private fun rotateHue(color: Color, degrees: Float, minSaturation: Float, minValue: Float): Color {
     val r = color.red
     val g = color.green
@@ -244,8 +251,23 @@ fun CycleRing(
         else -> 1f
     }
     val arcAlpha = if (irregular) 0.75f else 1f
+    val haloColor = phaseHaloColor(cycle.phase, colors)
     RingBox(modifier, description) {
         Canvas(Modifier.fillMaxSize()) {
+            val haloRadius = size.minDimension / 2f
+            if (haloRadius > 0f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0f to haloColor.copy(alpha = 0.11f),
+                        0.65f to haloColor.copy(alpha = 0.05f),
+                        1f to Color.Transparent,
+                        center = center,
+                        radius = haloRadius,
+                    ),
+                    radius = haloRadius,
+                    center = center,
+                )
+            }
             val stroke = RING_STROKE.toPx()
             val radius = size.minDimension / 2f - stroke * 1.4f
             if (radius <= 0f) return@Canvas

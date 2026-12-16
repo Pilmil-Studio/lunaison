@@ -57,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -128,7 +129,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Carte de contenu tonale (Material 3) : surface `surfaceContainerLow`, coins de 24 dp, sans ombre ni bordure.
+ * Carte de contenu : papier clair à ombre douce le jour, surface tonale cernée d'un filet la nuit, coins de 26 dp.
  * Avec [featured], la carte est mise en avant sur `primaryContainer` (information principale de l'écran).
  * [container] permet une autre teinte tonale (par exemple `secondaryContainer`) ; le texte s'y adapte seul.
  */
@@ -136,20 +137,40 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 fun LunaCard(
     modifier: Modifier = Modifier,
     featured: Boolean = false,
-    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else paperColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = cardShadow(),
+        border = cardBorder(),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
-private val CardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(26.dp)
+
+/** Surface d'une carte : papier clair et ombre douce le jour, surface tonale et filet la nuit. */
+@Composable
+fun paperColor(): Color {
+    val colors = MaterialTheme.colorScheme
+    return if (colors.surface.luminance() < 0.5f) colors.surfaceContainerLow else colors.surface
+}
+
+@Composable
+private fun cardShadow() = CardDefaults.cardElevation(
+    defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 4.dp,
+)
+private val ChipShape = RoundedCornerShape(16.dp)
+
+@Composable
+private fun cardBorder(): BorderStroke? {
+    val colors = MaterialTheme.colorScheme
+    return if (colors.surface.luminance() < 0.5f) BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.08f)) else null
+}
 
 /**
  * Carte tonale repliable. Fermée, elle montre le [title] et un [summary] d'une ligne ; ouverte, elle révèle [content].
@@ -182,7 +203,8 @@ fun CollapsibleSection(
         modifier = modifier.fillMaxWidth().animateContentSize(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = cardShadow(),
+        border = cardBorder(),
     ) {
         Row(
             modifier = Modifier
@@ -399,7 +421,7 @@ fun InfoPill(
     }
 }
 
-/** Pastilles à choix, une ou plusieurs selon l'usage. La sélection ne repose pas sur la couleur seule : coche visible et bordure de 2 dp (1 dp, contrastée, sinon). */
+/** Pastilles tonales à choix, une ou plusieurs selon l'usage. La sélection ne repose pas sur la couleur seule : coche visible et bordure de 1,5 dp. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> ChoiceChips(
@@ -411,6 +433,7 @@ fun <T> ChoiceChips(
     showCheckmark: Boolean = true,
 ) {
     val haptics = rememberHaptics()
+    val colors = MaterialTheme.colorScheme
     FlowRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val selected = isSelected(option)
@@ -426,17 +449,22 @@ fun <T> ChoiceChips(
                 } else {
                     null
                 },
+                shape = ChipShape,
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    selectedBorderColor = MaterialTheme.colorScheme.primary,
+                    borderColor = colors.outlineVariant.copy(alpha = 0.45f),
+                    selectedBorderColor = colors.primary,
                     borderWidth = 1.dp,
-                    selectedBorderWidth = 2.dp,
+                    selectedBorderWidth = 1.5.dp,
                 ),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = colors.surfaceContainer,
+                    labelColor = colors.onSurface,
+                    iconColor = colors.onSurfaceVariant,
+                    selectedContainerColor = colors.primaryContainer,
+                    selectedLabelColor = colors.onPrimaryContainer,
+                    selectedLeadingIconColor = colors.onPrimaryContainer,
                 ),
             )
         }

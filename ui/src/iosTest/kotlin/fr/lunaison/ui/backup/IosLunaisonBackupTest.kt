@@ -3,14 +3,26 @@ package fr.lunaison.ui.backup
 import fr.lunaison.core.data.LunaisonBackup
 import fr.pilmil.core.platform.backup.CorruptedBackupException
 import fr.pilmil.core.platform.backup.InvalidPassphraseException
+import fr.lunaison.ui.isPilmilV1
 import fr.pilmil.core.platform.backup.IosBackupVault
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class IosLunaisonBackupTest {
     private val vault = IosBackupVault(iterations = 2_000)
     private val passphrase = "phrase de test été".toCharArray()
+
+    @Test
+    fun pickerRejectsTruncatedAndUnknownHeaders() {
+        val bytes = fixture()
+        assertTrue(isPilmilV1(bytes))
+        assertFalse(isPilmilV1(bytes.copyOf(6)))
+        assertFalse(isPilmilV1(bytes.copyOf().apply { this[0] = 0 }))
+        assertFalse(isPilmilV1(bytes.copyOf().apply { this[6] = 2 }))
+    }
 
     @Test
     fun opensVersionOneBackupWithSecondaryProfile() {

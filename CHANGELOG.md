@@ -2,6 +2,10 @@
 
 ## Prochaine version · brouillon d’intégration
 
+- Au calendrier, les prévisions de règles restent visibles sur le jour courant sans masquer une saisie réelle, et le changement de mois est adouci et annoncé aux lecteurs d’écran. Dans l’analyse, l’histogramme des durées de cycle affiche un repère de 3 à 5 semaines (21 à 35 jours) sans modifier les seuils médicaux.
+- À la saisie quotidienne, le poids et la température se règlent directement avec « − » et « + », la saisie au clavier devenant facultative avec contrôle des bornes et libellé complet pour les lecteurs d’écran. À l’accueil, les boutons d’action et repères hormonaux des cartes passent à la ligne aux très grandes tailles de police.
+- Les couleurs des schémas pédagogiques (frise, courbes hormonales, phases et pastilles anatomiques) s’adaptent à la palette choisie, en thème clair comme en thème sombre. L’onglet Comprendre utilise un pictogramme dédié.
+- Les zones d’appui sont élargies et les interrupteurs de partage s’activent sur toute la ligne ; le défilement s’ajuste à l’ouverture du clavier et aux barres du système dès l’accueil initial. Les transitions restent douces en respectant la réduction des animations, avec de discrets retours tactiles sur le code PIN, les compteurs, le calendrier et le curseur anatomique.
 - L’écran Partager a trois onglets : Message, Mon calendrier et Recevoir. Le calendrier se partage en un seul choix (tout le calendrier ou seulement la date des prochaines règles), avec les options repliées ; « Recevoir un code » est le même nom partout. Quand des règles commencent après le dernier code donné, l’accueil propose de mettre à jour le calendrier du ou de la partenaire.
 - L’ovulation est affichée comme une plage probable, tirée de la marge des prochaines règles, et la fenêtre fertile s’élargit d’autant. Une ovulation repérée par la température garde sa date.
 - La décision d’annoncer les règles est commune à Android et à iOS, et testée : jamais d’annonce quand les prévisions sont en pause (contraception en continu, grossesse, post-partum).

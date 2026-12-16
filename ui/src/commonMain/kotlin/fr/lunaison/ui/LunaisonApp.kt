@@ -1,5 +1,7 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,23 +10,29 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,12 +48,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -101,7 +111,7 @@ private enum class Tab(
 ) {
     HOME("accueil", "Aujourd'hui", "Today", "Dzisiaj", "Сьогодні", "Hoy", "Heute", Icons.Filled.Home),
     CALENDAR("calendrier", "Calendrier", "Calendar", "Kalendarz", "Календар", "Calendario", "Kalender", Icons.Filled.DateRange),
-    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", Icons.Filled.Info),
+    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", GuideIcons.learnBook),
     SETTINGS("reglages", "Réglages", "Settings", "Ustawienia", "Налаштування", "Ajustes", "Einstellungen", Icons.Filled.Settings),
     ;
 
@@ -154,7 +164,12 @@ fun LunaisonApp(
  */
 @Composable
 private fun StartupVeil(ready: Boolean) {
-    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    val reduceMotion = LocalReduceMotion.current
+    val veilAlpha by animateFloatAsState(
+        if (ready) 0f else 1f,
+        tween(durationMillis = if (reduceMotion) 0 else 250),
+        label = "startup-veil",
+    )
     if (veilAlpha > 0f) {
         val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
@@ -340,7 +355,7 @@ private fun ProfileContent(
     val currentLogs = logs
     val currentSettings = settings
     if (currentLogs == null || currentSettings == null) {
-        Box(Modifier.fillMaxSize())
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
     }
 
@@ -592,8 +607,35 @@ private fun MainScaffold(
         }
         onLinkHandled()
     }
-    val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
     val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
+    val savedTodayMessage = tr(
+        "C'est noté pour aujourd'hui.",
+        "Noted for today.",
+        pl = "Zapisano na dziś.",
+        uk = "Записано на сьогодні.",
+        es = "Anotado para hoy.",
+        de = "Für heute notiert.",
+    )
+    val savedOtherDayMessage = tr(
+        "C'est noté.",
+        "Noted.",
+        pl = "Zapisano.",
+        uk = "Записано.",
+        es = "Anotado.",
+        de = "Notiert.",
+    )
+    val showSavedNotice: (DayLog) -> Unit = { log ->
+        val message = when {
+            log.isEmpty -> clearedMessage
+            log.date == state.today -> savedTodayMessage
+            else -> savedOtherDayMessage
+        }
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            // Short suit le délai d’accessibilité choisi sur le téléphone.
+            snackbar.showSnackbar(message = message, duration = SnackbarDuration.Short)
+        }
+    }
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -604,7 +646,11 @@ private fun MainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                SavedNoticeSnackbar(data.visuals.message)
+            }
+        },
         bottomBar = {
             if (showBar) {
                 val navLabel = tr(
@@ -635,15 +681,28 @@ private fun MainScaffold(
             }
         },
     ) { padding ->
+        val reduceMotion = LocalReduceMotion.current
         // Bord à bord : le Scaffold gère barres système ; imePadding ne retient que la part du clavier non déjà couverte.
         NavHost(
             navController,
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
-            enterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
-            exitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popEnterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popExitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+            enterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
+            exitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popEnterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popExitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
         ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
@@ -684,19 +743,28 @@ private fun MainScaffold(
                 arguments = listOf(navArgument("debut") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
                 val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: state.today
+                var lastPersisted by remember { mutableStateOf<DayLog?>(null) }
                 LogScreen(
                     state = state,
                     initialDate = date,
                     periodStart = entry.arguments?.getBoolean("debut") == true,
                     onSave = { log ->
+                        lastPersisted = null
                         actions.save(log)
                         navController.popBackStack()
                         // Confirmation discrète : la saisie ou l'effacement est bien pris en compte.
-                        val msg = if (log.isEmpty) clearedMessage else savedMessage
-                        scope.launch { snackbar.showSnackbar(msg) }
+                        showSavedNotice(log)
                     },
-                    onBack = { navController.popBackStack() },
-                    onPersist = { log -> actions.save(log) },
+                    onBack = {
+                        val persisted = lastPersisted
+                        lastPersisted = null
+                        navController.popBackStack()
+                        if (persisted != null) showSavedNotice(persisted)
+                    },
+                    onPersist = { log ->
+                        actions.save(log)
+                        lastPersisted = log
+                    },
                     onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
@@ -728,6 +796,34 @@ private fun MainScaffold(
                     onArticle = openArticle,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedNoticeSnackbar(message: String) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
