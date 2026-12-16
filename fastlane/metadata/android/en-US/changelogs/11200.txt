@@ -1,6 +1,6 @@
-• Calendar: today's forecasts stay visible, month changes announced, 21–35 day guide in insights.
-• Logging: adjust weight and temperature with − and +, home cards wrap cleanly at large text sizes.
-• Diagrams match your theme in light and dark modes; new icons in Learn and settings.
-• Larger touch targets, better keyboard scrolling, gentle transitions, and subtle haptic feedback.
+• Home: new evening sky header, quick daily mood check-in, and cards built for large text sizes.
+• Logging: adjust weight and temperature with − and +, gentle confirmations, and calmer breathing.
+• Calendar and insights: today's forecast stays visible, month changes announced, themed diagrams.
+• Accessibility and privacy: larger touch targets, subtle haptics, and clearer Health Connect details.
 
-A bug, an idea, wording that bothers you? Write to us: pilmil.studio@proton.me
+A bug, an idea, wording that bothers you? Write to us: contact@pilmil.org

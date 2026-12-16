@@ -1,6 +1,6 @@
-• Kalendarz: prognoza dnia widoczna, zmiana miesiąca ogłaszana, zakres 21–35 dni w analizie.
-• Wpisy: waga i temperatura przez − i +, karty ekranu głównego dopasowane do dużych czcionek.
-• Wykresy w kolorach motywu (jasnym i ciemnym) oraz nowe ikony w Wiedzy i ustawieniach.
-• Większe pola dotyku, lepsze przewijanie z klawiaturą, płynne przejścia i delikatna haptyka.
+• Ekran główny: nowe niebo, szybki wybór nastroju i karty dopasowane do dużych czcionek.
+• Wpisy: waga i temperatura przez − i +, łagodne potwierdzenia i spokojniejsze oddychanie.
+• Kalendarz i analiza: prognoza dnia widoczna, zmiana miesiąca ogłaszana, wykresy w motywie.
+• Dostępność i prywatność: większe pola dotyku, subtelna haptyka, jaśniejszy opis Health Connect.
 
-Błąd, pomysł, sformułowanie, które przeszkadza? Napisz do nas: pilmil.studio@proton.me
+Błąd, pomysł, sformułowanie, które przeszkadza? Napisz do nas: contact@pilmil.org

@@ -1,6 +1,6 @@
-• Calendrier : prévisions du jour visibles, mois annoncé, repère 21–35 jours en analyse.
-• Saisie : poids et température avec − et +, accueil adapté aux grandes polices.
-• Schémas aux couleurs du thème (clair et sombre) et nouvelles icônes dans Comprendre.
-• Zones d'appui élargies, clavier mieux géré, transitions douces et retours tactiles.
+• Accueil : nouvel en-tête de ciel, ressenti rapide du jour et cartes adaptées aux grandes polices.
+• Saisie : poids et température avec − et +, confirmation douce et respiration apaisée.
+• Calendrier et analyse : prévisions du jour visibles, mois annoncé, schémas aux couleurs du thème.
+• Accessibilité et confidentialité : zones d'appui élargies, retours tactiles et écran Health Connect clarifié.
 
-Un bug, une idée, une formulation qui vous gêne ? Écrivez-nous : pilmil.studio@proton.me
+Un bug, une idée, une formulation qui vous gêne ? Écrivez-nous : contact@pilmil.org
