@@ -52,7 +52,7 @@
         },
         {
           "slug": "tendances",
-          "capture": "docs/captures/tendances.png",
+          "capture": "docs/marketing/captures/fr/tendances.png",
           "layout": "solo",
           "tilt": -3,
           "title": "Mes douleurs reviennent-elles souvent ?",
@@ -67,7 +67,7 @@
         },
         {
           "slug": "consultation",
-          "capture": "docs/captures/consultation.png",
+          "capture": "docs/marketing/captures/fr/consultation.png",
           "layout": "solo",
           "tilt": -3,
           "title": "Que raconter en consultation ?",
@@ -176,7 +176,7 @@
         },
         {
           "slug": "tendances",
-          "capture": "docs/captures/en/tendances.png",
+          "capture": "docs/marketing/captures/en/tendances.png",
           "layout": "solo",
           "tilt": -3,
           "title": "How often does pain return?",
@@ -191,7 +191,7 @@
         },
         {
           "slug": "consultation",
-          "capture": "docs/captures/en/consultation.png",
+          "capture": "docs/marketing/captures/en/consultation.png",
           "layout": "solo",
           "tilt": -3,
           "title": "What should I bring up at my appointment?",

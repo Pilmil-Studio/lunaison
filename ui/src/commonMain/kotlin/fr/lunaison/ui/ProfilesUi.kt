@@ -230,7 +230,7 @@ fun ProfilesSection(state: AppState, actions: Actions) {
             style = MaterialTheme.typography.bodyMedium,
         )
         if (state.activeProfileId != Profile.MAIN_ID) {
-            var settingPin by remember { mutableStateOf(false) }
+            var settingPin by rememberSaveable { mutableStateOf(false) }
             val title = tr6("Code de ce profil", "Profile PIN", "Kod PIN profilu", "ПІН профілю", "PIN de este perfil", "Profil-PIN")
             val explanation = tr6(
                 "Ce code sera demandé à l’ouverture du profil et au retour dans l’appli. Aucune récupération possible. Les sauvegardes automatiques déjà configurées incluent toujours ce profil, sans son code.",

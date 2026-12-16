@@ -6,8 +6,10 @@ import fr.lunaison.core.data.ConsultationDraft
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,10 +52,11 @@ internal fun ConsultationPreparation(
     onSave: (ConsultationDraft) -> Unit,
     onSelect: (Set<ReportSection>) -> Unit,
 ) {
-    var purpose by remember(profile) { mutableStateOf<ConsultationPurpose?>(null) }
-    var editing by remember(profile) { mutableStateOf(false) }
-    var questions by remember(profile) { mutableStateOf(saved.questions) }
-    var notes by remember(profile) { mutableStateOf(saved.notes) }
+    // Saisie conservée à la rotation ; `key` empêche qu'elle passe d'un profil à l'autre.
+    var purpose by key(profile) { rememberSaveable { mutableStateOf<ConsultationPurpose?>(null) } }
+    var editing by key(profile) { rememberSaveable { mutableStateOf(false) } }
+    var questions by key(profile) { rememberSaveable { mutableStateOf(saved.questions) } }
+    var notes by key(profile) { rememberSaveable { mutableStateOf(saved.notes) } }
     SectionTitle(tr("Préparer ma consultation", "Prepare for my appointment", "Przygotuj wizytę", "Підготовка до візиту", "Preparar mi consulta", "Termin vorbereiten"))
     LunaCard {
         Text(tr(

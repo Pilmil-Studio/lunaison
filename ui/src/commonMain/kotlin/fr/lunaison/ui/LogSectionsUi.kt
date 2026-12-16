@@ -8,9 +8,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
@@ -155,7 +157,7 @@ internal fun LogSectionsDialog(
                     ))
                 }
                 if (LogSection.SYMPTOMS in chosen) {
-                    var choosing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    var choosing by rememberSaveable { mutableStateOf(false) }
                     TextButton(onClick = { choosing = !choosing }) {
                         Text(tr6(
                             "Mes raccourcis de symptômes (3 maximum)", "My symptom shortcuts (up to 3)",

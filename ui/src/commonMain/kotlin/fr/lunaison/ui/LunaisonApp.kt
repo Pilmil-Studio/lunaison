@@ -479,8 +479,10 @@ interface Actions {
     val isDecoy: Boolean get() = false
     suspend fun exportCsv(): String
 
-    /** Document JSON de la sauvegarde complète (sans le code PIN). */
+    /** Faux dès qu'un profil a son propre code : il ne sort alors qu'en copie individuelle. */
     suspend fun fullBackupAllowed(): Boolean = true
+
+    /** Document JSON de la sauvegarde complète (sans le code PIN). */
     suspend fun exportBackup(): String = ""
     suspend fun exportIndividual(): String = error("Profil indisponible")
     suspend fun restoreIndividual(json: String, asNew: Boolean): BackupRestoreSummary = error("Profil indisponible")
@@ -488,8 +490,10 @@ interface Actions {
     /** Remplace toutes les données par celles du document ; lève [fr.lunaison.core.data.BackupFormatException] sans rien modifier s'il est refusé. */
     suspend fun restoreBackup(json: String): BackupRestoreSummary = BackupRestoreSummary(0, false)
 
-    /** Passe au profil [id] : l'écran repart du profil choisi. */
+    /** Code propre au profil affiché ; null pour le retirer. Sans effet sur le profil principal. */
     fun setProfilePin(pin: String?) {}
+
+    /** Passe au profil [id] : l'écran repart du profil choisi. */
     fun switchProfile(id: String) {}
 
     /** Ajoute un profil puis l'ouvre. [onRefused] est appelé si la limite est atteinte ou si le prénom est vide. */
