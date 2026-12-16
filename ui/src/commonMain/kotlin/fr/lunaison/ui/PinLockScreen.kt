@@ -1,6 +1,7 @@
 package fr.lunaison.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -297,7 +298,9 @@ private fun PinHeader(
                         .background(
                             if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             CircleShape,
-                        ),
+                        )
+                        // Sans contour, les points vides se confondent avec le fond (contraste < 3:1).
+                        .then(if (filled) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)),
                 )
             }
         }
@@ -423,6 +426,10 @@ fun PinSetupDialog(
     rejectedMessage: String = "",
 ) {
     var pin by rememberSaveable { mutableStateOf("") }
+    // Le code est masqué et sans récupération : une faute de frappe verrouillerait les données, d'où la double saisie.
+    var confirm by rememberSaveable { mutableStateOf("") }
+    val mismatch = confirm.length == 4 && pin.length == 4 && confirm != pin
+    val canSave = pin.length == 4 && pin == confirm
     var rejected by rememberSaveable { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -430,7 +437,10 @@ fun PinSetupDialog(
         onDismissRequest = onDismiss,
         title = { Text(title ?: tr("Choisir un code à 4 chiffres", "Choose a 4-digit PIN", pl = "Wybierz 4-cyfrowy kod", uk = "Оберіть 4-значний код", es = "Elige un código de 4 dígitos", de = "4-stelligen Code wählen")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     description ?: tr("Ce code sera demandé à l'ouverture de Lunaison et masquera l'aperçu dans les applications récentes. Attention : comme tout reste sur votre téléphone, il n'existe pas de récupération à distance.", "This code will be requested when opening Lunaison and will hide the preview in recent apps. Note: since everything stays on your phone, there is no remote recovery.", pl = "Ten kod będzie wymagany przy otwieraniu Lunaison i ukryje podgląd w ostatnio używanych aplikacjach. Uwaga: ponieważ wszystko pozostaje na Twoim telefonie, nie ma zdalnego odzyskiwania.", uk = "Цей код вимагатиметься під час відкриття Lunaison і приховуватиме попередній перегляд у нещодавніх застосунках. Увага: оскільки все залишається на вашому телефоні, віддаленого відновлення не існує.", es = "Este código se pedirá al abrir Lunaison y ocultará la vista previa en las aplicaciones recientes. Atención: como todo se queda en tu teléfono, no existe recuperación a distancia.", de = "Dieser Code wird beim Öffnen von Lunaison abgefragt und blendet die Vorschau in den zuletzt verwendeten Apps aus. Achtung: Da alles auf deinem Telefon bleibt, gibt es keine Wiederherstellung aus der Ferne."),
                     style = MaterialTheme.typography.bodyMedium,
@@ -453,12 +463,32 @@ fun PinSetupDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { value -> confirm = value.filter { it.isDigit() }.take(4) },
+                    label = { Text(tr("Confirmer le code", "Confirm the PIN", pl = "Potwierdź kod", uk = "Підтвердіть код", es = "Confirma el código", de = "Code bestätigen")) },
+                    singleLine = true,
+                    isError = mismatch,
+                    supportingText = if (mismatch) {
+                        {
+                            Text(
+                                tr("Les deux codes sont différents.", "The two codes don't match.", pl = "Kody nie są takie same.", uk = "Коди не збігаються.", es = "Los dos códigos no coinciden.", de = "Die beiden Codes stimmen nicht überein."),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (pin.length == 4 && !checking) {
+                    if (canSave && !checking) {
                         val candidate = pin
                         checking = true
                         scope.launch {
@@ -469,7 +499,7 @@ fun PinSetupDialog(
                         }
                     }
                 },
-                enabled = pin.length == 4 && !checking,
+                enabled = canSave && !checking,
             ) {
                 Text(tr("Activer", "Enable", pl = "Włącz", uk = "Увімкнути", es = "Activar", de = "Aktivieren"))
             }

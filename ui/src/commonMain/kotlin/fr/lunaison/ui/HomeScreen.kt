@@ -14,7 +14,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -298,6 +301,9 @@ fun HomeScreen(
                         showPartnerScanner = true
                     },
                     label = { Text("+") },
+                    modifier = Modifier.semantics {
+                        contentDescription = tr("Ajouter un ou une partenaire", "Add a partner", pl = "Dodaj partnera lub partnerkę", uk = "Додати партнера або партнерку", es = "Añadir pareja", de = "Partnerin oder Partner hinzufügen")
+                    },
                 )
             }
         }
@@ -993,8 +999,9 @@ private fun SetupOwnCycleDialog(
     onOpenCalendar: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedDate by remember { mutableStateOf(today) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var selectedDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val selectedDate = LocalDate.ofEpochDay(selectedDay)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1011,7 +1018,10 @@ private fun SetupOwnCycleDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     tr(
                         "Vous suivez le cycle de votre partenaire. Vous pouvez aussi activer le suivi de votre propre cycle à tout moment.",
@@ -1101,7 +1111,7 @@ private fun SetupOwnCycleDialog(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            selectedDate = localDateFromUtcMillis(millis)
+                            selectedDay = localDateFromUtcMillis(millis).toEpochDay()
                         }
                         showDatePicker = false
                     },
