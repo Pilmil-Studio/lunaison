@@ -1,6 +1,6 @@
-Lunaison to dziennik cyklu i objawów dla wszystkich osób, które miesiączkują: od nastolatek po okres okołomenopauzalny. Lunaison nie jest wyrobem medycznym ani metodą antykoncepcji.
+Lunaison to dziennik cyklu i objawów dla wszystkich osób, które miesiączkują: od nastolatek po okres okołomenopauzalny. Lunaison nie jest wyrobem medycznym: nie diagnozuje, nie leczy ani nie zapobiega żadnej chorobie i nie jest metodą antykoncepcji. Po poradę, diagnozę lub leczenie zwróć się do lekarza.
 
-Wolne oprogramowanie (MPL-2.0), darmowe, bez reklam, bez konta i bez internetu: Lunaison nie prosi o żadne uprawnienie sieciowe. Dane o cyklu zostają w Twoim telefonie i nigdzie nie są wysyłane.
+Wolne oprogramowanie (MPL-2.0), darmowe, bez reklam, bez konta i bez internetu: Lunaison nie prosi o żadne uprawnienie sieciowe. Dane o cyklu są zapisywane w Twoim telefonie, a aplikacja nie wysyła ich na żaden serwer. Opuszczają telefon tylko wtedy, gdy o tym zdecydujesz: eksport, udostępnienie lub kopia zaszyfrowana tajną frazą, w wybranym folderze albo, jeśli to włączysz (Android 12 lub nowszy), na Twoim koncie Google.
 
 ZAPISZ DZIEŃ W KILKA SEKUND
 • Krwawienie, ból (opisany przez jego skutek), objawy, nastrój, antykoncepcja lub leki oraz osobista notatka.
@@ -8,7 +8,7 @@ ZAPISZ DZIEŃ W KILKA SEKUND
 • Pasek ostatnich dni na ekranie głównym, aby uzupełnić pominięty dzień jednym dotknięciem.
 
 PROGNOZY Z OSTROŻNOŚCIĄ
-• Przewidywany początek miesiączki jako przedział dat, obliczany z ostatnich sześciu cykli.
+• Przewidywany początek miesiączki jako przedział dat, obliczany na podstawie Twoich ostatnich cykli.
 • Tryb naturalnie nieregularnych cykli (perimenopauza, PCOS, połóg) oraz tryb pauzy (ciąża, karmienie piersią, ciągła antykoncepcja).
 • Prognozy to szacunki. Lunaison nie jest metodą antykoncepcji.
 
@@ -22,8 +22,9 @@ NA WIZYTĘ U LEKARZA
 
 ZMIANA APLIKACJI I PRYWATNOŚĆ
 • Import kopii zapasowej z aplikacji „Calendrier des règles” (ZIP lub JSON) oraz plików CSV z Lunaison, w całości na urządzeniu.
+• Health Connect (opcjonalnie, tylko odczyt): import miesiączek i ich obfitości zapisanych przez inne aplikacje. Lunaison niczego nie zapisuje w Health Connect.
 • Opcjonalna blokada kodem PIN, neutralne powiadomienia („Lunaison”), eksport do CSV.
 • Udostępnianie partnerowi lub partnerce (od 18 lat) wiadomością lub kodem QR, bez serwera i tylko wtedy, gdy sama zdecydujesz.
 • Brak zbierania danych, brak trackerów, brak identyfikatora reklamowego.
 
-Dostępna po polsku, francusku, angielsku, niemiecku, hiszpańsku i ukraińsku. Lunaison nie jest wyrobem medycznym ani metodą antykoncepcji. Szacunek okna płodnego jest dostępny dla dorosłych, którzy włączą go w ustawieniach. Jest domyślnie wyłączony, nigdy nie jest proponowany osobom poniżej 18 lat, często się myli i nie zastępuje antykoncepcji.
+Dostępna po polsku, francusku, angielsku, niemiecku, hiszpańsku i ukraińsku. Szacunek okna płodnego jest dostępny dla dorosłych, którzy włączą go w ustawieniach. Jest domyślnie wyłączony, nigdy nie jest proponowany osobom poniżej 18 lat, często się myli i nie zastępuje antykoncepcji.
