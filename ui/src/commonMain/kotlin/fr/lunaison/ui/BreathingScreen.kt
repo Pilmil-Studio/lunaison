@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -156,35 +154,29 @@ fun BreathingScreen(onBack: () -> Unit) {
                         .scale(innerHaloScale)
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), CircleShape),
                 )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
+                Box(
                     modifier = Modifier
                         .size(168.dp)
-                        .scale(coreScale),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        ) {
-                            Text(
-                                if (running) "${secondsLeft}s" else "4s / 6s",
-                                style = MaterialTheme.typography.headlineLarge.tabular(),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                textAlign = TextAlign.Center,
-                            )
-                            if (completedCycles > 0) {
-                                Text(
-                                    tr("$completedCycles cycles", "$completedCycles cycles", pl = "cykle oddechowe: $completedCycles", uk = "дихальні цикли: $completedCycles", es = "$completedCycles ciclos", de = "$completedCycles Zyklen"),
-                                    style = MaterialTheme.typography.labelMedium.tabular(),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
-                }
+                        .scale(coreScale)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
+            // Sous le cercle, purement décoratif : en grande police le texte n'y serait pas contenu et changerait d'échelle.
+            Text(
+                if (running) "${secondsLeft}s" else "4s / 6s",
+                style = MaterialTheme.typography.headlineLarge.tabular(),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (completedCycles > 0) {
+                Text(
+                    tr("$completedCycles cycles", "$completedCycles cycles", pl = "cykle oddechowe: $completedCycles", uk = "дихальні цикли: $completedCycles", es = "$completedCycles ciclos", de = "$completedCycles Zyklen"),
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Text(
                 instruction,

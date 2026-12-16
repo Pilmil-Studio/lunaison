@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +30,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import fr.lunaison.core.model.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -200,45 +203,51 @@ fun CollapsibleSection(
     }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f)
     Card(
-        modifier = modifier.fillMaxWidth().animateContentSize(),
+        modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
         elevation = cardShadow(),
         border = cardBorder(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = actionText, role = Role.Button) {
-                    haptics.selection()
-                    onExpandedChange(!expanded)
+        // Animée à l'intérieur de la carte : sur la carte elle-même, le découpage rognerait son ombre.
+        Column(Modifier.animateContentSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = actionText, role = Role.Button) {
+                        haptics.selection()
+                        onExpandedChange(!expanded)
+                    }
+                    .semantics(mergeDescendants = true) {
+                        stateDescription = stateText
+                        heading()
+                    }
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    if (!expanded && summary.isNotBlank()) {
+                        Text(
+                            summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                .semantics(mergeDescendants = true) { stateDescription = stateText }
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                if (!expanded && summary.isNotBlank()) {
-                    Text(
-                        summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(28.dp).rotate(rotation))
             }
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(28.dp).rotate(rotation))
-        }
-        if (expanded) {
-            Column(
-                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content,
-            )
+            if (expanded) {
+                Column(
+                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -275,41 +284,50 @@ fun <T> SegmentedChoice(
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
-    val itemShape = RoundedCornerShape(16.dp)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.surfaceContainerHigh)
-            .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            val background by animateColorAsState(if (isSelected) colors.primaryContainer else Color.Transparent)
-            val content = if (isSelected) colors.onPrimaryContainer else colors.onSurface
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = if (leading != null) 64.dp else 48.dp)
-                    .clip(itemShape)
-                    .background(background)
-                    .then(if (isSelected) Modifier.border(2.dp, colors.primary, itemShape) else Modifier)
-                    .selectable(selected = isSelected, role = Role.RadioButton) {
-                        haptics.selection()
-                        onSelect(if (isSelected && allowDeselect) null else option)
-                    }
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CompositionLocalProvider(LocalContentColor provides content) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        when {
-                            leading != null -> leading(option)
-                            isSelected -> Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        SingleLineLabel(label(option))
+    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val container = modifier
+        .fillMaxWidth()
+        .clip(shape)
+        .background(colors.surfaceContainerHigh)
+        .padding(4.dp)
+    val item: @Composable (T, Modifier) -> Unit = { option, itemModifier ->
+        val isSelected = option == selected
+        // Type explicite : sans lui, la lambda ne serait pas reconnue comme composable.
+        val picture: (@Composable () -> Unit)? = if (leading != null) {
+            { leading(option) }
+        } else {
+            null
+        }
+        SegmentOption(
+            text = label(option),
+            selected = isSelected,
+            onClick = {
+                haptics.selection()
+                onSelect(if (isSelected && allowDeselect) null else option)
+            },
+            minHeight = if (leading != null) 64.dp else 48.dp,
+            labelLines = if (largeText) 2 else 1,
+            leading = picture,
+            modifier = itemModifier,
+        )
+    }
+    if (!largeText) {
+        Row(container.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            options.forEach { item(it, Modifier.weight(1f)) }
+        }
+    } else {
+        // Grande police : deux options par ligne, une seule si un mot ne tient pas sur une demi-largeur.
+        val measurer = rememberTextMeasurer()
+        val base = MaterialTheme.typography.labelMedium
+        val smallest = base.copy(fontSize = base.fontSize * MIN_LABEL_SCALE)
+        BoxWithConstraints(container) {
+            // Demi-largeur moins l'espace entre les deux options et leurs marges intérieures.
+            val halfWidth = with(LocalDensity.current) { ((maxWidth - 4.dp) / 2 - 8.dp).roundToPx() }
+            val columns = if (options.all { measurer.measure(longestWord(label(it)), smallest, maxLines = 1, softWrap = false).size.width <= halfWidth }) 2 else 1
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                options.chunked(columns).forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        line.forEach { item(it, Modifier.weight(1f)) }
                     }
                 }
             }
@@ -317,17 +335,59 @@ fun <T> SegmentedChoice(
     }
 }
 
-/** Libellé sur une seule ligne, jamais coupé au milieu d'un mot : la taille diminue (jusqu'à 9 sp) puis, en dernier recours, une ellipse. */
 @Composable
-private fun SingleLineLabel(text: String) {
+private fun SegmentOption(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    minHeight: Dp,
+    labelLines: Int,
+    leading: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val itemShape = RoundedCornerShape(16.dp)
+    val background by animateColorAsState(if (selected) colors.primaryContainer else Color.Transparent)
+    val content = if (selected) colors.onPrimaryContainer else colors.onSurface
+    Box(
+        modifier = modifier
+            .heightIn(min = minHeight)
+            .clip(itemShape)
+            .background(background)
+            .then(if (selected) Modifier.border(2.dp, colors.primary, itemShape) else Modifier)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides content) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when {
+                    leading != null -> leading()
+                    selected -> Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                SegmentLabel(text, labelLines)
+            }
+        }
+    }
+}
+
+private fun longestWord(text: String): String = text.split(' ').maxBy { it.length }
+
+/**
+ * Libellé sur [maxLines] lignes : la taille diminue (jusqu'à 75 %) pour que le texte (ou, sur plusieurs lignes, son mot
+ * le plus long) tienne en largeur ; une ellipse en dernier recours.
+ */
+@Composable
+private fun SegmentLabel(text: String, maxLines: Int) {
     val base = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
+    val unbreakable = if (maxLines == 1) text else longestWord(text)
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val available = constraints.maxWidth
         // Mesure à la composition (et non après coup) pour que la taille soit juste dès la première image.
         var scale = 1f
         while (scale > MIN_LABEL_SCALE) {
-            val width = measurer.measure(text, base.copy(fontSize = base.fontSize * scale), maxLines = 1, softWrap = false).size.width
+            val width = measurer.measure(unbreakable, base.copy(fontSize = base.fontSize * scale), maxLines = 1, softWrap = false).size.width
             if (width <= available) break
             scale -= 0.04f
         }
@@ -335,8 +395,8 @@ private fun SingleLineLabel(text: String) {
             text,
             style = base.copy(fontSize = base.fontSize * scale),
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = maxLines,
+            softWrap = maxLines > 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -344,10 +404,14 @@ private fun SingleLineLabel(text: String) {
 
 private const val MIN_LABEL_SCALE = 0.75f
 
+/** À partir de cette taille de police, les barres segmentées passent sur plusieurs lignes. */
+private const val LARGE_FONT_SCALE = 1.3f
+
 /**
  * Onglets segmentés pleine largeur pour passer d'une sous-vue à l'autre (par exemple Jour / Semaine / Mois).
  * Toujours une option active : choisir l'onglet actif ne fait rien. Rôle « onglet » pour TalkBack.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> SegmentedTabs(
     tabs: List<T>,
@@ -358,43 +422,62 @@ fun <T> SegmentedTabs(
 ) {
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(colors.surfaceContainerHigh)
-            .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        tabs.forEach { tab ->
-            val isSelected = tab == selected
-            val background by animateColorAsState(if (isSelected) colors.primary else Color.Transparent)
-            val content by animateColorAsState(if (isSelected) colors.onPrimary else colors.onSurfaceVariant)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(CircleShape)
-                    .background(background)
-                    .selectable(selected = isSelected, role = Role.Tab) {
-                        if (!isSelected) {
-                            haptics.selection()
-                            onSelect(tab)
-                        }
-                    }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label(tab),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = content,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
-            }
+    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    // Sur plusieurs lignes, une forme en gélule rognerait les onglets des coins.
+    val shape: Shape = if (largeText) RoundedCornerShape(28.dp) else CircleShape
+    val container = modifier
+        .fillMaxWidth()
+        .clip(shape)
+        .background(colors.surfaceContainerHigh)
+        .padding(4.dp)
+        .selectableGroup()
+    val item: @Composable (T, Modifier) -> Unit = { tab, itemModifier ->
+        val isSelected = tab == selected
+        TabItem(
+            text = label(tab),
+            selected = isSelected,
+            onClick = {
+                if (!isSelected) {
+                    haptics.selection()
+                    onSelect(tab)
+                }
+            },
+            modifier = itemModifier,
+        )
+    }
+    if (largeText) {
+        // Grande police : les onglets prennent leur largeur naturelle et passent à la ligne, sans couper les mots.
+        FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { item(it, Modifier) }
         }
+    } else {
+        Row(container, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { item(it, Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (selected) colors.primary else Color.Transparent)
+    val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant)
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(background)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
     }
 }
 

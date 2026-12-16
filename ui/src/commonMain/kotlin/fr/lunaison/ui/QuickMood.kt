@@ -53,7 +53,7 @@ internal fun QuickMoodRow(log: DayLog, onChange: (DayLog) -> Unit) {
                 val selected = mood in log.moods
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 72.dp)
+                        .widthIn(min = 64.dp)
                         .toggleable(value = selected, role = Role.Checkbox) {
                             haptics.selection()
                             onChange(log.toggleMood(mood))
