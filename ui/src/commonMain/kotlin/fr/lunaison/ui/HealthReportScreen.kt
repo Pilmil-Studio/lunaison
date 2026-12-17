@@ -139,7 +139,10 @@ fun HealthReportScreen(
     }
 
     var selectedSectionNames by key(state.activeProfileId) {
-        rememberSaveable { mutableStateOf(ConsultationPurpose.GENERAL.sections().joinToString(",") { it.name }) }
+        rememberSaveable {
+            val defaults = ConsultationPurpose.fromName(state.settings.consultation.purpose).sections()
+            mutableStateOf(defaults.joinToString(",") { it.name })
+        }
     }
     val selectedSections = remember(selectedSectionNames) {
         selectedSectionNames.split(',')

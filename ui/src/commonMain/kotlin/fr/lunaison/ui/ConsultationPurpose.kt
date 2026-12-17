@@ -43,6 +43,10 @@ internal enum class ConsultationPurpose {
             else -> Unit
         }
     }
+
+    companion object {
+        fun fromName(name: String?): ConsultationPurpose = entries.firstOrNull { it.name == name } ?: GENERAL
+    }
 }
 
 @Composable
@@ -54,9 +58,7 @@ internal fun ConsultationPreparation(
 ) {
     // Saisie conservée à la rotation ; `key` empêche qu'elle passe d'un profil à l'autre.
     var purposeName by key(profile) { rememberSaveable { mutableStateOf<String?>(null) } }
-    val purpose = remember(purposeName) {
-        purposeName?.let { name -> ConsultationPurpose.entries.firstOrNull { it.name == name } }
-    }
+    val purpose = ConsultationPurpose.fromName(purposeName ?: saved.purpose)
     var editing by key(profile) { rememberSaveable { mutableStateOf(false) } }
     var questions by key(profile) { rememberSaveable { mutableStateOf(saved.questions) } }
     var notes by key(profile) { rememberSaveable { mutableStateOf(saved.notes) } }
@@ -73,7 +75,7 @@ internal fun ConsultationPreparation(
         ChoiceChips(
             options = ConsultationPurpose.entries,
             label = { it.label },
-            isSelected = { it == (purpose ?: ConsultationPurpose.GENERAL) },
+            isSelected = { it == purpose },
             onToggle = {
                 if (purpose != it) {
                     purposeName = it.name
@@ -110,7 +112,7 @@ internal fun ConsultationPreparation(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(onClick = {
-                onSave(ConsultationDraft(purposeName ?: saved.purpose ?: ConsultationPurpose.GENERAL.name, questions, notes))
+                onSave(ConsultationDraft(purpose.name, questions, notes))
                 editing = false
             }) {
                 Text(tr6("Enregistrer dans ce profil", "Save to this profile", "Zapisz w profilu", "Зберегти у профілі", "Guardar en este perfil", "Im Profil speichern"))
@@ -119,7 +121,7 @@ internal fun ConsultationPreparation(
                 var confirm by remember { mutableStateOf(false) }
                 TextButton(onClick = {
                     if (confirm) {
-                        purposeName = null
+                        purposeName = ConsultationPurpose.GENERAL.name
                         onSelect(ConsultationPurpose.GENERAL.sections())
                         questions = ""
                         notes = ""

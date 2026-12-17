@@ -2,7 +2,7 @@
 
 ## Prochaine version · brouillon d’intégration
 
-- Tendances et suivi des douleurs : nouvel onglet Tendances comparant les jours notés et les douleurs sur 6 mois, carte « Journée difficile ? » sur l’accueil, et schéma corporel interactif face/dos relié aux repères des 5 « D ».
+- Tendances et suivi des douleurs : section « Mes tendances » dans « Mes cycles » pour comparer les jours renseignés et les douleurs sur 3, 6 ou 12 mois, ou sur tout l’historique, carte « Journée difficile ? » sur l’accueil, et schéma corporel interactif face/dos relié aux repères des 5 « D ».
 - Bilan de consultation amélioré : préparation de rendez-vous (motif, questions et notes privées par profil, hors PDF et CSV), sélection des rubriques et de la période du journal (30, 60 ou 90 jours), et export PDF adapté sur une ou plusieurs pages.
 - Code de profil optionnel pour isoler l’accès à un profil secondaire sur l’appareil.
 - Accueil repensé avec bandeau de ciel du soir, cartes papier, anneau élargi à 264 dp avec actions accessibles dès le premier écran et ressenti rapide du jour.

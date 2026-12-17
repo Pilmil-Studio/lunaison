@@ -37,7 +37,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -287,8 +289,10 @@ fun SettingsScreen(
             if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DataSubtitle(tr6("Sauvegarde", "Backup", "Kopia zapasowa", "Резервне копіювання", "Copia de seguridad", "Sicherung"))
-                val fullBackupAllowed by androidx.compose.runtime.produceState(false, actions, state.profiles, state.profileLocked) {
-                    value = !state.profileLocked && actions.fullBackupAllowed()
+                val fullBackupAllowed = key(actions, state.profiles, state.profileLocked) {
+                    produceState<Boolean?>(initialValue = null) {
+                        value = !state.profileLocked && actions.fullBackupAllowed()
+                    }.value
                 }
                 if (encryptedBackupAvailable) {
                     Muted(
@@ -331,7 +335,7 @@ fun SettingsScreen(
                             onResult = { importResultMessage = it },
                         )
                     }
-                    if (fullBackupAllowed && !state.profileLocked) {
+                    if (fullBackupAllowed == true) {
                         EncryptedBackupButton(
                             label = tr6("Sauvegarde complète", "Full backup", "Pełna kopia", "Повна копія", "Copia completa", "Vollständige Sicherung"),
                             fileName = "lunaison.pilmil",
@@ -345,7 +349,7 @@ fun SettingsScreen(
                                 onResult = { importResultMessage = it },
                             )
                         }
-                    } else {
+                    } else if (fullBackupAllowed == false) {
                         Muted(tr6(
                             "Un profil a son propre code. Utilisez les copies individuelles. Pour gérer les sauvegardes complètes, retirez les codes de profil.",
                             "A profile has its own PIN. Use individual backups. To manage full backups, remove profile PINs.",
@@ -358,7 +362,7 @@ fun SettingsScreen(
                 }
                 // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
                 if (autoBackupAvailable && !actions.isDecoy) {
-                    AutoBackupSettings(fullBackupAllowed && !state.profileLocked)
+                    AutoBackupSettings(fullBackupAllowed == true)
                 }
             }
             if (importAvailable) {

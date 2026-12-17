@@ -309,15 +309,17 @@ private fun LunaisonScreens(
         if (shown.isMain || own != null) {
             val profileHash = if (shown.isMain) null else own?.pinHash
             val generation = lockGeneration
-            var opened by remember(profileHash, generation) { mutableStateOf(false) }
-            if (profileHash != null && !opened) {
+            var profileUnlockedGeneration by rememberSaveable(profileHash) { mutableStateOf<Long?>(null) }
+            if (profileHash != null && profileUnlockedGeneration != generation) {
                 key(profileHash, generation) {
                     PinUnlockScreen(
                         expectedHash = profileHash,
                         decoyHash = null,
                         wipeHash = null,
                         profileId = shown.id,
-                        onResult = { opened = it == AppSettings.PinMatchResult.PRIMARY },
+                        onResult = { result ->
+                            if (result == AppSettings.PinMatchResult.PRIMARY) profileUnlockedGeneration = generation
+                        },
                         onCancel = { scope.launch { profiles.switchTo(Profile.MAIN_ID) } },
                     )
                 }
