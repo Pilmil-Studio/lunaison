@@ -288,8 +288,8 @@ fun ProfilesSection(state: AppState, actions: Actions) {
                         ),
                     )
                 }
-                // Le profil principal ne peut pas être supprimé.
-                if (active && !profile.isMain) {
+                // Le profil principal peut supprimer un profil secondaire dont le code est oublié.
+                if (!profile.isMain && (active || state.activeProfileId == Profile.MAIN_ID)) {
                     IconButton(onClick = { deleting = profile.id }) {
                         Icon(
                             Icons.Filled.Delete,

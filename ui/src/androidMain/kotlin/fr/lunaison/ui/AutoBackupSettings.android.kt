@@ -251,7 +251,7 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
                 style = LunaButtonStyle.Quiet,
                 enabled = !working,
             )
-            if (allowChanges) CloudCopySetting(passphraseSet = true, refresh = refresh)
+            CloudCopySetting(passphraseSet = true, refresh = refresh, allowEnable = allowChanges)
         }
     }
     message?.let { Muted(it) }
@@ -469,10 +469,11 @@ private fun deviceHasScreenLock(context: Context): Boolean = runCatching {
  * verrouillage d'écran ; masquée avant Android 12.
  */
 @Composable
-private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
+private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int, allowEnable: Boolean = true) {
     val context = LocalContext.current
     if (!BackupPolicy.settingAvailable(Build.VERSION.SDK_INT)) return
     var enabled by remember(refresh) { mutableStateOf(isCloudBackupEnabled(context)) }
+    if (!allowEnable && !enabled) return
     val blocker = BackupPolicy.blocker(Build.VERSION.SDK_INT, deviceHasScreenLock(context), passphraseSet)
     if (blocker == CloudCopyBlocker.NO_PASSPHRASE) {
         Muted(
@@ -510,7 +511,7 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
             ),
         )
     }
-    val usable = blocker == null
+    val usable = enabled || (allowEnable && blocker == null)
     val label = tr(
         "Copier dans mon compte Google",
         "Copy to my Google account",
@@ -524,7 +525,7 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(
-                value = enabled && usable,
+                value = enabled,
                 enabled = usable,
                 role = Role.Switch,
                 onValueChange = {
@@ -536,6 +537,6 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = enabled && usable, onCheckedChange = null, enabled = usable)
+        Switch(checked = enabled, onCheckedChange = null, enabled = usable)
     }
 }

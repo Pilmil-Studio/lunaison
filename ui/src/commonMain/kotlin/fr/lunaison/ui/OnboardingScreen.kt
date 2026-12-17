@@ -238,6 +238,19 @@ fun OnboardingScreen(
                                     onResult = { importMessage = it },
                                     replacesData = false,
                                 )
+                                RestoreBackupButton(
+                                    label = tr6(
+                                        "Restaurer une copie individuelle dans le profil principal",
+                                        "Restore an individual backup to the main profile",
+                                        "Przywróć kopię indywidualną w profilu głównym",
+                                        "Відновити окрему копію в основному профілі",
+                                        "Restaurar una copia individual en el perfil principal",
+                                        "Einzelkopie im Hauptprofil wiederherstellen",
+                                    ),
+                                    onRestore = { actions.restoreIndividual(it, asNew = false) },
+                                    onResult = { importMessage = it },
+                                    replacesData = hasHistory,
+                                )
                             }
                         }
                     }
