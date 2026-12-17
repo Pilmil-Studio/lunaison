@@ -8,13 +8,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
 import fr.lunaison.core.data.chosenLogSections
 import fr.lunaison.core.data.withDefaultLogSections
 import fr.lunaison.core.data.withLogSection
+import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.LogSection
 
 /*
@@ -35,6 +40,10 @@ internal val LogSection.title: String
         LogSection.TEMPERATURE -> tr6("Température basale", "Basal temperature", "Podstawowa temperatura ciała", "Базальна температура", "Temperatura basal", "Basaltemperatur")
         LogSection.WEIGHT -> tr6("Poids", "Weight", "Waga", "Вага", "Peso", "Gewicht")
         LogSection.CONTEXT -> tr6("Contexte du jour", "Context of the day", "Kontekst dnia", "Контекст дня", "Contexto del día", "Kontext des Tages")
+        LogSection.ENERGY -> tr6("Énergie", "Energy", "Energia", "Енергія", "Energía", "Energie")
+        LogSection.SLEEP -> tr6("Qualité du sommeil", "Sleep quality", "Jakość snu", "Якість сну", "Calidad del sueño", "Schlafqualität")
+        LogSection.STRESS -> tr6("Stress", "Stress", "Stres", "Стрес", "Estrés", "Stress")
+        LogSection.MENTAL_LOAD -> tr6("Charge mentale", "Mental load", "Obciążenie psychiczne", "Розумове навантаження", "Carga mental", "Mentale Belastung")
         LogSection.NOTE -> tr6("Note personnelle", "Personal note", "Notatka osobista", "Особиста нотатка", "Nota personal", "Persönliche Notiz")
     }
 
@@ -130,6 +139,47 @@ internal fun LogSectionsDialog(
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Muted(chooseSectionsExplanation())
+                TextButton(onClick = {
+                    onUpdateSettings { current ->
+                        current.withLogSection(LogSection.SLEEP, true)
+                            .withLogSection(LogSection.ENERGY, true)
+                            .withLogSection(LogSection.MOOD, true)
+                            .withLogSection(LogSection.SYMPTOMS, true)
+                    }
+                }) {
+                    Text(tr6(
+                        "Ajouter sommeil, énergie, humeur et symptômes",
+                        "Add sleep, energy, mood and symptoms",
+                        "Dodaj sen, energię, nastrój i objawy",
+                        "Додати сон, енергію, настрій і симптоми",
+                        "Añadir sueño, energía, ánimo y síntomas",
+                        "Schlaf, Energie, Stimmung und Symptome hinzufügen",
+                    ))
+                }
+                if (LogSection.SYMPTOMS in chosen) {
+                    var choosing by rememberSaveable { mutableStateOf(false) }
+                    TextButton(onClick = { choosing = !choosing }) {
+                        Text(tr6(
+                            "Mes raccourcis de symptômes (3 maximum)", "My symptom shortcuts (up to 3)",
+                            "Skróty objawów (do 3)", "Швидкий вибір симптомів (до 3)",
+                            "Mis accesos a síntomas (hasta 3)", "Symptom-Kurzbefehle (bis zu 3)",
+                        ))
+                    }
+                    if (choosing) Symptom.entries.forEach { symptom ->
+                        val pinned = symptom in settings.quickSymptoms
+                        SwitchRow(
+                            label = symptom.label,
+                            checked = pinned,
+                            enabled = pinned || settings.quickSymptoms.size < 3,
+                            onChange = { enable ->
+                                onUpdateSettings { current ->
+                                    val others = current.quickSymptoms - symptom
+                                    current.copy(quickSymptoms = if (enable) (others + symptom).take(3) else others)
+                                }
+                            },
+                        )
+                    }
+                }
                 LogSection.entries.forEach { section ->
                     val on = section in chosen
                     SwitchRow(

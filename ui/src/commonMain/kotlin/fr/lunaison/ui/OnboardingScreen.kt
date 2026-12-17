@@ -1,9 +1,9 @@
 package fr.lunaison.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -17,8 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +36,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.PartnerSnapshot
@@ -74,6 +75,7 @@ fun OnboardingScreen(
     /** Écran de départ : toujours le premier, sauf pour les captures d'écran de la documentation. */
     startStep: OnboardingStep = OnboardingStep.WELCOME,
     onDemo: (() -> Unit)? = null,
+    onQuickStart: (() -> Unit)? = null,
 ) {
     var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
@@ -126,7 +128,7 @@ fun OnboardingScreen(
     val later = tr("Plus tard", "Later", pl = "Później", uk = "Пізніше", es = "Más tarde", de = "Später")
     val continueLabel = tr("Continuer", "Continue", pl = "Dalej", uk = "Продовжити", es = "Continuar", de = "Weiter")
 
-    Page(Modifier.safeDrawingPadding()) {
+    OnboardingPage(step) {
         when (step) {
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
@@ -192,6 +194,21 @@ fun OnboardingScreen(
 
                 SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
+                if (onQuickStart != null && !hasHistory && restoreOffer == null) {
+                    LunaButton(
+                        tr6("Noter ma journée sans configuration", "Log today without setup", "Zapisz dzień bez konfiguracji", "Записати день без налаштування", "Registrar hoy sin configurar", "Heute ohne Einrichtung eintragen"),
+                        onClick = onQuickStart,
+                        style = LunaButtonStyle.Outlined,
+                    )
+                    Muted(tr6(
+                        "Sans âge indiqué, les réglages pour les moins de 18 ans s’appliquent. Vous pouvez les modifier dans Ma situation.",
+                        "Until you enter your age, under-18 settings apply. Change them in My situation.",
+                        "Bez podania wieku obowiązują ustawienia dla osób poniżej 18 lat. Zmienisz je w sekcji Moja sytuacja.",
+                        "Без віку діють налаштування для осіб до 18 років. Їх можна змінити в розділі Моя ситуація.",
+                        "Sin edad se aplican los ajustes para menores de 18 años. Puedes cambiarlos en Mi situación.",
+                        "Ohne Altersangabe gelten die Einstellungen für unter 18-Jährige. Ändere sie unter Meine Situation.",
+                    ))
+                }
                 if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
                 val canImport = actions != null && importAvailable
@@ -220,6 +237,19 @@ fun OnboardingScreen(
                                     onRestore = { actions.restoreBackup(it) },
                                     onResult = { importMessage = it },
                                     replacesData = false,
+                                )
+                                RestoreBackupButton(
+                                    label = tr6(
+                                        "Restaurer une copie individuelle dans le profil principal",
+                                        "Restore an individual backup to the main profile",
+                                        "Przywróć kopię indywidualną w profilu głównym",
+                                        "Відновити окрему копію в основному профілі",
+                                        "Restaurar una copia individual en el perfil principal",
+                                        "Einzelkopie im Hauptprofil wiederherstellen",
+                                    ),
+                                    onRestore = { actions.restoreIndividual(it, asNew = false) },
+                                    onResult = { importMessage = it },
+                                    replacesData = hasHistory,
                                 )
                             }
                         }
@@ -506,6 +536,7 @@ fun OnboardingScreen(
 /** Réglage d'une valeur avec deux gros boutons, sans clavier. [what] précise la valeur pour TalkBack. */
 @Composable
 fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, what: String = "") {
+    val haptics = rememberHaptics()
     val minus = tr("Moins un", "Minus one", pl = "Minus jeden", uk = "Мінус один", es = "Menos uno", de = "Minus eins")
     val plus = tr("Plus un", "Plus one", pl = "Plus jeden", uk = "Плюс один", es = "Más uno", de = "Plus eins")
     Row(
@@ -513,7 +544,13 @@ fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Mo
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalIconButton(onClick = onMinus, modifier = Modifier.semantics { contentDescription = if (what.isEmpty()) minus else "$minus, $what" }) {
+        FilledTonalIconButton(
+            onClick = {
+                haptics.selection()
+                onMinus()
+            },
+            modifier = Modifier.semantics { contentDescription = if (what.isEmpty()) minus else "$minus, $what" },
+        ) {
             Text("−", style = MaterialTheme.typography.headlineMedium)
         }
         // Zone live : la nouvelle valeur est annoncée à chaque appui sur − ou +.
@@ -523,10 +560,23 @@ fun Stepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Mo
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        FilledTonalIconButton(onClick = onPlus, modifier = Modifier.semantics { contentDescription = if (what.isEmpty()) plus else "$plus, $what" }) {
+        FilledTonalIconButton(
+            onClick = {
+                haptics.selection()
+                onPlus()
+            },
+            modifier = Modifier.semantics { contentDescription = if (what.isEmpty()) plus else "$plus, $what" },
+        ) {
             Icon(Icons.Filled.Add, contentDescription = null)
         }
     }
+}
+
+@Composable
+private fun OnboardingPage(step: OnboardingStep, content: @Composable ColumnScope.() -> Unit) {
+    val modifier = Modifier.fadeOnChange(step)
+    // Chaque étape commence en haut, même après un défilement sur la précédente, et une seule reste exposée à TalkBack.
+    key(step) { Page(modifier = modifier, safeDrawing = true, content = content) }
 }
 
 /** Pourquoi l'accueil propose de restaurer une sauvegarde avant de commencer. */

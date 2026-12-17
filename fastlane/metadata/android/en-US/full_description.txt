@@ -1,14 +1,26 @@
-Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is neither a medical device nor a method of contraception.
+When did your last period start? How often did pain get in the way of your day? Lunaison helps you look back at what you recorded and prepare for your next appointment.
 
-No account, no data sent, no Internet permission: everything stays on your phone. The code is open. Your next period is estimated from the median of your recent cycles and shown as a date range, not a single date.
+Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It is not a method of contraception. For medical advice, diagnosis or treatment, consult a healthcare professional.
 
-Fully open-source (MPL-2.0), free, ad-free, account-free, and 100% offline: Lunaison requires zero network permissions in its Android manifest. Your private reproductive health data is stored strictly on your device and is never uploaded anywhere.
+Open source (MPL-2.0), free, with no ads and no account. Lunaison requests no network permission and works without an Internet connection. Your data is stored on your phone and the app sends it to no server. It only leaves the phone when you decide so: export, sharing, or a backup encrypted with a secret phrase, in a folder you choose or, if you turn it on (Android 12 or later), in your Google account.
+
+Your next period is estimated from your recent cycles and shown as a date range, not a single date.
 
 CYCLE TRACKING AND PHYSIOLOGY
-• Menstrual calendar with cycle phases: menstruation, follicular phase, estimated ovulation, luteal phase.
-• Daily symptom logging: flow intensity, pain, cervical mucus, mood, energy, sleep, digestion.
+• Calendar of logged and predicted periods, with landmarks for the phases of the cycle.
+• Daily logging: flow, pain, symptoms, mood, cervical mucus, contraception, medication and context of the day.
+• Pain: areas on a front and back body map (or in a list) and how it affected your day.
+• Optional: energy, sleep, stress and mental load from 1 to 5, and up to three symptom shortcuts.
+• Personal trends over 3, 6 or 12 months or your whole history: days logged, days with pain per month, symptoms and moods.
+• Irregular cycles, pregnancy, postpartum and perimenopause: wider or paused predictions. A journal without predictions is available too.
+• Up to 6 profiles on one phone, with an optional extra PIN for each secondary profile.
 • Interactive reproductive anatomy diagram: explore uterine and ovarian structures and use the cycle slider (D1 to D28) to observe endometrial thickening, follicular growth, ovulation, and corpus luteum regression.
-• Symptom correlation engine: objective pattern detection connecting cycle phases with recurring symptoms.
+• Patterns: which symptoms tend to come back at which phase of your cycle.
+
+PREPARE FOR AN APPOINTMENT
+• Choose a reason (pain, heavy periods, irregular cycles…) and the sections to show.
+• Report to show on your phone or as a PDF: cycles (FIGO/ACOG landmarks) and your journal for the last 30, 60 or 90 days.
+• Your private questions and notes stay in the profile and its backups, outside the PDF and CSV.
 
 EVIDENCE-BASED EDUCATION
 • Concise, referenced articles (ACOG, ESHRE, FIGO, Inserm) explaining physiology without condescending metaphors.
@@ -17,7 +29,10 @@ EVIDENCE-BASED EDUCATION
 
 STRICT PRIVACY
 • Zero data collection, zero analytics, zero trackers.
-• CSV export and full encrypted backup (Android).
-• 100% functional without an Internet connection.
+• Optional Health Connect import (read-only): periods and flow saved by other apps. Lunaison writes nothing to Health Connect.
+• Optional PIN lock and discreet reminders.
+• Adults can share by message or QR code, without a server, and preview what will be sent.
+• Import past records locally and review them before confirming.
+• CSV export and encrypted backup, of everything or of a single profile.
 
 An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.

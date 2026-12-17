@@ -53,7 +53,7 @@ fun defaultLogSections(
                 (remindersApply && settings.reminders.medicationReminder) ||
                 logs.any { it.pillStatus != null }
             LogSection.INTIMACY -> settings.baseline.ageGroup != AgeGroup.UNDER_18
-            LogSection.WEIGHT -> false
+            LogSection.WEIGHT, LogSection.ENERGY, LogSection.SLEEP, LogSection.STRESS, LogSection.MENTAL_LOAD -> false
             else -> true
         }
     }

@@ -11,23 +11,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rejoue toutes les migrations (v1 -> v17) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
+ * Rejoue toutes les migrations (v1 -> v18) sur un vrai moteur SQLite, à partir d'une base v1 remplie.
  *
  * Deux garanties :
  * - aucune journée ni aucun réglage existant n'est perdu ou modifié ;
  * - la base migrée est identique (colonnes, types, NOT NULL, clé primaire) à une base neuve créée
- *   par Room à partir du schéma exporté `schemas/.../17.json`. Si quelqu'un ajoute une colonne à une
+ *   par Room à partir du schéma exporté `schemas/.../18.json`. Si quelqu'un ajoute une colonne à une
  *   entité sans écrire la migration correspondante, ce test échoue.
  */
 class DatabaseMigrationTest {
 
-    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 17.
+    // Le plugin Room range le schéma exporté dans un sous-dossier qui dépend de la cible : on cherche la version 18.
     private val latestSchema: File by lazy {
-        File("schemas").walkTopDown().first { it.isFile && it.name == "17.json" }
+        File("schemas").walkTopDown().first { it.isFile && it.name == "18.json" }
     }
 
     @Test
-    fun `migration de v1 a v17 sans perte de donnees`() = withDatabase { conn, db ->
+    fun `migration de v1 a v18 sans perte de donnees`() = withDatabase { conn, db ->
         createV1(db)
         db.execSQL(
             "INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) " +
@@ -41,6 +41,13 @@ class DatabaseMigrationTest {
         )
 
         migrateToLatest(db)
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertNull(rs.getString("consultationPurpose"))
+            assertNull(rs.getString("consultationQuestions"))
+            assertNull(rs.getString("consultationNotes"))
+        }
+
 
         conn.query("SELECT * FROM day_logs WHERE date = '2026-10-01'") { rs ->
             assertTrue(rs.next())
@@ -280,7 +287,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `la base migree correspond exactement au schema Room v17`() {
+    fun `la base migree correspond exactement au schema Room v18`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
             tables(conn)
@@ -296,8 +303,8 @@ class DatabaseMigrationTest {
     private fun migrateToLatest(db: SupportSQLiteDatabase) {
         val steps = LunaisonDatabase.MIGRATIONS
         // La chaîne couvre toutes les versions, sans trou ni doublon, jusqu'à la version courante.
-        assertEquals((1..16).toList(), steps.map { it.startVersion })
-        assertEquals((2..17).toList(), steps.map { it.endVersion })
+        assertEquals((1..17).toList(), steps.map { it.startVersion })
+        assertEquals((2..18).toList(), steps.map { it.endVersion })
         steps.forEach { step -> step.statements.forEach(db::execSQL) }
     }
 

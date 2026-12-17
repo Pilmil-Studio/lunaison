@@ -27,6 +27,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repository = provider.repository
+                // Notification affichée avant l'activation du code PIN : rien ne s'écrit sans déverrouillage.
+                if (repository.settingsOnce().pinHash != null) return@launch
                 val today = LocalDate.now()
                 val log = repository.logsOnce().firstOrNull { it.date == today } ?: DayLog(today)
                 when (action) {

@@ -37,6 +37,10 @@ expect val storePageAvailable: Boolean
 @Composable
 expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
+/** Vrai si la personne a demandé au système de réduire ou couper les animations ; revérifié au retour dans l'appli. */
+@Composable
+expect fun rememberSystemReduceMotion(): Boolean
+
 /** Nom du système, pour les textes qui renvoient à ses réglages. */
 expect val platformName: String
 
@@ -150,7 +154,7 @@ expect val autoBackupAvailable: Boolean
 
 /** Section « Sauvegarde automatique » des réglages : dossier, phrase secrète, état. Ne montre rien sur iOS. */
 @Composable
-expect fun AutoBackupSettings()
+expect fun AutoBackupSettings(allowChanges: Boolean = true)
 
 /** État de la sauvegarde automatique ; lit le système, à appeler hors du fil principal. */
 expect suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupStatus
@@ -218,7 +222,7 @@ interface PinThrottleStore {
 }
 
 @Composable
-expect fun rememberPinThrottleStore(): PinThrottleStore
+expect fun rememberPinThrottleStore(profileId: String = ""): PinThrottleStore
 
 /** Horloge monotone en millisecondes (Android : `SystemClock.elapsedRealtime()`). */
 expect fun currentElapsedRealtimeMs(): Long

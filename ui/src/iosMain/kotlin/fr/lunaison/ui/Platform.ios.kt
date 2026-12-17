@@ -20,7 +20,6 @@ import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.Prediction
 import fr.lunaison.core.data.AppSettings
-import fr.lunaison.core.data.BackupRestoreSummary
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.Partner
 import fr.lunaison.core.data.PartnerChannel
@@ -81,6 +80,7 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleDefault
@@ -136,11 +136,21 @@ actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 actual val platformName: String = "iOS"
 
+@Composable
+actual fun rememberSystemReduceMotion(): Boolean {
+    var reduce by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        reduce = UIAccessibilityIsReduceMotionEnabled()
+        onPauseOrDispose { }
+    }
+    return reduce
+}
+
 private fun onMain(block: () -> Unit) {
     dispatch_async(dispatch_get_main_queue()) { block() }
 }
 
-private fun topViewController(): UIViewController? {
+internal fun topViewController(): UIViewController? {
     var top = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return null
     while (true) top = top.presentedViewController ?: return top
 }
@@ -163,7 +173,7 @@ internal fun presentShareSheet(items: List<Any>) {
     top.presentViewController(controller, animated = true, completion = null)
 }
 
-private fun ByteArray.toNSData(): NSData =
+internal fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 actual fun showToast(context: PlatformContext, message: String) = onMain { presentAlert(message) }
@@ -410,29 +420,13 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
 }
 
 /*
- * Sauvegarde chiffrée complète et restauration : Android seulement pour l'instant. Le document JSON est en commonMain
- * (LunaisonBackup), mais rien n'a été vérifié sur un iPhone : on ne propose pas le bouton.
- */
-actual val encryptedBackupAvailable: Boolean = false
-
-@Composable
-actual fun RestoreBackupButton(
-    label: String,
-    onRestore: suspend (json: String) -> BackupRestoreSummary,
-    onResult: (String) -> Unit,
-    preselected: ByteArray?,
-    replacesData: Boolean,
-    primary: Boolean,
-) = Unit
-
-/*
  * Sauvegarde automatique vers un dossier : Android seulement dans cette étape. Sur iOS, la section est masquée
  * et rien n'est proposé à la restauration.
  */
 actual val autoBackupAvailable: Boolean = false
 
 @Composable
-actual fun AutoBackupSettings() = Unit
+actual fun AutoBackupSettings(allowChanges: Boolean) = Unit
 
 actual suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupStatus = AutoBackupStatus.Unavailable
 
@@ -443,14 +437,6 @@ actual fun onAllDataErased(context: PlatformContext) = Unit
 actual suspend fun readRestoreOffer(context: PlatformContext): RestoreOffer? = null
 
 actual fun acknowledgeRestoreOffer(context: PlatformContext) = Unit
-
-@Composable
-actual fun EncryptedBackupButton(
-    label: String,
-    fileName: String,
-    onProducePayload: suspend () -> String,
-    onResult: (String) -> Unit,
-) = Unit
 
 private fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()
@@ -676,21 +662,21 @@ actual fun shouldLockOnStop(context: PlatformContext): Boolean = true
 actual fun onActivityResumed(context: PlatformContext) = Unit
 
 @Composable
-actual fun rememberPinThrottleStore(): PinThrottleStore = remember {
+actual fun rememberPinThrottleStore(profileId: String): PinThrottleStore = remember(profileId) {
     val defaults = platform.Foundation.NSUserDefaults.standardUserDefaults
     object : PinThrottleStore {
         override fun load(): PinThrottleState = PinThrottleState(
-            failures = defaults.integerForKey("lunaison.pin.failures").toInt(),
-            blockedUntil = defaults.doubleForKey("lunaison.pin.blocked_until").toLong(),
-            savedAt = defaults.doubleForKey("lunaison.pin.saved_at").toLong(),
-            lastDelayMs = defaults.doubleForKey("lunaison.pin.last_delay_ms").toLong(),
+            failures = defaults.integerForKey("lunaison.pin$profileId.failures").toInt(),
+            blockedUntil = defaults.doubleForKey("lunaison.pin$profileId.blocked_until").toLong(),
+            savedAt = defaults.doubleForKey("lunaison.pin$profileId.saved_at").toLong(),
+            lastDelayMs = defaults.doubleForKey("lunaison.pin$profileId.last_delay_ms").toLong(),
         )
 
         override fun save(state: PinThrottleState) {
-            defaults.setInteger(state.failures.toLong(), forKey = "lunaison.pin.failures")
-            defaults.setDouble(state.blockedUntil.toDouble(), forKey = "lunaison.pin.blocked_until")
-            defaults.setDouble(state.savedAt.toDouble(), forKey = "lunaison.pin.saved_at")
-            defaults.setDouble(state.lastDelayMs.toDouble(), forKey = "lunaison.pin.last_delay_ms")
+            defaults.setInteger(state.failures.toLong(), forKey = "lunaison.pin$profileId.failures")
+            defaults.setDouble(state.blockedUntil.toDouble(), forKey = "lunaison.pin$profileId.blocked_until")
+            defaults.setDouble(state.savedAt.toDouble(), forKey = "lunaison.pin$profileId.saved_at")
+            defaults.setDouble(state.lastDelayMs.toDouble(), forKey = "lunaison.pin$profileId.last_delay_ms")
         }
     }
 }

@@ -25,10 +25,13 @@ enum class Situation {
 
     /** « Je préfère ne pas dire » : se comporte exactement comme [USUAL]. */
     UNSPECIFIED,
+
+    /** Journal seul, sans déduire une contraception ou une grossesse. */
+    JOURNAL_ONLY,
     ;
 
     /** Les prévisions de règles sont en pause dans cette situation. */
-    val pausesPredictions: Boolean get() = this == CONTINUOUS_CONTRACEPTION || this == PREGNANT || this == POSTPARTUM
+    val pausesPredictions: Boolean get() = this == CONTINUOUS_CONTRACEPTION || this == PREGNANT || this == POSTPARTUM || this == JOURNAL_ONLY
 
     /** Drapeaux du moteur qui correspondent à cette situation. La date de grossesse ou de naissance se règle à part. */
     fun toFlags(): SituationFlags = SituationFlags(

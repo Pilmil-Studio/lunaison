@@ -1,0 +1,6 @@
+• Home: new evening sky header, quick daily mood check-in, and cards built for large text sizes.
+• Logging: adjust weight and temperature with − and +, gentle confirmations, and calmer breathing.
+• Calendar and insights: today's forecast stays visible, month changes announced, themed diagrams.
+• Accessibility and privacy: larger touch targets, subtle haptics, and clearer Health Connect details.
+
+A bug, an idea, wording that bothers you? Write to us: contact@pilmil.org

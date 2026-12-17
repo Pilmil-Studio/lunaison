@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.Profile
@@ -58,6 +61,8 @@ import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
+import fr.lunaison.core.model.ofEpochDay
+import fr.lunaison.core.model.toEpochDay
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
 
@@ -129,7 +134,7 @@ fun ProfileSwitcher(state: AppState, actions: Actions, modifier: Modifier = Modi
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             state.profiles.forEach { profile ->
                 DropdownMenuItem(
-                    text = { Text(profile.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
+                    text = { Text(profile.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { ProfileBadge(profile, size = 28) },
                     trailingIcon = {
                         if (profile.id == state.activeProfileId) Icon(Icons.Filled.Check, contentDescription = null)
@@ -224,6 +229,30 @@ fun ProfilesSection(state: AppState, actions: Actions) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (state.activeProfileId != Profile.MAIN_ID) {
+            var settingPin by rememberSaveable { mutableStateOf(false) }
+            val title = tr6("Code de ce profil", "Profile PIN", "Kod PIN profilu", "ПІН профілю", "PIN de este perfil", "Profil-PIN")
+            val explanation = tr6(
+                "Ce code sera demandé à l’ouverture du profil et au retour dans l’appli. Aucune récupération possible. Les sauvegardes automatiques déjà configurées incluent toujours ce profil, sans son code.",
+                "Enter this PIN when opening the profile or returning to the app. It cannot be recovered. Existing automatic backups still include this profile without its PIN.",
+                "Kod jest wymagany przy otwieraniu profilu i powrocie do aplikacji. Nie można go odzyskać. Włączone kopie automatyczne nadal obejmują profil bez kodu.",
+                "Код потрібен при відкритті профілю й поверненні в застосунок. Відновити його неможливо. Увімкнені автоматичні копії містять профіль без коду.",
+                "Se pedirá al abrir el perfil o volver a la aplicación. No se puede recuperar. Las copias automáticas ya configuradas incluyen el perfil sin el PIN.",
+                "Diese PIN wird beim Öffnen des Profils und bei der Rückkehr zur App benötigt. Keine Wiederherstellung möglich. Bestehende automatische Sicherungen enthalten das Profil ohne PIN.",
+            )
+            TextButton(onClick = { settingPin = true }) { Text(title) }
+            if (state.profileLocked) {
+                TextButton(onClick = { actions.setProfilePin(null) }) {
+                    Text(tr6("Retirer le code du profil", "Remove profile PIN", "Usuń PIN profilu", "Видалити ПІН профілю", "Quitar PIN del perfil", "Profil-PIN entfernen"))
+                }
+            }
+            if (settingPin) PinSetupDialog(
+                title = title,
+                description = explanation,
+                onSavePin = { actions.setProfilePin(it); settingPin = false },
+                onDismiss = { settingPin = false },
+            )
+        }
         profiles.forEach { profile ->
             val active = profile.id == state.activeProfileId
             Row(
@@ -237,7 +266,7 @@ fun ProfilesSection(state: AppState, actions: Actions) {
             ) {
                 ProfileBadge(profile)
                 Column(Modifier.weight(1f)) {
-                    Text(profile.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(profile.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val tag = when {
                         active -> tr("Profil actif", "Active profile", pl = "Aktywny profil", uk = "Активний профіль", es = "Perfil activo", de = "Aktives Profil")
                         profile.isMain -> tr("Profil principal", "Main profile", pl = "Profil główny", uk = "Основний профіль", es = "Perfil principal", de = "Hauptprofil")
@@ -259,8 +288,8 @@ fun ProfilesSection(state: AppState, actions: Actions) {
                         ),
                     )
                 }
-                // Le profil principal ne peut pas être supprimé.
-                if (!profile.isMain) {
+                // Le profil principal peut supprimer un profil secondaire dont le code est oublié.
+                if (!profile.isMain && (active || state.activeProfileId == Profile.MAIN_ID)) {
                     IconButton(onClick = { deleting = profile.id }) {
                         Icon(
                             Icons.Filled.Delete,
@@ -298,11 +327,11 @@ fun ProfilesSection(state: AppState, actions: Actions) {
         }
         Muted(
             tr(
-                "Les réglages « Ma situation » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
-                "The \"My situation\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
-                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
+                "Les réglages « Ma situation » concernent le profil actif. Code PIN de l’application, thème, rappels et sauvegarde sont communs à tous les profils.",
+                "The \"My situation\" settings apply to the active profile. App PIN, theme, reminders and backup are shared by all profiles.",
+                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN aplikacji, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
                 uk = "Налаштування «Моя ситуація» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
-                es = "Los ajustes «Mi situación» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
+                es = "Los ajustes «Mi situación» se aplican al perfil activo. El PIN de la aplicación, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
                 de = "Die Einstellungen „Meine Situation“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
             ),
         )
@@ -404,15 +433,20 @@ private fun AddProfileDialog(
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var ageGroup by remember { mutableStateOf(AgeGroup.ADULT) }
-    var lastPeriod by remember { mutableStateOf<LocalDate?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    // Conservés à la rotation : sinon un profil de mineur repasserait en adulte sans que la personne le voie.
+    var ageGroup by rememberSaveable { mutableStateOf(AgeGroup.ADULT) }
+    var lastPeriodDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val lastPeriod = lastPeriodDay?.let { LocalDate.ofEpochDay(it) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr("Nouveau profil", "New profile", pl = "Nowy profil", uk = "Новий профіль", es = "Nuevo perfil", de = "Neues Profil")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(Profile.MAX_NAME_LENGTH) },
@@ -443,26 +477,25 @@ private fun AddProfileDialog(
                     tr("Dernières règles (facultatif)", "Last period (optional)", pl = "Ostatnia miesiączka (opcjonalnie)", uk = "Остання менструація (необов'язково)", es = "Última regla (opcional)", de = "Letzte Periode (optional)"),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                val picked = lastPeriod
                 LunaButton(
-                    if (picked == null) {
+                    if (lastPeriod == null) {
                         tr("Choisir la date", "Choose a date", pl = "Wybierz datę", uk = "Обрати дату", es = "Elegir la fecha", de = "Datum wählen")
                     } else {
                         tr(
-                            "Le ${Format.dayMonth(picked)} (changer)",
-                            "${Format.dayMonth(picked)} (change)",
-                            pl = "${Format.dayMonth(picked)} (zmień)",
-                            uk = "${Format.dayMonth(picked)} (змінити)",
-                            es = "${Format.dayMonth(picked)} (cambiar)",
-                            de = "${Format.dayMonth(picked)} (ändern)",
+                            "Le ${Format.dayMonth(lastPeriod)} (changer)",
+                            "${Format.dayMonth(lastPeriod)} (change)",
+                            pl = "${Format.dayMonth(lastPeriod)} (zmień)",
+                            uk = "${Format.dayMonth(lastPeriod)} (змінити)",
+                            es = "${Format.dayMonth(lastPeriod)} (cambiar)",
+                            de = "${Format.dayMonth(lastPeriod)} (ändern)",
                         )
                     },
                     onClick = { showDatePicker = true },
                     style = LunaButtonStyle.Outlined,
                     icon = Icons.Filled.DateRange,
                 )
-                if (picked != null) {
-                    TextButton(onClick = { lastPeriod = null }) {
+                if (lastPeriod != null) {
+                    TextButton(onClick = { lastPeriodDay = null }) {
                         Text(tr("Effacer la date", "Clear the date", pl = "Wyczyść datę", uk = "Очистити дату", es = "Borrar la fecha", de = "Datum entfernen"))
                     }
                 }
@@ -480,7 +513,7 @@ private fun AddProfileDialog(
         PastDatePickerDialog(
             today = today,
             initial = lastPeriod ?: today,
-            onPicked = { lastPeriod = it; showDatePicker = false },
+            onPicked = { lastPeriodDay = it.toEpochDay(); showDatePicker = false },
             onDismiss = { showDatePicker = false },
         )
     }

@@ -179,3 +179,17 @@ Personne ne peut rouvrir les fichiers : ni la personne, ni l'éditeur, ni un tie
 11. **Perte simulée du téléphone** : sur le téléphone A (Android 12 ou plus, verrouillage d'écran), activer la sauvegarde automatique et « Copier dans mon compte Google », attendre la sauvegarde Android (`adb shell bmgr backupnow fr.lunaison`). Sur un téléphone B neuf (ou réinitialisé), même compte Google : restaurer l'appli depuis la sauvegarde Android ; à l'ouverture, Lunaison est vide et affiche « Restaurer la sauvegarde retrouvée » ; la mauvaise phrase donne une erreur claire et ne change rien, la bonne phrase rend tout le journal. Refaire avec le fichier du dossier copié à la main sur B (« Restaurer une sauvegarde », choix du fichier), puis avec le transfert direct A vers B.
 12. **Dossier inaccessible** : révoquer l'accès (Paramètres, Applis, Lunaison, ou supprimer le dossier, ou retirer la carte SD) : les réglages l'affichent clairement, l'accueil signale le problème, « Changer de dossier » le règle. « Changer de phrase » puis « Désactiver » (phrase oubliée, copie privée supprimée, copie Google remise à désactivé).
 13. **Base sans clé** : copier le fichier `lunaison.db` d'un autre téléphone (`adb`) sur un téléphone de test puis lancer l'appli : base mise de côté, accueil avec la phrase d'explication et « Restaurer une sauvegarde ».
+
+## Verrou des profils secondaires
+
+Le code d’entrée dans Lunaison et le code d’un profil secondaire sont indépendants. Le premier protège l’accès à l’application. Le second contrôle l’affichage du profil à son ouverture et au retour au premier plan. La base du profil secondaire conserve sa propre empreinte dans son champ `pinHash`. Les réglages globaux affichés par `settingsOf` utilisent toujours le code de la base principale. Chaque profil a son propre compteur de tentatives.
+
+Les copies individuelles ne contiennent aucun code. Remplacer le profil actif conserve son code local. Les opérations manuelles de sauvegarde complète et de remplacement de tous les profils sont bloquées tant qu’un profil a un code supplémentaire. La sauvegarde automatique déjà configurée reste commune à tous les profils. Son mot de passe protège l’ensemble du fichier, même si les profils ont des codes différents. Une personne qui possède ce fichier et son mot de passe peut en lire le contenu. Avant de partager un téléphone, vérifier la destination et les personnes qui connaissent ce mot de passe.
+
+### Vérifications sur appareil avec des données fictives
+
+1. Créer deux profils secondaires avec des codes différents, puis noter une journée distincte dans chaque profil.
+2. Changer de profil, essayer le mauvais code et annuler. Vérifier le retour au profil principal sans apparition du journal secondaire. Refaire le test après passage en arrière-plan.
+3. Vérifier le délai après plusieurs erreurs et son maintien après avoir ouvert un autre profil. Vérifier le verrou global et le mode leurre.
+4. Sur Android, vérifier que les copies manuelles complètes et le changement de phrase de sauvegarde automatique sont indisponibles. Vérifier la désactivation de la sauvegarde automatique, puis la restauration individuelle et le maintien du code local.
+5. Avec des notes datant de 29 et 30 jours, vérifier que seule la plus récente apparaît dans le bilan à 30 jours. Comparer les PDF à 60 et 90 jours. Les questions privées de consultation doivent rester absentes de tous les PDF.

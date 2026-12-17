@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HomeAndLogLogicTest {
@@ -62,5 +63,15 @@ class HomeAndLogLogicTest {
         assertTrue(copied.medicationTaken)
         assertEquals(61.5f, copied.weight)
         assertEquals(36.7f, copied.basalTemperature)
+    }
+
+    @Test
+    fun `les mesures sont arrondies au dixième après contrôle des limites`() {
+        assertEquals(36.7f, parseDecimalInRange("36,68", 35.5f, 38.5f))
+        assertEquals(62.1f, parseDecimalInRange("62.14", 30f, 250f))
+        assertEquals(35.5f, parseDecimalInRange("35,5", 35.5f, 38.5f))
+        assertEquals(250f, parseDecimalInRange("250", 30f, 250f))
+        assertNull(parseDecimalInRange("35,49", 35.5f, 38.5f))
+        assertNull(parseDecimalInRange("250.01", 30f, 250f))
     }
 }

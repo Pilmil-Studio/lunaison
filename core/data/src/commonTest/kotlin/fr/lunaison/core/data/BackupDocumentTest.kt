@@ -190,9 +190,9 @@ class BackupDocumentTest {
     }
 
     @Test
-    fun `la version du schema ecrite est la 15`() {
-        assertEquals(15, LunaisonBackup.SCHEMA_VERSION)
-        assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":15"))
+    fun `la version du schema ecrite est la 18`() {
+        assertEquals(18, LunaisonBackup.SCHEMA_VERSION)
+        assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":18"))
     }
 
     @Test

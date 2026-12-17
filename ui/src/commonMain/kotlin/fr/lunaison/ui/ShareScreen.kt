@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -17,12 +18,12 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,9 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -120,7 +120,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     var showGuide by rememberSaveable { mutableStateOf(false) }
                     LunaCard {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { showGuide = !showGuide },
+                            modifier = Modifier.expandableHeader(expanded = showGuide) { showGuide = !showGuide },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -153,7 +153,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
             var showPrivacy by rememberSaveable { mutableStateOf(false) }
             LunaCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showPrivacy = !showPrivacy },
+                    modifier = Modifier.expandableHeader(expanded = showPrivacy) { showPrivacy = !showPrivacy },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -263,7 +263,10 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
         options = suggestions,
         label = { it.label },
         isSelected = { it == kind },
-        onToggle = { kind = it },
+        onToggle = {
+            kind = it
+            includePain = false
+        },
     )
     OutlinedTextField(
         value = text,
@@ -282,7 +285,7 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
             de = "Einen Satz zu meiner schmerzhaften Periode hinzufügen",
         )
         Row(
-            Modifier.fillMaxWidth().toggleable(value = includePain, role = Role.Checkbox, onValueChange = { includePain = it }),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includePain, role = Role.Checkbox, onValueChange = { includePain = it }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = includePain, onCheckedChange = null)
@@ -335,13 +338,12 @@ private fun CalendarShareSection(
     val settings = state.settings
     val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
     val sharesPause = settings.pausePredictions || pregnancyLmp != null
-    var showQr by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
+    var includeFertility by rememberSaveable { mutableStateOf(false) }
     // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
     var includePain by rememberSaveable { mutableStateOf(false) }
-    // Tout le calendrier par défaut, jamais enregistré ; la grossesse (information sensible) n'est jamais indiquée d'office.
-    var scope by rememberSaveable { mutableStateOf(CalendarScope.FULL) }
+    // Par défaut, partager la plage prévue sans historique ni signes de fertilité.
+    var scope by rememberSaveable { mutableStateOf(CalendarScope.NEXT_ONLY) }
     var includePregnancy by rememberSaveable { mutableStateOf(false) }
     val markShared = { actions.updateSettings { it.markPartnerShared(state.today) } }
 
@@ -499,7 +501,7 @@ private fun CalendarShareSection(
         }
         if (pregnancyLmp != null && dueDate != null) {
             val pregnancyLabel = tr("Indiquer ma grossesse", "Share my pregnancy", pl = "Poinformować o mojej ciąży", uk = "Повідомити про мою вагітність", es = "Indicar mi embarazo", de = "Meine Schwangerschaft angeben")
-            SwitchRow(pregnancyLabel, includePregnancy) { includePregnancy = it }
+            SwitchRow(pregnancyLabel, includePregnancy, onChange = { includePregnancy = it })
             Muted(
                 tr(
                     "Information sensible, jamais transmise sans votre choix. Activée, elle indique seulement que la grossesse est en cours, avec le terme estimé vers le ${Format.dayMonthYear(dueDate)}.",
@@ -552,7 +554,7 @@ private fun CalendarShareSection(
         val painOption = painTendency != null && (mode == PartnerMode.CYCLE || mode == PartnerMode.RANGE_ONLY)
         if (fertilityOption || painOption) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { showOptions = !showOptions },
+                modifier = Modifier.expandableHeader(expanded = showOptions) { showOptions = !showOptions },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -565,13 +567,15 @@ private fun CalendarShareSection(
                         SwitchRow(
                             tr("Ajouter la fenêtre fertile estimée", "Add the estimated fertile window", pl = "Dodaj szacowane dni płodne", uk = "Додати орієнтовне фертильне вікно", es = "Añadir la ventana fértil estimada", de = "Geschätztes fruchtbares Fenster hinzufügen"),
                             includeFertility,
-                        ) { includeFertility = it }
+                            onChange = { includeFertility = it },
+                        )
                     }
                     if (painOption && painTendency != null) {
                         SwitchRow(
                             tr("Ajouter ma tendance de douleur", "Add my pain tendency", pl = "Dodaj moją tendencję do bólu", uk = "Додати мою тенденцію до болю", es = "Añadir mi tendencia de dolor", de = "Meine Schmerztendenz hinzufügen"),
                             includePain,
-                        ) { includePain = it }
+                            onChange = { includePain = it },
+                        )
                         // La phrase exacte que verra la personne qui reçoit le code, jamais une date.
                         Muted(painTendency.toPartnerPain().ownSentence())
                     }
@@ -579,6 +583,21 @@ private fun CalendarShareSection(
             }
         }
 
+        val preview = remember(encoded, state.today) { PartnerSnapshot.decode(encoded, today = state.today) }
+        if (preview == null) {
+            Muted(tr6(
+                "Ce code ne peut pas être relu. Vérifiez le prénom, les dates et les options.",
+                "This code cannot be read. Check the name, dates and options.",
+                "Nie można odczytać kodu. Sprawdź imię, daty i opcje.",
+                "Не вдалося прочитати код. Перевірте ім’я, дати й параметри.",
+                "No se puede leer el código. Revisa el nombre, las fechas y las opciones.",
+                "Code nicht lesbar. Prüfe Name, Daten und Optionen.",
+            ))
+            return@LunaCard
+        }
+        // Une modification du contenu ferme immédiatement le QR affiché.
+        var showQr by key(encoded) { rememberSaveable { mutableStateOf(false) } }
+        CalendarPreview(preview)
         LunaButton(
             if (showQr) {
                 tr("Masquer le QR Code", "Hide the QR Code", pl = "Ukryj kod QR", uk = "Сховати QR-код", es = "Ocultar el código QR", de = "QR-Code ausblenden")
@@ -659,23 +678,6 @@ private fun CalendarShareSection(
     }
 }
 
-/** Interrupteur avec son libellé, lu aussi par le lecteur d'écran. */
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            modifier = Modifier.semantics { contentDescription = label },
-        )
-    }
-}
-
 /** « Recevoir un code » : suivre le cycle d'un ou d'une partenaire, ou le mettre à jour. */
 @Composable
 private fun ReceiveCodeSection(
@@ -736,4 +738,55 @@ private fun ReceiveCodeSection(
             onDismiss = { showScanner = false },
         )
     }
+}
+
+@Composable
+private fun CalendarPreview(snapshot: PartnerSnapshot) {
+    SectionTitle(tr6("Données transmises", "Shared data", "Udostępniane dane", "Передані дані", "Datos compartidos", "Geteilte Daten"))
+    Text(snapshot.partnerName + " · " + Format.dayMonthYear(snapshot.sharedAt))
+    Text(tr6("Durée habituelle", "Usual cycle length", "Typowa długość cyklu", "Звична тривалість циклу", "Duración habitual del ciclo", "Übliche Zykluslänge") +
+        " · " + Format.days(snapshot.usualCycleLength))
+    when (snapshot.mode) {
+        PartnerMode.CYCLE -> {
+            snapshot.periods.forEach { period ->
+                Text(Format.dayMonthYear(period.start) + " · " + Format.days(period.length))
+            }
+            if (snapshot.showFertility) {
+                Text(tr6("Fertilité estimée activée", "Fertility estimates enabled", "Szacunki płodności włączone", "Оцінка фертильності увімкнена", "Estimación de fertilidad activada", "Fruchtbarkeitsschätzung aktiviert"))
+            }
+        }
+        PartnerMode.RANGE_ONLY -> Text(listOfNotNull(snapshot.rangeEarliest, snapshot.rangeLatest).joinToString(" – ") { Format.dayMonthYear(it) })
+        PartnerMode.PAUSED -> Text(tr6("Prévisions en pause", "Predictions paused", "Prognozy wstrzymane", "Прогнози призупинено", "Previsiones en pausa", "Prognosen pausiert"))
+        PartnerMode.PREGNANCY -> snapshot.dueDate?.let { date ->
+            Text(tr6("Grossesse", "Pregnancy", "Ciąża", "Вагітність", "Embarazo", "Schwangerschaft") + " · " + Format.dayMonthYear(date))
+        }
+    }
+    snapshot.pain?.let { Text(it.ownSentence()) }
+    Muted(tr6(
+        "Une copie déjà transmise peut être conservée par la personne qui la reçoit.",
+        "The recipient may keep a copy after you share it.",
+        "Odbiorca może zachować kopię po udostępnieniu.",
+        "Отримувач може зберегти копію після надсилання.",
+        "La persona que la reciba puede conservar una copia.",
+        "Die empfangende Person kann die Kopie behalten.",
+    ))
+}
+
+@Composable
+private fun Modifier.expandableHeader(expanded: Boolean, onToggle: () -> Unit): Modifier {
+    val stateText = if (expanded) {
+        tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+    } else {
+        tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr("Replier", "Collapse", pl = "Zwiń", uk = "Згорнути", es = "Plegar", de = "Zuklappen")
+    } else {
+        tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
+    }
+    return this
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .clickable(onClickLabel = actionText, role = Role.Button, onClick = onToggle)
+        .semantics(mergeDescendants = true) { stateDescription = stateText }
 }

@@ -17,6 +17,8 @@ import app.cash.paparazzi.Paparazzi
 import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.ui.ArticleScreen
 import fr.lunaison.ui.CalendarScreen
+import fr.lunaison.ui.InsightsScreen
+import fr.lunaison.ui.HealthReportScreen
 import fr.lunaison.ui.HomeScreen
 import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.LearnScreen
@@ -70,6 +72,8 @@ abstract class MarketingScreens(private val locale: Locale) {
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
+        shot("tendances") { InsightsScreen(state, onBack = {}, onArticle = {}) }
+        shot("consultation") { HealthReportScreen(state, onBack = {}) }
         shot("comprendre") { LearnScreen(onArticle = {}) }
         shot("fiche_cycle") { ArticleScreen("cycle", onBack = {}) }
         shot("fiche_douleurs") { ArticleScreen("douleurs", onBack = {}) }

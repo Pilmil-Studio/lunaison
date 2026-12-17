@@ -60,7 +60,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 15
+    const val SCHEMA_VERSION = 18
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -128,15 +128,28 @@ object LunaisonBackup {
                 "suggestionLastShown" to s.suggestionLastShown,
                 "partnerSharedOn" to s.partnerSharedOn,
                 "partnerUpdateDismissed" to s.partnerUpdateDismissed,
+                "consultationPurpose" to s.consultationPurpose,
+                "consultationQuestions" to s.consultationQuestions,
+                "consultationNotes" to s.consultationNotes,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
     }
 
     /** Écrit le document ; les hachages des codes PIN sont retirés des réglages. */
-    fun encode(content: BackupContent): String {
+    fun encode(content: BackupContent): String = encode(content, FORMAT)
+
+    // Une ancienne version doit refuser ce fichier plutôt que remplacer le profil principal.
+    private const val PROFILE_FORMAT = "lunaison-profile"
+
+    internal fun encodeProfile(content: BackupContent): String {
+        require(content.profiles == null)
+        return encode(content, PROFILE_FORMAT)
+    }
+
+    private fun encode(content: BackupContent, format: String): String {
         val document = linkedMapOf<String, Any?>(
-            "format" to FORMAT,
+            "format" to format,
             "version" to VERSION,
             "schemaVersion" to SCHEMA_VERSION,
             "tables" to encodeTables(content.logs, content.settings),
@@ -159,14 +172,22 @@ object LunaisonBackup {
      * Lit et valide le document en entier avant de rendre quoi que ce soit : l'appelant ne modifie la base
      * qu'avec un contenu déjà vérifié.
      */
-    fun decode(json: String): BackupContent {
+    fun decode(json: String): BackupContent = decode(json, FORMAT)
+
+    internal fun decodeProfile(json: String): BackupContent {
+        val content = decode(json, PROFILE_FORMAT)
+        if (content.profiles != null) throw invalid("Plusieurs profils dans une copie individuelle")
+        return content
+    }
+
+    private fun decode(json: String, format: String): BackupContent {
         val parsed = try {
             BackupJson.parse(json)
         } catch (e: BackupJson.ParseException) {
             throw invalid("JSON illisible ou tronqué : ${e.message}")
         }
         val root = parsed as? Map<*, *> ?: throw invalid("Le document n'est pas un objet JSON")
-        if (root["format"] != FORMAT) throw invalid("Ce fichier n'est pas une sauvegarde Lunaison")
+        if (root["format"] != format) throw invalid("Ce fichier n'est pas une sauvegarde Lunaison")
         val version = (root["version"] as? BackupJson.Number)?.asInt() ?: throw invalid("Version absente")
         if (version != VERSION) {
             throw BackupFormatException(BackupFailure.UNSUPPORTED_VERSION, "Version de sauvegarde inconnue : $version")
@@ -324,6 +345,9 @@ object LunaisonBackup {
                 // Absents des sauvegardes écrites avant la version 17 : aucun partage connu.
                 partnerSharedOn = dateOrNull("partnerSharedOn")?.toString(),
                 partnerUpdateDismissed = dateOrNull("partnerUpdateDismissed")?.toString(),
+                consultationPurpose = stringOrNull("consultationPurpose"),
+                consultationQuestions = stringOrNull("consultationQuestions"),
+                consultationNotes = stringOrNull("consultationNotes"),
             )
         }
 
