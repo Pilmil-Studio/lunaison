@@ -1,7 +1,8 @@
 package fr.lunaison.ui.backup
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +92,8 @@ fun BackupProblemCard(problem: BackupProblem, onOpenSettings: () -> Unit) {
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
         Text(backupProblemMessage(problem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onOpenSettings) {
                 Text(
                     tr("Ouvrir les réglages", "Open settings", pl = "Otwórz ustawienia", uk = "Відкрити налаштування", es = "Abrir los ajustes", de = "Einstellungen öffnen"),
@@ -132,7 +134,8 @@ fun BackupReminderCard(today: LocalDate, onOpenSettings: () -> Unit, onSnooze: (
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = {
                 hideBackupCardUntil(context, BackupReminder.hiddenUntilAfterLater(today))
                 onSnooze()
