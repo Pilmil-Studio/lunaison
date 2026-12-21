@@ -86,9 +86,9 @@ fun LogScreen(
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit = {},
 ) {
     var dateIso by rememberSaveable(initialDate) { mutableStateOf(initialDate.toString()) }
-    LaunchedEffect(initialDate) { dateIso = initialDate.toString() }
     val date = remember(dateIso) { LocalDate.parse(dateIso) }
-    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    // Une recréation conserve le jour consulté, mais exige une nouvelle demande d’effacement.
+    var confirmClear by remember(date) { mutableStateOf(false) }
     val savedLog = state.logFor(date)
     // Cache bref des saisies juste persistées en changeant de jour, le temps que Room ré-émette le flux.
     val recentPersisted = remember { mutableMapOf<LocalDate, DayLog>() }
@@ -402,18 +402,19 @@ fun LogScreen(
         )
     }
 
-    if (confirmClear) {
+    if (confirmClear && !savedLog.isEmpty) {
+        val day = Format.dayMonthYear(date)
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = {
                 Text(
                     tr(
-                        "Effacer la saisie de ce jour ?",
-                        "Clear this day's log?",
-                        pl = "Wyczyścić wpis z tego dnia?",
-                        uk = "Очистити запис за цей день?",
-                        es = "¿Borrar el registro de este día?",
-                        de = "Eintrag für diesen Tag löschen?",
+                        "Effacer la saisie du $day ?",
+                        "Clear the log for $day?",
+                        pl = "Wyczyścić wpis z dnia $day?",
+                        uk = "Очистити запис за $day?",
+                        es = "¿Borrar el registro del $day?",
+                        de = "Eintrag für den $day löschen?",
                     ),
                 )
             },
