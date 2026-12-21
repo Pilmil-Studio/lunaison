@@ -74,6 +74,7 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -423,6 +424,12 @@ const val LINK_PERIOD = "regles"
 interface Actions {
     fun save(log: DayLog)
 
+    /** Enregistre [log] et attend la confirmation du stockage local. Renvoie faux en cas d'échec. */
+    suspend fun saveConfirmed(log: DayLog): Boolean {
+        save(log)
+        return true
+    }
+
     /** « Mes règles ont commencé » : un flux moyen par défaut, modifiable ensuite. */
     fun startPeriod(existing: DayLog) {
         save(existing.copy(flow = existing.flow?.takeIf { it.isBleeding } ?: Flow.MEDIUM))
@@ -484,6 +491,9 @@ class RepositoryActions(
         scope.launch { repository.save(log) }
     }
 
+    override suspend fun saveConfirmed(log: DayLog): Boolean =
+        scope.async { runCatchingCancellable { repository.save(log) } }.await().isSuccess
+
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
         scope.launch { profiles.updateSettings(active, transform) }
     }
@@ -540,6 +550,9 @@ private class DecoyActions(
         scope.launch { runCatchingCancellable { repository.save(log) } }
     }
 
+    override suspend fun saveConfirmed(log: DayLog): Boolean =
+        scope.async { runCatchingCancellable { repository.save(log) } }.await().isSuccess
+
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
         scope.launch { runCatchingCancellable { repository.updateSettings(transform) } }
     }
@@ -566,6 +579,35 @@ private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
     } catch (e: Throwable) {
         Result.failure(e)
     }
+
+/**
+ * Enregistre [log] et attend la confirmation du stockage avant de fermer l'écran et d'afficher le message.
+ * En cas d'échec, l'écran reste ouvert et le message d'erreur est affiché.
+ */
+internal suspend fun persistDayLogAndConfirm(
+    log: DayLog,
+    saveConfirmed: suspend (DayLog) -> Boolean,
+    isSameRoute: () -> Boolean,
+    onCloseScreen: () -> Unit,
+    onShowMessage: suspend (String) -> Unit,
+    savedMessage: String,
+    clearedMessage: String,
+    errorMessage: String,
+    onWriteFinished: () -> Unit = {},
+) {
+    val saved = try {
+        saveConfirmed(log)
+    } finally {
+        onWriteFinished()
+    }
+    if (saved) {
+        if (isSameRoute()) onCloseScreen()
+        val msg = if (log.isEmpty) clearedMessage else savedMessage
+        onShowMessage(msg)
+    } else {
+        onShowMessage(errorMessage)
+    }
+}
 
 @Composable
 private fun MainScaffold(
@@ -594,6 +636,14 @@ private fun MainScaffold(
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
     val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
+    val saveErrorMessage = tr(
+        "Enregistrement impossible sur cet appareil",
+        "Could not save on this device",
+        pl = "Nie można zapisać na tym urządzeniu",
+        uk = "Не вдалося зберегти на цьому пристрої",
+        es = "No se pudo guardar en este dispositivo",
+        de = "Speichern auf diesem Gerät fehlgeschlagen",
+    )
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -684,19 +734,37 @@ private fun MainScaffold(
                 arguments = listOf(navArgument("debut") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
                 val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: state.today
+                var saving by remember(entry.id) { mutableStateOf(false) }
                 LogScreen(
                     state = state,
                     initialDate = date,
                     periodStart = entry.arguments?.getBoolean("debut") == true,
                     onSave = { log ->
-                        actions.save(log)
-                        navController.popBackStack()
-                        // Confirmation discrète : la saisie ou l'effacement est bien pris en compte.
-                        val msg = if (log.isEmpty) clearedMessage else savedMessage
-                        scope.launch { snackbar.showSnackbar(msg) }
+                        if (!saving) {
+                            saving = true
+                            scope.launch {
+                                persistDayLogAndConfirm(
+                                    log = log,
+                                    saveConfirmed = actions::saveConfirmed,
+                                    isSameRoute = { navController.currentBackStackEntry?.id == entry.id },
+                                    onCloseScreen = { navController.popBackStack() },
+                                    onShowMessage = { snackbar.showSnackbar(it) },
+                                    savedMessage = savedMessage,
+                                    clearedMessage = clearedMessage,
+                                    errorMessage = saveErrorMessage,
+                                    onWriteFinished = { saving = false },
+                                )
+                            }
+                        }
                     },
                     onBack = { navController.popBackStack() },
-                    onPersist = { log -> actions.save(log) },
+                    onPersist = { log ->
+                        scope.launch {
+                            if (!actions.saveConfirmed(log)) {
+                                snackbar.showSnackbar(saveErrorMessage)
+                            }
+                        }
+                    },
                     onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
