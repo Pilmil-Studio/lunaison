@@ -149,6 +149,8 @@ abstract class LocalizedScreens(private val locale: Locale) {
         shot("accueil_irregulier") { HomeScreen(irregular, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
+        shot("calendrier_sombre", dark = true) { CalendarScreen(state, onDay = {}) }
+        shot("calendrier_regles") { CalendarScreen(Sample.state(Sample.periodToday), onDay = {}) }
         shot("comprendre") { LearnScreen(onArticle = {}) }
         shot("fiche_cycle") { ArticleScreen("cycle", onBack = {}) }
         shot("fiche_cycle_sombre", dark = true) { ArticleScreen("cycle", onBack = {}) }

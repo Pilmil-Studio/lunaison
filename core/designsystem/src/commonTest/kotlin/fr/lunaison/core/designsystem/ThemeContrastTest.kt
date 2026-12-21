@@ -55,6 +55,7 @@ class ThemeContrastTest {
         "outline/background" to (c.outline to c.background),
         "outline/surfaceVariant" to (c.outline to c.surfaceVariant),
         "primary/surface (bordure sélectionnée)" to (c.primary to c.surface),
+        "primary/background (anneau aujourd'hui)" to (c.primary to c.background),
         "primary/primaryContainer" to (c.primary to c.primaryContainer),
         "outline/surfaceContainerLow (carte)" to (c.outline to c.surfaceContainerLow),
         "primary/surfaceContainerHigh (onglets)" to (c.primary to c.surfaceContainerHigh),
