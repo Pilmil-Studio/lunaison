@@ -536,7 +536,11 @@ fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         when (page) {
                             0 -> PhaseCard(state, cycle, onArticle)
-                            1 -> UpcomingFrieze(cycle)
+                            1 -> UpcomingFrieze(
+                                cycle = cycle,
+                                todayLog = todayLog,
+                                onLogDay = { date -> onLog(date, false) },
+                            )
                             else -> PhaseHormonesCard(cycle.phase, onArticle)
                         }
                     }
