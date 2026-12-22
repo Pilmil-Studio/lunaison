@@ -12,7 +12,7 @@ class BackupPassphraseBoundaryTest {
     private val today = LocalDate(2026, 11, 17)
 
     @Test
-    fun `bornes de longueur, caracteres distincts et espaces de bordure`() {
+    fun `bornes de longueur et de caracteres distincts et espaces de bordure`() {
         assertEquals(PassphraseStrength.TOO_SHORT, PassphraseRules.strength("abcdaabbccdd"))
         assertEquals(PassphraseStrength.FAIR, PassphraseRules.strength("abcde1234567"))
         assertEquals(PassphraseStrength.TOO_SHORT, PassphraseRules.strength("   abcde12345   "))
