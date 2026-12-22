@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +42,7 @@ import fr.lunaison.core.data.platformHealthDataSource
 import fr.lunaison.core.data.InvalidPasswordException
 import fr.lunaison.core.data.PeriodCalendarImporter
 import fr.lunaison.core.model.tr
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,6 +186,8 @@ actual fun ImportDialogs(
                     } else {
                         previewBytes(bytes, null, clue = false)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                 }
@@ -195,7 +200,10 @@ actual fun ImportDialogs(
             onDismissRequest = { onDismiss() },
             title = { Text(tr("Importer des données", "Import data", pl = "Importuj dane", uk = "Імпорт даних", es = "Importar datos", de = "Daten importieren")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         tr(
                             fr = "De quelle application souhaitez-vous récupérer votre historique ?",
@@ -341,10 +349,15 @@ actual fun ImportDialogs(
             onDismissRequest = {
                 showPasswordDialog = false
                 pendingZipBytes = null
+                passwordInput = ""
+                passwordError = null
             },
             title = { Text(tr("Sauvegarde protégée", "Protected backup", pl = "Chroniona kopia zapasowa", uk = "Захищена резервна копія", es = "Copia de seguridad protegida", de = "Geschützte Sicherung")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         if (passwordForClue) tr(
                             fr = "Cette archive Clue est protégée par un mot de passe. Entrez celui que Clue vous a fourni :",
@@ -405,6 +418,8 @@ actual fun ImportDialogs(
                     onClick = {
                         showPasswordDialog = false
                         pendingZipBytes = null
+                        passwordInput = ""
+                        passwordError = null
                     },
                 ) {
                     Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
@@ -423,6 +438,8 @@ actual fun ImportDialogs(
                     try {
                         val written = actions.applyImport(plan)
                         importResult(importAppliedMessage(written, plan.keptExisting))
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                     }

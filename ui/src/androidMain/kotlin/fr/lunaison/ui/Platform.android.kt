@@ -15,6 +15,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -49,6 +57,7 @@ import fr.lunaison.ui.backup.RestoreReason
 import fr.lunaison.ui.backup.BackupPolicy
 import fr.lunaison.ui.backup.CloudBackupConsent
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -305,9 +314,13 @@ actual fun EncryptedBackupButton(
                         fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, pwd)
                     }
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                        val stream = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("Impossible d'ouvrir le fichier de destination")
+                        stream.use { it.write(encrypted) }
                     }
                     notify(tr("Sauvegarde chiffrée (.pilmil) enregistrée.", "Encrypted backup (.pilmil) saved.", pl = "Zaszyfrowana kopia (.pilmil) zapisana.", uk = "Зашифровану копію (.pilmil) збережено.", es = "Copia cifrada (.pilmil) guardada.", de = "Verschlüsselte Sicherung (.pilmil) gespeichert."))
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     notify(tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}"))
                 } finally {
@@ -329,15 +342,22 @@ actual fun EncryptedBackupButton(
         showDialog = true
     }, style = LunaButtonStyle.Outlined)
 
+    fun closeExportDialog() {
+        passphrase = ""
+        confirm = ""
+        showDialog = false
+    }
+
     if (showDialog) {
         val mismatch = confirm.isNotEmpty() && passphrase != confirm
         val valid = passphrase.isNotEmpty() && passphrase == confirm
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showDialog = false },
+            onDismissRequest = { closeExportDialog() },
             title = { androidx.compose.material3.Text(tr("Mot de passe de la sauvegarde", "Backup password", pl = "Hasło kopii zapasowej", uk = "Пароль резервної копії", es = "Contraseña de la copia", de = "Passwort der Sicherung")) },
             text = {
                 androidx.compose.foundation.layout.Column(
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
                         tr(
@@ -355,6 +375,7 @@ actual fun EncryptedBackupButton(
                         onValueChange = { passphrase = it },
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
                     androidx.compose.material3.OutlinedTextField(
@@ -363,8 +384,23 @@ actual fun EncryptedBackupButton(
                         label = { androidx.compose.material3.Text(tr("Confirmer", "Confirm", pl = "Potwierdź", uk = "Підтвердити", es = "Confirmar", de = "Bestätigen")) },
                         singleLine = true,
                         isError = mismatch,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
+                    if (mismatch) {
+                        androidx.compose.material3.Text(
+                            tr(
+                                "Les deux mots de passe ne correspondent pas.",
+                                "The two passwords do not match.",
+                                pl = "Oba hasła nie są takie same.",
+                                uk = "Обидва паролі не збігаються.",
+                                es = "Las dos contraseñas no coinciden.",
+                                de = "Die beiden Passwörter stimmen nicht überein.",
+                            ),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -372,15 +408,13 @@ actual fun EncryptedBackupButton(
                     enabled = valid,
                     onClick = {
                         pendingPassphrase = passphrase.toCharArray()
-                        passphrase = ""
-                        confirm = ""
-                        showDialog = false
+                        closeExportDialog()
                         launcher.launchBypassingPin(fileName)
                     },
                 ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDialog = false }) {
+                androidx.compose.material3.TextButton(onClick = { closeExportDialog() }) {
                     androidx.compose.material3.Text(cancelLabel())
                 }
             },
@@ -466,7 +500,8 @@ actual fun RestoreBackupButton(
             title = { androidx.compose.material3.Text(tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")) },
             text = {
                 androidx.compose.foundation.layout.Column(
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
                         if (replacesData) {
@@ -495,13 +530,29 @@ actual fun RestoreBackupButton(
                         onValueChange = { passphrase = it; error = null },
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
+                        enabled = !working,
                         isError = error != null,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
                     if (replacesData) androidx.compose.foundation.layout.Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = understood,
+                                enabled = !working,
+                                role = Role.Checkbox,
+                                onValueChange = { understood = it },
+                            ),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        androidx.compose.material3.Checkbox(checked = understood, onCheckedChange = { understood = it })
+                        androidx.compose.material3.Checkbox(
+                            checked = understood,
+                            onCheckedChange = null,
+                            enabled = !working,
+                        )
                         androidx.compose.material3.Text(
                             tr(
                                 "Je comprends que cela remplace les données actuelles",
@@ -573,6 +624,8 @@ actual fun RestoreBackupButton(
                             } catch (e: fr.pilmil.core.platform.backup.BackupException) {
                                 working = false
                                 error = corrupted
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 working = false
                                 error = tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}")
