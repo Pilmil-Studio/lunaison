@@ -5,7 +5,9 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,8 @@ import fr.lunaison.ui.OnboardingScreen
 import fr.lunaison.ui.OnboardingStep
 import fr.lunaison.ui.SettingsScreen
 import fr.lunaison.ui.ShareScreen
+import fr.lunaison.ui.UpcomingFrieze
+import fr.lunaison.core.cycle.CycleState
 import org.junit.Rule
 import org.junit.Test
 import kotlinx.datetime.LocalDate
@@ -197,5 +201,64 @@ class DiagrammesTest {
         shot("uterus_j14_sombre", dark = true) { InteractiveUterusDiagram() }
         shot("uterus_j2_col", dark = false) { InteractiveUterusDiagram(UterusPart.CERVIX, 2) }
         shot("uterus_j21_ovaires_sombre", dark = true) { InteractiveUterusDiagram(UterusPart.OVARIES, 21) }
+        val state = Sample.state()
+        val cycle = state.cycle as CycleState.Known
+        val todayLog = state.logFor(state.today)
+        shot("frise") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                UpcomingFrieze(cycle = cycle, todayLog = todayLog, onLogDay = {})
+            }
+        }
+        shot("frise_sombre", dark = true) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                UpcomingFrieze(cycle = cycle, todayLog = todayLog, onLogDay = {})
+            }
+        }
+        shot("frise_detail") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                UpcomingFrieze(
+                    cycle = cycle,
+                    todayLog = todayLog,
+                    onLogDay = {},
+                    initialSelectedDate = cycle.next.start,
+                )
+            }
+        }
+    }
+}
+
+/** Capture grande police (fontScale 2.0, allemand) de la frise avec détail déplié. */
+class FriseGrandePoliceDeTest {
+    init {
+        Locale.setDefault(Locale.GERMAN)
+    }
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 2600),
+        maxPercentDifference = 0.1,
+    )
+
+    @Test
+    fun captures() {
+        val state = Sample.state()
+        val cycle = state.cycle as CycleState.Known
+        val todayLog = state.logFor(state.today)
+        paparazzi.snapshot("frise_de_2x") {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                LunaisonTheme(dark = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            UpcomingFrieze(
+                                cycle = cycle,
+                                todayLog = todayLog,
+                                onLogDay = {},
+                                initialSelectedDate = cycle.next.start,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
