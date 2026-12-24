@@ -15,8 +15,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -53,6 +57,7 @@ import fr.lunaison.ui.backup.RestoreReason
 import fr.lunaison.ui.backup.BackupPolicy
 import fr.lunaison.ui.backup.CloudBackupConsent
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -324,16 +329,15 @@ actual fun EncryptedBackupButton(
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) {
-                        checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(encrypted) }
+                        val stream = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("Impossible d'ouvrir le fichier de destination")
+                        stream.use { it.write(encrypted) }
                     }
-                    notify(tr6(
-                        "Sauvegarde enregistrée.", "Backup saved.", "Zapisano kopię.", "Копію збережено.",
-                        "Copia guardada.", "Sicherung gespeichert.",
-                    ))
-                } catch (e: kotlinx.coroutines.CancellationException) {
+                    notify(tr("Sauvegarde chiffrée (.pilmil) enregistrée.", "Encrypted backup (.pilmil) saved.", pl = "Zaszyfrowana kopia (.pilmil) zapisana.", uk = "Зашифровану копію (.pilmil) збережено.", es = "Copia cifrada (.pilmil) guardada.", de = "Verschlüsselte Sicherung (.pilmil) gespeichert."))
+                } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
-                    notify(failure)
+                } catch (e: Exception) {
+                    notify(tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}"))
                 } finally {
                     busy = false
                 }
@@ -352,33 +356,86 @@ actual fun EncryptedBackupButton(
         }
     }
 
-    LunaButton(label, onClick = { asking = true }, style = LunaButtonStyle.Outlined, enabled = !busy)
-    if (asking) BackupPasswordDialog(
-        creating = true,
-        action = tr6("Choisir où enregistrer", "Choose where to save", "Wybierz miejsce zapisu", "Вибрати місце збереження", "Elegir dónde guardar", "Speicherort auswählen"),
-        onDismiss = { asking = false },
-        onConfirm = { password ->
-            asking = false
-            busy = true
-            scope.launch {
-                try {
-                    val payload = produce()
-                    pending = withContext(Dispatchers.Default) {
-                        fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, password)
+    LunaButton(label, onClick = {
+        passphrase = ""
+        confirm = ""
+        showDialog = true
+    }, style = LunaButtonStyle.Outlined)
+
+    fun closeExportDialog() {
+        passphrase = ""
+        confirm = ""
+        showDialog = false
+    }
+
+    if (showDialog) {
+        val mismatch = confirm.isNotEmpty() && passphrase != confirm
+        val valid = passphrase.isNotEmpty() && passphrase == confirm
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { closeExportDialog() },
+            title = { androidx.compose.material3.Text(tr("Mot de passe de la sauvegarde", "Backup password", pl = "Hasło kopii zapasowej", uk = "Пароль резервної копії", es = "Contraseña de la copia", de = "Passwort der Sicherung")) },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.Text(
+                        tr(
+                            "Ce mot de passe chiffre votre fichier .pilmil (AES-256-GCM). Il contient tout votre journal et vos réglages. Conservez-le : sans lui, le fichier est illisible. Le code PIN n'est pas sauvegardé.",
+                            "This password encrypts your .pilmil file (AES-256-GCM). It holds your whole log and your settings. Keep it: without it the file cannot be read. The PIN code is not backed up.",
+                            pl = "To hasło szyfruje plik .pilmil (AES-256-GCM). Zawiera cały dziennik i ustawienia. Zachowaj je: bez niego plik jest nieczytelny. Kod PIN nie jest zapisywany w kopii.",
+                            uk = "Цей пароль шифрує ваш файл .pilmil (AES-256-GCM). У ньому весь щоденник і налаштування. Збережіть його: без нього файл не прочитати. PIN-код не зберігається в копії.",
+                            es = "Esta contraseña cifra tu archivo .pilmil (AES-256-GCM). Contiene todo tu diario y tus ajustes. Guárdala: sin ella no se puede leer el archivo. El código PIN no se incluye en la copia.",
+                            de = "Dieses Passwort verschlüsselt deine .pilmil-Datei (AES-256-GCM). Sie enthält dein ganzes Tagebuch und deine Einstellungen. Bewahre es auf: ohne es ist die Datei nicht lesbar. Der PIN-Code wird nicht gesichert.",
+                        ),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = passphrase,
+                        onValueChange = { passphrase = it },
+                        label = { androidx.compose.material3.Text(passwordLabel()) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = confirm,
+                        onValueChange = { confirm = it },
+                        label = { androidx.compose.material3.Text(tr("Confirmer", "Confirm", pl = "Potwierdź", uk = "Підтвердити", es = "Confirmar", de = "Bestätigen")) },
+                        singleLine = true,
+                        isError = mismatch,
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    )
+                    if (mismatch) {
+                        androidx.compose.material3.Text(
+                            tr(
+                                "Les deux mots de passe ne correspondent pas.",
+                                "The two passwords do not match.",
+                                pl = "Oba hasła nie są takie same.",
+                                uk = "Обидва паролі не збігаються.",
+                                es = "Las dos contraseñas no coinciden.",
+                                de = "Die beiden Passwörter stimmen nicht überein.",
+                            ),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
                     }
-                    launcher.launchBypassingPin(fileName) {
-                        pending = null
-                        busy = false
-                        notify(failure)
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    pending = null
-                    busy = false
-                    notify(failure)
-                } finally {
-                    password.fill('\u0000')
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = valid,
+                    onClick = {
+                        pendingPassphrase = passphrase.toCharArray()
+                        closeExportDialog()
+                        launcher.launchBypassingPin(fileName)
+                    },
+                ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { closeExportDialog() }) {
+                    androidx.compose.material3.Text(cancelLabel())
                 }
             }
         },
@@ -463,8 +520,8 @@ actual fun RestoreBackupButton(
             title = { androidx.compose.material3.Text(tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")) },
             text = {
                 androidx.compose.foundation.layout.Column(
-                    modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
                         if (replacesData) {
@@ -494,24 +551,32 @@ actual fun RestoreBackupButton(
                         modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
+                        enabled = !working,
                         isError = error != null,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
                         ),
                     )
                     if (replacesData) androidx.compose.foundation.layout.Row(
-                        modifier = androidx.compose.ui.Modifier
+                        modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .toggleable(
                                 value = understood,
-                                role = androidx.compose.ui.semantics.Role.Checkbox,
+                                enabled = !working,
+                                role = Role.Checkbox,
                                 onValueChange = { understood = it },
                             ),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        androidx.compose.material3.Checkbox(checked = understood, onCheckedChange = null)
+                        androidx.compose.material3.Checkbox(
+                            checked = understood,
+                            onCheckedChange = null,
+                            enabled = !working,
+                        )
                         androidx.compose.material3.Text(
                             tr(
                                 "Je comprends que cela remplace les données actuelles",
@@ -583,6 +648,8 @@ actual fun RestoreBackupButton(
                             } catch (e: fr.pilmil.core.platform.backup.BackupException) {
                                 working = false
                                 error = corrupted
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 working = false
                                 error = tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}")
