@@ -42,6 +42,7 @@ import fr.lunaison.core.data.platformHealthDataSource
 import fr.lunaison.core.data.InvalidPasswordException
 import fr.lunaison.core.data.PeriodCalendarImporter
 import fr.lunaison.core.model.tr
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -185,6 +186,8 @@ actual fun ImportDialogs(
                     } else {
                         previewBytes(bytes, null, clue = false)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                 }
@@ -346,6 +349,8 @@ actual fun ImportDialogs(
             onDismissRequest = {
                 showPasswordDialog = false
                 pendingZipBytes = null
+                passwordInput = ""
+                passwordError = null
             },
             title = { Text(tr("Sauvegarde protégée", "Protected backup", pl = "Chroniona kopia zapasowa", uk = "Захищена резервна копія", es = "Copia de seguridad protegida", de = "Geschützte Sicherung")) },
             text = {
@@ -413,6 +418,8 @@ actual fun ImportDialogs(
                     onClick = {
                         showPasswordDialog = false
                         pendingZipBytes = null
+                        passwordInput = ""
+                        passwordError = null
                     },
                 ) {
                     Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
@@ -431,6 +438,8 @@ actual fun ImportDialogs(
                     try {
                         val written = actions.applyImport(plan)
                         importResult(importAppliedMessage(written, plan.keptExisting))
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                     }

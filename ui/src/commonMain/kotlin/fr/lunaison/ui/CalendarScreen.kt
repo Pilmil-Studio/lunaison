@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -372,9 +373,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     val colors = MaterialTheme.colorScheme
     val clickable = !date.isAfter(today)
     val isToday = date == today
-    val isTodayPredicted = isToday && info.mark == DayMark.PREDICTED
     val foreground = when {
-        isToday && !isTodayPredicted -> CalendarColors.onToday
         info.mark == DayMark.PERIOD -> CalendarColors.onPeriod
         info.mark == DayMark.SPOTTING -> CalendarColors.onSpotting
         clickable || info.mark == DayMark.PREDICTED -> colors.onSurface
@@ -394,22 +393,29 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     Box(modifier, contentAlignment = Alignment.Center) {
         DayBand(info)
         if (isToday) {
-            val todayModifier = Modifier.size(BandHeight).clip(CircleShape)
+            val ringColor = CalendarColors.today
+            val haloColor = colors.background
             Box(
-                if (isTodayPredicted) {
-                    todayModifier.border(2.dp, CalendarColors.today, CircleShape)
-                } else {
-                    todayModifier.background(CalendarColors.today)
-                },
+                Modifier
+                    .size(BandHeight)
+                    .drawBehind {
+                        val strokePx = 2.dp.toPx()
+                        val haloPx = 5.dp.toPx()
+                        val radius = (size.minDimension - haloPx) / 2f
+                        if (info.mark != DayMark.NONE) {
+                            drawCircle(color = haloColor, radius = radius, style = Stroke(width = haloPx))
+                        }
+                        drawCircle(color = ringColor, radius = radius, style = Stroke(width = strokePx))
+                    },
             )
         }
         Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
-        if (info.fertile && !isToday) {
-            // Fenêtre fertile : simple filet sous le chiffre, volontairement discret.
+        if (info.fertile) {
+            // Fenêtre fertile : simple filet sous la bande, volontairement discret et visible aussi aujourd'hui.
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp)
+                    .padding(bottom = 2.dp)
                     .width(14.dp)
                     .height(2.dp)
                     .clip(CircleShape)
@@ -455,7 +461,7 @@ private fun Legend(showFertility: Boolean) {
                 Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(CalendarColors.fertile))
             }
         }
-        LegendItem(tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute")) { Box(Modifier.size(16.dp).clip(CircleShape).background(CalendarColors.today)) }
+        LegendItem(tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute")) { Box(Modifier.size(16.dp).border(2.dp, CalendarColors.today, CircleShape)) }
         LegendItem(tr("Jour noté", "Day logged", pl = "Dzień zapisany", uk = "День записано", es = "Día anotado", de = "Tag eingetragen")) { Box(Modifier.size(4.dp).clip(CircleShape).background(CalendarColors.logged)) }
     }
 }
