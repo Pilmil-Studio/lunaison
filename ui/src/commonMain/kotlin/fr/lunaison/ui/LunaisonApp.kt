@@ -1,5 +1,7 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,23 +10,29 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,12 +48,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,7 +112,7 @@ private enum class Tab(
 ) {
     HOME("accueil", "Aujourd'hui", "Today", "Dzisiaj", "Сьогодні", "Hoy", "Heute", Icons.Filled.Home),
     CALENDAR("calendrier", "Calendrier", "Calendar", "Kalendarz", "Календар", "Calendario", "Kalender", Icons.Filled.DateRange),
-    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", Icons.Filled.Info),
+    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", GuideIcons.learnBook),
     SETTINGS("reglages", "Réglages", "Settings", "Ustawienia", "Налаштування", "Ajustes", "Einstellungen", Icons.Filled.Settings),
     ;
 
@@ -139,7 +149,10 @@ fun LunaisonApp(
     biometric: BiometricUnlock? = null,
 ) {
     val discretion = remember(biometric) { DiscretionSupport(biometric = biometric) }
-    CompositionLocalProvider(LocalDiscretion provides discretion) {
+    // « ou » : un appelant (tests, captures) peut imposer la réduction, le système ne la retire pas.
+    val systemReduceMotion = rememberSystemReduceMotion()
+    val reduceMotion = LocalReduceMotion.current || systemReduceMotion
+    CompositionLocalProvider(LocalDiscretion provides discretion, LocalReduceMotion provides reduceMotion) {
         // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
         Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
             LunaisonScreens(profiles, settings, versionName, link, onLinkHandled, biometric)
@@ -155,7 +168,12 @@ fun LunaisonApp(
  */
 @Composable
 private fun StartupVeil(ready: Boolean) {
-    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    val reduceMotion = LocalReduceMotion.current
+    val veilAlpha by animateFloatAsState(
+        if (ready) 0f else 1f,
+        tween(durationMillis = if (reduceMotion) 0 else 250),
+        label = "startup-veil",
+    )
     if (veilAlpha > 0f) {
         val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
@@ -341,7 +359,7 @@ private fun ProfileContent(
     val currentLogs = logs
     val currentSettings = settings
     if (currentLogs == null || currentSettings == null) {
-        Box(Modifier.fillMaxSize())
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
     }
 
@@ -654,7 +672,11 @@ private fun MainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                SavedNoticeSnackbar(data.visuals.message)
+            }
+        },
         bottomBar = {
             if (showBar) {
                 val navLabel = tr(
@@ -685,15 +707,28 @@ private fun MainScaffold(
             }
         },
     ) { padding ->
+        val reduceMotion = LocalReduceMotion.current
         // Bord à bord : le Scaffold gère barres système ; imePadding ne retient que la part du clavier non déjà couverte.
         NavHost(
             navController,
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
-            enterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
-            exitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popEnterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popExitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+            enterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
+            exitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popEnterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popExitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
         ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
@@ -796,6 +831,34 @@ private fun MainScaffold(
                     onArticle = openArticle,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedNoticeSnackbar(message: String) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

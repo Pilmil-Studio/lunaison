@@ -81,12 +81,14 @@ actual fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState 
 
     return ScannerState(
         hasCamera = hasCameraPermission,
-        preview = { CameraQrPreview(onCodeDetected = { raw -> PartnerSnapshot.decode(raw)?.let { deliver(it) } }) },
+        preview = { CameraQrPreview(onSnapshotDetected = { deliver(it) }) },
     )
 }
 
 @Composable
-private fun CameraQrPreview(onCodeDetected: (String) -> Unit) {
+private fun CameraQrPreview(onSnapshotDetected: (PartnerSnapshot) -> Unit) {
+    // La factory d'AndroidView n'est exécutée qu'une fois : elle doit lire la dernière lambda.
+    val currentOnDetected by rememberUpdatedState(onSnapshotDetected)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -170,9 +172,11 @@ private fun CameraQrPreview(onCodeDetected: (String) -> Unit) {
                                     )
                                     val bitmap = BinaryBitmap(HybridBinarizer(source))
                                     val result = runCatching { reader.decode(bitmap) }.getOrNull()
-                                    if (result != null && "LUNA1:" in result.text && !disposed && delivered.compareAndSet(false, true)) {
+                                    // Verrouiller seulement après un décodage valide : un code tronqué ne doit pas figer le scan.
+                                    val snapshot = result?.let { PartnerSnapshot.decode(it.text) }
+                                    if (snapshot != null && !disposed && delivered.compareAndSet(false, true)) {
                                         previewView.post {
-                                            if (!disposed) onCodeDetected(result.text)
+                                            if (!disposed) currentOnDetected(snapshot)
                                         }
                                     }
                                 }

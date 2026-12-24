@@ -1,6 +1,8 @@
 package fr.lunaison.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -35,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawBehind
@@ -57,11 +61,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.CycleState
@@ -70,11 +77,13 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.designsystem.SegmentedTabs
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.tabular
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusMonths
@@ -110,7 +119,14 @@ private data class YearMonth(val year: Int, val month: Int) {
     }
 }
 
-private enum class DayMark { PERIOD, SPOTTING, PREDICTED, NONE }
+internal enum class DayMark { PERIOD, SPOTTING, PREDICTED, NONE }
+
+internal fun calendarMark(date: LocalDate, today: LocalDate, flow: Flow?, predicted: Boolean): DayMark = when {
+    flow?.isBleeding == true -> DayMark.PERIOD
+    flow != null -> DayMark.SPOTTING
+    date >= today && predicted -> DayMark.PREDICTED
+    else -> DayMark.NONE
+}
 
 /** Les trois onglets de l'écran : seul « Calendrier » est affiché ici, les deux autres ouvrent les écrans existants. */
 private enum class CalendarTab { CALENDAR, INSIGHTS, REPORT }
@@ -139,15 +155,7 @@ fun CalendarScreen(
     val fertile = if (showWindow) projected?.fertileWindow else null
     val loggedDates = remember(state.logs) { state.logs.associateBy { it.date } }
 
-    fun markOf(date: LocalDate): DayMark {
-        val log = loggedDates[date]
-        return when {
-            log?.flow?.isBleeding == true -> DayMark.PERIOD
-            log?.flow != null -> DayMark.SPOTTING
-            date.isAfter(state.today) && date in predicted -> DayMark.PREDICTED
-            else -> DayMark.NONE
-        }
-    }
+    fun markOf(date: LocalDate) = calendarMark(date, state.today, loggedDates[date]?.flow, date in predicted)
 
     Page {
         PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
@@ -170,20 +178,26 @@ fun CalendarScreen(
                 }
             },
         )
-        MonthHeader(month) { monthText = it.toString() }
+        val haptics = rememberHaptics()
+        fun selectMonth(next: YearMonth) {
+            haptics.selection()
+            monthText = next.toString()
+        }
+        MonthHeader(month, ::selectMonth)
 
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .fadeOnChange(month)
                 .pointerInput(monthText) {
                     detectHorizontalDragGestures(
                         onDragStart = { totalDrag = 0f },
                         onDragEnd = {
                             if (totalDrag < -60f) {
-                                monthText = month.plusMonths(1).toString()
+                                selectMonth(month.plusMonths(1))
                             } else if (totalDrag > 60f) {
-                                monthText = month.minusMonths(1).toString()
+                                selectMonth(month.minusMonths(1))
                             }
                         },
                         onHorizontalDrag = { change, dragAmount ->
@@ -193,7 +207,7 @@ fun CalendarScreen(
                     )
                 }
         ) {
-            MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay)
+            key(month) { MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay) }
         }
         Legend(showWindow)
 
@@ -207,7 +221,12 @@ private fun MonthHeader(month: YearMonth, onChange: (YearMonth) -> Unit) {
         IconButton(onClick = { onChange(month.minusMonths(1)) }) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Mois précédent", "Previous month", pl = "Poprzedni miesiąc", uk = "Попередній місяць", es = "Mes anterior", de = "Vorheriger Monat"))
         }
-        Text(Format.monthYear(month.atDay(1)), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Text(
+            Format.monthYear(month.atDay(1)),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
         IconButton(onClick = { onChange(month.plusMonths(1)) }) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Mois suivant", "Next month", pl = "Następny miesiąc", uk = "Наступний місяць", es = "Mes siguiente", de = "Nächster Monat"))
         }
@@ -405,10 +424,11 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
         }
         // Jour noté : petit point dans la marge haute de la case, hors de la bande. Il apparaît avec un léger rebond
         // quand la journée vient d'être notée (retour visuel de l'enregistrement, vocabulaire Pilmil « confirm »).
+        val reduceMotion = LocalReduceMotion.current
         AnimatedVisibility(
             visible = info.logged,
-            enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-            exit = scaleOut() + fadeOut(),
+            enter = if (reduceMotion) EnterTransition.None else scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
+            exit = if (reduceMotion) ExitTransition.None else scaleOut() + fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 1.dp),
@@ -481,21 +501,38 @@ private fun History(state: CycleState.Known) {
 @Composable
 private fun CycleBar(start: LocalDate, length: Int, periodLength: Int?, longest: Int) {
     val colors = MaterialTheme.colorScheme
+    val largeFont = LocalDensity.current.fontScale >= 1.3f
     val periodText = periodLength?.let { tr(", règles de ${Format.days(it)}", ", period of ${Format.days(it)}", pl = ", miesiączka: ${Format.days(it)}", uk = ", менструація: ${Format.days(it)}", es = ", regla de ${Format.days(it)}", de = ", Periode: ${Format.days(it)}") }.orEmpty()
     val description = tr("Depuis le ${Format.dayMonth(start)} : ${Format.days(length)}$periodText", "From ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", pl = "Od ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", uk = "Від ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", es = "Desde el ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", de = "Ab dem ${Format.dayMonth(start)}: ${Format.days(length)}$periodText")
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
-        Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
+    val bar: @Composable (Modifier) -> Unit = { barModifier ->
+        Box(barModifier.height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
             Box(Modifier.fillMaxWidth(length.toFloat() / longest).fillMaxHeight().clip(CircleShape).background(colors.primary.copy(alpha = 0.55f))) {
                 if (periodLength != null) {
                     Box(Modifier.fillMaxWidth((periodLength.toFloat() / length).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colors.secondary))
                 }
             }
         }
-        Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
+    }
+    if (largeFont) {
+        Column(
+            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular())
+                Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular())
+            }
+            bar(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
+            bar(Modifier.weight(1f))
+            Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
+        }
     }
 }

@@ -50,10 +50,13 @@ android {
         }
     }
 
-    // Bibliothèques natives compressées dans l'APK (environ deux fois moins lourdes à télécharger), extraites
-    // à l'installation. Sans cela, l'APK de la version 1.9.0 passait de 3 à 27 Mo.
+    // Bibliothèques natives non compressées et alignées sur 16 Ko : c'est le réglage attendu pour les AAB envoyés à
+    // Google Play (appareils à pages mémoire de 16 Ko). Pour un APK autonome plus léger à télécharger (l'APK de la
+    // version 1.9.0 passait de 3 à 27 Mo sans compression), activer ponctuellement -Ppilmil.legacyJniPackaging=true.
     packaging {
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = providers.gradleProperty("pilmil.legacyJniPackaging").getOrElse("false").toBoolean()
+        }
     }
 
     compileOptions {

@@ -1,0 +1,25 @@
+name: Traduction ou relecture de contenu santé
+description: Signaler une formulation ambiguë, une erreur de traduction ou suggérer une source clinique
+title: "[Contenu] "
+labels: ["documentation"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Langue concernée
+      options:
+        - Français
+        - English
+        - Deutsch
+        - Español
+        - Polski
+        - Українська
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Texte actuel et correction proposée
+      description: Indiquez l'écran ou la fiche concernée et, pour une information de santé, la référence clinique associée.
+    validations:
+      required: true
