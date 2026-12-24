@@ -395,9 +395,11 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
         if (isToday) {
             val ringColor = CalendarColors.today
             val haloColor = colors.background
+            // Le cercle grandit avec le texte pour ne pas barrer le numéro, sans dépasser la case.
+            val ringSize = (BandHeight * LocalDensity.current.fontScale).coerceIn(BandHeight, CellHeight)
             Box(
                 Modifier
-                    .size(BandHeight)
+                    .size(ringSize)
                     .drawBehind {
                         val strokePx = 2.dp.toPx()
                         val haloPx = 5.dp.toPx()
