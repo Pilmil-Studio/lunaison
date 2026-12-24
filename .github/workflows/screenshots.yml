@@ -1,7 +1,7 @@
 name: Captures d'écran
 
 # Affiche les écrans avec des données d'exemple, sans téléphone ni émulateur,
-# et publie les images (documentation, fiche Play, relecture).
+# et publie les images (documentation, relecture). Les visuels de la fiche Play sont faits à part (docs/marketing).
 on:
   workflow_dispatch:
   # main exige la CI (règle « CI obligatoire sur main ») : le jeton de la CI ne peut pas y pousser.
@@ -50,13 +50,11 @@ jobs:
             echo "::error::${line}"
           done
 
-      - name: Copier dans docs/captures et dans la fiche des stores
+      - name: Copier dans docs/captures et docs/marketing/captures
+        # La fiche Play a ses propres visuels (docs/marketing/out) : ce workflow met à jour les captures sources
+        # (documentation et marketing pleine résolution) sans toucher à fastlane.
         run: |
-          STORE_FR=fastlane/metadata/android/fr-FR/images/phoneScreenshots
-          STORE_EN=fastlane/metadata/android/en-US/images/phoneScreenshots
-          mkdir -p docs/captures docs/captures/en "$STORE_FR" "$STORE_EN"
-          # On repart de dossiers vides pour ne jamais garder d'anciennes captures (Play en refuse plus de 8).
-          rm -f "$STORE_FR"/*.png "$STORE_EN"/*.png
+          mkdir -p docs/captures docs/captures/en docs/marketing/captures/fr docs/marketing/captures/en
           for f in screenshots/src/test/snapshots/images/*_ScreensTest_*.png; do
             name=$(basename "$f")
             cp "$f" "docs/captures/${name#*_ScreensTest_captures_}"
@@ -65,32 +63,31 @@ jobs:
             name=$(basename "$f")
             cp "$f" "docs/captures/en/${name#*_ScreensEnTest_captures_}"
           done
+          for f in screenshots/src/test/snapshots/images/*_MarketingScreensFrTest_*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            cp "$f" "docs/marketing/captures/fr/${name#*_MarketingScreensFrTest_captures_}"
+          done
+          for f in screenshots/src/test/snapshots/images/*_MarketingScreensEnTest_*.png; do
+            [ -e "$f" ] || continue
+            name=$(basename "$f")
+            cp "$f" "docs/marketing/captures/en/${name#*_MarketingScreensEnTest_captures_}"
+          done
+          rm -f screenshots/src/test/snapshots/images/*_MarketingScreens*.png
           # Schémas pédagogiques, pour les relire sans lancer l'appli.
           mkdir -p docs/captures/schemas
           for f in screenshots/src/test/snapshots/images/*_DiagrammesTest_*.png; do
             name=$(basename "$f")
             cp "$f" "docs/captures/schemas/${name#*_DiagrammesTest_captures_}"
           done
-          cp docs/captures/accueil.png "$STORE_FR/ecran1_accueil.png"
-          cp docs/captures/journee.png "$STORE_FR/ecran2_journee.png"
-          cp docs/captures/calendrier.png "$STORE_FR/ecran3_calendrier.png"
-          cp docs/captures/comprendre.png "$STORE_FR/ecran4_comprendre.png"
-          cp docs/captures/fiche_douleurs.png "$STORE_FR/ecran5_fiche_douleurs.png"
-          cp docs/captures/partage.png "$STORE_FR/ecran6_partage.png"
-          cp docs/captures/en/accueil.png "$STORE_EN/ecran1_accueil.png"
-          cp docs/captures/en/journee.png "$STORE_EN/ecran2_journee.png"
-          cp docs/captures/en/calendrier.png "$STORE_EN/ecran3_calendrier.png"
-          cp docs/captures/en/comprendre.png "$STORE_EN/ecran4_comprendre.png"
-          cp docs/captures/en/fiche_douleurs.png "$STORE_EN/ecran5_fiche_douleurs.png"
-          cp docs/captures/en/partage.png "$STORE_EN/ecran6_partage.png"
-          ls -la docs/captures docs/captures/en "$STORE_FR" "$STORE_EN"
+          ls -la docs/captures docs/captures/en docs/marketing/captures/fr docs/marketing/captures/en
 
       # Un envoi fait avec le jeton de la CI ne relance pas les workflows : pas de boucle.
       - name: Enregistrer si elles ont changé
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/captures fastlane/metadata/android/fr-FR/images/phoneScreenshots fastlane/metadata/android/en-US/images/phoneScreenshots
+          git add docs/captures docs/marketing/captures
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "main est protégée : régénérez les captures depuis une branche de PR."
           elif git diff --cached --quiet; then

@@ -21,6 +21,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import fr.lunaison.core.model.of
+import fr.lunaison.core.model.isBefore
+import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.plusDays
 
 private val D0: LocalDate = LocalDate.of(2026, 1, 5)
@@ -147,6 +149,24 @@ class CycleAnalyzerTest {
         val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(58)))
         assertTrue(state.inPeriod)
         assertEquals(Phase.MENSTRUAL, state.phase)
+    }
+
+    @Test
+    fun `la frise des 7 prochains jours passe en phase folliculaire apres les regles probables`() {
+        val logs = period(0, 3) + period(28, 3) + period(56, 3)
+        // Prochaines règles prévues à J84 pour 3 jours (J84..J86) ; à J82, J+5..J+7 (J87..J89) sont après les règles.
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(82)))
+        val forecasts = state.upcomingDayForecasts(7)
+        val afterLikely = forecasts.filter { !it.inLikelyPeriod && !it.date.isBefore(state.next.start) }
+        assertTrue(afterLikely.isNotEmpty())
+        assertTrue(afterLikely.all { it.phase == Phase.FOLLICULAR })
+    }
+
+    @Test
+    fun `la duree habituelle des regles calculee depuis l historique est bornee a 10 jours`() {
+        val logs = period(0, 18) + period(28, 3)
+        val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(40)))
+        assertTrue(state.stats.periodLength <= 10)
     }
 }
 
@@ -334,6 +354,26 @@ class ReminderPlannerTest {
     }
 
     @Test
+    fun `aucune annonce des regles quand les previsions sont en pause`() {
+        // Contraception en continu, grossesse ou post-partum : aucune règle attendue, même avec un historique régulier.
+        val now = LocalDateTime.of(start.plusDays(10), LocalTime.of(12, 0))
+        val state = CycleAnalyzer.analyze(logs, null, now.date)
+        assertNull(ReminderPlanner.nextPeriodReminder(state, ReminderSettings(), now, predictionsPaused = true))
+        assertNull(ReminderPlanner.periodToAnnounce(state, predictionsPaused = true))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(state, predictionsPaused = true))
+    }
+
+    @Test
+    fun `annonce des regles hors pause et jamais pendant les regles`() {
+        val before = CycleAnalyzer.analyze(logs, null, start.plusDays(10))
+        assertEquals(known(before).next, ReminderPlanner.periodToAnnounce(before, predictionsPaused = false))
+        assertTrue(ReminderPlanner.shouldAnnouncePeriod(before, predictionsPaused = false))
+        val during = CycleAnalyzer.analyze(logs, null, start.plusDays(1))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(during, predictionsPaused = false))
+        assertFalse(ReminderPlanner.shouldAnnouncePeriod(CycleState.Unknown, predictionsPaused = false))
+    }
+
+    @Test
     fun `pas de rappel de saisie si la journee est remplie`() {
         val state = CycleAnalyzer.analyze(logs, null, start.plusDays(1))
         assertTrue(ReminderPlanner.shouldRemindToLog(state, ReminderSettings(), start.plusDays(1), alreadyLogged = false))
@@ -401,9 +441,24 @@ class ReminderPlannerTest {
     fun `la fenetre de calendrier est estimee sur un historique regulier`() {
         val lastStart = D0.plusDays(28L * 4)
         val state = known(CycleAnalyzer.analyze(history(28, 28, 28, 28), null, lastStart.plusDays(15)))
-        assertEquals(lastStart.plusDays(10)..lastStart.plusDays(16), state.fertileWindow)
+        // Règles prévues à J+28 à ± 2 jours : ovulation probable de J+13 à J+17, fenêtre de J+8 à J+18.
+        assertEquals(lastStart.plusDays(13)..lastStart.plusDays(17), state.ovulationRange)
+        assertEquals(lastStart.plusDays(8)..lastStart.plusDays(18), state.fertileWindow)
         assertTrue(state.inFertileWindow)
         assertEquals(FertilityStatus.IRREGULAR_CYCLES, state.fertilityStatus(irregularCycles = true))
+    }
+
+    @Test
+    fun `la plage d ovulation suit la marge des prochaines regles`() {
+        val lastStart = D0.plusDays(28L * 4)
+        val state = known(CycleAnalyzer.analyze(history(28, 28, 28, 28), null, lastStart.plusDays(5)))
+        val luteal = state.lutealDays.toLong()
+        assertEquals(state.next.earliest.minusDays(luteal)..state.next.latest.minusDays(luteal), state.ovulationRange)
+        // Le jour central reste celui des phases et de l'anneau.
+        assertTrue(state.ovulationDate in state.ovulationRange)
+        val window = assertNotNull(state.fertileWindow)
+        assertEquals(state.ovulationRange.start.minusDays(5), window.start)
+        assertEquals(state.ovulationRange.endInclusive.plusDays(1), window.endInclusive)
     }
 
     @Test

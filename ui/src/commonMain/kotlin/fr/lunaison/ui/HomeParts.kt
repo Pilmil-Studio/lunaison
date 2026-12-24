@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -54,22 +50,6 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
-
-/** Action secondaire de l'accueil : bouton tonal, plus discret que le bouton plein de l'action principale. */
-@Composable
-internal fun TonalAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = CircleShape,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-    }
-}
 
 /** « Noté aujourd'hui » : une pastille par information notée (flux, douleur, symptômes, humeurs, glaires, etc.), la note libre en texte discret. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -169,26 +149,27 @@ internal fun RecentDaysStrip(
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                     textAlign = TextAlign.Center,
                 )
-                if (weekOffset > 0) {
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .widthIn(min = 48.dp)
-                            .clickable(role = Role.Button) { weekOffset = 0 },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        )
-                    }
-                }
                 IconButton(onClick = { if (weekOffset > 0) weekOffset-- }, enabled = weekOffset > 0) {
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = tr("Semaine suivante", "Next week", pl = "Następny tydzień", uk = "Наступний тиждень", es = "Semana siguiente", de = "Nächste Woche"),
+                    )
+                }
+            }
+            if (weekOffset > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp)
+                        .clickable(role = Role.Button) { weekOffset = 0 },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        tr("Aujourd'hui", "Today", pl = "Dzisiaj", uk = "Сьогодні", es = "Hoy", de = "Heute"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
             }

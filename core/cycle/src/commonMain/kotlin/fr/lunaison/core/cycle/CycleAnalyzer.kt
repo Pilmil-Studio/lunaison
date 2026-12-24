@@ -140,10 +140,22 @@ sealed interface CycleState {
         /** Phase d'un jour hors règles, autour de l'ovulation estimée ou observée. */
         fun phaseAt(date: LocalDate): Phase = CycleAnalyzer.phaseAround(date, ovulationDate)
 
-        /** Fenêtre de calendrier, uniquement lorsque l'historique permet de l'estimer. */
+        /**
+         * Jours où l'ovulation est probable. Repérée par la température : ce seul jour. Sinon, la plage des prochaines
+         * règles ([Prediction.earliest] à [Prediction.latest]) reculée de [lutealDays] : l'incertitude sur les règles
+         * se reporte sur l'ovulation, au lieu d'un jour unique qui paraîtrait plus sûr qu'il ne l'est.
+         */
+        val ovulationRange: ClosedRange<LocalDate>
+            get() = observedOvulation?.let { it..it }
+                ?: next.earliest.minusDays(lutealDays.toLong())..next.latest.minusDays(lutealDays.toLong())
+
+        /**
+         * Fenêtre de calendrier, uniquement lorsque l'historique permet de l'estimer : de 5 jours avant le début de
+         * [ovulationRange] jusqu'au lendemain de sa fin.
+         */
         val fertileWindow: ClosedRange<LocalDate>?
             get() = if (fertilityStatus == FertilityStatus.AVAILABLE) {
-                ovulationDate.minusDays(5)..ovulationDate.plusDays(1)
+                ovulationRange.start.minusDays(5)..ovulationRange.endInclusive.plusDays(1)
             } else {
                 null
             }
@@ -162,7 +174,8 @@ sealed interface CycleState {
             val targetPhase = when {
                 inLikelyPeriod -> Phase.MENSTRUAL
                 daysLate > 0 -> Phase.LATE
-                !targetDate.isBefore(next.start) -> Phase.MENSTRUAL
+                !targetDate.isBefore(next.start) ->
+                    CycleAnalyzer.phaseAround(targetDate, next.start.plusDays((stats.cycleLength - lutealDays).toLong()))
                 else -> phaseAt(targetDate)
             }
             UpcomingDayForecast(
@@ -203,7 +216,7 @@ object CycleAnalyzer {
         val lastPeriod = periods.lastOrNull()?.takeIf { it.start == lastStart }
         // Les règles en cours ne comptent pas dans la durée habituelle : elles ne sont pas finies.
         val finished = periods.filter { it !== lastPeriod || daysBetween(it.end, today) > 1 }
-        val periodLength = finished.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }.takeIf { it.isNotEmpty() }?.let(::median)
+        val periodLength = finished.takeLast(CycleConfig.CYCLES_FOR_PREDICTION).map { it.length }.takeIf { it.isNotEmpty() }?.let(::median)?.coerceIn(1, 10)
             ?: baseline?.usualPeriodLength?.coerceIn(1, 10)
             ?: CycleConfig.DEFAULT_PERIOD_LENGTH
 

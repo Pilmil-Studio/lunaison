@@ -1,0 +1,31 @@
+name: Signaler un bug ou un problème d'accessibilité
+description: Anomalie, plantage, problème TalkBack/VoiceOver ou lisibilité en grande police
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Merci de ne jamais joindre de données de santé ou de sauvegardes réelles.
+  - type: textarea
+    id: description
+    attributes:
+      label: Ce qui se passe
+      description: Décrivez le comportement observé et le comportement attendu.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Ouvrir...
+        2. Toucher...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Appareil, OS et version de Lunaison
+      placeholder: "Ex. Pixel 7, Android 15, Lunaison 1.12.0, TalkBack activé / police ×1,5"
+    validations:
+      required: true

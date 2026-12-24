@@ -98,6 +98,10 @@ data class SettingsEntity(
     val logSections: String = "",
     val showReadingSuggestions: Boolean = true,
     val suggestionLastShown: String = "",
+    /** Dernier code de partage montré ou envoyé à un ou une partenaire (date ISO). */
+    val partnerSharedOn: String? = null,
+    /** « Plus tard » sur le rappel de mise à jour du ou de la partenaire (date ISO). */
+    val partnerUpdateDismissed: String? = null,
 )
 
 /**
@@ -163,6 +167,12 @@ interface LunaisonDao : ProfileDao {
     @Query("DELETE FROM settings")
     suspend fun deleteSettings()
 
+    @Transaction
+    suspend fun eraseAll() {
+        deleteLogs()
+        deleteSettings()
+    }
+
     /** Remplace tout le contenu de la base en une seule transaction : tout est remplacé, ou rien. */
     @Transaction
     suspend fun replaceAll(logs: List<DayLogEntity>, settings: SettingsEntity?, profiles: List<ProfileEntity>? = null) {
@@ -177,7 +187,7 @@ interface LunaisonDao : ProfileDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 16, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 17, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
@@ -297,6 +307,12 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 15, 16,
                 "ALTER TABLE settings ADD COLUMN showReadingSuggestions INTEGER NOT NULL DEFAULT 1",
                 "ALTER TABLE settings ADD COLUMN suggestionLastShown TEXT NOT NULL DEFAULT ''",
+            ),
+            // Version 17 : date du dernier code donné au ou à la partenaire, et « Plus tard » de son rappel (vides : jamais).
+            SqlMigration(
+                16, 17,
+                "ALTER TABLE settings ADD COLUMN partnerSharedOn TEXT",
+                "ALTER TABLE settings ADD COLUMN partnerUpdateDismissed TEXT",
             ),
         )
     }

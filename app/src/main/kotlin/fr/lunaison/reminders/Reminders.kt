@@ -69,7 +69,7 @@ object ReminderScheduler {
             return
         }
         val state = CycleAnalyzer.analyze(repository.logsOnce(), settings.baseline, now.toLocalDate(), settings.irregularCyclesMode)
-        val periodAt = if (settings.pausePredictions) null else ReminderPlanner.nextPeriodReminder(state, settings.reminders, now)
+        val periodAt = ReminderPlanner.nextPeriodReminder(state, settings.reminders, now, predictionsPaused = settings.pausePredictions)
         plan(context, ReminderKind.PERIOD, periodAt)
         plan(context, ReminderKind.LOG, ReminderPlanner.nextLogReminder(settings.reminders, now))
         plan(context, ReminderKind.MEDICATION, ReminderPlanner.nextMedicationReminder(settings.reminders, now))
@@ -111,11 +111,15 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_FIRE) return
         val kind = intent.getStringExtra(ReminderWorker.KIND)
             ?.let { name -> ReminderKind.entries.firstOrNull { it.name == name } } ?: return
-        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository ?: return
+        val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                ReminderNotifier.deliver(context.applicationContext, repository, kind)
+                ReminderNotifier.deliver(context.applicationContext, provider.repository, kind)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ReminderAlarmReceiver", "Échec rappel", e)
             } finally {
                 pending.finish()
             }
@@ -131,11 +135,15 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 class ReminderRescheduleReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository ?: return
+        val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                ReminderScheduler.reschedule(context.applicationContext, repository)
+                ReminderScheduler.reschedule(context.applicationContext, provider.repository)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ReminderReschedule", "Échec replanification", e)
             } finally {
                 pending.finish()
             }
@@ -174,8 +182,8 @@ object ReminderNotifier {
         val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
 
         when (kind) {
-            // Prévisions en pause (dont la grossesse) : jamais de rappel de règles prévues.
-            ReminderKind.PERIOD -> if (!settings.pausePredictions && state is CycleState.Known && !state.inPeriod) {
+            // Prévisions en pause (contraception en continu, grossesse, post-partum) : jamais de rappel de règles prévues.
+            ReminderKind.PERIOD -> if (ReminderPlanner.shouldAnnouncePeriod(state, settings.pausePredictions) && state is CycleState.Known) {
                 val days = state.daysUntilNext
                 val text = when {
                     days <= 0 -> tr("Vos règles peuvent arriver d'un jour à l'autre.", "Your period may arrive any day now.", pl = "Miesiączka może pojawić się lada dzień.", uk = "Місячні можуть початися будь-якого дня.", es = "Tu regla puede llegar en cualquier momento.", de = "Deine Periode kann jeden Tag kommen.")
@@ -293,13 +301,17 @@ object ReminderNotifier {
 class ProtectionReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val repository = (context.applicationContext as? LunaisonRepositoryProvider)?.repository ?: return
+        val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 // Réglage coupé ou grossesse en cours entre-temps : rien à envoyer.
-                val settings = repository.settingsOnce()
+                val settings = provider.repository.settingsOnce()
                 if (settings.protectionReminder && !settings.pregnancyMode) notify(context.applicationContext)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ProtectionReminder", "Échec rappel protection", e)
             } finally {
                 pending.finish()
             }

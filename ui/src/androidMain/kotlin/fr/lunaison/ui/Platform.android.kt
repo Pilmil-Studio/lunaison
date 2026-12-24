@@ -1,10 +1,12 @@
 package fr.lunaison.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +15,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -21,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -47,12 +57,77 @@ import fr.lunaison.ui.backup.RestoreReason
 import fr.lunaison.ui.backup.BackupPolicy
 import fr.lunaison.ui.backup.CloudBackupConsent
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.atomic.AtomicBoolean
+
+internal const val MAX_IMPORT_BYTES = 16 * 1024 * 1024
+
+internal fun InputStream.readBytesLimited(maxBytes: Int = MAX_IMPORT_BYTES): ByteArray {
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        if (total > maxBytes) throw IOException("File exceeds $maxBytes bytes limit")
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
+}
 
 actual typealias PlatformContext = Context
+
+/**
+ * Suspend temporairement le verrouillage PIN sur `ON_STOP` lorsqu'une activité système
+ * (sélecteur de fichiers, contacts, demande d'autorisation) est ouverte par l'appli elle-même.
+ */
+internal object PinLockBypass {
+    private val suppressNextStop = AtomicBoolean(false)
+
+    fun arm() {
+        suppressNextStop.set(true)
+    }
+
+    fun consume(): Boolean = suppressNextStop.getAndSet(false)
+
+    fun clear() {
+        suppressNextStop.set(false)
+    }
+}
+
+internal inline fun <I> androidx.activity.result.ActivityResultLauncher<I>.launchBypassingPin(
+    input: I,
+    onUnavailable: () -> Unit = {},
+) {
+    PinLockBypass.arm()
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        PinLockBypass.clear()
+        onUnavailable()
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+actual fun shouldLockOnStop(context: PlatformContext): Boolean =
+    context.findActivity()?.isChangingConfigurations != true && !PinLockBypass.consume()
+
+actual fun onActivityResumed(context: PlatformContext) {
+    PinLockBypass.clear()
+}
 
 @Composable
 actual fun rememberPlatformContext(): PlatformContext = LocalContext.current
@@ -98,6 +173,22 @@ actual fun showToast(context: PlatformContext, message: String) {
 private fun notificationsAllowed(context: Context): Boolean =
     runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(false)
 
+/** « Supprimer les animations » (accessibilité) comme l'échelle d'animation à 0 des options développeur mettent ce réglage à 0. */
+private fun animationsDisabled(context: Context): Boolean =
+    runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        .getOrDefault(false)
+
+@Composable
+actual fun rememberSystemReduceMotion(): Boolean {
+    val context = LocalContext.current
+    var reduce by remember(context) { mutableStateOf(animationsDisabled(context)) }
+    LifecycleResumeEffect(context) {
+        reduce = animationsDisabled(context)
+        onPauseOrDispose { }
+    }
+    return reduce
+}
+
 @Composable
 actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): NotificationAccess {
     val context = LocalContext.current
@@ -117,7 +208,7 @@ actual fun rememberNotificationAccess(onAnswered: (granted: Boolean) -> Unit): N
         allowed = allowed,
         request = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                launcher.launchBypassingPin(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 allowed = notificationsAllowed(context)
                 answered(allowed)
@@ -166,14 +257,45 @@ actual fun rememberFileExporter(mimeType: String, content: suspend () -> String)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = produce()
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                val ok = try {
+                    val text = produce()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } != null
+                    }
+                } catch (_: Exception) {
+                    false
+                }
+                if (!ok) {
+                    showToast(
+                        context,
+                        tr(
+                            "Impossible d'enregistrer le fichier.",
+                            "Could not save the file.",
+                            pl = "Nie udało się zapisać pliku.",
+                            uk = "Не вдалося зберегти файл.",
+                            es = "No se pudo guardar el archivo.",
+                            de = "Datei konnte nicht gespeichert werden.",
+                        ),
+                    )
                 }
             }
         }
     }
-    return { fileName -> launcher.launch(fileName) }
+    return { fileName ->
+        launcher.launchBypassingPin(fileName) {
+            showToast(
+                context,
+                tr(
+                    "Aucun sélecteur de fichiers disponible.",
+                    "No file picker available.",
+                    pl = "Brak dostępnego selektora plików.",
+                    uk = "Немає доступного вибору файлів.",
+                    es = "No hay selector de archivos disponible.",
+                    de = "Keine Dateiauswahl verfügbar.",
+                ),
+            )
+        }
+    }
 }
 
 actual val encryptedBackupAvailable: Boolean = true
@@ -208,14 +330,24 @@ actual fun EncryptedBackupButton(
                         fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, pwd)
                     }
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                        val stream = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("Impossible d'ouvrir le fichier de destination")
+                        stream.use { it.write(encrypted) }
                     }
                     notify(tr("Sauvegarde chiffrée (.pilmil) enregistrée.", "Encrypted backup (.pilmil) saved.", pl = "Zaszyfrowana kopia (.pilmil) zapisana.", uk = "Зашифровану копію (.pilmil) збережено.", es = "Copia cifrada (.pilmil) guardada.", de = "Verschlüsselte Sicherung (.pilmil) gespeichert."))
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     notify(tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}"))
                 } finally {
                     pwd.fill('\u0000')
                 }
+            }
+        } else {
+            pwd?.fill('\u0000')
+            if (uri != null) {
+                runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                notify(tr("Sauvegarde annulée : veuillez réessayer.", "Backup cancelled: please try again.", pl = "Kopia anulowana: spróbuj ponownie.", uk = "Резервне копіювання скасовано: спробуйте ще раз.", es = "Copia cancelada: inténtalo de nuevo.", de = "Sicherung abgebrochen: Bitte erneut versuchen."))
             }
         }
     }
@@ -226,15 +358,22 @@ actual fun EncryptedBackupButton(
         showDialog = true
     }, style = LunaButtonStyle.Outlined)
 
+    fun closeExportDialog() {
+        passphrase = ""
+        confirm = ""
+        showDialog = false
+    }
+
     if (showDialog) {
         val mismatch = confirm.isNotEmpty() && passphrase != confirm
         val valid = passphrase.isNotEmpty() && passphrase == confirm
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showDialog = false },
+            onDismissRequest = { closeExportDialog() },
             title = { androidx.compose.material3.Text(tr("Mot de passe de la sauvegarde", "Backup password", pl = "Hasło kopii zapasowej", uk = "Пароль резервної копії", es = "Contraseña de la copia", de = "Passwort der Sicherung")) },
             text = {
                 androidx.compose.foundation.layout.Column(
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
                         tr(
@@ -252,6 +391,7 @@ actual fun EncryptedBackupButton(
                         onValueChange = { passphrase = it },
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
                     androidx.compose.material3.OutlinedTextField(
@@ -260,8 +400,23 @@ actual fun EncryptedBackupButton(
                         label = { androidx.compose.material3.Text(tr("Confirmer", "Confirm", pl = "Potwierdź", uk = "Підтвердити", es = "Confirmar", de = "Bestätigen")) },
                         singleLine = true,
                         isError = mismatch,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
+                    if (mismatch) {
+                        androidx.compose.material3.Text(
+                            tr(
+                                "Les deux mots de passe ne correspondent pas.",
+                                "The two passwords do not match.",
+                                pl = "Oba hasła nie są takie same.",
+                                uk = "Обидва паролі не збігаються.",
+                                es = "Las dos contraseñas no coinciden.",
+                                de = "Die beiden Passwörter stimmen nicht überein.",
+                            ),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -269,15 +424,13 @@ actual fun EncryptedBackupButton(
                     enabled = valid,
                     onClick = {
                         pendingPassphrase = passphrase.toCharArray()
-                        passphrase = ""
-                        confirm = ""
-                        showDialog = false
-                        launcher.launch(fileName)
+                        closeExportDialog()
+                        launcher.launchBypassingPin(fileName)
                     },
                 ) { androidx.compose.material3.Text(tr("Exporter", "Export", pl = "Eksportuj", uk = "Експортувати", es = "Exportar", de = "Exportieren")) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDialog = false }) {
+                androidx.compose.material3.TextButton(onClick = { closeExportDialog() }) {
                     androidx.compose.material3.Text(cancelLabel())
                 }
             },
@@ -327,7 +480,7 @@ actual fun RestoreBackupButton(
         if (uri != null) {
             scope.launch {
                 val bytes = try {
-                    withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+                    withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }
                 } catch (e: Exception) {
                     null
                 }
@@ -350,7 +503,7 @@ actual fun RestoreBackupButton(
                 close()
                 pendingBytes = preselected
             } else {
-                picker.launch(arrayOf("*/*"))
+                picker.launchBypassingPin(arrayOf("*/*"))
             }
         },
         style = if (primary) LunaButtonStyle.Primary else LunaButtonStyle.Outlined,
@@ -363,7 +516,8 @@ actual fun RestoreBackupButton(
             title = { androidx.compose.material3.Text(tr("Restaurer une sauvegarde", "Restore a backup", pl = "Przywróć kopię zapasową", uk = "Відновити резервну копію", es = "Restaurar una copia", de = "Sicherung wiederherstellen")) },
             text = {
                 androidx.compose.foundation.layout.Column(
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.Text(
                         if (replacesData) {
@@ -392,13 +546,29 @@ actual fun RestoreBackupButton(
                         onValueChange = { passphrase = it; error = null },
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
+                        enabled = !working,
                         isError = error != null,
+                        modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     )
                     if (replacesData) androidx.compose.foundation.layout.Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = understood,
+                                enabled = !working,
+                                role = Role.Checkbox,
+                                onValueChange = { understood = it },
+                            ),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        androidx.compose.material3.Checkbox(checked = understood, onCheckedChange = { understood = it })
+                        androidx.compose.material3.Checkbox(
+                            checked = understood,
+                            onCheckedChange = null,
+                            enabled = !working,
+                        )
                         androidx.compose.material3.Text(
                             tr(
                                 "Je comprends que cela remplace les données actuelles",
@@ -470,6 +640,8 @@ actual fun RestoreBackupButton(
                             } catch (e: fr.pilmil.core.platform.backup.BackupException) {
                                 working = false
                                 error = corrupted
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 working = false
                                 error = tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}")
@@ -500,28 +672,36 @@ actual fun RestoreBackupButton(
 @Composable
 actual fun rememberContactPicker(onPicked: (name: String, phone: String) -> Unit): (() -> Unit)? {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val picked by rememberUpdatedState(onPicked)
     // Le sélecteur de contacts du système ne donne accès qu'au contact choisi : aucune autorisation n'est nécessaire.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-        context.contentResolver.query(
-            uri,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                picked(cursor.getString(0).orEmpty().substringBefore(" "), cursor.getString(1).orEmpty())
+        scope.launch {
+            val contact = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.query(
+                        uri,
+                        arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            cursor.getString(0).orEmpty().substringBefore(" ") to cursor.getString(1).orEmpty()
+                        } else {
+                            null
+                        }
+                    }
+                }.getOrNull()
             }
+            if (contact != null) picked(contact.first, contact.second)
         }
     }
     return {
-        try {
-            picker.launch(Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE))
-        } catch (_: ActivityNotFoundException) {
-            // Pas de carnet d'adresses : la saisie manuelle reste possible.
-        }
+        picker.launchBypassingPin(
+            Intent(Intent.ACTION_PICK).setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
+        )
     }
 }
 
@@ -580,13 +760,14 @@ actual fun rememberHealthReportPdfSaver(
                 }
                 done(success)
             }
+        } else if (uri != null) {
+            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            done(false)
         }
     }
     return { report, medicationLabel, logs, sections, profileName ->
         pending = PendingReport(report, medicationLabel, logs, sections, profileName)
-        try {
-            launcher.launch(pdfFileName(profileName))
-        } catch (_: ActivityNotFoundException) {
+        launcher.launchBypassingPin(pdfFileName(profileName)) {
             pending = null
             done(false)
         }

@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,7 +104,7 @@ actual fun AutoBackupSettings() {
     var message by remember { mutableStateOf<String?>(null) }
     var pendingFolder by remember { mutableStateOf<Uri?>(null) }
     var pendingFolderName by remember { mutableStateOf<String?>(null) }
-    var purpose by remember { mutableStateOf(FolderPurpose.SETUP) }
+    var purpose by rememberSaveable { mutableStateOf(FolderPurpose.SETUP) }
     var phrase by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var understood by remember { mutableStateOf(false) }
@@ -236,7 +237,7 @@ actual fun AutoBackupSettings() {
                 tr("Changer de dossier", "Change folder", pl = "Zmień folder", uk = "Змінити теку", es = "Cambiar la carpeta", de = "Ordner ändern"),
                 onClick = {
                     purpose = FolderPurpose.CHANGE
-                    folderPicker.launch(null)
+                    folderPicker.launchBypassingPin(null)
                 },
                 style = LunaButtonStyle.Outlined,
                 enabled = !working,
@@ -277,7 +278,7 @@ actual fun AutoBackupSettings() {
                                 tr("Choisir un dossier", "Choose a folder", pl = "Wybierz folder", uk = "Вибрати теку", es = "Elegir una carpeta", de = "Ordner wählen"),
                                 onClick = {
                                     purpose = FolderPurpose.SETUP
-                                    folderPicker.launch(null)
+                                    folderPicker.launchBypassingPin(null)
                                 },
                                 style = LunaButtonStyle.Outlined,
                             )
@@ -364,8 +365,14 @@ actual fun AutoBackupSettings() {
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = understood, onCheckedChange = { understood = it })
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(value = understood, role = Role.Checkbox, onValueChange = { understood = it }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = understood, onCheckedChange = null)
                             Text(
                                 tr(
                                     "J'ai compris : sans cette phrase, la sauvegarde est inutilisable",

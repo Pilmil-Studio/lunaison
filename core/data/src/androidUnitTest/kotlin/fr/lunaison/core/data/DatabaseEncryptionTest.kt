@@ -140,7 +140,7 @@ class DatabaseEncryptorTest {
         assertEquals(8, converted.userVersion)
         // Room trouve alors une base chiffrée en version 8 et enchaîne les migrations jusqu'à la version courante.
         val chain = LunaisonDatabase.MIGRATIONS.filter { it.startVersion >= converted.userVersion }
-        assertEquals((8 until 16).map { it to (it + 1) }, chain.map { it.startVersion to it.endVersion })
+        assertEquals((8 until 17).map { it to (it + 1) }, chain.map { it.startVersion to it.endVersion })
     }
 
     @Test
@@ -244,6 +244,19 @@ class DatabaseEncryptorTest {
         assertIs<PreparedDatabase.Encrypted>(encryptor.prepare())
         assertNotNull(keys.existing())
         assertEquals(0, engine.exports)
+    }
+
+    @Test
+    fun `base chiffree avec une cle incompatible est mise de cote sans boucle de crash`() {
+        keys.create()
+        val foreign = ByteArray(64) { 0x42 }
+        files.main.writeBytes(foreign)
+
+        assertIs<PreparedDatabase.Encrypted>(encryptor.prepare())
+        assertFalse(files.main.exists())
+        val kept = dir.listFiles().orEmpty().single { it.name.startsWith("lunaison.db-illisible-") }
+        assertContentEquals(foreign, kept.readBytes())
+        assertTrue(files.keyLostMarker.exists())
     }
 }
 

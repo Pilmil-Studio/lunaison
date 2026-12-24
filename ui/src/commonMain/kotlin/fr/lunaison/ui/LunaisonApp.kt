@@ -1,5 +1,7 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,23 +10,29 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,12 +48,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,7 +67,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.ReminderPlanner
+import kotlinx.coroutines.CancellationException
 import fr.lunaison.core.data.ActiveProfile
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.BackupRestoreSummary
@@ -73,6 +84,7 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -100,7 +112,7 @@ private enum class Tab(
 ) {
     HOME("accueil", "Aujourd'hui", "Today", "Dzisiaj", "Сьогодні", "Hoy", "Heute", Icons.Filled.Home),
     CALENDAR("calendrier", "Calendrier", "Calendar", "Kalendarz", "Календар", "Calendario", "Kalender", Icons.Filled.DateRange),
-    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", Icons.Filled.Info),
+    LEARN("comprendre", "Comprendre", "Learn", "Wiedza", "Довідник", "Aprender", "Wissen", GuideIcons.learnBook),
     SETTINGS("reglages", "Réglages", "Settings", "Ustawienia", "Налаштування", "Ajustes", "Einstellungen", Icons.Filled.Settings),
     ;
 
@@ -137,7 +149,10 @@ fun LunaisonApp(
     biometric: BiometricUnlock? = null,
 ) {
     val discretion = remember(biometric) { DiscretionSupport(biometric = biometric) }
-    CompositionLocalProvider(LocalDiscretion provides discretion) {
+    // « ou » : un appelant (tests, captures) peut imposer la réduction, le système ne la retire pas.
+    val systemReduceMotion = rememberSystemReduceMotion()
+    val reduceMotion = LocalReduceMotion.current || systemReduceMotion
+    CompositionLocalProvider(LocalDiscretion provides discretion, LocalReduceMotion provides reduceMotion) {
         // Les contraintes de la fenêtre sont transmises telles quelles aux écrans.
         Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
             LunaisonScreens(profiles, settings, versionName, link, onLinkHandled, biometric)
@@ -153,7 +168,12 @@ fun LunaisonApp(
  */
 @Composable
 private fun StartupVeil(ready: Boolean) {
-    val veilAlpha by animateFloatAsState(if (ready) 0f else 1f, tween(durationMillis = 250), label = "startup-veil")
+    val reduceMotion = LocalReduceMotion.current
+    val veilAlpha by animateFloatAsState(
+        if (ready) 0f else 1f,
+        tween(durationMillis = if (reduceMotion) 0 else 250),
+        label = "startup-veil",
+    )
     if (veilAlpha > 0f) {
         val color = if (isSystemInDarkTheme()) LunaColors.Night else LunaColors.Cream
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = veilAlpha }.background(color))
@@ -205,21 +225,26 @@ private fun LunaisonScreens(
     val scope = rememberCoroutineScope()
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
     val unlocked = unlockedGeneration == lockGeneration
+    val platformContext = rememberPlatformContext()
+    var openingDecoy by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val pinActive = mainSettings?.pinHash != null
     DisposableEffect(lifecycleOwner, pinActive) {
         if (!pinActive) return@DisposableEffect onDispose {}
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                lockGeneration++
-                releaseDecoy(scope)
+            when (event) {
+                Lifecycle.Event.ON_STOP -> if (shouldLockOnStop(platformContext)) {
+                    lockGeneration++
+                    releaseDecoy(scope)
+                }
+                Lifecycle.Event.ON_RESUME -> onActivityResumed(platformContext)
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val platformContext = rememberPlatformContext()
     val currentMainSettings = mainSettings
     // Une fois l'accueil passé (restauration faite ou « Commencer »), le message sur une base mise de côté n'a plus lieu d'être.
     LaunchedEffect(currentMainSettings?.onboarded) {
@@ -243,12 +268,25 @@ private fun LunaisonScreens(
                         unlockedGeneration = lockGeneration
                     }
                     // Le leurre ouvre l'appli sur des données factices en mémoire : jamais les vraies données.
-                    AppSettings.PinMatchResult.DECOY -> scope.launch {
-                        val session = runCatching { profiles.openDecoy(LocalDate.now(), currentMainSettings) }.getOrNull()
-                        if (session != null) {
-                            releaseDecoy(scope)
-                            decoyState = DecoyState(lockGeneration, session)
-                            unlockedGeneration = lockGeneration
+                    AppSettings.PinMatchResult.DECOY -> {
+                        if (openingDecoy) return@PinUnlockScreen
+                        openingDecoy = true
+                        val attemptGeneration = lockGeneration
+                        scope.launch {
+                            try {
+                                val session = runCatchingCancellable {
+                                    profiles.openDecoy(LocalDate.now(), currentMainSettings)
+                                }.getOrNull() ?: return@launch
+                                if (attemptGeneration != lockGeneration) {
+                                    runCatchingCancellable { session.close() }
+                                    return@launch
+                                }
+                                releaseDecoy(scope)
+                                decoyState = DecoyState(attemptGeneration, session)
+                                unlockedGeneration = attemptGeneration
+                            } finally {
+                                openingDecoy = false
+                            }
                         }
                     }
                     // Même effacement que « Tout effacer » des réglages, tous profils compris : l'appli redevient neuve.
@@ -321,7 +359,7 @@ private fun ProfileContent(
     val currentLogs = logs
     val currentSettings = settings
     if (currentLogs == null || currentSettings == null) {
-        Box(Modifier.fillMaxSize())
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         return
     }
 
@@ -373,11 +411,10 @@ private fun ProfileContent(
     val state = remember(currentLogs, currentSettings, today, profileList, active.id) {
         AppState.compute(currentLogs, currentSettings, today, profileList, active.id)
     }
-    val nextPrediction = (state.cycle as? CycleState.Known)?.next
     // Les rappels ne concernent que le profil principal : un autre profil ne les replanifie jamais, ni le leurre.
-    // Pause des prévisions (dont la grossesse) : plus de rappel de règles prévues.
+    // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
     if (active.isMain && !decoy) {
-        val predictedPeriod = nextPrediction.takeIf { !currentSettings.pausePredictions }
+        val predictedPeriod = ReminderPlanner.periodToAnnounce(state.cycle, currentSettings.pausePredictions)
         LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
             syncReminders(currentSettings, predictedPeriod)
         }
@@ -387,6 +424,7 @@ private fun ProfileContent(
         actions,
         versionName,
         onReplayWelcome = { replayWelcome = true },
+        onUnlocked = onUnlocked,
         link = link ?: localLink,
         onLinkHandled = {
             localLink = null
@@ -403,6 +441,12 @@ const val LINK_PERIOD = "regles"
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
     fun save(log: DayLog)
+
+    /** Enregistre [log] et attend la confirmation du stockage local. Renvoie faux en cas d'échec. */
+    suspend fun saveConfirmed(log: DayLog): Boolean {
+        save(log)
+        return true
+    }
 
     /** « Mes règles ont commencé » : un flux moyen par défaut, modifiable ensuite. */
     fun startPeriod(existing: DayLog) {
@@ -465,6 +509,9 @@ class RepositoryActions(
         scope.launch { repository.save(log) }
     }
 
+    override suspend fun saveConfirmed(log: DayLog): Boolean =
+        scope.async { runCatchingCancellable { repository.save(log) } }.await().isSuccess
+
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
         scope.launch { profiles.updateSettings(active, transform) }
     }
@@ -492,7 +539,7 @@ class RepositoryActions(
 
     override fun addProfile(name: String, ageGroup: AgeGroup, lastPeriodStart: LocalDate?, onRefused: () -> Unit) {
         scope.launch {
-            val id = runCatching { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
+            val id = runCatchingCancellable { profiles.addProfile(name, ageGroup, lastPeriodStart) }.getOrNull()
             if (id == null) onRefused() else profiles.switchTo(id)
         }
     }
@@ -518,15 +565,18 @@ private class DecoyActions(
 
     // Une écriture qui arrive après la fermeture de la base en mémoire est ignorée, sans interrompre l'appli.
     override fun save(log: DayLog) {
-        scope.launch { runCatching { repository.save(log) } }
+        scope.launch { runCatchingCancellable { repository.save(log) } }
     }
 
+    override suspend fun saveConfirmed(log: DayLog): Boolean =
+        scope.async { runCatchingCancellable { repository.save(log) } }.await().isSuccess
+
     override fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        scope.launch { runCatching { repository.updateSettings(transform) } }
+        scope.launch { runCatchingCancellable { repository.updateSettings(transform) } }
     }
 
     override fun eraseAll() {
-        scope.launch { runCatching { repository.eraseAll() } }
+        scope.launch { runCatchingCancellable { repository.eraseAll() } }
     }
 
     override suspend fun exportCsv(): String = repository.exportCsv()
@@ -539,12 +589,51 @@ private class DecoyActions(
     override suspend fun applyImport(plan: ImportPlan): Int = repository.applyImport(plan)
 }
 
+private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+/**
+ * Enregistre [log] et attend la confirmation du stockage avant de fermer l'écran et d'afficher le message.
+ * En cas d'échec, l'écran reste ouvert et le message d'erreur est affiché.
+ */
+internal suspend fun persistDayLogAndConfirm(
+    log: DayLog,
+    saveConfirmed: suspend (DayLog) -> Boolean,
+    isSameRoute: () -> Boolean,
+    onCloseScreen: () -> Unit,
+    onShowMessage: suspend (String) -> Unit,
+    savedMessage: String,
+    clearedMessage: String,
+    errorMessage: String,
+    onWriteFinished: () -> Unit = {},
+) {
+    val saved = try {
+        saveConfirmed(log)
+    } finally {
+        onWriteFinished()
+    }
+    if (saved) {
+        if (isSameRoute()) onCloseScreen()
+        val msg = if (log.isEmpty) clearedMessage else savedMessage
+        onShowMessage(msg)
+    } else {
+        onShowMessage(errorMessage)
+    }
+}
+
 @Composable
 private fun MainScaffold(
     state: AppState,
     actions: Actions,
     versionName: String,
     onReplayWelcome: () -> Unit,
+    onUnlocked: () -> Unit,
     link: String? = null,
     onLinkHandled: () -> Unit = {},
 ) {
@@ -564,6 +653,15 @@ private fun MainScaffold(
         onLinkHandled()
     }
     val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
+    val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
+    val saveErrorMessage = tr(
+        "Enregistrement impossible sur cet appareil",
+        "Could not save on this device",
+        pl = "Nie można zapisać na tym urządzeniu",
+        uk = "Не вдалося зберегти на цьому пристрої",
+        es = "No se pudo guardar en este dispositivo",
+        de = "Speichern auf diesem Gerät fehlgeschlagen",
+    )
 
     val openArticle: (String) -> Unit = { id ->
         if (state.settings.articleLastShown[id] != state.today) {
@@ -574,7 +672,11 @@ private fun MainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                SavedNoticeSnackbar(data.visuals.message)
+            }
+        },
         bottomBar = {
             if (showBar) {
                 val navLabel = tr(
@@ -605,15 +707,28 @@ private fun MainScaffold(
             }
         },
     ) { padding ->
+        val reduceMotion = LocalReduceMotion.current
         // Bord à bord : le Scaffold gère barres système ; imePadding ne retient que la part du clavier non déjà couverte.
         NavHost(
             navController,
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
-            enterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
-            exitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popEnterTransition = { fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION } },
-            popExitTransition = { fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION } },
+            enterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
+            exitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popEnterTransition = {
+                if (reduceMotion) EnterTransition.None
+                else fadeIn(tween(ENTER_MS, delayMillis = FADE_DELAY_MS)) + slideInHorizontally(tween(ENTER_MS)) { -it / SLIDE_FRACTION }
+            },
+            popExitTransition = {
+                if (reduceMotion) ExitTransition.None
+                else fadeOut(tween(EXIT_MS)) + slideOutHorizontally(tween(ENTER_MS)) { it / SLIDE_FRACTION }
+            },
         ) {
             composable(Tab.HOME.route) {
                 HomeScreen(
@@ -646,6 +761,7 @@ private fun MainScaffold(
                     versionName = versionName,
                     onArticle = openArticle,
                     onReplayWelcome = onReplayWelcome,
+                    onUnlocked = onUnlocked,
                 )
             }
             composable(
@@ -653,18 +769,37 @@ private fun MainScaffold(
                 arguments = listOf(navArgument("debut") { type = NavType.BoolType; defaultValue = false }),
             ) { entry ->
                 val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: state.today
+                var saving by remember(entry.id) { mutableStateOf(false) }
                 LogScreen(
                     state = state,
                     initialDate = date,
                     periodStart = entry.arguments?.getBoolean("debut") == true,
                     onSave = { log ->
-                        actions.save(log)
-                        navController.popBackStack()
-                        // Confirmation discrète : la saisie est bien prise en compte.
-                        scope.launch { snackbar.showSnackbar(savedMessage) }
+                        if (!saving) {
+                            saving = true
+                            scope.launch {
+                                persistDayLogAndConfirm(
+                                    log = log,
+                                    saveConfirmed = actions::saveConfirmed,
+                                    isSameRoute = { navController.currentBackStackEntry?.id == entry.id },
+                                    onCloseScreen = { navController.popBackStack() },
+                                    onShowMessage = { snackbar.showSnackbar(it) },
+                                    savedMessage = savedMessage,
+                                    clearedMessage = clearedMessage,
+                                    errorMessage = saveErrorMessage,
+                                    onWriteFinished = { saving = false },
+                                )
+                            }
+                        }
                     },
                     onBack = { navController.popBackStack() },
-                    onPersist = { log -> actions.save(log) },
+                    onPersist = { log ->
+                        scope.launch {
+                            if (!actions.saveConfirmed(log)) {
+                                snackbar.showSnackbar(saveErrorMessage)
+                            }
+                        }
+                    },
                     onUpdateSettings = { transform -> actions.updateSettings(transform) },
                 )
             }
@@ -696,6 +831,34 @@ private fun MainScaffold(
                     onArticle = openArticle,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedNoticeSnackbar(message: String) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

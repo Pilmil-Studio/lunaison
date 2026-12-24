@@ -226,13 +226,30 @@ object Format {
 
     fun fertileWindow(state: CycleState.Known): String? {
         val window = state.fertileWindow ?: return null
+        val from = dayMonth(window.start)
+        val to = dayMonth(window.endInclusive)
+        val ovulation = state.ovulationRange
+        // Une plage d'un seul jour (ovulation repérée) se dit « vers le » ; sinon, la plage probable entière.
+        if (ovulation.start == ovulation.endInclusive) {
+            val day = dayMonth(ovulation.start)
+            return tr(
+                fr = "Fenêtre fertile estimée : du $from au $to (ovulation estimée vers le $day).",
+                en = "Estimated fertile window: $from to $to (estimated ovulation around $day).",
+                pl = "Szacowane dni płodne: od $from do $to (szacowana owulacja około $day).",
+                uk = "Орієнтовне фертильне вікно: з $from до $to (овуляція близько $day).",
+                es = "Ventana fértil estimada: del $from al $to (ovulación estimada hacia el $day).",
+                de = "Geschätztes fruchtbares Fenster: $from bis $to (geschätzter Eisprung um den $day).",
+            )
+        }
+        val ovFrom = dayMonth(ovulation.start)
+        val ovTo = dayMonth(ovulation.endInclusive)
         return tr(
-            fr = "Fenêtre fertile estimée : du ${dayMonth(window.start)} au ${dayMonth(window.endInclusive)} (ovulation estimée vers le ${dayMonth(state.ovulationDate)}).",
-            en = "Estimated fertile window: ${dayMonth(window.start)} to ${dayMonth(window.endInclusive)} (estimated ovulation around ${dayMonth(state.ovulationDate)}).",
-            pl = "Szacowane dni płodne: od ${dayMonth(window.start)} do ${dayMonth(window.endInclusive)} (szacowana owulacja około ${dayMonth(state.ovulationDate)}).",
-            uk = "Орієнтовне фертильне вікно: з ${dayMonth(window.start)} до ${dayMonth(window.endInclusive)} (овуляція близько ${dayMonth(state.ovulationDate)}).",
-            es = "Ventana fértil estimada: del ${dayMonth(window.start)} al ${dayMonth(window.endInclusive)} (ovulación estimada hacia el ${dayMonth(state.ovulationDate)}).",
-            de = "Geschätztes fruchtbares Fenster: ${dayMonth(window.start)} bis ${dayMonth(window.endInclusive)} (geschätzter Eisprung um den ${dayMonth(state.ovulationDate)}).",
+            fr = "Fenêtre fertile estimée : du $from au $to (ovulation probable entre le $ovFrom et le $ovTo).",
+            en = "Estimated fertile window: $from to $to (ovulation likely between $ovFrom and $ovTo).",
+            pl = "Szacowane dni płodne: od $from do $to (owulacja prawdopodobnie między $ovFrom a $ovTo).",
+            uk = "Орієнтовне фертильне вікно: з $from до $to (овуляція ймовірно між $ovFrom і $ovTo).",
+            es = "Ventana fértil estimada: del $from al $to (ovulación probable entre el $ovFrom y el $ovTo).",
+            de = "Geschätztes fruchtbares Fenster: $from bis $to (Eisprung wahrscheinlich zwischen $ovFrom und $ovTo).",
         )
     }
 

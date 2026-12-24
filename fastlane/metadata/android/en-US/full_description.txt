@@ -1,14 +1,14 @@
-Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is neither a medical device nor a method of contraception.
+Lunaison is an intimate menstrual cycle and symptom tracker designed for everyone experiencing cycles, from teenagers to adults and peri-menopause. Lunaison is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It is not a method of contraception. For medical advice, diagnosis or treatment, consult a healthcare professional.
 
-No account, no data sent, no Internet permission: everything stays on your phone. The code is open. Your next period is estimated from the median of your recent cycles and shown as a date range, not a single date.
+Open source (MPL-2.0), free, with no ads and no account. Lunaison requests no network permission and works without an Internet connection. Your data is stored on your phone and the app sends it to no server. It only leaves the phone when you decide so: export, sharing, or a backup encrypted with a secret phrase, in a folder you choose or, if you turn it on (Android 12 or later), in your Google account.
 
-Fully open-source (MPL-2.0), free, ad-free, account-free, and 100% offline: Lunaison requires zero network permissions in its Android manifest. Your private reproductive health data is stored strictly on your device and is never uploaded anywhere.
+Your next period is estimated from your recent cycles and shown as a date range, not a single date.
 
 CYCLE TRACKING AND PHYSIOLOGY
-• Menstrual calendar with cycle phases: menstruation, follicular phase, estimated ovulation, luteal phase.
+• Calendar of logged and predicted periods, with landmarks for the phases of the cycle.
 • Daily symptom logging: flow intensity, pain, cervical mucus, mood, energy, sleep, digestion.
 • Interactive reproductive anatomy diagram: explore uterine and ovarian structures and use the cycle slider (D1 to D28) to observe endometrial thickening, follicular growth, ovulation, and corpus luteum regression.
-• Symptom correlation engine: objective pattern detection connecting cycle phases with recurring symptoms.
+• Trends: which symptoms tend to come back at which phase of your cycle.
 
 EVIDENCE-BASED EDUCATION
 • Concise, referenced articles (ACOG, ESHRE, FIGO, Inserm) explaining physiology without condescending metaphors.
@@ -17,7 +17,7 @@ EVIDENCE-BASED EDUCATION
 
 STRICT PRIVACY
 • Zero data collection, zero analytics, zero trackers.
-• CSV export and full encrypted backup (Android).
-• 100% functional without an Internet connection.
+• Optional Health Connect import (read-only): periods and flow saved by other apps. Lunaison writes nothing to Health Connect.
+• CSV export and encrypted backup.
 
 An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.

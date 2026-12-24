@@ -1,6 +1,7 @@
 package fr.lunaison.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.PinThrottle
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -74,6 +80,7 @@ fun PinUnlockScreen(
     /** Déverrouillage par empreinte ou visage : proposé d'emblée s'il est activé ; il ouvre toujours la vraie base. */
     biometric: BiometricUnlock? = null,
 ) {
+    val haptics = rememberHaptics()
     val throttleStore = rememberPinThrottleStore()
     val scope = rememberCoroutineScope()
     var throttleState by remember {
@@ -105,8 +112,20 @@ fun PinUnlockScreen(
         biometric?.authenticate(DiscretionTexts.biometricPromptTitle, DiscretionTexts.useCode) { unlockedByBiometric() }
     }
 
-    // La demande du système s'affiche d'elle-même à chaque ouverture ; « Utiliser le code » la referme.
-    LaunchedEffect(biometric) { if (biometric != null) askBiometric() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // La demande du système s'affiche d'elle-même dès que l'écran est actif ; « Utiliser le code » la referme.
+    LaunchedEffect(biometric, isResumed) { if (biometric != null && isResumed) askBiometric() }
 
     LaunchedEffect(throttleState, isBlocked) {
         if (!isBlocked) return@LaunchedEffect
@@ -120,6 +139,7 @@ fun PinUnlockScreen(
     fun appendDigit(digit: Char) {
         val currentNow = currentElapsedRealtimeMs()
         if (verifying || PinThrottle.isBlocked(throttleState, currentNow) || entered.length >= 4) return
+        haptics.selection()
         val next = entered + digit
         error = false
         if (next.length == 4) {
@@ -199,7 +219,12 @@ fun PinUnlockScreen(
                         keySize = keySize,
                         keyGap = keyGap,
                         onDigit = { appendDigit(it) },
-                        onErase = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
+                        onErase = {
+                            if (entered.isNotEmpty() && !verifying) {
+                                haptics.selection()
+                                entered = entered.dropLast(1)
+                            }
+                        },
                     )
                     if (biometric != null) {
                         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
@@ -273,7 +298,9 @@ private fun PinHeader(
                         .background(
                             if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             CircleShape,
-                        ),
+                        )
+                        // Sans contour, les points vides se confondent avec le fond (contraste < 3:1).
+                        .then(if (filled) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)),
                 )
             }
         }
@@ -399,6 +426,10 @@ fun PinSetupDialog(
     rejectedMessage: String = "",
 ) {
     var pin by rememberSaveable { mutableStateOf("") }
+    // Le code est masqué et sans récupération : une faute de frappe verrouillerait les données, d'où la double saisie.
+    var confirm by rememberSaveable { mutableStateOf("") }
+    val mismatch = confirm.length == 4 && pin.length == 4 && confirm != pin
+    val canSave = pin.length == 4 && pin == confirm
     var rejected by rememberSaveable { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -406,7 +437,10 @@ fun PinSetupDialog(
         onDismissRequest = onDismiss,
         title = { Text(title ?: tr("Choisir un code à 4 chiffres", "Choose a 4-digit PIN", pl = "Wybierz 4-cyfrowy kod", uk = "Оберіть 4-значний код", es = "Elige un código de 4 dígitos", de = "4-stelligen Code wählen")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     description ?: tr("Ce code sera demandé à l'ouverture de Lunaison et masquera l'aperçu dans les applications récentes. Attention : comme tout reste sur votre téléphone, il n'existe pas de récupération à distance.", "This code will be requested when opening Lunaison and will hide the preview in recent apps. Note: since everything stays on your phone, there is no remote recovery.", pl = "Ten kod będzie wymagany przy otwieraniu Lunaison i ukryje podgląd w ostatnio używanych aplikacjach. Uwaga: ponieważ wszystko pozostaje na Twoim telefonie, nie ma zdalnego odzyskiwania.", uk = "Цей код вимагатиметься під час відкриття Lunaison і приховуватиме попередній перегляд у нещодавніх застосунках. Увага: оскільки все залишається на вашому телефоні, віддаленого відновлення не існує.", es = "Este código se pedirá al abrir Lunaison y ocultará la vista previa en las aplicaciones recientes. Atención: como todo se queda en tu teléfono, no existe recuperación a distancia.", de = "Dieser Code wird beim Öffnen von Lunaison abgefragt und blendet die Vorschau in den zuletzt verwendeten Apps aus. Achtung: Da alles auf deinem Telefon bleibt, gibt es keine Wiederherstellung aus der Ferne."),
                     style = MaterialTheme.typography.bodyMedium,
@@ -429,23 +463,48 @@ fun PinSetupDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { value -> confirm = value.filter { it.isDigit() }.take(4) },
+                    label = { Text(tr("Confirmer le code", "Confirm the PIN", pl = "Potwierdź kod", uk = "Підтвердіть код", es = "Confirma el código", de = "Code bestätigen")) },
+                    singleLine = true,
+                    isError = mismatch,
+                    supportingText = if (mismatch) {
+                        {
+                            Text(
+                                tr("Les deux codes sont différents.", "The two codes don't match.", pl = "Kody nie są takie same.", uk = "Коди не збігаються.", es = "Los dos códigos no coinciden.", de = "Die beiden Codes stimmen nicht überein."),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (pin.length == 4 && !checking) {
+                    if (canSave && !checking) {
                         val candidate = pin
                         checking = true
                         scope.launch {
                             // Comparer à d'autres codes coûte une dérivation PBKDF2 chacun : hors du fil principal.
                             val refused = withContext(Dispatchers.Default) { isRejected(candidate) }
                             checking = false
-                            if (refused) rejected = true else onSavePin(candidate)
+                            if (refused) {
+                                rejected = true
+                                confirm = ""
+                            } else {
+                                onSavePin(candidate)
+                            }
                         }
                     }
                 },
-                enabled = pin.length == 4 && !checking,
+                enabled = canSave && !checking,
             ) {
                 Text(tr("Activer", "Enable", pl = "Włącz", uk = "Увімкнути", es = "Activar", de = "Aktivieren"))
             }

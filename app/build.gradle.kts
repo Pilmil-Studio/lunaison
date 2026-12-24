@@ -44,16 +44,19 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
-            // Le moteur de chiffrement SQLCipher pèse 4 à 7 Mo par architecture. Les téléphones Android sont ARM :
-            // les versions x86 ne servent qu'aux émulateurs, que la version de développement (debug) garde.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // Le moteur de chiffrement SQLCipher pèse 4 à 7 Mo par architecture. On garde ARM (téléphones) et x86_64
+            // (émulateurs et appareils de revue Google Play ; l'AAB découpe par ABI pour les utilisatrices).
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
     }
 
-    // Bibliothèques natives compressées dans l'APK (environ deux fois moins lourdes à télécharger), extraites
-    // à l'installation. Sans cela, l'APK de la version 1.9.0 passait de 3 à 27 Mo.
+    // Bibliothèques natives non compressées et alignées sur 16 Ko : c'est le réglage attendu pour les AAB envoyés à
+    // Google Play (appareils à pages mémoire de 16 Ko). Pour un APK autonome plus léger à télécharger (l'APK de la
+    // version 1.9.0 passait de 3 à 27 Mo sans compression), activer ponctuellement -Ppilmil.legacyJniPackaging=true.
     packaging {
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = providers.gradleProperty("pilmil.legacyJniPackaging").getOrElse("false").toBoolean()
+        }
     }
 
     compileOptions {
@@ -80,4 +83,5 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
 }

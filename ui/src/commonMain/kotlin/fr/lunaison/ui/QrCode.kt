@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -117,12 +119,15 @@ fun QrScannerDialog(
                 if (existingPartner != null) {
                     tr("Mettre à jour le cycle de ${existingPartner.partnerName}", "Update ${existingPartner.partnerName}'s cycle", pl = "Zaktualizuj cykl: ${existingPartner.partnerName}", uk = "Оновити цикл: ${existingPartner.partnerName}", es = "Actualizar el ciclo de ${existingPartner.partnerName}", de = "Zyklus von ${existingPartner.partnerName} aktualisieren")
                 } else {
-                    tr("Scanner ou coller un code", "Scan or paste a code", pl = "Zeskanuj lub wklej kod", uk = "Відскануйте або вставте код", es = "Escanear o pegar un código", de = "Code scannen oder einfügen")
+                    receiveCodeLabel()
                 },
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 if (hasCameraPermission) {
                     Text(
                         if (existingPartner != null) {
@@ -319,7 +324,9 @@ fun PartnerSnapshotCard(
             )
         }
         when {
-            snapshot.mode == PartnerMode.PAUSED -> Text(
+            // Une grossesse partagée dont le terme est dépassé depuis longtemps se lit comme une pause, sans autre mot.
+            snapshot.mode == PartnerMode.PAUSED ||
+                (snapshot.mode == PartnerMode.PREGNANCY && !snapshot.showsPregnancy(today)) -> Text(
                 tr("Prévisions en pause", "Forecasts paused", pl = "Prognozy wstrzymane", uk = "Прогнози призупинено", es = "Previsiones en pausa", de = "Vorhersagen pausiert"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
@@ -436,16 +443,7 @@ fun PartnerSnapshotCard(
                 }
                 if (onRescan != null) {
                     TextButton(onClick = onRescan) {
-                        Text(
-                            tr(
-                                "Mettre à jour (QR / SMS)",
-                                "Update (QR / SMS)",
-                                pl = "Aktualizuj (QR / SMS)",
-                                uk = "Оновити (QR / SMS)",
-                                es = "Actualizar (QR / SMS)",
-                                de = "Aktualisieren (QR / SMS)",
-                            ),
-                        )
+                        Text(receiveCodeLabel())
                     }
                 }
             }

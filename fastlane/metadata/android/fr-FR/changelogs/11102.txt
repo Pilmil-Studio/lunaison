@@ -1,0 +1,6 @@
+• Code PIN : plus de verrouillage intempestif lors d'une rotation ou d'une sauvegarde, d'un import ou d'un export PDF.
+• Biométrie : invite fiable au retour dans l'application.
+• Saisie : plus de perte de brouillon à la rotation et retour correct après effacement.
+• Stabilité : démarrage hors du fil principal, caméra QR, imports et chiffrement renforcés.
+
+Un bug, une idée ? pilmil.studio@proton.me

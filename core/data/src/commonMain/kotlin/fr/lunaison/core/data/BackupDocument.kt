@@ -126,6 +126,8 @@ object LunaisonBackup {
                 "logSections" to s.logSections,
                 "showReadingSuggestions" to s.showReadingSuggestions,
                 "suggestionLastShown" to s.suggestionLastShown,
+                "partnerSharedOn" to s.partnerSharedOn,
+                "partnerUpdateDismissed" to s.partnerUpdateDismissed,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -319,6 +321,9 @@ object LunaisonBackup {
                 logSections = stringOrNull("logSections") ?: "",
                 showReadingSuggestions = boolOr("showReadingSuggestions", default = true),
                 suggestionLastShown = stringOrNull("suggestionLastShown") ?: "",
+                // Absents des sauvegardes écrites avant la version 17 : aucun partage connu.
+                partnerSharedOn = dateOrNull("partnerSharedOn")?.toString(),
+                partnerUpdateDismissed = dateOrNull("partnerUpdateDismissed")?.toString(),
             )
         }
 

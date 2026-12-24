@@ -3,11 +3,10 @@ package fr.lunaison.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -42,7 +45,7 @@ fun InsightsScreen(
 ) {
     val cycle = state.cycle as? CycleState.Known
     val ageGroup = state.settings.baseline.ageGroup
-    val overview = remember(state.logs, cycle) { cycle?.let { CycleInsights.overview(state.logs, it, ageGroup) } }
+    val overview = remember(state.logs, cycle, ageGroup) { cycle?.let { CycleInsights.overview(state.logs, it, ageGroup) } }
     val onsets = remember(state.logs, cycle) { cycle?.let { CycleInsights.onsets(state.logs, it) }.orEmpty() }
     val duringPeriod = remember(state.logs, cycle) { cycle?.let { PhasePatterns.compute(state.logs, it, Phase.MENSTRUAL) } }
     val phasePatterns = remember(state.logs, cycle) { cycle?.let { CycleInsights.allPhasePatterns(state.logs, it) }.orEmpty() }
@@ -131,28 +134,77 @@ fun InsightsScreen(
     }
 }
 
+// Repère de trois à cinq semaines, indépendant des seuils par âge de CycleConfig.
+internal class CycleBarScale(longest: Int) {
+    private val maximum = maxOf(longest, 35).toFloat()
+    fun fraction(days: Int): Float = days / maximum
+    val bandStart = fraction(21)
+    val bandEnd = fraction(35)
+}
+
 /** Une barre par cycle, proportionnelle à sa durée. Chaque barre est lue par le lecteur d'écran. */
 @Composable
 private fun CycleBars(overview: CycleOverview) {
-    val max = overview.longest.toFloat()
+    val scale = CycleBarScale(overview.longest)
+    val band = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+    Text(
+        tr(
+            "Bande de 3 à 5 semaines (21–35 j)",
+            "Shaded band from 3 to 5 weeks (21–35 days)",
+            pl = "Pas od 3 do 5 tygodni (21–35 dni)",
+            uk = "Смуга від 3 до 5 тижнів (21–35 днів)",
+            es = "Franja de 3 a 5 semanas (21–35 días)",
+            de = "Bereich von 3 bis 5 Wochen (21–35 Tage)",
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val largeFont = LocalDensity.current.fontScale >= 1.3f
     overview.records.forEach { record ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics { contentDescription = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}") },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 84.dp))
-            Box(Modifier.weight(1f).height(14.dp)) {
+        val description = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}")
+        val lengthLabel = tr("${record.length} j", "${record.length} d", pl = "${record.length} dn.", uk = "${record.length} дн.", es = "${record.length} d", de = "${record.length} T")
+        val bar: @Composable (Modifier) -> Unit = { barModifier ->
+            Box(
+                barModifier.height(20.dp).drawBehind {
+                    drawRect(
+                        color = band,
+                        topLeft = Offset(size.width * scale.bandStart, 0f),
+                        size = Size(size.width * (scale.bandEnd - scale.bandStart), size.height),
+                    )
+                },
+                contentAlignment = Alignment.CenterStart,
+            ) {
                 Box(
                     Modifier
-                        .fillMaxWidth(record.length / max)
-                        .fillMaxHeight()
+                        .fillMaxWidth(scale.fraction(record.length))
+                        .height(10.dp)
                         .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(7.dp)),
                 )
             }
-            Text(tr("${record.length} j", "${record.length} d", pl = "${record.length} dn.", uk = "${record.length} дн.", es = "${record.length} d", de = "${record.length} T"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 40.dp))
+        }
+        if (largeFont) {
+            Column(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall)
+                    Text(lengthLabel, style = MaterialTheme.typography.bodySmall)
+                }
+                bar(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 84.dp))
+                bar(Modifier.weight(1f))
+                Text(lengthLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 40.dp))
+            }
         }
     }
 }

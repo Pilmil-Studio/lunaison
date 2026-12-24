@@ -24,13 +24,14 @@ internal val Situation.label: String
             "Durchgehende Verhütung",
         )
         Situation.PREGNANT -> tr6("Enceinte", "Pregnant", "W ciąży", "Вагітна", "Embarazada", "Schwanger")
+        // Libellé neutre : la même situation suit une naissance, un allaitement ou une grossesse qui s'est arrêtée.
         Situation.POSTPARTUM -> tr6(
-            "Après une naissance ou allaitement",
-            "After a birth or while breastfeeding",
-            "Po porodzie lub w czasie karmienia piersią",
-            "Після пологів або під час годування груддю",
-            "Después de un parto o durante la lactancia",
-            "Nach einer Geburt oder in der Stillzeit",
+            "Après une grossesse",
+            "After a pregnancy",
+            "Po ciąży",
+            "Після вагітності",
+            "Después de un embarazo",
+            "Nach einer Schwangerschaft",
         )
         Situation.UNSPECIFIED -> tr6("Je préfère ne pas dire", "I prefer not to say", "Wolę nie mówić", "Волію не казати", "Prefiero no decirlo", "Möchte ich nicht sagen")
     }
@@ -127,7 +128,7 @@ internal fun underEighteenReassurance(): String {
     )
 }
 
-/** Titre et phrase d'aide de la date demandée quand on choisit « Après une naissance ou allaitement ». */
+/** Titre et phrase d'aide de la date demandée quand on choisit « Après une grossesse ». */
 internal fun postpartumDateTitle(): String = tr6(
     "Date de la naissance ou de la fin de grossesse",
     "Date of birth or end of pregnancy",
