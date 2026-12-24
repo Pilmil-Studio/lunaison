@@ -15,11 +15,14 @@ import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Symptom
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class DayLogSaverTest {
+    private val saver = dayLogSaver { true }
+
     private fun roundTrip(log: DayLog): DayLog? {
-        val saved = with(DayLogSaver) { SaverScope { true }.save(log) }
-        return DayLogSaver.restore(saved!!)
+        val saved = with(saver) { SaverScope { true }.save(log) }
+        return saver.restore(saved!!)
     }
 
     @Test
@@ -42,6 +45,12 @@ class DayLogSaverTest {
             tags = DayTag.entries.take(2).toSet(),
         )
         assertEquals(log, roundTrip(log))
+    }
+
+    @Test
+    fun dropsDraftWithoutChanges() {
+        val unchanged = dayLogSaver { false }
+        assertNull(with(unchanged) { SaverScope { true }.save(DayLog(LocalDate.parse("2026-01-02"))) })
     }
 
     @Test

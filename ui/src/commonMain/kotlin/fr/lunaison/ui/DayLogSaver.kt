@@ -15,10 +15,13 @@ import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Symptom
 
-/** Garde le brouillon de saisie quand l'activité est recréée (rotation, taille de police, thème). */
-internal val DayLogSaver: Saver<DayLog, Any> = listSaver(
+/**
+ * Garde le brouillon de saisie quand l'activité est recréée (rotation, taille de police, thème). Un brouillon que
+ * [keep] écarte n'est pas conservé : il repart de la base, qui a pu changer entre-temps (action de notification).
+ */
+internal fun dayLogSaver(keep: (DayLog) -> Boolean): Saver<DayLog, Any> = listSaver(
     save = { log ->
-        listOf(
+        if (!keep(log)) emptyList() else listOf(
             log.date.toString(),
             log.flow?.name.orEmpty(),
             log.pain?.name.orEmpty(),

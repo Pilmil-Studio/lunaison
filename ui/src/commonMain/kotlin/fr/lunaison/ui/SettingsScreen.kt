@@ -219,7 +219,8 @@ fun SettingsScreen(
 
         val anyReminder = reminders.periodReminder ||
             reminders.logReminder != LogReminderMode.OFF ||
-            reminders.medicationReminder
+            reminders.medicationReminder ||
+            settings.protectionReminder
         val remindersBlocked = anyReminder && !notifications.allowed
         val remindersSummary = when {
             remindersBlocked -> tr6("Notifications bloquées", "Notifications blocked", "Powiadomienia zablokowane", "Сповіщення заблоковано", "Notificaciones bloqueadas", "Benachrichtigungen blockiert")

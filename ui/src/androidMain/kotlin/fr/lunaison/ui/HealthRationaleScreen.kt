@@ -72,12 +72,12 @@ fun HealthRationaleScreen(onClose: () -> Unit) {
             )
             Text(
                 tr(
-                    fr = "Lunaison n'a pas d'accès à Internet : les données lues restent sur ce téléphone et ne sont partagées avec personne. Vous pouvez retirer l'autorisation à tout moment dans les réglages de Health Connect.",
-                    en = "Lunaison has no Internet access: the data it reads stays on this phone and is shared with no one. You can remove the permission at any time in Health Connect settings.",
-                    pl = "Lunaison nie ma dostępu do internetu: odczytane dane zostają na tym telefonie i nie są nikomu udostępniane. Zgodę możesz cofnąć w każdej chwili w ustawieniach Health Connect.",
-                    uk = "Lunaison не має доступу до інтернету: прочитані дані залишаються на цьому телефоні й нікому не передаються. Дозвіл можна відкликати будь-коли в налаштуваннях Health Connect.",
-                    es = "Lunaison no tiene acceso a Internet: los datos leídos se quedan en este teléfono y no se comparten con nadie. Puedes retirar el permiso en cualquier momento en los ajustes de Health Connect.",
-                    de = "Lunaison hat keinen Internetzugriff: Die gelesenen Daten bleiben auf diesem Telefon und werden mit niemandem geteilt. Du kannst die Berechtigung jederzeit in den Health-Connect-Einstellungen entziehen.",
+                    fr = "Lunaison n'a pas d'accès à Internet : les données lues restent sur ce téléphone et Lunaison ne les envoie à personne. Une fois importées, elles font partie de votre journal, y compris des sauvegardes, exports et partages que vous activez ou lancez. Vous pouvez retirer l'autorisation à tout moment dans les réglages de Health Connect.",
+                    en = "Lunaison has no Internet access: the data it reads stays on this phone and Lunaison does not send it to anyone. Once imported, it is part of your journal, including the backups, exports and shares that you turn on or start. You can remove the permission at any time in Health Connect settings.",
+                    pl = "Lunaison nie ma dostępu do internetu: odczytane dane zostają na tym telefonie, a Lunaison nikomu ich nie wysyła. Po zaimportowaniu są częścią Twojego dziennika, także w kopiach zapasowych, eksportach i udostępnieniach, które włączasz lub uruchamiasz. Zgodę możesz cofnąć w każdej chwili w ustawieniach Health Connect.",
+                    uk = "Lunaison не має доступу до інтернету: прочитані дані залишаються на цьому телефоні, і Lunaison нікому їх не надсилає. Після імпорту вони є частиною вашого щоденника, зокрема в резервних копіях, експортах і поширеннях, які ви вмикаєте або запускаєте. Дозвіл можна відкликати будь-коли в налаштуваннях Health Connect.",
+                    es = "Lunaison no tiene acceso a Internet: los datos leídos se quedan en este teléfono y Lunaison no los envía a nadie. Una vez importados, forman parte de tu diario, incluidas las copias de seguridad, las exportaciones y lo que compartas, que tú activas o inicias. Puedes retirar el permiso en cualquier momento en los ajustes de Health Connect.",
+                    de = "Lunaison hat keinen Internetzugriff: Die gelesenen Daten bleiben auf diesem Telefon und Lunaison sendet sie an niemanden. Nach dem Import gehören sie zu deinem Tagebuch, auch in Sicherungen, Exporten und Freigaben, die du aktivierst oder startest. Du kannst die Berechtigung jederzeit in den Health-Connect-Einstellungen entziehen.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )

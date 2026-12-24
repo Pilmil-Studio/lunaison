@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -225,6 +226,8 @@ private fun LunaisonScreens(
     val scope = rememberCoroutineScope()
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
     val unlocked = unlockedGeneration == lockGeneration
+    // Change à chaque effacement par code : les états restaurés de l'ancien écran ne correspondent plus.
+    var wipeGeneration by rememberSaveable { mutableIntStateOf(0) }
     val platformContext = rememberPlatformContext()
     var openingDecoy by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -293,6 +296,8 @@ private fun LunaisonScreens(
                     AppSettings.PinMatchResult.WIPE -> {
                         RepositoryActions(profiles, active, scope).eraseAll()
                         onAllDataErased(platformContext)
+                        // Aucun brouillon ni écran restauré après la mort du processus ne doit survivre à l'effacement.
+                        wipeGeneration++
                     }
                     AppSettings.PinMatchResult.INVALID -> Unit
                 }
@@ -305,7 +310,7 @@ private fun LunaisonScreens(
     val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
     val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(if (decoy != null) "decoy" else active.id) {
+    key(if (decoy != null) "decoy" else active.id, wipeGeneration) {
         ProfileContent(
             profiles = profiles,
             active = shown,
