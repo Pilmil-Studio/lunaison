@@ -314,20 +314,21 @@ actual fun EncryptedBackupButton(
     val scope = rememberCoroutineScope()
     val produce by rememberUpdatedState(onProducePayload)
     val notify by rememberUpdatedState(onResult)
-    var asking by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<ByteArray?>(null) }
-    val failure = tr6(
-        "Impossible d’enregistrer la sauvegarde.", "Could not save the backup.", "Nie udało się zapisać kopii.",
-        "Не вдалося зберегти копію.", "No se pudo guardar la copia.", "Die Sicherung konnte nicht gespeichert werden.",
-    )
+    var showDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var passphrase by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var pendingPassphrase by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<CharArray?>(null) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val encrypted = pending
-        pending = null
-        if (uri != null && encrypted != null) {
+        val pwd = pendingPassphrase
+        pendingPassphrase = null
+        if (uri != null && pwd != null) {
             scope.launch {
                 try {
+                    val payload = produce()
+                    val encrypted = withContext(Dispatchers.Default) {
+                        fr.pilmil.core.platform.backup.AndroidBackupVault().encrypt(payload, pwd)
+                    }
                     withContext(Dispatchers.IO) {
                         val stream = context.contentResolver.openOutputStream(uri, "wt")
                             ?: throw IOException("Impossible d'ouvrir le fichier de destination")
@@ -339,19 +340,14 @@ actual fun EncryptedBackupButton(
                 } catch (e: Exception) {
                     notify(tr("Erreur : ${e.localizedMessage}", "Error: ${e.localizedMessage}", pl = "Błąd: ${e.localizedMessage}", uk = "Помилка: ${e.localizedMessage}", es = "Error: ${e.localizedMessage}", de = "Fehler: ${e.localizedMessage}"))
                 } finally {
-                    busy = false
+                    pwd.fill('\u0000')
                 }
             }
         } else {
-            busy = false
-            // Appli recréée pendant le choix : la copie chiffrée est perdue, on ne laisse pas de fichier vide.
+            pwd?.fill('\u0000')
             if (uri != null) {
                 runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
-                notify(tr6(
-                    "Sauvegarde annulée : veuillez réessayer.", "Backup cancelled: please try again.",
-                    "Kopia anulowana: spróbuj ponownie.", "Резервне копіювання скасовано: спробуйте ще раз.",
-                    "Copia cancelada: inténtalo de nuevo.", "Sicherung abgebrochen: Bitte erneut versuchen.",
-                ))
+                notify(tr("Sauvegarde annulée : veuillez réessayer.", "Backup cancelled: please try again.", pl = "Kopia anulowana: spróbuj ponownie.", uk = "Резервне копіювання скасовано: спробуйте ще раз.", es = "Copia cancelada: inténtalo de nuevo.", de = "Sicherung abgebrochen: Bitte erneut versuchen."))
             }
         }
     }
@@ -437,9 +433,9 @@ actual fun EncryptedBackupButton(
                 androidx.compose.material3.TextButton(onClick = { closeExportDialog() }) {
                     androidx.compose.material3.Text(cancelLabel())
                 }
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 private val PILMIL_FILE_MAGIC = "PILMIL".toByteArray(Charsets.US_ASCII)
@@ -548,16 +544,12 @@ actual fun RestoreBackupButton(
                     androidx.compose.material3.OutlinedTextField(
                         value = passphrase,
                         onValueChange = { passphrase = it; error = null },
-                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                         label = { androidx.compose.material3.Text(passwordLabel()) },
                         singleLine = true,
                         enabled = !working,
                         isError = error != null,
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
-                        ),
                     )
                     if (replacesData) androidx.compose.foundation.layout.Row(
                         modifier = Modifier

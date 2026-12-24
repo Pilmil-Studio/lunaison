@@ -652,6 +652,7 @@ private fun MainScaffold(
         }
         onLinkHandled()
     }
+    val savedMessage = tr("Journée enregistrée", "Day saved", pl = "Dzień zapisany", uk = "День збережено", es = "Día guardado", de = "Tag gespeichert")
     val clearedMessage = tr("Journée effacée", "Day cleared", pl = "Wyczyszczono dzień", uk = "День очищено", es = "Día borrado", de = "Tag gelöscht")
     val saveErrorMessage = tr(
         "Enregistrement impossible sur cet appareil",

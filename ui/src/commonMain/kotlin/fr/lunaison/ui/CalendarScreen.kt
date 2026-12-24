@@ -373,7 +373,6 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     val colors = MaterialTheme.colorScheme
     val clickable = !date.isAfter(today)
     val isToday = date == today
-    val isTodayPredicted = isToday && info.mark == DayMark.PREDICTED
     val foreground = when {
         info.mark == DayMark.PERIOD -> CalendarColors.onPeriod
         info.mark == DayMark.SPOTTING -> CalendarColors.onSpotting
