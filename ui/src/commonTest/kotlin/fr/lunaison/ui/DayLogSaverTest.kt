@@ -1,0 +1,52 @@
+package fr.lunaison.ui
+
+import androidx.compose.runtime.saveable.SaverScope
+import fr.lunaison.core.model.CervicalMucus
+import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Flow
+import fr.lunaison.core.model.IntimacyKind
+import fr.lunaison.core.model.Libido
+import kotlinx.datetime.LocalDate
+import fr.lunaison.core.model.MedicationKind
+import fr.lunaison.core.model.Mood
+import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.PillStatus
+import fr.lunaison.core.model.Symptom
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DayLogSaverTest {
+    private fun roundTrip(log: DayLog): DayLog? {
+        val saved = with(DayLogSaver) { SaverScope { true }.save(log) }
+        return DayLogSaver.restore(saved!!)
+    }
+
+    @Test
+    fun keepsEveryField() {
+        val log = DayLog(
+            date = LocalDate.parse("2026-01-02"),
+            flow = Flow.MEDIUM,
+            pain = Pain.entries.last(),
+            symptoms = Symptom.entries.take(2).toSet(),
+            moods = Mood.entries.take(2).toSet(),
+            note = "note, avec virgule",
+            medicationTaken = true,
+            pillStatus = PillStatus.entries.first(),
+            medications = MedicationKind.entries.take(2).toSet(),
+            weight = 58.4f,
+            intimacy = IntimacyKind.entries.take(2).toSet(),
+            libido = Libido.entries.first(),
+            mucus = CervicalMucus.entries.first(),
+            basalTemperature = 36.6f,
+            tags = DayTag.entries.take(2).toSet(),
+        )
+        assertEquals(log, roundTrip(log))
+    }
+
+    @Test
+    fun keepsEmptyDay() {
+        val log = DayLog(LocalDate.parse("2026-01-02"))
+        assertEquals(log, roundTrip(log))
+    }
+}

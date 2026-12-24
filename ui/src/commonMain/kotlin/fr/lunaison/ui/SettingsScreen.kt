@@ -217,20 +217,28 @@ fun SettingsScreen(
             ))
         }
 
-        val remindersSummary = if (
-            reminders.periodReminder ||
+        val anyReminder = reminders.periodReminder ||
             reminders.logReminder != LogReminderMode.OFF ||
             reminders.medicationReminder
-        ) {
-            tr6("Actifs", "On", "Włączone", "Увімкнено", "Activos", "Aktiv")
-        } else {
-            tr6("Désactivés", "Off", "Wyłączone", "Вимкнено", "Inactivos", "Aus")
+        val remindersBlocked = anyReminder && !notifications.allowed
+        val remindersSummary = when {
+            remindersBlocked -> tr6("Notifications bloquées", "Notifications blocked", "Powiadomienia zablokowane", "Сповіщення заблоковано", "Notificaciones bloqueadas", "Benachrichtigungen blockiert")
+            anyReminder -> tr6("Actifs", "On", "Włączone", "Увімкнено", "Activos", "Aktiv")
+            else -> tr6("Désactivés", "Off", "Wyłączone", "Вимкнено", "Inactivos", "Aus")
         }
         CollapsibleSection(
             title = tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"),
             summary = remindersSummary,
         ) {
             ReminderProfileNote(state)
+            if (remindersBlocked) {
+                Muted(tr("Les notifications sont refusées : aucun rappel ne sera envoyé. Vous pouvez les autoriser à tout moment dans les réglages d'${platformName}.", "Notifications are blocked: no reminder will be sent. You can allow them at any time in ${platformName} settings.", pl = "Powiadomienia są zablokowane: żadne przypomnienie nie zostanie wysłane. Możesz je włączyć w dowolnej chwili w ustawieniach ${platformName}.", uk = "Сповіщення заблоковано: нагадування не надходитимуть. Ви можете дозволити їх будь-коли в налаштуваннях ${platformName}.", es = "Las notificaciones están bloqueadas: no se enviará ningún aviso. Puedes permitirlas en cualquier momento en los ajustes de ${platformName}.", de = "Benachrichtigungen sind blockiert: Es wird keine Erinnerung gesendet. Du kannst sie jederzeit in den ${platformName}-Einstellungen erlauben."))
+                LunaButton(
+                    tr("Ouvrir les réglages d'${platformName}", "Open ${platformName} settings", pl = "Otwórz ustawienia ${platformName}", uk = "Відкрити налаштування ${platformName}", es = "Abrir los ajustes de ${platformName}", de = "${platformName}-Einstellungen öffnen"),
+                    onClick = notifications.openSettings,
+                    style = LunaButtonStyle.Outlined,
+                )
+            }
             Text(tr("Règles et carnet", "Period & daily log", pl = "Miesiączka i dziennik", uk = "Менструація й щоденник", es = "Regla y registro diario", de = "Periode und Tagebuch"), style = MaterialTheme.typography.titleSmall)
             SwitchRow(
                 tr("Prévenir avant mes règles", "Notify me before my period", pl = "Powiadom mnie przed miesiączką", uk = "Попереджати перед менструацією", es = "Avisarme antes de mi regla", de = "Vor meiner Periode benachrichtigen"),

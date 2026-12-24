@@ -99,7 +99,7 @@ fun LogScreen(
     val recentPersisted = remember { mutableMapOf<LocalDate, DayLog>() }
     val effectiveSaved = recentPersisted[date]?.also { if (it == savedLog) recentPersisted.remove(date) } ?: savedLog
     // Le brouillon repart de ce qui est enregistré à chaque changement de jour.
-    var draft by remember(date) {
+    var draft by rememberSaveable(date, stateSaver = DayLogSaver) {
         mutableStateOf(
             if (periodStart && date == initialDate && effectiveSaved.flow?.isBleeding != true) {
                 effectiveSaved.copy(flow = Flow.MEDIUM)
