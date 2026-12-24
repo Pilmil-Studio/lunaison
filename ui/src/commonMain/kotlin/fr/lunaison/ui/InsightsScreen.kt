@@ -53,6 +53,7 @@ fun InsightsScreen(
 
     Page {
         PageTitle(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onBack = onBack)
+        if (state.logs.isNotEmpty()) PersonalTrends(state)
 
         val recordedBleeding = state.recordedBleeding
         if (recordedBleeding != null) {

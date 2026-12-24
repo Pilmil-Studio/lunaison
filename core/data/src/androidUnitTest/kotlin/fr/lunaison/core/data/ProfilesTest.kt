@@ -243,6 +243,31 @@ class ProfilesTest {
     }
 
     @Test
+    fun secondaryPinSurvivesEditsAndGuardsFullBackups() = runBlocking {
+        val manager = Env(this, listOf("lea00001")).manager
+        val id = manager.addProfile("Léa", AgeGroup.ADULT)!!
+        manager.switchTo(id)
+        val active = manager.active.value
+        val hash = AppSettings.hashPin("3851")
+        manager.setProfilePin(active, hash)
+        manager.updateSettings(active) { it.copy(myShareName = "Léa") }
+        assertEquals(hash, active.repository.settingsOnce().pinHash)
+        assertNull(manager.main.settingsOnce().pinHash)
+        assertTrue(manager.hasProfilePin())
+        assertFalse(manager.exportIndividual(active).contains(hash))
+        val automatic = manager.exportBackupJson(automatic = true)
+        assertFalse(automatic.contains(hash))
+        manager.switchTo(Profile.MAIN_ID)
+        manager.setProfilePin(active, null)
+        assertFailsWith<IllegalStateException> { manager.exportBackupJson() }
+        assertFailsWith<IllegalStateException> { manager.restoreBackupJson(automatic) }
+        manager.switchTo(id)
+        manager.setProfilePin(manager.active.value, null)
+        assertFalse(manager.hasProfilePin())
+        assertTrue(manager.exportBackupJson().isNotBlank())
+    }
+
+    @Test
     fun `les reglages globaux restent dans la base principale`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val pin = AppSettings.hashPin("2580")
@@ -336,6 +361,63 @@ class ProfilesTest {
         assertTrue(AppSettings.verifyPin("2222", restored.wipePinHash!!))
         assertTrue(restored.pregnancyMode)
         assertEquals(day, restored.pregnancyLmpDate)
+    }
+
+    @Test
+    fun consultationIsPrivateToTheProfileAndRestoredOnlyFromBackup() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
+        filled(env)
+        val active = env.manager.active.value
+        val draft = ConsultationDraft("PAIN", "Question privée", "Retour privé")
+        env.manager.updateSettings(active) { it.copy(consultation = draft) }
+        assertEquals(ConsultationDraft(), env.manager.main.settingsOnce().consultation)
+        val csv = active.repository.exportCsv()
+        assertFalse(csv.contains(draft.questions))
+        assertFalse(csv.contains(draft.notes))
+        val json = env.manager.exportIndividual(active)
+        env.manager.restoreIndividual(json, active, true)
+        env.manager.switchTo("copy0003")
+        assertEquals(draft, env.manager.active.value.repository.settingsOnce().consultation)
+        env.manager.settle()
+    }
+
+    @Test
+    fun individualBackupIsIsolatedAndCannotReplaceAllProfiles() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
+        filled(env)
+        val active = env.manager.active.value
+        val json = env.manager.exportIndividual(active)
+        assertFalse(json.contains("principal"))
+        assertFalse(json.contains("Zoé"))
+        assertFalse(json.contains("pinHash"))
+        assertFailsWith<BackupFormatException> { env.manager.restoreBackupJson(json) }
+        assertFailsWith<BackupFormatException> { env.manager.restoreIndividual(env.manager.exportBackupJson(), active, true) }
+        env.manager.restoreIndividual(json, active, true)
+        assertEquals(4, env.manager.profilesOnce().size)
+        assertEquals("principal", env.manager.main.logsOnce().single().note)
+        env.manager.switchTo("copy0003")
+        assertEquals("Léa", env.manager.active.value.repository.logsOnce().single().note)
+        assertFailsWith<IllegalStateException> { env.manager.exportIndividual(active) }
+        assertFailsWith<IllegalStateException> { env.manager.restoreIndividual(json, active, false) }
+        env.manager.settle()
+    }
+
+    @Test
+    fun individualReplacementPreservesGlobalLockAndOtherProfiles() = runBlocking {
+        val env = Env(this, listOf("lea00001", "zoe00002"))
+        filled(env)
+        val json = env.manager.exportIndividual(env.manager.active.value)
+        env.manager.switchTo(Profile.MAIN_ID)
+        val active = env.manager.active.value
+        val before = env.manager.main.settingsOnce()
+        assertFailsWith<BackupFormatException> { env.manager.restoreIndividual(json.dropLast(5), active, false) }
+        assertEquals("principal", env.manager.main.logsOnce().single().note)
+        env.manager.restoreIndividual(json, active, false)
+        assertEquals(before.pinHash, env.manager.main.settingsOnce().pinHash)
+        assertEquals("Maman", env.manager.main.settingsOnce().myShareName)
+        assertEquals("Léa", env.manager.main.logsOnce().single().note)
+        assertEquals(3, env.manager.profilesOnce().size)
+        env.manager.settle()
     }
 
     // --- Sauvegarde et restauration de tous les profils ---

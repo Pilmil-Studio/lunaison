@@ -37,22 +37,22 @@ internal object ReportText {
         de = "Zusammenfassung für ein ärztliches Gespräch",
     )
 
-    fun last90Days(): String = tr(
-        fr = "90 derniers jours",
-        en = "last 90 days",
-        pl = "ostatnie 90 dni",
-        uk = "останні 90 днів",
-        es = "últimos 90 días",
-        de = "letzte 90 Tage",
+    fun lastDays(days: Int): String = tr(
+        fr = "$days derniers jours",
+        en = "last $days days",
+        pl = "ostatnie $days dni",
+        uk = "останні $days днів",
+        es = "últimos $days días",
+        de = "letzte $days Tage",
     )
 
-    fun ninetyDays(): String = tr(
-        fr = "90 jours",
-        en = "90 days",
-        pl = "90 dni",
-        uk = "90 днів",
-        es = "90 días",
-        de = "90 Tage",
+    fun journalDays(days: Int): String = tr(
+        fr = "$days jours",
+        en = "$days days",
+        pl = "$days dni",
+        uk = "$days днів",
+        es = "$days días",
+        de = "$days Tage",
     )
 
     fun lastPeriodStart(): String = tr(
@@ -257,13 +257,13 @@ internal object ReportText {
         de = "Zuletzt erfasstes Gewicht",
     )
 
-    fun weightRange(): String = tr(
-        fr = "Plage sur 90 jours",
-        en = "90-day range",
-        pl = "Zakres z 90 dni",
-        uk = "Діапазон за 90 днів",
-        es = "Rango en 90 días",
-        de = "Spanne über 90 Tage",
+    fun weightRange(days: Int): String = tr(
+        fr = "Plage sur $days jours",
+        en = "$days-day range",
+        pl = "Zakres z $days dni",
+        uk = "Діапазон за $days днів",
+        es = "Rango en $days días",
+        de = "Spanne über $days Tage",
     )
 
     /** « 60,0 à 62,0 kg (3 pesées) ». Les mesures sont toujours au moins deux ici. */

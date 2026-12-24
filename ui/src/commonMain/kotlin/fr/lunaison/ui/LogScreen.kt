@@ -60,7 +60,11 @@ import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
+import fr.lunaison.core.model.Wellbeing
+import fr.lunaison.core.model.rate
 import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.PainDetailGroup
+import fr.lunaison.core.model.togglePainDetail
 import fr.lunaison.core.model.Libido
 import fr.lunaison.core.model.MedicationKind
 import fr.lunaison.core.model.Mood
@@ -169,6 +173,14 @@ fun LogScreen(
             }
         }
 
+        if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
+            ChoiceChips(
+                options = state.settings.quickSymptoms,
+                label = { it.label },
+                isSelected = { it in draft.symptoms },
+                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
+            )
+        }
         val yesterdayLog = remember(date, state.logs) { state.logFor(date.minusDays(1)) }
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
             LunaButton(
@@ -210,11 +222,35 @@ fun LogScreen(
             SegmentedChoice(
                 options = Pain.entries,
                 selected = draft.pain,
-                onSelect = { draft = draft.copy(pain = it) },
+                onSelect = { rating ->
+                    draft = draft.copy(
+                        pain = rating,
+                        tags = if (rating == null || rating == Pain.NONE) {
+                            draft.tags.filterTo(mutableSetOf()) { it.painGroup == null }
+                        } else draft.tags,
+                    )
+                },
                 label = { it.label },
                 leading = { PainGauge(it.gaugeLevel()) },
             )
             draft.pain?.let { Muted(it.description) }
+            if (draft.pain != null && draft.pain != Pain.NONE) {
+                for (group in PainDetailGroup.entries) {
+                    Muted(when (group) {
+                        PainDetailGroup.IMPACT -> tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag")
+                        PainDetailGroup.LOCATION -> tr("Où avez-vous mal ?", "Where does it hurt?", "Gdzie boli?", "Де болить?", "¿Dónde te duele?", "Wo tut es weh?")
+                    })
+                    if (group == PainDetailGroup.LOCATION) {
+                        BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                    }
+                    ChoiceChips(
+                        options = DayTag.entries.filter { it.painGroup == group },
+                        label = { it.label },
+                        isSelected = { it in draft.tags },
+                        onToggle = { draft = draft.togglePainDetail(it) },
+                    )
+                }
+            }
         }
 
         var showAllSymptoms by remember(date) { mutableStateOf(false) }
@@ -262,6 +298,20 @@ fun LogScreen(
                         isSelected = { it in draft.moods },
                         onToggle = { draft = draft.copy(moods = draft.moods.toggle(it)) },
                     )
+                }
+
+                LogSection.ENERGY, LogSection.SLEEP, LogSection.STRESS, LogSection.MENTAL_LOAD -> {
+                    val metric = Wellbeing.valueOf(section.name)
+                    val value = draft.wellbeing[metric]
+                    Section(section.id, section.title, value?.let { "$it / 5" }.orEmpty(), value != null) {
+                        Muted(tr6("1 = très faible · 5 = très élevé", "1 = very low · 5 = very high", "1 = bardzo niski · 5 = bardzo wysoki", "1 = дуже низький · 5 = дуже високий", "1 = muy bajo · 5 = muy alto", "1 = sehr niedrig · 5 = sehr hoch"))
+                        ChoiceChips(
+                            options = (1..5).toList(),
+                            label = { it.toString() },
+                            isSelected = { value == it },
+                            onToggle = { draft = draft.rate(metric, if (it == value) null else it) },
+                        )
+                    }
                 }
 
                 LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null) {
@@ -329,9 +379,9 @@ fun LogScreen(
                     }
                 }
 
-                LogSection.CONTEXT -> Section("context", section.title, tagsSummary(draft), draft.tags.isNotEmpty()) {
+                LogSection.CONTEXT -> Section("context", section.title, tagsSummary(draft), draft.tags.any { it.painGroup == null }) {
                     ChoiceChips(
-                        options = DayTag.entries,
+                        options = DayTag.entries.filter { it.painGroup == null },
                         label = { it.label },
                         isSelected = { it in draft.tags },
                         onToggle = { draft = draft.copy(tags = draft.tags.toggle(it)) },

@@ -229,6 +229,30 @@ fun ProfilesSection(state: AppState, actions: Actions) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (state.activeProfileId != Profile.MAIN_ID) {
+            var settingPin by rememberSaveable { mutableStateOf(false) }
+            val title = tr6("Code de ce profil", "Profile PIN", "Kod PIN profilu", "ПІН профілю", "PIN de este perfil", "Profil-PIN")
+            val explanation = tr6(
+                "Ce code sera demandé à l’ouverture du profil et au retour dans l’appli. Aucune récupération possible. Les sauvegardes automatiques déjà configurées incluent toujours ce profil, sans son code.",
+                "Enter this PIN when opening the profile or returning to the app. It cannot be recovered. Existing automatic backups still include this profile without its PIN.",
+                "Kod jest wymagany przy otwieraniu profilu i powrocie do aplikacji. Nie można go odzyskać. Włączone kopie automatyczne nadal obejmują profil bez kodu.",
+                "Код потрібен при відкритті профілю й поверненні в застосунок. Відновити його неможливо. Увімкнені автоматичні копії містять профіль без коду.",
+                "Se pedirá al abrir el perfil o volver a la aplicación. No se puede recuperar. Las copias automáticas ya configuradas incluyen el perfil sin el PIN.",
+                "Diese PIN wird beim Öffnen des Profils und bei der Rückkehr zur App benötigt. Keine Wiederherstellung möglich. Bestehende automatische Sicherungen enthalten das Profil ohne PIN.",
+            )
+            TextButton(onClick = { settingPin = true }) { Text(title) }
+            if (state.profileLocked) {
+                TextButton(onClick = { actions.setProfilePin(null) }) {
+                    Text(tr6("Retirer le code du profil", "Remove profile PIN", "Usuń PIN profilu", "Видалити ПІН профілю", "Quitar PIN del perfil", "Profil-PIN entfernen"))
+                }
+            }
+            if (settingPin) PinSetupDialog(
+                title = title,
+                description = explanation,
+                onSavePin = { actions.setProfilePin(it); settingPin = false },
+                onDismiss = { settingPin = false },
+            )
+        }
         profiles.forEach { profile ->
             val active = profile.id == state.activeProfileId
             Row(
@@ -264,8 +288,8 @@ fun ProfilesSection(state: AppState, actions: Actions) {
                         ),
                     )
                 }
-                // Le profil principal ne peut pas être supprimé.
-                if (!profile.isMain) {
+                // Le profil principal peut supprimer un profil secondaire dont le code est oublié.
+                if (!profile.isMain && (active || state.activeProfileId == Profile.MAIN_ID)) {
                     IconButton(onClick = { deleting = profile.id }) {
                         Icon(
                             Icons.Filled.Delete,
@@ -303,11 +327,11 @@ fun ProfilesSection(state: AppState, actions: Actions) {
         }
         Muted(
             tr(
-                "Les réglages « Ma situation » concernent le profil actif. Code PIN, thème, rappels et sauvegarde sont communs à tous les profils.",
-                "The \"My situation\" settings apply to the active profile. PIN, theme, reminders and backup are shared by all profiles.",
-                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
+                "Les réglages « Ma situation » concernent le profil actif. Code PIN de l’application, thème, rappels et sauvegarde sont communs à tous les profils.",
+                "The \"My situation\" settings apply to the active profile. App PIN, theme, reminders and backup are shared by all profiles.",
+                pl = "Ustawienia „Moja sytuacja” dotyczą aktywnego profilu. Kod PIN aplikacji, motyw, przypomnienia i kopia zapasowa są wspólne dla wszystkich profili.",
                 uk = "Налаштування «Моя ситуація» стосуються активного профілю. PIN-код, тема, нагадування та резервна копія спільні для всіх профілів.",
-                es = "Los ajustes «Mi situación» se aplican al perfil activo. El código PIN, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
+                es = "Los ajustes «Mi situación» se aplican al perfil activo. El PIN de la aplicación, el tema, los recordatorios y la copia de seguridad son comunes a todos los perfiles.",
                 de = "Die Einstellungen „Meine Situation“ gelten für das aktive Profil. PIN-Code, Design, Erinnerungen und Sicherung gelten für alle Profile gemeinsam.",
             ),
         )

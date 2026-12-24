@@ -1,9 +1,13 @@
+Wann hat deine letzte Periode begonnen? An wie vielen Tagen haben Schmerzen deinen Alltag gestört? Lunaison hilft dir, das wiederzufinden – für dich und für den Arzttermin.
+
 Lunaison ist ein Zyklus- und Symptomtagebuch für alle Menschen, die menstruieren: von Jugendlichen bis zur Perimenopause. Lunaison ist kein Medizinprodukt und diagnostiziert, behandelt, heilt oder verhindert keine Erkrankung. Lunaison ist keine Verhütungsmethode. Für medizinischen Rat, Diagnose oder Behandlung wende dich an eine Ärztin oder einen Arzt.
 
 Frei (MPL-2.0), kostenlos, ohne Werbung, ohne Konto und ohne Internet: Lunaison fordert keine Netzwerkberechtigung an. Deine Zyklusdaten werden auf deinem Telefon gespeichert, die App sendet sie an keinen Server. Sie verlassen das Telefon nur, wenn du es willst: Export, Teilen oder eine mit einer geheimen Passphrase verschlüsselte Sicherung in einem Ordner deiner Wahl oder, wenn du es einschaltest (ab Android 12), in deinem Google-Konto.
 
 TAGEBUCH IN WENIGEN SEKUNDEN
-• Blutung, Schmerzen (nach ihrer Wirkung beschrieben), Symptome, Stimmung, Verhütung oder Medikamente und eine persönliche Notiz.
+• Blutung, Schmerzen, Symptome, Stimmung, Verhütung oder Medikamente und eine persönliche Notiz.
+• Schmerzen: Stellen auf einer Körperkarte von vorn und hinten (oder in einer Liste) und Auswirkung auf den Tag.
+• Optional: Energie, Schlaf, Stress und mentale Belastung von 1 bis 5, dazu bis zu drei Symptom-Kurzbefehle.
 • Optional: Zervixschleim und Basaltemperatur zur Beobachtung des Eisprungs.
 • Wochenleiste auf der Startseite, um einen vergessenen Tag mit einem Tipp nachzutragen.
 
@@ -11,6 +15,10 @@ VORHERSAGEN MIT AUGENMASS
 • Voraussichtlicher Beginn als Zeitraum, berechnet aus deinen letzten Zyklen.
 • Modus für natürlich unregelmäßige Zyklen (Perimenopause, PCOS, nach der Geburt) und Pausenmodus (Schwangerschaft, Stillzeit, durchgehende Verhütung).
 • Die Vorhersagen sind Schätzungen. Lunaison ist kein Verhütungsmittel.
+• Auch als Tagebuch ganz ohne Vorhersagen nutzbar.
+
+PERSÖNLICHE TRENDS
+• 3, 6 oder 12 Monate oder der ganze Verlauf: erfasste Tage, Schmerztage pro Monat, Symptome und Stimmungen.
 
 VERSTEHEN
 • Kurze, belegte Artikel zu Zyklus, Regelschmerzen, PMS, Ernährung, Verhütung, Endometriose, PCOS, Adenomyose und Perimenopause, mit Quellen (u. a. AWMF, ESHRE, FIGO, ACOG).
@@ -18,13 +26,17 @@ VERSTEHEN
 • Hinweise, wann ein ärztlicher Rat sinnvoll ist. Nie eine Diagnose.
 
 FÜR DAS GESPRÄCH MIT DER ÄRZTIN ODER DEM ARZT
-• Arztbericht als PDF oder auf einer Seite: Zykluslänge, Dauer der Blutung, Schmerztage, Zwischenblutungen und Schmerzmuster.
+• Anlass wählen (Schmerzen, starke Blutung, unregelmäßige Zyklen …) und die Abschnitte bestimmen.
+• Arztbericht auf dem Handy oder als PDF: Zyklen sowie das Tagebuch der letzten 30, 60 oder 90 Tage.
+• Private Fragen und Notizen bleiben im Profil und in Sicherungen, außerhalb von PDF und CSV.
 
 WECHSEL UND PRIVATSPHÄRE
 • Import deiner Sicherung aus der App „Calendrier des règles“ (ZIP oder JSON) und von Lunaison-CSV-Dateien, vollständig auf dem Gerät.
 • Health Connect (optional, nur Lesezugriff): Import der Perioden und Blutungsstärke, die andere Apps gespeichert haben. Lunaison schreibt nichts in Health Connect.
+• Bis zu 6 Profile, mit optionaler eigener PIN für jedes weitere Profil.
 • Optionale PIN-Sperre, neutrale Benachrichtigungen („Lunaison“), Export als CSV.
-• Teilen mit Partnerin oder Partner (ab 18 Jahren) per Nachricht oder QR-Code, ohne Server und nur, wenn du es auslöst.
+• Verschlüsselte Sicherung von allem oder nur einem Profil.
+• Teilen mit Partnerin oder Partner (ab 18 Jahren) per Nachricht oder QR-Code, ohne Server, mit Vorschau dessen, was gesendet wird, und nur, wenn du es auslöst.
 • Keine Datenerhebung, keine Tracker, keine Werbe-ID.
 
 Die App ist in Deutsch, Französisch, Englisch, Spanisch, Polnisch und Ukrainisch verfügbar. Für Erwachsene, die sie in den Einstellungen aktivieren, gibt es eine Schätzung des fruchtbaren Fensters. Sie ist standardmäßig ausgeschaltet, wird unter 18 Jahren nie angeboten, liegt oft daneben und ersetzt keine Verhütung.

@@ -67,7 +67,7 @@ data class HealthReport(
     val recentPeriods: List<Period>,
     val phasePatterns: List<PhasePattern>,
     val alerts: List<AlertKind>,
-    val spottingCountLast90Days: Int,
+    val spottingCount: Int,
     val medicationDaysLast30Days: Int,
     /** Statut de grossesse du jour quand le mode grossesse est actif (sinon null). */
     val pregnancy: PregnancyStatus? = null,
@@ -76,6 +76,7 @@ data class HealthReport(
     val recordedBleeding: RecordedBleeding? = null,
     /** Repères cliniques du journal des saignements, selon l'âge (mode irrégulier). */
     val recordedMarkers: CycleMarkers? = null,
+    val journalDays: Int = 90,
 )
 
 /**
@@ -191,20 +192,22 @@ object CycleInsights {
             .filter { !it.isEmpty }
 
     /** Construit le bilan de santé synthétique à montrer ou partager en consultation. */
-    fun healthReport(logs: List<DayLog>, state: CycleState.Known, ageGroup: AgeGroup): HealthReport {
+    fun healthReport(logs: List<DayLog>, state: CycleState.Known, ageGroup: AgeGroup, journalDays: Int = 90): HealthReport {
+        require(journalDays in 1..365)
         val overview = overview(logs, state, ageGroup)
         val alerts = CycleAlerts.evaluate(state, ageGroup, logs)
-        val cutoff90 = state.today.minusDays(90)
+        val cutoff = state.today.minusDays(journalDays - 1)
         val cutoff30 = state.today.minusDays(30)
         return HealthReport(
             generatedOn = state.today,
+            journalDays = journalDays,
             lastPeriodStart = state.lastStart,
             dayOfCycle = state.dayOfCycle,
             overview = overview,
             recentPeriods = state.periods.takeLast(CycleConfig.CYCLES_FOR_PREDICTION),
             phasePatterns = allPhasePatterns(logs, state),
             alerts = alerts,
-            spottingCountLast90Days = state.spotting.count { !it.isBefore(cutoff90) },
+            spottingCount = state.spotting.count { it in cutoff..state.today },
             medicationDaysLast30Days = logs.count { !it.date.isBefore(cutoff30) && !it.date.isAfter(state.today) && it.medicationTaken },
         )
     }

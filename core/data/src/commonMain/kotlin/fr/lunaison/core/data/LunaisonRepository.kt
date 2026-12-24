@@ -8,6 +8,7 @@ import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Wellbeing
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -55,6 +56,12 @@ enum class PartnerChannel {
 }
 
 data class Partner(val name: String, val phone: String?, val channel: PartnerChannel)
+
+data class ConsultationDraft(
+    val purpose: String? = null,
+    val questions: String = "",
+    val notes: String = "",
+)
 
 data class AppSettings(
     val onboarded: Boolean = false,
@@ -127,6 +134,8 @@ data class AppSettings(
     val partnerSharedOn: LocalDate? = null,
     /** « Plus tard » sur le rappel de mise à jour : il revient au cycle suivant. */
     val partnerUpdateDismissed: LocalDate? = null,
+    val quickSymptoms: List<Symptom> = emptyList(),
+    val consultation: ConsultationDraft = ConsultationDraft(),
 ) {
     val isAdult: Boolean get() = baseline.ageGroup == AgeGroup.ADULT
     val followedPartner: PartnerSnapshot? get() = followedPartners.firstOrNull()
@@ -302,7 +311,7 @@ class LunaisonRepository(private val dao: LunaisonDao) {
                     log.intimacy.joinToString(", ") { it.name },
                     log.libido?.name.orEmpty(),
                     sanitizeCsvNote(log.note),
-                    log.tags.joinToString(", ") { it.name },
+                    log.dayTokens().joinToString(", "),
                 ).joinToString(";"),
             )
         }
@@ -369,7 +378,8 @@ fun previewLunaisonCsv(content: String): ImportPreview {
         }
         val note = unsanitizeCsvNote(cols.getOrNull(noteColIdx).orEmpty()).take(500)
         // Colonne ajoutée en fin d'en-tête : les anciens fichiers (14 colonnes) n'en ont pas.
-        val tags = if (isV2) fieldSet(cols.getOrNull(14)) { parseLabelled(it, DayTag.entries, DayTag::allLabels) } else emptySet()
+        val tokens = if (isV2) cols.getOrNull(14).orEmpty().split(",").map { it.trim() } else emptyList()
+        val tags = if (isV2) fieldSet(tokens.filterNot { scoreToken(it) != null }.joinToString(",")) { parseLabelled(it, DayTag.entries, DayTag::allLabels) } else emptySet()
         val log = DayLog(
             date = date,
             flow = flow,
@@ -386,6 +396,7 @@ fun previewLunaisonCsv(content: String): ImportPreview {
             mucus = mucus,
             basalTemperature = temp,
             tags = tags,
+            wellbeing = tokens.mapNotNull(::scoreToken).toMap(),
         )
         if (!log.isEmpty) {
             // Deux lignes pour la même date : la dernière gagne, comme dans le fichier.
@@ -443,10 +454,23 @@ internal fun DayLogEntity.toModelOrNull(): DayLog? {
         mucus = mucus.toEnumOrNull<CervicalMucus>(),
         basalTemperature = basalTemperature,
         tags = tags.toEnumSet<DayTag>(),
+        wellbeing = tags.split(",").mapNotNull(::scoreToken).toMap(),
     )
 }
 
 internal fun DayLogEntity.toModel() = toModelOrNull() ?: DayLog(LocalDate.parse(date))
+
+// Même représentation dans Room, le CSV et la sauvegarde. Les anciens lecteurs ignorent les jetons inconnus.
+private fun DayLog.dayTokens(): List<String> = tags.map { it.name } +
+    wellbeing.map { (metric, score) -> "RATING_${metric.name}=$score" }
+
+private fun scoreToken(token: String): Pair<Wellbeing, Int>? {
+    if (!token.startsWith("RATING_")) return null
+    val key = token.removePrefix("RATING_").substringBefore('=')
+    val metric = Wellbeing.entries.firstOrNull { it.name == key } ?: return null
+    val value = token.substringAfter('=').toIntOrNull()?.takeIf { it in 1..5 } ?: return null
+    return metric to value
+}
 
 internal fun DayLog.toEntity() = DayLogEntity(
     date = date.toString(),
@@ -463,10 +487,11 @@ internal fun DayLog.toEntity() = DayLogEntity(
     libido = libido?.name,
     mucus = mucus?.name,
     basalTemperature = basalTemperature,
-    tags = tags.joinToString(",") { it.name },
+    tags = dayTokens().joinToString(","),
 )
 
 internal fun SettingsEntity.toModel() = AppSettings(
+    consultation = ConsultationDraft(consultationPurpose, consultationQuestions.orEmpty(), consultationNotes.orEmpty()),
     onboarded = onboarded,
     baseline = Baseline(
         ageGroup = ageGroup.toEnumOrNull<AgeGroup>() ?: AgeGroup.UNDER_18,
@@ -523,6 +548,8 @@ internal fun SettingsEntity.toModel() = AppSettings(
     postpartumReturnDismissed = postpartumReturnDismissed?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     // Valeur absente ou inconnue : on la déduit des drapeaux, comme pour une base d'avant la version 14.
     situation = Situation.fromName(situation) ?: inferredSituation(),
+    quickSymptoms = logSections.split(',').filter { it.startsWith("quick:") }
+        .mapNotNull { it.removePrefix("quick:").toEnumOrNull<Symptom>() }.distinct().take(3),
     logSectionChoices = LogSection.parseChoices(logSections),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.toArticleDates(),
@@ -531,6 +558,9 @@ internal fun SettingsEntity.toModel() = AppSettings(
 )
 
 internal fun AppSettings.toEntity() = SettingsEntity(
+    consultationPurpose = consultation.purpose,
+    consultationQuestions = consultation.questions.ifBlank { null },
+    consultationNotes = consultation.notes.ifBlank { null },
     onboarded = onboarded,
     ageGroup = baseline.ageGroup.name,
     lastPeriodStart = baseline.lastPeriodStart?.toString(),
@@ -572,7 +602,8 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     postpartumSince = postpartumSince?.toString(),
     postpartumReturnDismissed = postpartumReturnDismissed?.toString(),
     situation = situation.name,
-    logSections = LogSection.encodeChoices(logSectionChoices),
+    logSections = (listOf(LogSection.encodeChoices(logSectionChoices)) + quickSymptoms.distinct().take(3).map { "quick:${it.name}" })
+        .filter { it.isNotBlank() }.joinToString(","),
     showReadingSuggestions = showReadingSuggestions,
     suggestionLastShown = suggestionLastShown.encodeArticleDates(),
     partnerSharedOn = partnerSharedOn?.toString(),

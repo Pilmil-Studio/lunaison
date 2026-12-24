@@ -819,10 +819,10 @@ actual fun syncReminders(settings: AppSettings, prediction: Prediction?) = Unit
 actual fun currentElapsedRealtimeMs(): Long = android.os.SystemClock.elapsedRealtime()
 
 @Composable
-actual fun rememberPinThrottleStore(): PinThrottleStore {
+actual fun rememberPinThrottleStore(profileId: String): PinThrottleStore {
     val context = LocalContext.current.applicationContext
-    return remember(context) {
-        val prefs = context.getSharedPreferences("lunaison_pin_throttle", Context.MODE_PRIVATE)
+    return remember(context, profileId) {
+        val prefs = context.getSharedPreferences("lunaison_pin_throttle$profileId", Context.MODE_PRIVATE)
         object : PinThrottleStore {
             override fun load(): PinThrottleState = PinThrottleState(
                 failures = prefs.getInt("failures", 0),

@@ -94,7 +94,7 @@ private fun describe(result: RunResult, justConfigured: Boolean): String = when 
 }
 
 @Composable
-actual fun AutoBackupSettings() {
+actual fun AutoBackupSettings(allowChanges: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
@@ -142,7 +142,7 @@ actual fun AutoBackupSettings() {
 
     when (val current = status) {
         AutoBackupStatus.Unavailable -> Unit
-        is AutoBackupStatus.NotConfigured -> {
+        is AutoBackupStatus.NotConfigured -> if (allowChanges) {
             Text(
                 tr(
                     "Lunaison peut enregistrer chaque jour une copie chiffrée de vos données dans un dossier de votre choix. Elle est protégée par une phrase secrète que vous définissez : cette phrase reste sur ce téléphone et n'est envoyée nulle part.",
@@ -214,7 +214,7 @@ actual fun AutoBackupSettings() {
             if (working) {
                 Muted(tr("Sauvegarde en cours…", "Backing up…", pl = "Trwa zapisywanie kopii…", uk = "Триває копіювання…", es = "Copiando…", de = "Sicherung läuft …"))
             }
-            LunaButton(
+            if (allowChanges) LunaButton(
                 tr("Sauvegarder maintenant", "Back up now", pl = "Zapisz kopię teraz", uk = "Зберегти копію зараз", es = "Copiar ahora", de = "Jetzt sichern"),
                 onClick = {
                     working = true
@@ -224,7 +224,7 @@ actual fun AutoBackupSettings() {
                 style = LunaButtonStyle.Outlined,
                 enabled = !working,
             )
-            LunaButton(
+            if (allowChanges) LunaButton(
                 tr("Changer de phrase", "Change phrase", pl = "Zmień frazę", uk = "Змінити фразу", es = "Cambiar la frase", de = "Phrase ändern"),
                 onClick = {
                     message = null
@@ -233,7 +233,7 @@ actual fun AutoBackupSettings() {
                 style = LunaButtonStyle.Outlined,
                 enabled = !working,
             )
-            LunaButton(
+            if (allowChanges) LunaButton(
                 tr("Changer de dossier", "Change folder", pl = "Zmień folder", uk = "Змінити теку", es = "Cambiar la carpeta", de = "Ordner ändern"),
                 onClick = {
                     purpose = FolderPurpose.CHANGE
@@ -251,7 +251,7 @@ actual fun AutoBackupSettings() {
                 style = LunaButtonStyle.Quiet,
                 enabled = !working,
             )
-            CloudCopySetting(passphraseSet = true, refresh = refresh)
+            CloudCopySetting(passphraseSet = true, refresh = refresh, allowEnable = allowChanges)
         }
     }
     message?.let { Muted(it) }
@@ -469,10 +469,11 @@ private fun deviceHasScreenLock(context: Context): Boolean = runCatching {
  * verrouillage d'écran ; masquée avant Android 12.
  */
 @Composable
-private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
+private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int, allowEnable: Boolean = true) {
     val context = LocalContext.current
     if (!BackupPolicy.settingAvailable(Build.VERSION.SDK_INT)) return
     var enabled by remember(refresh) { mutableStateOf(isCloudBackupEnabled(context)) }
+    if (!allowEnable && !enabled) return
     val blocker = BackupPolicy.blocker(Build.VERSION.SDK_INT, deviceHasScreenLock(context), passphraseSet)
     if (blocker == CloudCopyBlocker.NO_PASSPHRASE) {
         Muted(
@@ -510,7 +511,7 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
             ),
         )
     }
-    val usable = blocker == null
+    val usable = enabled || (allowEnable && blocker == null)
     val label = tr(
         "Copier dans mon compte Google",
         "Copy to my Google account",
@@ -524,7 +525,7 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(
-                value = enabled && usable,
+                value = enabled,
                 enabled = usable,
                 role = Role.Switch,
                 onValueChange = {
@@ -536,6 +537,6 @@ private fun CloudCopySetting(passphraseSet: Boolean, refresh: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = enabled && usable, onCheckedChange = null, enabled = usable)
+        Switch(checked = enabled, onCheckedChange = null, enabled = usable)
     }
 }

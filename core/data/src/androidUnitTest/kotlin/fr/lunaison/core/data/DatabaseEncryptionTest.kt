@@ -130,7 +130,7 @@ class DatabaseEncryptorTest {
     }
 
     @Test
-    fun `la conversion copie la base telle quelle et Room migre ensuite de 8 a 16`() {
+    fun `la conversion copie la base telle quelle et Room migre ensuite de 8 a 18`() {
         writePlaintext(files.main, rows = 12)
 
         val prepared = assertIs<PreparedDatabase.Encrypted>(encryptor.prepare())
@@ -140,7 +140,7 @@ class DatabaseEncryptorTest {
         assertEquals(8, converted.userVersion)
         // Room trouve alors une base chiffrée en version 8 et enchaîne les migrations jusqu'à la version courante.
         val chain = LunaisonDatabase.MIGRATIONS.filter { it.startVersion >= converted.userVersion }
-        assertEquals((8 until 17).map { it to (it + 1) }, chain.map { it.startVersion to it.endVersion })
+        assertEquals((8 until 18).map { it to (it + 1) }, chain.map { it.startVersion to it.endVersion })
     }
 
     @Test

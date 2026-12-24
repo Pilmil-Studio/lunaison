@@ -37,7 +37,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -122,8 +124,329 @@ fun SettingsScreen(
 
     val exportCsv = rememberFileExporter("text/csv") { actions.exportCsv() }
 
-    Page {
+    val privacyTitle = tr6("Ma confidentialité", "My privacy", "Moja prywatność", "Моя приватність", "Mi privacidad", "Meine Privatsphäre")
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showPrivacy) { showPrivacy = false }
+    // Repliées dans les réglages, ouvertes sur la page de confidentialité.
+    val privacyControls: @Composable (Boolean) -> Unit = { expanded ->
+        CollapsibleSection(
+            title = tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"),
+            summary = if (settings.pinHash != null) {
+                tr6("Code PIN actif", "PIN active", "PIN aktywny", "PIN активний", "PIN activo", "PIN aktiv")
+            } else {
+                tr6("Verrouillage et discrétion", "Lock and privacy", "Blokada i dyskrecja", "Блокування й конфіденційність", "Bloqueo y discreción", "Sperre und Diskretion")
+            },
+            initiallyExpanded = expanded,
+        ) {
+            Muted(
+                tr6(
+                    "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
+                    "So that no one but you sees what Lunaison holds, even with your phone in their hands.",
+                    "Aby nikt poza tobą nie zobaczył, co zawiera Lunaison, nawet mając twój telefon w ręku.",
+                    "Щоб ніхто, крім вас, не бачив, що містить Lunaison, навіть тримаючи ваш телефон.",
+                    "Para que nadie más que tú vea lo que contiene Lunaison, aunque tenga tu teléfono en la mano.",
+                    "Damit niemand außer dir sieht, was Lunaison enthält, selbst mit deinem Telefon in der Hand.",
+                ),
+            )
+            SwitchRow(
+                tr("Verrouiller l'application par code à 4 chiffres", "Lock the app with a 4-digit PIN", pl = "Zablokuj aplikację 4-cyfrowym kodem", uk = "Заблокувати застосунок 4-значним кодом", es = "Bloquear la aplicación con un código de 4 dígitos", de = "App mit 4-stelligem Code sperren"),
+                checked = settings.pinHash != null,
+                onChange = { on ->
+                    if (on) {
+                        showPinSetup = true
+                    } else {
+                        // Sans code principal, ni leurre, ni effacement, ni empreinte n'ont de sens.
+                        actions.updateSettings { it.copy(pinHash = null, decoyPinHash = null, wipePinHash = null, biometricUnlock = false) }
+                    }
+                },
+            )
+            val realPinHash = settings.pinHash
+            if (realPinHash != null) {
+                val biometric = discretion.biometric
+                if (biometric != null && biometric.available) {
+                    SwitchRow(
+                        DiscretionTexts.useBiometric,
+                        checked = settings.biometricUnlock,
+                        onChange = { on ->
+                            if (on) {
+                                // On vérifie une fois que la reconnaissance fonctionne avant de l'activer.
+                                biometric.authenticate(DiscretionTexts.biometricPromptTitle, DiscretionTexts.useCode) {
+                                    actions.updateSettings { it.copy(biometricUnlock = true) }
+                                }
+                            } else {
+                                actions.updateSettings { it.copy(biometricUnlock = false) }
+                            }
+                        },
+                    )
+                    Muted(
+                        tr6(
+                            "Le code reste demandé si la reconnaissance échoue. L'empreinte ouvre toujours vos vraies données : si quelqu'un peut vous forcer à poser le doigt, préférez le code.",
+                            "The code is still asked if recognition fails. Fingerprint always opens your real data: if someone could force your finger, prefer the code.",
+                            "Kod jest nadal wymagany, jeśli rozpoznanie się nie powiedzie. Odcisk palca zawsze otwiera twoje prawdziwe dane: jeśli ktoś mógłby zmusić cię do przyłożenia palca, wybierz kod.",
+                            "Якщо розпізнавання не вдасться, код усе одно запитають. Відбиток завжди відкриває ваші справжні дані: якщо хтось може змусити вас прикласти палець, обирайте код.",
+                            "Se sigue pidiendo el código si el reconocimiento falla. La huella siempre abre tus datos reales: si alguien puede obligarte a poner el dedo, mejor usa el código.",
+                            "Der Code wird weiterhin abgefragt, wenn die Erkennung fehlschlägt. Der Fingerabdruck öffnet immer deine echten Daten: Wenn dich jemand zwingen könnte, den Finger aufzulegen, nutze lieber den Code.",
+                        ),
+                    )
+                }
+            }
+            // Avec le leurre, ces deux réglages restent invisibles : ils n'existent pas pour la personne qui les voit.
+            if (settings.pinHash != null && !actions.isDecoy) {
+                SwitchRow(
+                    tr("Code PIN leurre (ouvre un journal factice)", "Decoy PIN (opens dummy data)", pl = "Zastępczy kod PIN (otwiera fikcyjne dane)", uk = "Фальшивий PIN-код (відкриває фіктивні дані)", es = "PIN señuelo (abre datos ficticios)", de = "Tarn-PIN (öffnet Beispieldaten)"),
+                    checked = settings.decoyPinHash != null,
+                    onChange = { on ->
+                        if (on) showDecoyPinSetup = true
+                        else actions.updateSettings { it.copy(decoyPinHash = null) }
+                    },
+                )
+                SwitchRow(
+                    tr("Code PIN d'effacement rapide", "Quick-wipe PIN", pl = "Kod PIN szybkiego usuwania", uk = "PIN-код швидкого видалення", es = "PIN de borrado rápido", de = "Schnelllösch-PIN"),
+                    checked = settings.wipePinHash != null,
+                    onChange = { on ->
+                        if (on) showWipeExplain = true
+                        else actions.updateSettings { it.copy(wipePinHash = null) }
+                    },
+                )
+            }
+            Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
+            Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
+            SwitchRow(
+                tr6("Notifications et widget discrets", "Discreet notifications and widget", "Dyskretne powiadomienia i widżet", "Непомітні сповіщення та віджет", "Notificaciones y widget discretos", "Unauffällige Benachrichtigungen und Widget"),
+                checked = settings.discreetNotifications,
+                onChange = { on -> actions.updateSettings { it.copy(discreetNotifications = on) } },
+            )
+            Muted(
+                tr6(
+                    "Même téléphone déverrouillé, les rappels n'affichent que « Lunaison » et « Vous avez un rappel », sans bouton d'action, et le widget n'affiche plus le jour du cycle.",
+                    "Even when the phone is unlocked, reminders only show \"Lunaison\" and \"You have a reminder\", with no action button, and the widget no longer shows the cycle day.",
+                    "Nawet na odblokowanym telefonie przypomnienia pokazują tylko „Lunaison” i „Masz przypomnienie”, bez przycisku akcji, a widżet nie pokazuje już dnia cyklu.",
+                    "Навіть на розблокованому телефоні нагадування показують лише «Lunaison» і «У вас є нагадування», без кнопки дії, а віджет більше не показує день циклу.",
+                    "Incluso con el teléfono desbloqueado, los recordatorios solo muestran «Lunaison» y «Tienes un recordatorio», sin botón de acción, y el widget ya no muestra el día del ciclo.",
+                    "Auch bei entsperrtem Telefon zeigen Erinnerungen nur „Lunaison“ und „Du hast eine Erinnerung“, ohne Aktionsknopf, und das Widget zeigt den Zyklustag nicht mehr an.",
+                ),
+            )
+        }
+
+        CollapsibleSection(
+            title = tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"),
+            summary = tr6(
+                "Sauvegarde, export et suppression",
+                "Backup, export and erasure",
+                "Kopia, eksport i usuwanie",
+                "Резервна копія, експорт і видалення",
+                "Copia, exportación y borrado",
+                "Sicherung, Export und Löschen",
+            ),
+            initiallyExpanded = expanded,
+        ) {
+            if (cloudBackupControllable) {
+                val platformContext = rememberPlatformContext()
+                var backupOn by remember { mutableStateOf(isCloudBackupEnabled(platformContext)) }
+                if (cloudBackupOptIn) {
+                    Text(
+                        tr(
+                            fr = "Tout est enregistré sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien. Les options de sauvegarde sont dans le bloc « Sauvegarde » ci-dessous.",
+                            en = "Everything is saved on this phone. Lunaison has no Internet access and sends nothing. The backup options are in the \"Backup\" block below.",
+                            pl = "Wszystko jest zapisane na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Opcje kopii zapasowej są w bloku „Kopia zapasowa” poniżej.",
+                            uk = "Усе зберігається на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає. Параметри резервного копіювання містяться в блоці «Резервне копіювання» нижче.",
+                            es = "Todo se guarda en este teléfono. Lunaison no tiene acceso a Internet y no envía nada. Las opciones de copia están en el bloque «Copia de seguridad» de abajo.",
+                            de = "Alles wird auf diesem Handy gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Die Sicherungsoptionen findest du unten im Block „Sicherung“.",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        tr(
+                        fr = "Tout est enregistré sur cet iPhone. Lunaison n'a pas accès à Internet et n'envoie rien. Si la sauvegarde iCloud de votre iPhone est activée, vos données en font partie, sous le contrôle de votre compte Apple. Vous pouvez les en exclure ci-dessous.",
+                        en = "Everything is saved on this iPhone. Lunaison has no Internet access and sends nothing. If your iPhone's iCloud backup is on, your data is part of it, under the control of your Apple account. You can exclude it below.",
+                        pl = "Wszystko jest zapisane na tym iPhonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Jeśli kopia zapasowa iCloud na Twoim iPhonie jest włączona, Twoje dane są w niej zawarte, pod kontrolą Twojego konta Apple. Możesz je z niej wyłączyć poniżej.",
+                        uk = "Усе зберігається на цьому iPhone. Lunaison не має доступу до інтернету й нічого не надсилає. Якщо резервне копіювання iCloud на вашому iPhone увімкнено, ваші дані входять до нього під контролем вашого облікового запису Apple. Нижче можна виключити їх із копії.",
+                        es = "Todo se guarda en este iPhone. Lunaison no tiene acceso a Internet y no envía nada. Si la copia de seguridad de iCloud de tu iPhone está activada, tus datos forman parte de ella, bajo el control de tu cuenta de Apple. Puedes excluirlos abajo.",
+                        de = "Alles wird auf diesem iPhone gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Ist die iCloud-Sicherung deines iPhones aktiviert, sind deine Daten darin enthalten, unter der Kontrolle deines Apple-Kontos. Unten kannst du sie ausschließen.",
+                    ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    SwitchRow(
+                        tr("Inclure dans la sauvegarde iCloud", "Include in iCloud backup", pl = "Uwzględnij w kopii zapasowej iCloud", uk = "Включити в резервну копію iCloud", es = "Incluir en la copia de seguridad de iCloud", de = "In die iCloud-Sicherung aufnehmen"),
+                        checked = backupOn,
+                        onChange = { backupOn = it; setCloudBackupEnabled(platformContext, it) },
+                    )
+                }
+            } else {
+                Text(
+                    tr6(
+                        "Vos données restent sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien.",
+                        "Your data stays on this phone. Lunaison has no Internet access and sends nothing.",
+                        "Twoje dane zostają na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła.",
+                        "Ваші дані залишаються на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає.",
+                        "Tus datos se quedan en este teléfono. Lunaison no tiene acceso a Internet y no envía nada.",
+                        "Deine Daten bleiben auf diesem Telefon. Lunaison hat keinen Internetzugriff und sendet nichts.",
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DataSubtitle(tr6("Sauvegarde", "Backup", "Kopia zapasowa", "Резервне копіювання", "Copia de seguridad", "Sicherung"))
+                val fullBackupAllowed = key(actions, state.profiles, state.profileLocked) {
+                    produceState<Boolean?>(initialValue = null) {
+                        value = !state.profileLocked && actions.fullBackupAllowed()
+                    }.value
+                }
+                if (encryptedBackupAvailable) {
+                    Muted(
+                        tr6(
+                            "Si vous perdez ou changez de téléphone, une sauvegarde permet de tout retrouver. C'est un fichier protégé par un mot de passe que vous choisissez : rangez-le ailleurs que sur ce téléphone (ordinateur, clé USB, messagerie).",
+                            "If you lose or change your phone, a backup lets you get everything back. It is a file protected by a password you choose: keep it somewhere other than this phone (computer, USB stick, email).",
+                            "Jeśli zgubisz lub zmienisz telefon, kopia zapasowa pozwoli odzyskać wszystko. To plik chroniony wybranym przez ciebie hasłem: przechowuj go poza tym telefonem (komputer, pendrive, poczta).",
+                            "Якщо ви загубите або зміните телефон, резервна копія дозволить усе відновити. Це файл, захищений обраним вами паролем: зберігайте його не на цьому телефоні (комп'ютер, флешка, пошта).",
+                            "Si pierdes o cambias de teléfono, una copia te permite recuperarlo todo. Es un archivo protegido con una contraseña que tú eliges: guárdalo fuera de este teléfono (ordenador, memoria USB, correo).",
+                            "Wenn du dein Telefon verlierst oder wechselst, bringt eine Sicherung alles zurück. Es ist eine Datei, geschützt durch ein Passwort deiner Wahl: Bewahre sie außerhalb dieses Telefons auf (Computer, USB-Stick, E-Mail).",
+                        ),
+                    )
+                    if (!actions.isDecoy) {
+                        val name = state.activeProfile?.name.orEmpty()
+                        Muted(tr6(
+                            "Une copie individuelle contient uniquement le profil actif. Utilisez les boutons de profil pour la restaurer. La copie complète inclut tous les profils.",
+                            "An individual copy contains only the active profile. Restore it using the profile buttons. A full backup includes all profiles.",
+                            "Kopia indywidualna obejmuje tylko aktywny profil. Przywróć ją przyciskami profilu. Pełna kopia obejmuje wszystkie profile.",
+                            "Окрема копія містить лише активний профіль. Відновіть її кнопками профілю. Повна копія містить усі профілі.",
+                            "La copia individual solo incluye el perfil activo. Restáurala con los botones de perfil. La copia completa incluye todos los perfiles.",
+                            "Die Einzelkopie enthält nur das aktive Profil. Nutze zum Wiederherstellen die Profiltasten. Die vollständige Sicherung enthält alle Profile.",
+                        ))
+                        EncryptedBackupButton(
+                            label = tr6("Sauvegarder ce profil", "Back up this profile", "Kopia tego profilu", "Зберегти профіль", "Guardar este perfil", "Dieses Profil sichern"),
+                            fileName = "lunaison-profil.pilmil",
+                            onProducePayload = { actions.exportIndividual() },
+                            onResult = { importResultMessage = it },
+                        )
+                        if (state.profiles.size < Profile.MAX_PROFILES) {
+                            RestoreBackupButton(
+                                label = tr6("Restaurer dans un nouveau profil", "Restore as a new profile", "Przywróć jako nowy profil", "Відновити як новий профіль", "Restaurar en un perfil nuevo", "Als neues Profil wiederherstellen"),
+                                onRestore = { actions.restoreIndividual(it, true) },
+                                onResult = { importResultMessage = it },
+                                replacesData = false,
+                            )
+                        }
+                        RestoreBackupButton(
+                            label = tr6("Remplacer ce profil ($name)", "Replace this profile ($name)", "Zastąp profil ($name)", "Замінити профіль ($name)", "Reemplazar perfil ($name)", "Profil ersetzen ($name)"),
+                            onRestore = { actions.restoreIndividual(it, false) },
+                            onResult = { importResultMessage = it },
+                        )
+                    }
+                    if (fullBackupAllowed == true) {
+                        EncryptedBackupButton(
+                            label = tr6("Sauvegarde complète", "Full backup", "Pełna kopia", "Повна копія", "Copia completa", "Vollständige Sicherung"),
+                            fileName = "lunaison.pilmil",
+                            onProducePayload = { actions.exportBackup() },
+                            onResult = { importResultMessage = it },
+                        )
+                        if (!actions.isDecoy) {
+                            RestoreBackupButton(
+                                label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                                onRestore = { actions.restoreBackup(it) },
+                                onResult = { importResultMessage = it },
+                            )
+                        }
+                    } else if (fullBackupAllowed == false) {
+                        Muted(tr6(
+                            "Un profil a son propre code. Utilisez les copies individuelles. Pour gérer les sauvegardes complètes, retirez les codes de profil.",
+                            "A profile has its own PIN. Use individual backups. To manage full backups, remove profile PINs.",
+                            "Profil ma własny PIN. Użyj kopii indywidualnych. Aby zarządzać pełnymi kopiami, usuń kody profili.",
+                            "Профіль має власний ПІН. Використовуйте окремі копії. Для керування повними копіями видаліть ПІНи профілів.",
+                            "Un perfil tiene PIN propio. Usa copias individuales. Para gestionar las copias completas, quita los PIN de perfil.",
+                            "Ein Profil hat eine eigene PIN. Nutze Einzelsicherungen. Entferne die Profil-PINs, um vollständige Sicherungen zu verwalten.",
+                        ))
+                    }
+                }
+                // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
+                if (autoBackupAvailable && !actions.isDecoy) {
+                    AutoBackupSettings(fullBackupAllowed == true)
+                }
+            }
+            if (importAvailable) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DataSubtitle(tr6("Venir d'une autre appli", "Coming from another app", "Przejście z innej aplikacji", "Перехід з іншого застосунку", "Venir de otra aplicación", "Von einer anderen App wechseln"))
+                Muted(
+                    tr6(
+                        "Reprenez votre historique de règles pour que les prévisions soient justes dès le début.",
+                        "Bring your period history over so predictions are accurate from the start.",
+                        "Przenieś historię miesiączek, aby prognozy były trafne od początku.",
+                        "Перенесіть історію менструацій, щоб прогнози були точними від початку.",
+                        "Trae tu historial de reglas para que las previsiones sean precisas desde el principio.",
+                        "Übernimm deinen Periodenverlauf, damit die Vorhersagen von Anfang an stimmen.",
+                    ),
+                )
+                LunaButton(
+                    tr6("Importer mon historique", "Import my history", "Importuj moją historię", "Імпортувати мою історію", "Importar mi historial", "Meinen Verlauf importieren"),
+                    onClick = { showImportSourceDialog = true },
+                    style = LunaButtonStyle.Outlined,
+                )
+            }
+            importResultMessage?.let { msg ->
+                Muted(msg)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LunaButton(
+                tr6("Exporter un tableau (CSV)", "Export a spreadsheet (CSV)", "Eksportuj arkusz (CSV)", "Експортувати таблицю (CSV)", "Exportar una tabla (CSV)", "Tabelle exportieren (CSV)"),
+                onClick = { exportCsv(csvFileName(state.exportProfileName)) },
+                style = LunaButtonStyle.Outlined,
+            )
+            Muted(
+                tr6(
+                    "Toutes vos journées dans un tableau, à ouvrir avec un tableur. Ce fichier n'est pas protégé par un mot de passe : ne le partagez qu'en connaissance de cause.",
+                    "All your days in a table, to open with a spreadsheet. This file has no password: only share it knowingly.",
+                    "Wszystkie dni w tabeli do otwarcia w arkuszu kalkulacyjnym. Ten plik nie ma hasła: udostępniaj go świadomie.",
+                    "Усі ваші дні в таблиці, яку можна відкрити в табличному редакторі. Цей файл не має пароля: діліться ним свідомо.",
+                    "Todos tus días en una tabla, para abrir con una hoja de cálculo. Este archivo no tiene contraseña: compártelo solo sabiendo lo que haces.",
+                    "Alle deine Tage in einer Tabelle, zum Öffnen mit einer Tabellenkalkulation. Diese Datei hat kein Passwort: Teile sie nur bewusst.",
+                ),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LunaButton(tr("Tout effacer", "Erase everything", pl = "Usuń wszystko", uk = "Стерти все", es = "Borrar todo", de = "Alles löschen"), onClick = { confirmErase = true }, style = LunaButtonStyle.Quiet)
+            Muted(
+                tr6(
+                    "Supprime définitivement tout ce que Lunaison a enregistré sur ce téléphone.",
+                    "Permanently deletes everything Lunaison has saved on this phone.",
+                    "Trwale usuwa wszystko, co Lunaison zapisała na tym telefonie.",
+                    "Остаточно видаляє все, що Lunaison зберегла на цьому телефоні.",
+                    "Borra para siempre todo lo que Lunaison ha guardado en este teléfono.",
+                    "Löscht endgültig alles, was Lunaison auf diesem Telefon gespeichert hat.",
+                ),
+            )
+        }
+
+        ProfilesSection(state, actions)
+    }
+
+    if (showPrivacy) Page {
+        PageTitle(privacyTitle, onBack = { showPrivacy = false })
+        LunaCard {
+            Text(tr6(
+                "Votre journal reste sur cet appareil. Les copies exportées peuvent être lues en dehors de Lunaison. Le code de l’application est commun aux profils.",
+                "Your journal stays on this device. Exported copies can be read outside Lunaison. All profiles share the app PIN.",
+                "Dziennik pozostaje na urządzeniu. Kopie można odczytać poza Lunaison. Kod PIN jest wspólny dla wszystkich profili.",
+                "Щоденник залишається на пристрої. Експортовані копії можна читати поза Lunaison. Профілі мають спільний PIN.",
+                "Tu diario se queda en el dispositivo. Las copias exportadas se pueden leer fuera de Lunaison. Los perfiles comparten el PIN.",
+                "Dein Tagebuch bleibt auf diesem Gerät. Exporte sind außerhalb von Lunaison lesbar. Alle Profile teilen sich die App-PIN.",
+            ))
+            if (settings.isAdult) settings.partnerSharedOn?.let { date ->
+                Text(tr6(
+                    "Dernier code partenaire affiché ou envoyé", "Last partner code shown or sent",
+                    "Ostatni kod pokazany lub wysłany", "Останній показаний або надісланий код",
+                    "Último código mostrado o enviado", "Zuletzt angezeigter oder gesendeter Code",
+                ) + " · " + Format.dayMonthYear(date))
+            }
+            TextButton(onClick = { openLink(context, Links.PRIVACY) }) {
+                Text(tr6("Politique de confidentialité", "Privacy policy", "Polityka prywatności", "Політика конфіденційності", "Política de privacidad", "Datenschutz"))
+            }
+        }
+        privacyControls(true)
+    } else Page {
         PageTitle(tr("Réglages", "Settings", pl = "Ustawienia", uk = "Налаштування", es = "Ajustes", de = "Einstellungen"))
+
+        LunaButton(privacyTitle, onClick = { showPrivacy = true }, style = LunaButtonStyle.Outlined)
 
         // Proposée aussi dans le leurre : son absence trahirait la session. La démonstration ne lit que des données
         // fictives en mémoire, distinctes de celles du leurre, et n'a accès à aucun dépôt.
@@ -401,247 +724,7 @@ fun SettingsScreen(
             }
         }
 
-        CollapsibleSection(
-            title = tr6("Discrétion", "Privacy", "Dyskrecja", "Конфіденційність", "Discreción", "Diskretion"),
-            summary = if (settings.pinHash != null) {
-                tr6("Code PIN actif", "PIN active", "PIN aktywny", "PIN активний", "PIN activo", "PIN aktiv")
-            } else {
-                tr6("Verrouillage et discrétion", "Lock and privacy", "Blokada i dyskrecja", "Блокування й конфіденційність", "Bloqueo y discreción", "Sperre und Diskretion")
-            },
-        ) {
-            Muted(
-                tr6(
-                    "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
-                    "So that no one but you sees what Lunaison holds, even with your phone in their hands.",
-                    "Aby nikt poza tobą nie zobaczył, co zawiera Lunaison, nawet mając twój telefon w ręku.",
-                    "Щоб ніхто, крім вас, не бачив, що містить Lunaison, навіть тримаючи ваш телефон.",
-                    "Para que nadie más que tú vea lo que contiene Lunaison, aunque tenga tu teléfono en la mano.",
-                    "Damit niemand außer dir sieht, was Lunaison enthält, selbst mit deinem Telefon in der Hand.",
-                ),
-            )
-            SwitchRow(
-                tr("Verrouiller l'application par code à 4 chiffres", "Lock the app with a 4-digit PIN", pl = "Zablokuj aplikację 4-cyfrowym kodem", uk = "Заблокувати застосунок 4-значним кодом", es = "Bloquear la aplicación con un código de 4 dígitos", de = "App mit 4-stelligem Code sperren"),
-                checked = settings.pinHash != null,
-                onChange = { on ->
-                    if (on) {
-                        showPinSetup = true
-                    } else {
-                        // Sans code principal, ni leurre, ni effacement, ni empreinte n'ont de sens.
-                        actions.updateSettings { it.copy(pinHash = null, decoyPinHash = null, wipePinHash = null, biometricUnlock = false) }
-                    }
-                },
-            )
-            val realPinHash = settings.pinHash
-            if (realPinHash != null) {
-                val biometric = discretion.biometric
-                if (biometric != null && biometric.available) {
-                    SwitchRow(
-                        DiscretionTexts.useBiometric,
-                        checked = settings.biometricUnlock,
-                        onChange = { on ->
-                            if (on) {
-                                // On vérifie une fois que la reconnaissance fonctionne avant de l'activer.
-                                biometric.authenticate(DiscretionTexts.biometricPromptTitle, DiscretionTexts.useCode) {
-                                    actions.updateSettings { it.copy(biometricUnlock = true) }
-                                }
-                            } else {
-                                actions.updateSettings { it.copy(biometricUnlock = false) }
-                            }
-                        },
-                    )
-                    Muted(
-                        tr6(
-                            "Le code reste demandé si la reconnaissance échoue. L'empreinte ouvre toujours vos vraies données : si quelqu'un peut vous forcer à poser le doigt, préférez le code.",
-                            "The code is still asked if recognition fails. Fingerprint always opens your real data: if someone could force your finger, prefer the code.",
-                            "Kod jest nadal wymagany, jeśli rozpoznanie się nie powiedzie. Odcisk palca zawsze otwiera twoje prawdziwe dane: jeśli ktoś mógłby zmusić cię do przyłożenia palca, wybierz kod.",
-                            "Якщо розпізнавання не вдасться, код усе одно запитають. Відбиток завжди відкриває ваші справжні дані: якщо хтось може змусити вас прикласти палець, обирайте код.",
-                            "Se sigue pidiendo el código si el reconocimiento falla. La huella siempre abre tus datos reales: si alguien puede obligarte a poner el dedo, mejor usa el código.",
-                            "Der Code wird weiterhin abgefragt, wenn die Erkennung fehlschlägt. Der Fingerabdruck öffnet immer deine echten Daten: Wenn dich jemand zwingen könnte, den Finger aufzulegen, nutze lieber den Code.",
-                        ),
-                    )
-                }
-            }
-            // Avec le leurre, ces deux réglages restent invisibles : ils n'existent pas pour la personne qui les voit.
-            if (settings.pinHash != null && !actions.isDecoy) {
-                SwitchRow(
-                    tr("Code PIN leurre (ouvre un journal factice)", "Decoy PIN (opens dummy data)", pl = "Zastępczy kod PIN (otwiera fikcyjne dane)", uk = "Фальшивий PIN-код (відкриває фіктивні дані)", es = "PIN señuelo (abre datos ficticios)", de = "Tarn-PIN (öffnet Beispieldaten)"),
-                    checked = settings.decoyPinHash != null,
-                    onChange = { on ->
-                        if (on) showDecoyPinSetup = true
-                        else actions.updateSettings { it.copy(decoyPinHash = null) }
-                    },
-                )
-                SwitchRow(
-                    tr("Code PIN d'effacement rapide", "Quick-wipe PIN", pl = "Kod PIN szybkiego usuwania", uk = "PIN-код швидкого видалення", es = "PIN de borrado rápido", de = "Schnelllösch-PIN"),
-                    checked = settings.wipePinHash != null,
-                    onChange = { on ->
-                        if (on) showWipeExplain = true
-                        else actions.updateSettings { it.copy(wipePinHash = null) }
-                    },
-                )
-            }
-            Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
-            Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
-            SwitchRow(
-                tr6("Notifications et widget discrets", "Discreet notifications and widget", "Dyskretne powiadomienia i widżet", "Непомітні сповіщення та віджет", "Notificaciones y widget discretos", "Unauffällige Benachrichtigungen und Widget"),
-                checked = settings.discreetNotifications,
-                onChange = { on -> actions.updateSettings { it.copy(discreetNotifications = on) } },
-            )
-            Muted(
-                tr6(
-                    "Même téléphone déverrouillé, les rappels n'affichent que « Lunaison » et « Vous avez un rappel », sans bouton d'action, et le widget n'affiche plus le jour du cycle.",
-                    "Even when the phone is unlocked, reminders only show \"Lunaison\" and \"You have a reminder\", with no action button, and the widget no longer shows the cycle day.",
-                    "Nawet na odblokowanym telefonie przypomnienia pokazują tylko „Lunaison” i „Masz przypomnienie”, bez przycisku akcji, a widżet nie pokazuje już dnia cyklu.",
-                    "Навіть на розблокованому телефоні нагадування показують лише «Lunaison» і «У вас є нагадування», без кнопки дії, а віджет більше не показує день циклу.",
-                    "Incluso con el teléfono desbloqueado, los recordatorios solo muestran «Lunaison» y «Tienes un recordatorio», sin botón de acción, y el widget ya no muestra el día del ciclo.",
-                    "Auch bei entsperrtem Telefon zeigen Erinnerungen nur „Lunaison“ und „Du hast eine Erinnerung“, ohne Aktionsknopf, und das Widget zeigt den Zyklustag nicht mehr an.",
-                ),
-            )
-        }
-
-        CollapsibleSection(
-            title = tr("Mes données", "My data", pl = "Moje dane", uk = "Мої дані", es = "Mis datos", de = "Meine Daten"),
-            summary = tr6(
-                "Sauvegarde, export et suppression",
-                "Backup, export and erasure",
-                "Kopia, eksport i usuwanie",
-                "Резервна копія, експорт і видалення",
-                "Copia, exportación y borrado",
-                "Sicherung, Export und Löschen",
-            ),
-        ) {
-            if (cloudBackupControllable) {
-                val platformContext = rememberPlatformContext()
-                var backupOn by remember { mutableStateOf(isCloudBackupEnabled(platformContext)) }
-                if (cloudBackupOptIn) {
-                    Text(
-                        tr(
-                            fr = "Tout est enregistré sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien. Les options de sauvegarde sont dans le bloc « Sauvegarde » ci-dessous.",
-                            en = "Everything is saved on this phone. Lunaison has no Internet access and sends nothing. The backup options are in the \"Backup\" block below.",
-                            pl = "Wszystko jest zapisane na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Opcje kopii zapasowej są w bloku „Kopia zapasowa” poniżej.",
-                            uk = "Усе зберігається на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає. Параметри резервного копіювання містяться в блоці «Резервне копіювання» нижче.",
-                            es = "Todo se guarda en este teléfono. Lunaison no tiene acceso a Internet y no envía nada. Las opciones de copia están en el bloque «Copia de seguridad» de abajo.",
-                            de = "Alles wird auf diesem Handy gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Die Sicherungsoptionen findest du unten im Block „Sicherung“.",
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    Text(
-                        tr(
-                        fr = "Tout est enregistré sur cet iPhone. Lunaison n'a pas accès à Internet et n'envoie rien. Si la sauvegarde iCloud de votre iPhone est activée, vos données en font partie, sous le contrôle de votre compte Apple. Vous pouvez les en exclure ci-dessous.",
-                        en = "Everything is saved on this iPhone. Lunaison has no Internet access and sends nothing. If your iPhone's iCloud backup is on, your data is part of it, under the control of your Apple account. You can exclude it below.",
-                        pl = "Wszystko jest zapisane na tym iPhonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła. Jeśli kopia zapasowa iCloud na Twoim iPhonie jest włączona, Twoje dane są w niej zawarte, pod kontrolą Twojego konta Apple. Możesz je z niej wyłączyć poniżej.",
-                        uk = "Усе зберігається на цьому iPhone. Lunaison не має доступу до інтернету й нічого не надсилає. Якщо резервне копіювання iCloud на вашому iPhone увімкнено, ваші дані входять до нього під контролем вашого облікового запису Apple. Нижче можна виключити їх із копії.",
-                        es = "Todo se guarda en este iPhone. Lunaison no tiene acceso a Internet y no envía nada. Si la copia de seguridad de iCloud de tu iPhone está activada, tus datos forman parte de ella, bajo el control de tu cuenta de Apple. Puedes excluirlos abajo.",
-                        de = "Alles wird auf diesem iPhone gespeichert. Lunaison hat keinen Internetzugriff und sendet nichts. Ist die iCloud-Sicherung deines iPhones aktiviert, sind deine Daten darin enthalten, unter der Kontrolle deines Apple-Kontos. Unten kannst du sie ausschließen.",
-                    ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    SwitchRow(
-                        tr("Inclure dans la sauvegarde iCloud", "Include in iCloud backup", pl = "Uwzględnij w kopii zapasowej iCloud", uk = "Включити в резервну копію iCloud", es = "Incluir en la copia de seguridad de iCloud", de = "In die iCloud-Sicherung aufnehmen"),
-                        checked = backupOn,
-                        onChange = { backupOn = it; setCloudBackupEnabled(platformContext, it) },
-                    )
-                }
-            } else {
-                Text(
-                    tr6(
-                        "Vos données restent sur ce téléphone. Lunaison n'a pas accès à Internet et n'envoie rien.",
-                        "Your data stays on this phone. Lunaison has no Internet access and sends nothing.",
-                        "Twoje dane zostają na tym telefonie. Lunaison nie ma dostępu do internetu i niczego nie wysyła.",
-                        "Ваші дані залишаються на цьому телефоні. Lunaison не має доступу до інтернету й нічого не надсилає.",
-                        "Tus datos se quedan en este teléfono. Lunaison no tiene acceso a Internet y no envía nada.",
-                        "Deine Daten bleiben auf diesem Telefon. Lunaison hat keinen Internetzugriff und sendet nichts.",
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (encryptedBackupAvailable || (autoBackupAvailable && !actions.isDecoy)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DataSubtitle(tr6("Sauvegarde", "Backup", "Kopia zapasowa", "Резервне копіювання", "Copia de seguridad", "Sicherung"))
-                if (encryptedBackupAvailable) {
-                    Muted(
-                        tr6(
-                            "Si vous perdez ou changez de téléphone, une sauvegarde permet de tout retrouver. C'est un fichier protégé par un mot de passe que vous choisissez : rangez-le ailleurs que sur ce téléphone (ordinateur, clé USB, messagerie).",
-                            "If you lose or change your phone, a backup lets you get everything back. It is a file protected by a password you choose: keep it somewhere other than this phone (computer, USB stick, email).",
-                            "Jeśli zgubisz lub zmienisz telefon, kopia zapasowa pozwoli odzyskać wszystko. To plik chroniony wybranym przez ciebie hasłem: przechowuj go poza tym telefonem (komputer, pendrive, poczta).",
-                            "Якщо ви загубите або зміните телефон, резервна копія дозволить усе відновити. Це файл, захищений обраним вами паролем: зберігайте його не на цьому телефоні (комп'ютер, флешка, пошта).",
-                            "Si pierdes o cambias de teléfono, una copia te permite recuperarlo todo. Es un archivo protegido con una contraseña que tú eliges: guárdalo fuera de este teléfono (ordenador, memoria USB, correo).",
-                            "Wenn du dein Telefon verlierst oder wechselst, bringt eine Sicherung alles zurück. Es ist eine Datei, geschützt durch ein Passwort deiner Wahl: Bewahre sie außerhalb dieses Telefons auf (Computer, USB-Stick, E-Mail).",
-                        ),
-                    )
-                    EncryptedBackupButton(
-                        label = tr6("Sauvegarder mes données", "Back up my data", "Zapisz kopię moich danych", "Зберегти мої дані", "Guardar mis datos", "Meine Daten sichern"),
-                        fileName = "lunaison.pilmil",
-                        onProducePayload = { actions.exportBackup() },
-                        onResult = { importResultMessage = it },
-                    )
-                    if (!actions.isDecoy) {
-                        RestoreBackupButton(
-                            label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
-                            onRestore = { actions.restoreBackup(it) },
-                            onResult = { importResultMessage = it },
-                        )
-                    }
-                }
-                // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
-                if (autoBackupAvailable && !actions.isDecoy) {
-                    AutoBackupSettings()
-                }
-            }
-            if (importAvailable) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DataSubtitle(tr6("Venir d'une autre appli", "Coming from another app", "Przejście z innej aplikacji", "Перехід з іншого застосунку", "Venir de otra aplicación", "Von einer anderen App wechseln"))
-                Muted(
-                    tr6(
-                        "Reprenez votre historique de règles pour que les prévisions soient justes dès le début.",
-                        "Bring your period history over so predictions are accurate from the start.",
-                        "Przenieś historię miesiączek, aby prognozy były trafne od początku.",
-                        "Перенесіть історію менструацій, щоб прогнози були точними від початку.",
-                        "Trae tu historial de reglas para que las previsiones sean precisas desde el principio.",
-                        "Übernimm deinen Periodenverlauf, damit die Vorhersagen von Anfang an stimmen.",
-                    ),
-                )
-                LunaButton(
-                    tr6("Importer mon historique", "Import my history", "Importuj moją historię", "Імпортувати мою історію", "Importar mi historial", "Meinen Verlauf importieren"),
-                    onClick = { showImportSourceDialog = true },
-                    style = LunaButtonStyle.Outlined,
-                )
-            }
-            importResultMessage?.let { msg ->
-                Muted(msg)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LunaButton(
-                tr6("Exporter un tableau (CSV)", "Export a spreadsheet (CSV)", "Eksportuj arkusz (CSV)", "Експортувати таблицю (CSV)", "Exportar una tabla (CSV)", "Tabelle exportieren (CSV)"),
-                onClick = { exportCsv(csvFileName(state.exportProfileName)) },
-                style = LunaButtonStyle.Outlined,
-            )
-            Muted(
-                tr6(
-                    "Toutes vos journées dans un tableau, à ouvrir avec un tableur. Ce fichier n'est pas protégé par un mot de passe : ne le partagez qu'en connaissance de cause.",
-                    "All your days in a table, to open with a spreadsheet. This file has no password: only share it knowingly.",
-                    "Wszystkie dni w tabeli do otwarcia w arkuszu kalkulacyjnym. Ten plik nie ma hasła: udostępniaj go świadomie.",
-                    "Усі ваші дні в таблиці, яку можна відкрити в табличному редакторі. Цей файл не має пароля: діліться ним свідомо.",
-                    "Todos tus días en una tabla, para abrir con una hoja de cálculo. Este archivo no tiene contraseña: compártelo solo sabiendo lo que haces.",
-                    "Alle deine Tage in einer Tabelle, zum Öffnen mit einer Tabellenkalkulation. Diese Datei hat kein Passwort: Teile sie nur bewusst.",
-                ),
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LunaButton(tr("Tout effacer", "Erase everything", pl = "Usuń wszystko", uk = "Стерти все", es = "Borrar todo", de = "Alles löschen"), onClick = { confirmErase = true }, style = LunaButtonStyle.Quiet)
-            Muted(
-                tr6(
-                    "Supprime définitivement tout ce que Lunaison a enregistré sur ce téléphone.",
-                    "Permanently deletes everything Lunaison has saved on this phone.",
-                    "Trwale usuwa wszystko, co Lunaison zapisała na tym telefonie.",
-                    "Остаточно видаляє все, що Lunaison зберегла на цьому телефоні.",
-                    "Borra para siempre todo lo que Lunaison ha guardado en este teléfono.",
-                    "Löscht endgültig alles, was Lunaison auf diesem Telefon gespeichert hat.",
-                ),
-            )
-        }
-
-        ProfilesSection(state, actions)
+        privacyControls(false)
 
         CollapsibleSection(
             title = tr6("Apparence et langue", "Appearance and language", "Wygląd i język", "Вигляд і мова", "Apariencia e idioma", "Erscheinungsbild und Sprache"),
