@@ -34,29 +34,29 @@ class ContextCardTest {
     )
 
     @Test
-    fun `l'alerte de santé passe avant tout`() {
+    fun `l alerte de sante passe avant tout`() {
         assertEquals(ContextCard.Alert(AlertKind.SEVERE_PAIN), everything())
     }
 
     @Test
-    fun `plusieurs alertes, la première seule, la suivante après masquage`() {
+    fun `plusieurs alertes la premiere seule la suivante apres masquage`() {
         val two = listOf(AlertKind.HEAVY_FLOW, AlertKind.LONG_PERIOD)
         assertEquals(ContextCard.Alert(AlertKind.HEAVY_FLOW), everything(alerts = two))
         assertEquals(ContextCard.Alert(AlertKind.LONG_PERIOD), everything(alerts = two.drop(1)))
     }
 
     @Test
-    fun `journée difficile après les alertes`() {
+    fun `journee difficile apres les alertes`() {
         assertEquals(ContextCard.DifficultDay, everything(alerts = emptyList()))
     }
 
     @Test
-    fun `grossesse possible après la journée difficile`() {
+    fun `grossesse possible apres la journee difficile`() {
         assertEquals(ContextCard.PossiblePregnancy, everything(alerts = emptyList(), difficultDay = false))
     }
 
     @Test
-    fun `retour post-partum après la grossesse possible`() {
+    fun `retour post-partum apres la grossesse possible`() {
         assertEquals(
             ContextCard.PostpartumReturn(bleeding),
             everything(alerts = emptyList(), difficultDay = false, possiblePregnancy = false),
@@ -64,7 +64,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `sauvegarde en échec avant le bilan du cycle`() {
+    fun `sauvegarde en echec avant le bilan du cycle`() {
         assertEquals(
             ContextCard.BackupFailure(BackupProblem.WRITE_FAILED),
             everything(alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null),
@@ -80,7 +80,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `rappel de sauvegarde avant la fiche à découvrir`() {
+    fun `rappel de sauvegarde avant la fiche a decouvrir`() {
         assertEquals(
             ContextCard.BackupReminder,
             everything(alerts = emptyList(), difficultDay = false, possiblePregnancy = false, postpartumReturn = null, backupProblem = null, recap = null),
@@ -88,7 +88,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `la fiche à découvrir vient en dernier`() {
+    fun `la fiche a decouvrir vient en dernier`() {
         assertEquals(
             ContextCard.DiscoverGuide,
             everything(
@@ -99,7 +99,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `tout masqué, aucune carte`() {
+    fun `tout masque aucune carte`() {
         assertNull(pickContextCard())
         assertNull(
             everything(
@@ -110,7 +110,7 @@ class ContextCardTest {
     }
 
     @Test
-    fun `une carte masquée laisse la place à la suivante`() {
+    fun `une carte masquee laisse la place a la suivante`() {
         // Bilan lu (recap = null) et rappel reporté (backupReminder = false) : la fiche à découvrir prend la place.
         assertEquals(
             ContextCard.DiscoverGuide,

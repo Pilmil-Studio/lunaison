@@ -30,12 +30,12 @@ class LogSectionsTest {
     // Valeurs par défaut
 
     @Test
-    fun `par defaut un adulte sans suivi voit l'essentiel et les glaires, sans contraception, temperature ni poids`() {
+    fun `par defaut un adulte sans suivi voit l essentiel et les glaires sans contraception temperature ni poids`() {
         assertEquals(always + LogSection.INTIMACY + LogSection.MUCUS, defaultLogSections(adult, emptyList(), today))
     }
 
     @Test
-    fun `le suivi des signes d'ovulation affiche glaires et temperature`() {
+    fun `le suivi des signes d ovulation affiche glaires et temperature`() {
         val s = adult.copy(trackOvulationSigns = true)
         assertEquals(always + LogSection.INTIMACY + LogSection.MUCUS + LogSection.TEMPERATURE, defaultLogSections(s, emptyList(), today))
     }
@@ -54,7 +54,7 @@ class LogSectionsTest {
     }
 
     @Test
-    fun `la contraception est visible selon la situation, le rappel ou une contraception notee`() {
+    fun `la contraception est visible selon la situation le rappel ou une contraception notee`() {
         assertFalse(LogSection.PILL in defaultLogSections(adult, emptyList(), today))
         for (situation in Situation.entries) {
             val visible = LogSection.PILL in defaultLogSections(adult.withSituation(situation), emptyList(), today)
@@ -135,7 +135,7 @@ class LogSectionsTest {
     }
 
     @Test
-    fun `il n'y a jamais de doublon dans les sections montrees`() {
+    fun `il n y a jamais de doublon dans les sections montrees`() {
         val shown = visibleLogSections(adult, emptyList(), today, forced = LogSection.entries.toSet())
         assertEquals(LogSection.entries.size, shown.size)
         assertEquals(LogSection.entries.toSet(), shown.toSet())
@@ -144,7 +144,7 @@ class LogSectionsTest {
     // Ordre d'usage
 
     @Test
-    fun `sans rien de note l'ordre actuel est conserve`() {
+    fun `sans rien de note l ordre actuel est conserve`() {
         assertEquals(LogSection.entries, logSectionsByUsage(emptyList(), today))
         assertEquals(
             listOf(LogSection.SYMPTOMS, LogSection.MOOD, LogSection.MUCUS, LogSection.INTIMACY, LogSection.MEDICATIONS, LogSection.CONTEXT, LogSection.NOTE),
@@ -168,7 +168,7 @@ class LogSectionsTest {
     }
 
     @Test
-    fun `a egalite l'ordre actuel departage`() {
+    fun `a egalite l ordre actuel departage`() {
         val logs = listOf(log(1) { copy(note = "a", weight = 60f, moods = setOf(fr.lunaison.core.model.Mood.CALM)) })
         // Une journée chacune : humeur, poids et note gardent leur ordre relatif d'origine.
         assertEquals(listOf(LogSection.MOOD, LogSection.WEIGHT, LogSection.NOTE), logSectionsByUsage(logs, today).take(3))
@@ -196,7 +196,7 @@ class LogSectionsTest {
     }
 
     @Test
-    fun `l'ordre d'usage s'applique aux sections visibles et laisse regles et douleur hors du calcul`() {
+    fun `l ordre d usage s applique aux sections visibles et laisse regles et douleur hors du calcul`() {
         val logs = (1..5).map { log(it) { copy(note = "n", flow = fr.lunaison.core.model.Flow.MEDIUM) } }
         val shown = visibleLogSections(adult, logs, today)
         assertEquals(LogSection.NOTE, shown.first())
