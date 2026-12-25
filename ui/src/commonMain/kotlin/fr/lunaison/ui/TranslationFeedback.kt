@@ -56,6 +56,17 @@ object TranslationFeedback {
     fun mailto(appName: String, place: String, versionName: String? = null, language: Language = Language.current()): String =
         "mailto:$ADDRESS?subject=${percentEncode(subject(appName, versionName, language))}&body=${percentEncode(body(place))}"
 
+    fun contentFeedbackMailto(
+        appName: String,
+        place: String,
+        versionName: String? = null,
+        language: Language = Language.current(),
+    ): String {
+        val app = if (versionName.isNullOrBlank()) appName else "$appName $versionName"
+        val subj = "$app, contenu / content (${language.code}, ${nativeName(language)})"
+        return "mailto:$ADDRESS?subject=${percentEncode(subj)}&body=${percentEncode(body(place))}"
+    }
+
     /** Encodage d'URL (RFC 3986) des octets UTF-8 : seuls les caractères non réservés restent tels quels. */
     fun percentEncode(text: String): String = buildString {
         for (byte in text.encodeToByteArray()) {
@@ -89,6 +100,29 @@ fun TranslationFeedbackButton(place: String, versionName: String? = null, modifi
                 uk = "Запропонувати кращий переклад",
                 es = "Proponer una traducción mejor",
                 de = "Bessere Übersetzung vorschlagen",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            textDecoration = TextDecoration.Underline,
+        )
+    }
+}
+
+/** Lien discret « Signaler une erreur ou une traduction », visible dans toutes les langues (y compris le français). */
+@Composable
+fun ContentFeedbackButton(place: String, versionName: String? = null, modifier: Modifier = Modifier) {
+    val context = rememberPlatformContext()
+    TextButton(
+        onClick = { openLink(context, TranslationFeedback.contentFeedbackMailto("Lunaison", place, versionName)) },
+        modifier = modifier,
+    ) {
+        Text(
+            tr(
+                "Signaler une erreur ou une traduction",
+                "Report an error or translation issue",
+                pl = "Zgłoś błąd lub problem z tłumaczeniem",
+                uk = "Повідомити про помилку або переклад",
+                es = "Informar de un error o de una traducción",
+                de = "Fehler oder Übersetzungsproblem melden",
             ),
             style = MaterialTheme.typography.bodySmall,
             textDecoration = TextDecoration.Underline,

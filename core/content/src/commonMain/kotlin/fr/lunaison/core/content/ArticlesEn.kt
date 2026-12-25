@@ -364,5 +364,43 @@ internal object ArticlesEn {
         sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
     )
 
-    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, partners)
+    val pillCalm = Article(
+        id = "pilule-serenite",
+        title = "The pill: easing the mental load",
+        summary = "Why worrying about a missed pill is so common, which key facts to keep in mind, and practical ways to reduce daily stress.",
+        sections = listOf(
+            Section(
+                "Why this worry is so common",
+                listOf(
+                    "Remembering to take a pill at a regular time every single day of the year carries a real mental load. Second-guessing whether you took today's pill or yesterday's happens to almost everyone: in clinical studies, that everyday human slip is what creates the gap between perfect use and typical use, not carelessness.",
+                    "Anxiety grows in uncertainty. When you are not sure of your pill's exact grace window or what to do if you are late, even a 20-minute delay can feel like an emergency.",
+                ),
+            ),
+            Section(
+                "Know your safety window beforehand",
+                listOf(
+                    "Check your pill's leaflet once while calm and note one number: its grace window. For most combined pills, being less than 12 hours late does not reduce protection; for progestin-only pills, the window is 3 hours or 12 hours depending on the formulation.",
+                    "Knowing there is a clear backup plan immediately eases panic: follow your leaflet (take the missed pill as soon as possible and use condoms for 7 days if advised). After a high-risk gap, emergency contraception remains an option for 3 to 5 days depending on the method, and pharmacists, midwives, doctors or sexual health clinics can advise without judgment.",
+                ),
+            ),
+            Section(
+                "Lighten the daily mental load",
+                listOf(
+                    "Rely on habits and visual cues rather than willpower. Pair your pill with something you already do automatically (brushing your teeth, morning coffee, plugging in your phone at night) and keep the pack right where that happens.",
+                    "Let external cues carry the memory. Days printed on the blister pack settle doubts at a glance. In Lunaison, the persistent pill reminder keeps the notification pinned and follows up until you tap \"Taken\" or \"Not taken\", so swiping it away by reflex will not erase the reminder.",
+                    "If you have a partner, contraception does not have to be carried alone. Sharing a reminder, keeping backup condoms handy without drama, or attending appointments together helps share the load.",
+                ),
+            ),
+            Section(
+                "If the stress still feels too heavy",
+                listOf(
+                    "Taking the pill should not mean living in constant anxiety. If worrying about missed doses still weighs on you despite routines and reminders, bringing it up with a midwife, doctor or gynecologist is completely valid.",
+                    "Shifting your daily time, switching to a pill with a wider grace window, or exploring methods with less daily mental load (patch, ring, implant, IUD, condoms or others) can bring real relief. The right contraception is simply the one that fits your everyday life.",
+                ),
+            ),
+        ),
+        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+    )
+
+    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)
 }
