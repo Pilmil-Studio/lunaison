@@ -76,7 +76,7 @@ class BackupDocumentTest {
     private fun SettingsEntity.withoutPins() = copy(pinHash = null, decoyPinHash = null, wipePinHash = null)
 
     @Test
-    fun `aller-retour retrouve toutes les tables, sans le code PIN`() {
+    fun `aller-retour retrouve toutes les tables sans le code PIN`() {
         val json = LunaisonBackup.encode(BackupContent(logs, settings))
         assertTrue(json.contains("\"format\":\"lunaison-backup\""))
         assertTrue(json.contains("\"version\":1"))
@@ -165,7 +165,7 @@ class BackupDocumentTest {
     }
 
     @Test
-    fun `une sauvegarde d'avant la version 15 sans choix de saisie reste importable avec les valeurs par defaut`() {
+    fun `une sauvegarde d avant la version 15 sans choix de saisie reste importable avec les valeurs par defaut`() {
         val json = LunaisonBackup.encode(BackupContent(logs, settings))
             .replace("\"schemaVersion\":${LunaisonBackup.SCHEMA_VERSION}", "\"schemaVersion\":14")
             .replace(",\"logSections\":\"mucus,-intimacy,weight\"", "")
@@ -190,9 +190,25 @@ class BackupDocumentTest {
     }
 
     @Test
-    fun `la version du schema ecrite est la 15`() {
-        assertEquals(15, LunaisonBackup.SCHEMA_VERSION)
-        assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":15"))
+    fun `la version du schema ecrite est la 18`() {
+        assertEquals(18, LunaisonBackup.SCHEMA_VERSION)
+        assertTrue(LunaisonBackup.encode(BackupContent(logs, settings)).contains("\"schemaVersion\":18"))
+    }
+
+    @Test
+    fun `le rappel persistant est sauvegarde et une ancienne sauvegarde le lit desactive`() {
+        val persistent = settings.copy(medicationReminderPersistent = true, medicationReminderRepeatMinutes = 30)
+        val json = LunaisonBackup.encode(BackupContent(logs, persistent))
+        val back = LunaisonBackup.decode(json).settings
+        assertEquals(true, back?.medicationReminderPersistent)
+        assertEquals(30, back?.medicationReminderRepeatMinutes)
+
+        val older = json
+            .replace(",\"medicationReminderPersistent\":true", "")
+            .replace(",\"medicationReminderRepeatMinutes\":30", "")
+        val olderBack = LunaisonBackup.decode(older).settings
+        assertEquals(false, olderBack?.medicationReminderPersistent)
+        assertEquals(15, olderBack?.medicationReminderRepeatMinutes)
     }
 
     @Test

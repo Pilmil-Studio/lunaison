@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import fr.lunaison.core.model.isAfter
+import fr.lunaison.core.model.isBefore
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
@@ -25,12 +26,29 @@ data class ReminderSettings(
     val medicationReminder: Boolean = false,
     val medicationReminderTime: LocalTime = LocalTime.of(9, 0),
     val medicationLabel: String = "",
+    /** Garde la notification épinglée et relance jusqu'à une réponse explicite (prise, oubliée ou pause). */
+    val medicationReminderPersistent: Boolean = false,
+    /** Intervalle de relance en minutes (0 : notification fixe sans relance sonore). */
+    val medicationReminderRepeatMinutes: Int = ReminderPlanner.DEFAULT_SNOOZE_MINUTES,
 )
 
 object ReminderPlanner {
 
     /** Heure de l'annonce des règles : le matin, quelques jours avant la date estimée. */
     val PERIOD_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
+
+    /** Intervalles de relance proposés dans les réglages, en minutes. */
+    val MEDICATION_REPEAT_OPTIONS: List<Int> = listOf(0, 15, 30, 60)
+
+    /** Délai de report par défaut (en minutes) lorsqu'aucun intervalle périodique n'est choisi. */
+    const val DEFAULT_SNOOZE_MINUTES: Int = 15
+
+    /** Durée maximale des relances automatiques après l'heure prévue, pour ne pas réveiller la nuit. */
+    const val MAX_FOLLOW_UP_HOURS: Int = 6
+
+    /** Vrai si la prise du jour a reçu une réponse (marquée prise ou statut de pilule renseigné). */
+    fun isMedicationAnswered(medicationTaken: Boolean, hasPillStatus: Boolean): Boolean =
+        medicationTaken || hasPillStatus
 
     /**
      * Prochaines règles à annoncer, ou rien. Prévisions en pause ([predictionsPaused] : contraception en continu,
@@ -78,4 +96,47 @@ object ReminderPlanner {
     /** Le rappel de contraception ou traitement est-il utile ce jour-là ? Jamais si la prise est déjà notée. */
     fun shouldRemindMedication(settings: ReminderSettings, alreadyTaken: Boolean): Boolean =
         settings.medicationReminder && !alreadyTaken
+
+    /** Vrai si le rappel persistant est actif, l'heure du jour est atteinte et aucune réponse n'a encore été donnée. */
+    fun isPersistentMedicationDue(settings: ReminderSettings, now: LocalDateTime, alreadyAnswered: Boolean): Boolean {
+        if (!settings.medicationReminder || !settings.medicationReminderPersistent || alreadyAnswered) return false
+        return !now.isBefore(LocalDateTime.of(now.toLocalDate(), settings.medicationReminderTime))
+    }
+
+    /**
+     * Prochaine relance du rappel de contraception/traitement le même jour, ou `null` si aucune relance n'est prévue.
+     * Un report explicite ([snoozeUntil]) prend priorité même si les relances périodiques sont désactivées.
+     * Les relances périodiques s'arrêtent après [MAX_FOLLOW_UP_HOURS] heures ou avant minuit pour ne pas réveiller la nuit.
+     */
+    fun nextMedicationFollowUp(
+        settings: ReminderSettings,
+        now: LocalDateTime,
+        snoozeUntil: LocalDateTime? = null,
+    ): LocalDateTime? {
+        if (!settings.medicationReminder) return null
+        val today = now.toLocalDate()
+        if (snoozeUntil != null && snoozeUntil.isAfter(now) && snoozeUntil.toLocalDate() == today) {
+            return snoozeUntil
+        }
+        if (!settings.medicationReminderPersistent) return null
+        val repeatMinutes = settings.medicationReminderRepeatMinutes.coerceIn(0, 120)
+        if (repeatMinutes <= 0) return null
+        val scheduledToday = LocalDateTime.of(today, settings.medicationReminderTime)
+        if (now.isBefore(scheduledToday)) return null
+
+        val nowMinutes = now.hour * 60 + now.minute
+        val scheduledMinutes = scheduledToday.hour * 60 + scheduledToday.minute
+        val candidateMinutes = nowMinutes + repeatMinutes
+        val maxMinutes = minOf(23 * 60 + 59, scheduledMinutes + MAX_FOLLOW_UP_HOURS * 60)
+        if (candidateMinutes > maxMinutes) return null
+        return LocalDateTime.of(today, LocalTime.of(candidateMinutes / 60, candidateMinutes % 60))
+    }
+
+    /** Ajoute [minutes] minutes à [now] en restant sur le même jour (plafonné à 23:59). */
+    fun snoozeTargetToday(now: LocalDateTime, minutes: Int): LocalDateTime? {
+        val safeMinutes = minutes.coerceAtLeast(1)
+        val total = now.hour * 60 + now.minute + safeMinutes
+        if (total > 23 * 60 + 59) return null
+        return LocalDateTime.of(now.toLocalDate(), LocalTime.of(total / 60, total % 60))
+    }
 }

@@ -179,7 +179,7 @@ class DiagrammesTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 2600),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 5600),
         maxPercentDifference = 0.1,
     )
 
@@ -235,7 +235,7 @@ class FriseGrandePoliceDeTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 2600),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 6200),
         maxPercentDifference = 0.1,
     )
 
@@ -256,6 +256,110 @@ class FriseGrandePoliceDeTest {
                                 initialSelectedDate = cycle.next.start,
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Captures du rappel pilule persistant (accueil clair/sombre et réglages). */
+class RappelPiluleTest {
+    init {
+        Locale.setDefault(Locale.FRENCH)
+    }
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 5600),
+        maxPercentDifference = 0.1,
+    )
+
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) = Unit
+        }
+    }
+
+    private fun medState(): AppState {
+        val medSettings = Sample.settings.copy(
+            reminders = Sample.settings.reminders.copy(
+                medicationReminder = true,
+                medicationLabel = "Pilule",
+                medicationReminderPersistent = true,
+                medicationReminderRepeatMinutes = 15,
+            ),
+        )
+        return AppState.compute(Sample.logs(), medSettings, Sample.today)
+    }
+
+    @Test
+    fun captures() {
+        val state = medState()
+        paparazzi.snapshot("rappel_pilule_accueil") {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
+                LunaisonTheme(dark = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}, medicationReminderHighlighted = true)
+                    }
+                }
+            }
+        }
+        paparazzi.snapshot("rappel_pilule_accueil_sombre") {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
+                LunaisonTheme(dark = true) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}, medicationReminderHighlighted = true)
+                    }
+                }
+            }
+        }
+        paparazzi.snapshot("rappel_pilule_reglages") {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
+                LunaisonTheme(dark = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        SettingsScreen(state, NoActions, versionName = "1.12.0", onArticle = {})
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Capture allemande à fontScale = 2f du rappel pilule persistant sur l'accueil. */
+class RappelPiluleDe2xTest {
+    init {
+        Locale.setDefault(Locale.GERMAN)
+    }
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 6200),
+        maxPercentDifference = 0.1,
+    )
+
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) = Unit
+        }
+    }
+
+    @Test
+    fun captures() {
+        val medSettings = Sample.settings.copy(
+            reminders = Sample.settings.reminders.copy(
+                medicationReminder = true,
+                medicationLabel = "Pille",
+                medicationReminderPersistent = true,
+                medicationReminderRepeatMinutes = 30,
+            ),
+        )
+        val state = AppState.compute(Sample.logs(), medSettings, Sample.today)
+        paparazzi.snapshot("rappel_pilule_de_2x") {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
+                LunaisonTheme(dark = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}, medicationReminderHighlighted = true)
                     }
                 }
             }

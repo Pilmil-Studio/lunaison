@@ -60,7 +60,7 @@ object LunaisonBackup {
     const val VERSION = 1
 
     /** Version du schéma Room au moment de l'écriture (information, pas une condition de lecture). */
-    const val SCHEMA_VERSION = 15
+    const val SCHEMA_VERSION = 18
 
     /** Les deux tables d'un profil ; les hachages des codes PIN (principal, leurre, effacement) ne sont jamais écrits. */
     private fun encodeTables(logsIn: List<DayLogEntity>, settingsIn: SettingsEntity?): Map<String, Any?> {
@@ -128,6 +128,8 @@ object LunaisonBackup {
                 "suggestionLastShown" to s.suggestionLastShown,
                 "partnerSharedOn" to s.partnerSharedOn,
                 "partnerUpdateDismissed" to s.partnerUpdateDismissed,
+                "medicationReminderPersistent" to s.medicationReminderPersistent,
+                "medicationReminderRepeatMinutes" to s.medicationReminderRepeatMinutes,
             )
         }
         return linkedMapOf<String, Any?>("day_logs" to logs, "settings" to settings)
@@ -324,6 +326,9 @@ object LunaisonBackup {
                 // Absents des sauvegardes écrites avant la version 17 : aucun partage connu.
                 partnerSharedOn = dateOrNull("partnerSharedOn")?.toString(),
                 partnerUpdateDismissed = dateOrNull("partnerUpdateDismissed")?.toString(),
+                // Absents des sauvegardes écrites avant la version 18 : rappel persistant désactivé, relance 15 min.
+                medicationReminderPersistent = boolOr("medicationReminderPersistent", false),
+                medicationReminderRepeatMinutes = (intOrNull("medicationReminderRepeatMinutes") ?: 15).coerceIn(0, 120),
             )
         }
 

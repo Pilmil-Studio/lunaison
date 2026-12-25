@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.cycle.LogReminderMode
+import fr.lunaison.core.cycle.ReminderPlanner
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.Profile
@@ -349,10 +350,105 @@ fun SettingsScreen(
                             Text(tr("Autoriser l'heure exacte", "Allow exact time", pl = "Zezwól na dokładny czas", uk = "Дозволити точний час", es = "Permitir la hora exacta", de = "Genaue Uhrzeit erlauben"))
                         }
                     }
+                    SwitchRow(
+                        tr(
+                            "Rappel persistant (reste affiché jusqu'à réponse)",
+                            "Persistent reminder (stays until you respond)",
+                            pl = "Stałe przypomnienie (widoczne do odpowiedzi)",
+                            uk = "Постійне нагадування (видиме до відповіді)",
+                            es = "Recordatorio persistente (sigue hasta responder)",
+                            de = "Dauerhafte Erinnerung (bleibt bis zur Antwort)",
+                        ),
+                        checked = reminders.medicationReminderPersistent,
+                        onChange = { on ->
+                            if (on) ensureNotifications()
+                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderPersistent = on)) }
+                        },
+                    )
+                    Muted(
+                        tr(
+                            "La notification reste épinglée tant que vous n'avez pas appuyé sur « C'est pris » ou « Pas prise » (ou répondu dans Lunaison).",
+                            "The notification stays pinned until you tap \"Taken\" or \"Not taken\" (or respond in Lunaison).",
+                            pl = "Powiadomienie pozostaje przypięte, dopóki nie dotkniesz „Przyjęte” lub „Nie przyjęto” (albo nie odpowiesz w Lunaison).",
+                            uk = "Сповіщення залишається закріпленим, доки ви не натиснете «Прийнято» чи «Не прийнято» (або не відповісте в Lunaison).",
+                            es = "La notificación permanece fijada hasta que pulses «Tomado» o «No tomada» (o respondas en Lunaison).",
+                            de = "Die Benachrichtigung bleibt angeheftet, bis du auf „Genommen“ oder „Nicht genommen“ tippst (oder in Lunaison antwortest).",
+                        ),
+                    )
+                    AnimatedVisibility(
+                        visible = reminders.medicationReminderPersistent,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                tr(
+                                    "Relances tant que non répondu",
+                                    "Follow-ups until answered",
+                                    pl = "Ponowne przypomnienia do odpowiedzi",
+                                    uk = "Повторні нагадування до відповіді",
+                                    es = "Avisos de seguimiento hasta responder",
+                                    de = "Nachfass-Erinnerungen bis zur Antwort",
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            ChoiceChips(
+                                options = ReminderPlanner.MEDICATION_REPEAT_OPTIONS,
+                                label = { minutes ->
+                                    when (minutes) {
+                                        0 -> tr("Fixe seule", "Fixed only", pl = "Tylko stałe", uk = "Лише закріплене", es = "Solo fija", de = "Nur fest")
+                                        60 -> tr("Toutes les heures", "Every hour", pl = "Co godzinę", uk = "Щогодини", es = "Cada hora", de = "Stündlich")
+                                        else -> tr("Toutes les $minutes min", "Every $minutes min", pl = "Co $minutes min", uk = "Кожні $minutes хв", es = "Cada $minutes min", de = "Alle $minutes Min.")
+                                    }
+                                },
+                                isSelected = { it == reminders.medicationReminderRepeatMinutes },
+                                onToggle = { minutes ->
+                                    actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderRepeatMinutes = minutes)) }
+                                },
+                            )
+                            val openChannel = openPersistentMedicationChannelSettings(context)
+                            if (openChannel != null) {
+                                Muted(
+                                    tr(
+                                        "Vous pouvez choisir une sonnerie dédiée ou autoriser ce canal en mode Ne pas déranger dans les réglages d'Android.",
+                                        "You can choose a dedicated sound or allow this channel in Do Not Disturb in Android settings.",
+                                        pl = "Możesz wybrać osobny dźwięk lub zezwolić na ten kanał w trybie Nie przeszkadzać w ustawieniach Androida.",
+                                        uk = "Ви можете обрати окремий звук або дозволити цей канал у режимі «Не турбувати» в налаштуваннях Android.",
+                                        es = "Puedes elegir un sonido propio o permitir este canal en modo No molestar en los ajustes de Android.",
+                                        de = "Du kannst in den Android-Einstellungen einen eigenen Ton wählen oder diesen Kanal für „Bitte nicht stören“ freigeben.",
+                                    ),
+                                )
+                                TextButton(onClick = openChannel) {
+                                    Text(
+                                        tr(
+                                            "Son et priorité dans Android",
+                                            "Sound and priority in Android",
+                                            pl = "Dźwięk i priorytet w Androidzie",
+                                            uk = "Звук і пріоритет в Android",
+                                            es = "Sonido y prioridad en Android",
+                                            de = "Ton und Priorität in Android",
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
             TextButton(onClick = { onArticle("contraception") }) {
                 Text(tr("Comprendre l'impact de ma contraception sur mes règles", "Understand how my contraception affects my periods", pl = "Zrozumieć wpływ mojej antykoncepcji na miesiączki", uk = "Зрозуміти вплив моєї контрацепції на менструації", es = "Entender cómo afecta mi anticoncepción a mis reglas", de = "Verstehen, wie meine Verhütung meine Periode beeinflusst"))
+            }
+            TextButton(onClick = { onArticle("pilule-serenite") }) {
+                Text(
+                    tr(
+                        "Pilule : alléger la charge mentale et gérer un oubli",
+                        "The pill: easing mental load and handling a missed dose",
+                        pl = "Tabletka: mniejsze obciążenie i postępowanie przy pominięciu",
+                        uk = "Таблетка: як зменшити навантаження і що робити при пропуску",
+                        es = "Píldora: aliviar la carga mental y gestionar un olvido",
+                        de = "Pille: mentale Last verringern und bei Vergessen ruhig bleiben",
+                    ),
+                )
             }
         }
 
@@ -393,6 +489,89 @@ fun SettingsScreen(
                     if (exactAlarms != null && !exactAlarms.allowed) {
                         TextButton(onClick = exactAlarms.openSettings) {
                             Text(tr("Autoriser l'heure exacte", "Allow exact time", pl = "Zezwól na dokładny czas", uk = "Дозволити точний час", es = "Permitir la hora exacta", de = "Genaue Uhrzeit erlauben"))
+                        }
+                    }
+                    SwitchRow(
+                        tr(
+                            "Rappel persistant (reste affiché jusqu'à réponse)",
+                            "Persistent reminder (stays until you respond)",
+                            pl = "Stałe przypomnienie (widoczne do odpowiedzi)",
+                            uk = "Постійне нагадування (видиме до відповіді)",
+                            es = "Recordatorio persistente (sigue hasta responder)",
+                            de = "Dauerhafte Erinnerung (bleibt bis zur Antwort)",
+                        ),
+                        checked = reminders.medicationReminderPersistent,
+                        onChange = { on ->
+                            if (on) ensureNotifications()
+                            actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderPersistent = on)) }
+                        },
+                    )
+                    Muted(
+                        tr(
+                            "La notification reste épinglée tant que vous n'avez pas appuyé sur « C'est pris » ou « Pas prise » (ou répondu dans Lunaison).",
+                            "The notification stays pinned until you tap \"Taken\" or \"Not taken\" (or respond in Lunaison).",
+                            pl = "Powiadomienie pozostaje przypięte, dopóki nie dotkniesz „Przyjęte” lub „Nie przyjęto” (albo nie odpowiesz w Lunaison).",
+                            uk = "Сповіщення залишається закріпленим, доки ви не натиснете «Прийнято» чи «Не прийнято» (або не відповісте в Lunaison).",
+                            es = "La notificación permanece fijada hasta que pulses «Tomado» o «No tomada» (o respondas en Lunaison).",
+                            de = "Die Benachrichtigung bleibt angeheftet, bis du auf „Genommen“ oder „Nicht genommen“ tippst (oder in Lunaison antwortest).",
+                        ),
+                    )
+                    AnimatedVisibility(
+                        visible = reminders.medicationReminderPersistent,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                tr(
+                                    "Relances tant que non répondu",
+                                    "Follow-ups until answered",
+                                    pl = "Ponowne przypomnienia do odpowiedzi",
+                                    uk = "Повторні нагадування до відповіді",
+                                    es = "Avisos de seguimiento hasta responder",
+                                    de = "Nachfass-Erinnerungen bis zur Antwort",
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            ChoiceChips(
+                                options = ReminderPlanner.MEDICATION_REPEAT_OPTIONS,
+                                label = { minutes ->
+                                    when (minutes) {
+                                        0 -> tr("Fixe seule", "Fixed only", pl = "Tylko stałe", uk = "Лише закріплене", es = "Solo fija", de = "Nur fest")
+                                        60 -> tr("Toutes les heures", "Every hour", pl = "Co godzinę", uk = "Щогодини", es = "Cada hora", de = "Stündlich")
+                                        else -> tr("Toutes les $minutes min", "Every $minutes min", pl = "Co $minutes min", uk = "Кожні $minutes хв", es = "Cada $minutes min", de = "Alle $minutes Min.")
+                                    }
+                                },
+                                isSelected = { it == reminders.medicationReminderRepeatMinutes },
+                                onToggle = { minutes ->
+                                    actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderRepeatMinutes = minutes)) }
+                                },
+                            )
+                            val openChannel = openPersistentMedicationChannelSettings(context)
+                            if (openChannel != null) {
+                                Muted(
+                                    tr(
+                                        "Vous pouvez choisir une sonnerie dédiée ou autoriser ce canal en mode Ne pas déranger dans les réglages d'Android.",
+                                        "You can choose a dedicated sound or allow this channel in Do Not Disturb in Android settings.",
+                                        pl = "Możesz wybrać osobny dźwięk lub zezwolić na ten kanał w trybie Nie przeszkadzać w ustawieniach Androida.",
+                                        uk = "Ви можете обрати окремий звук або дозволити цей канал у режимі «Не турбувати» в налаштуваннях Android.",
+                                        es = "Puedes elegir un sonido propio o permitir este canal en modo No molestar en los ajustes de Android.",
+                                        de = "Du kannst in den Android-Einstellungen einen eigenen Ton wählen oder diesen Kanal für „Bitte nicht stören“ freigeben.",
+                                    ),
+                                )
+                                TextButton(onClick = openChannel) {
+                                    Text(
+                                        tr(
+                                            "Son et priorité dans Android",
+                                            "Sound and priority in Android",
+                                            pl = "Dźwięk i priorytet w Androidzie",
+                                            uk = "Звук і пріоритет в Android",
+                                            es = "Sonido y prioridad en Android",
+                                            de = "Ton und Priorität in Android",
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

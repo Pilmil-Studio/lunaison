@@ -80,6 +80,7 @@ import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -141,6 +142,8 @@ fun HomeScreen(
     onBreathe: () -> Unit = {},
     onBackupSettings: () -> Unit = {},
     greetingHour: Int? = null,
+    medicationReminderHighlighted: Boolean = false,
+    onMedicationReminderHandled: () -> Unit = {},
 ) {
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
@@ -510,6 +513,31 @@ fun HomeScreen(
                     }
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
+                if (shouldShowMedicationCard(
+                        remindersApply = state.remindersApplyToActiveProfile,
+                        isDecoy = actions.isDecoy,
+                        reminders = state.settings.reminders,
+                        now = LocalDateTime.now(),
+                        todayLog = todayLog,
+                        highlightedFromNotification = medicationReminderHighlighted,
+                    )
+                ) {
+                    PersistentMedicationCard(
+                        reminders = state.settings.reminders,
+                        onTaken = {
+                            onMedicationReminderHandled()
+                            actions.save(todayLog.copy(medicationTaken = true, pillStatus = PillStatus.TAKEN))
+                        },
+                        onMissed = {
+                            onMedicationReminderHandled()
+                            actions.save(todayLog.copy(medicationTaken = false, pillStatus = PillStatus.MISSED))
+                        },
+                        onPlacebo = {
+                            onMedicationReminderHandled()
+                            actions.save(todayLog.copy(medicationTaken = false, pillStatus = PillStatus.PLACEBO))
+                        },
+                    )
+                }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
                 // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
                 if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
