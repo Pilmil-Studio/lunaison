@@ -23,10 +23,18 @@ fun previewPeriodCalendarZip(bytes: ByteArray, password: String? = null): Import
 fun previewPeriodCalendarJson(jsonContent: String): ImportPreview =
     PeriodCalendarImporter.importFromTexts(dayEntriesJson = jsonContent).toPreview()
 
-/** Reconnaît le format (Zip ou JSON Calendrier, CSV Lunaison ou drip.) et en fait un aperçu, sans rien écrire. */
+/** Reconnaît le format (Zip Apple Santé ou Calendrier, XML Apple Santé, JSON Calendrier, CSV Lunaison ou drip.) et en fait un aperçu, sans rien écrire. */
 actual fun previewAuto(bytes: ByteArray, password: String?): ImportPreview {
-    if (PeriodCalendarImporter.isZip(bytes)) return previewPeriodCalendarZip(bytes, password)
-    val text = String(bytes, Charsets.UTF_8).trim()
+    if (PeriodCalendarImporter.isZip(bytes)) {
+        val entries = PeriodCalendarImporter.extractZip(bytes, password)
+        val appleXml = entries.entries.firstOrNull { (name, _) ->
+            name.endsWith("/export.xml", ignoreCase = true) || name.equals("export.xml", ignoreCase = true)
+        }?.value
+        if (appleXml != null) return AppleHealthImporter.toPreview(appleXml)
+        return previewPeriodCalendarZip(bytes, password)
+    }
+    val text = String(bytes, Charsets.UTF_8).trimStart('\uFEFF').trim()
+    if (text.startsWith("<") || AppleHealthImporter.isAppleHealthXml(text)) return AppleHealthImporter.toPreview(text)
     if (text.startsWith("{") || text.startsWith("[")) return previewPeriodCalendarJson(text)
     return previewCsv(text)
 }

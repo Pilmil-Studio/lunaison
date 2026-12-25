@@ -1,1 +1,2 @@
 "NSFaceIDUsageDescription" = "Unlock Lunaison with Face ID.";
+"NSHealthShareUsageDescription" = "Used read-only only when you choose to import your history from Apple Health.";
