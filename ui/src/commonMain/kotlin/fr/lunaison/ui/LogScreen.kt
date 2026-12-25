@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -99,7 +100,9 @@ fun LogScreen(
     val recentPersisted = remember { mutableMapOf<LocalDate, DayLog>() }
     val effectiveSaved = recentPersisted[date]?.also { if (it == savedLog) recentPersisted.remove(date) } ?: savedLog
     // Le brouillon repart de ce qui est enregistré à chaque changement de jour.
-    var draft by remember(date) {
+    val savedNow by rememberUpdatedState(effectiveSaved)
+    val draftSaver = remember { dayLogSaver { it != savedNow } }
+    var draft by rememberSaveable(date, stateSaver = draftSaver) {
         mutableStateOf(
             if (periodStart && date == initialDate && effectiveSaved.flow?.isBleeding != true) {
                 effectiveSaved.copy(flow = Flow.MEDIUM)

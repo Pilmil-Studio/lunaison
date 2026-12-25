@@ -446,9 +446,9 @@ fun <T> SegmentedTabs(
         )
     }
     if (largeText) {
-        // Grande police : les onglets prennent leur largeur naturelle et passent à la ligne, sans couper les mots.
+        // Grande police : les onglets se partagent la largeur et passent à la ligne, sans couper les mots.
         FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            tabs.forEach { item(it, Modifier) }
+            tabs.forEach { item(it, Modifier.weight(1f)) }
         }
     } else {
         Row(container, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
