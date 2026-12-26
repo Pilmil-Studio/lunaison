@@ -420,8 +420,13 @@ private fun ProfileContent(
     // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
     if (active.isMain && !decoy) {
         val predictedPeriod = ReminderPlanner.periodToAnnounce(state.cycle, currentSettings.pausePredictions)
-        LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
-            syncReminders(currentSettings, predictedPeriod)
+        val todayLog = state.logFor(today)
+        val medicationAnsweredToday = ReminderPlanner.isMedicationAnswered(
+            todayLog.medicationTaken,
+            todayLog.pillStatus != null,
+        )
+        LaunchedEffect(currentSettings.reminders, currentSettings.discreetNotifications, predictedPeriod?.start, medicationAnsweredToday) {
+            syncReminders(currentSettings, predictedPeriod, medicationAnsweredToday)
         }
     }
     MainScaffold(
@@ -442,6 +447,9 @@ const val LINK_LOG = "log"
 
 /** Raccourci « Mes règles ont commencé » : ouvre la journée du jour avec le début des règles déjà coché. */
 const val LINK_PERIOD = "regles"
+
+/** Rappel pilule : ouvre l'accueil avec la carte de confirmation mise en avant. */
+const val LINK_MEDICATION = "medication"
 
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
@@ -648,12 +656,17 @@ private fun MainScaffold(
     val showBar = Tab.entries.any { it.route == route }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var medicationHighlighted by rememberSaveable { mutableStateOf(false) }
     // Lien de notification : la navigation n'est prête qu'une fois la première destination affichée.
     LaunchedEffect(link, route == null) {
         if (link == null || route == null) return@LaunchedEffect
         when (link) {
             LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
             LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+            LINK_MEDICATION -> {
+                medicationHighlighted = true
+                navController.openTab(Tab.HOME.route)
+            }
         }
         onLinkHandled()
     }
@@ -746,6 +759,8 @@ private fun MainScaffold(
                     onInsights = { navController.navigate("cycles") },
                     onBreathe = { navController.navigate("respirer") },
                     onBackupSettings = { navController.openTab(Tab.SETTINGS.route) },
+                    medicationReminderHighlighted = medicationHighlighted,
+                    onMedicationReminderHandled = { medicationHighlighted = false },
                 )
             }
             composable(Tab.CALENDAR.route) {

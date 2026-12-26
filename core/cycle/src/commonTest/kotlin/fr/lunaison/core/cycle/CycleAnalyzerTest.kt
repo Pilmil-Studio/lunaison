@@ -74,7 +74,7 @@ class PeriodDetectorTest {
 class CycleAnalyzerTest {
 
     @Test
-    fun `sans rien de note, l'etat est inconnu`() {
+    fun `sans rien de note l etat est inconnu`() {
         assertEquals(CycleState.Unknown, CycleAnalyzer.analyze(emptyList(), null, D0))
     }
 
@@ -113,7 +113,7 @@ class CycleAnalyzerTest {
     }
 
     @Test
-    fun `phases d'un cycle de 28 jours`() {
+    fun `phases d un cycle de 28 jours`() {
         val logs = history(28, 28, 28)
         val start = D0.plusDays(84)
         fun phaseOn(day: Int) = known(CycleAnalyzer.analyze(logs, null, start.plusDays(day - 1L))).phase
@@ -135,7 +135,7 @@ class CycleAnalyzerTest {
     }
 
     @Test
-    fun `fenetre fertile et date d'ovulation estimees`() {
+    fun `fenetre fertile et date d ovulation estimees`() {
         val logs = history(28, 28, 28)
         val start = D0.plusDays(84)
         val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(15)))
@@ -144,7 +144,7 @@ class CycleAnalyzerTest {
     }
 
     @Test
-    fun `les regles en cours sont reconnues meme si aujourd'hui n'est pas encore note`() {
+    fun `les regles en cours sont reconnues meme si aujourd hui n est pas encore note`() {
         val logs = history(28) + period(56, 2)
         val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(58)))
         assertTrue(state.inPeriod)
@@ -196,14 +196,14 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `cycles courts repetes chez l'adulte mais pas a l'adolescence`() {
+    fun `cycles courts repetes chez l adulte mais pas a l adolescence`() {
         val logs = history(22, 22, 22)
         assertTrue(AlertKind.CYCLE_LENGTH in alerts(logs, D0.plusDays(70)))
         assertFalse(AlertKind.CYCLE_LENGTH in alerts(logs, D0.plusDays(70), AgeGroup.UNDER_18))
     }
 
     @Test
-    fun `le cycle qui enjambe une grossesse est exclu et ne se compare pas aux cycles d'avant`() {
+    fun `le cycle qui enjambe une grossesse est exclu et ne se compare pas aux cycles d avant`() {
         // Deux cycles courts, un intervalle de 300 jours (grossesse), puis le premier cycle d'après, court lui aussi.
         val logs = history(22, 22, 300, 22)
         val state = known(CycleAnalyzer.analyze(logs, null, D0.plusDays(22 + 22 + 300 + 22 + 10)))
@@ -217,7 +217,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `cycles tres variables chez l'adulte seulement`() {
+    fun `cycles tres variables chez l adulte seulement`() {
         val logs = history(24, 36, 26, 37)
         assertTrue(AlertKind.IRREGULAR in alerts(logs, D0.plusDays(130)))
         assertFalse(AlertKind.IRREGULAR in alerts(logs, D0.plusDays(130), AgeGroup.UNDER_18))
@@ -251,7 +251,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `pas d'alerte de mal-etre avec seulement deux cycles ou une humeur presente tout le mois`() {
+    fun `pas d alerte de mal-etre avec seulement deux cycles ou une humeur presente tout le mois`() {
         val today = D0.plusDays(120)
         assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 2)), today))
         assertFalse(AlertKind.CYCLIC_DISTRESS in alertsWithLogs(distressLogs(setOf(0, 1, 2, 3), outsideMood = true), today))
@@ -259,7 +259,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `les humeurs positives ou neutres ne declenchent pas l'alerte de mal-etre`() {
+    fun `les humeurs positives ou neutres ne declenchent pas l alerte de mal-etre`() {
         val calm = (0 until 4).flatMap { cycle ->
             (0 until 5).map { DayLog(D0.plusDays((cycle * 28 + 20 + it).toLong()), moods = setOf(Mood.CALM, Mood.STRESSED)) }
         }
@@ -267,7 +267,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `l'alerte de mal-etre ne nomme aucune maladie dans son titre et invite a consulter`() {
+    fun `l alerte de mal-etre ne nomme aucune maladie dans son titre et invite a consulter`() {
         val title = AlertKind.CYCLIC_DISTRESS.title
         assertFalse(title.contains("TDPM") || title.contains("PMDD"))
         assertEquals("consulter", AlertKind.CYCLIC_DISTRESS.articleId)
@@ -280,7 +280,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `alerte sopk si cycles irreguliers et acne recurrente chez l'adulte`() {
+    fun `alerte sopk si cycles irreguliers et acne recurrente chez l adulte`() {
         val logs = history(24, 36, 26, 37) +
             DayLog(D0.plusDays(10), symptoms = setOf(Symptom.ACNE)) +
             DayLog(D0.plusDays(40), symptoms = setOf(Symptom.ACNE)) +
@@ -291,7 +291,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `pas d'alerte sopk si l'acne est notee sur trois jours dans un seul cycle`() {
+    fun `pas d alerte sopk si l acne est notee sur trois jours dans un seul cycle`() {
         val logs = history(24, 36, 26, 37) +
             DayLog(D0.plusDays(10), symptoms = setOf(Symptom.ACNE)) +
             DayLog(D0.plusDays(11), symptoms = setOf(Symptom.ACNE)) +
@@ -312,7 +312,7 @@ class CycleAlertsTest {
     }
 
     @Test
-    fun `pas d'alerte de saignement en grossesse pour un saignement ancien, avant la DDR ou futur`() {
+    fun `pas d alerte de saignement en grossesse pour un saignement ancien avant la DDR ou futur`() {
         val today = D0.plusDays(100)
         val lmp = D0.plusDays(60)
         val old = listOf(DayLog(today.plusDays(-14), flow = Flow.MEDIUM))
@@ -484,7 +484,7 @@ class TemperatureAnalysisTest {
     private val start = D0.plusDays(84)
 
     @Test
-    fun `une montee dans le cycle en cours ancre les prochaines regles sur l'ovulation`() {
+    fun `une montee dans le cycle en cours ancre les prochaines regles sur l ovulation`() {
         val logs = history(28, 28, 28) + temperatures(start, 14)
         val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
         assertEquals(start.plusDays(14), state.observedOvulation)
@@ -554,7 +554,7 @@ class TemperatureAnalysisTest {
     }
 
     @Test
-    fun `en retard, la fenetre fertile est masquee pour cette raison`() {
+    fun `en retard la fenetre fertile est masquee pour cette raison`() {
         val state = known(CycleAnalyzer.analyze(history(28, 28, 28), null, start.plusDays(33)))
         assertEquals(FertilityStatus.LATE, state.fertilityStatus)
         assertNull(state.fertileWindow)
@@ -562,7 +562,7 @@ class TemperatureAnalysisTest {
     }
 
     @Test
-    fun `sans aucune temperature le resultat est celui d'avant`() {
+    fun `sans aucune temperature le resultat est celui d avant`() {
         val state = known(CycleAnalyzer.analyze(history(28, 28, 28), null, start.plusDays(15)))
         assertEquals(start.plusDays(28), state.next.start)
         assertEquals(start.plusDays(15), state.ovulationDate)
@@ -597,7 +597,7 @@ class AdaptivePredictionIntegrationTest {
     }
 
     @Test
-    fun `l'ancrage par la temperature donne ovulation plus luteale avec la marge minimale`() {
+    fun `l ancrage par la temperature donne ovulation plus luteale avec la marge minimale`() {
         val logs = history(26, 31, 28) + temperatures(D0.plusDays(85), 14)
         val start = D0.plusDays(85)
         val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))

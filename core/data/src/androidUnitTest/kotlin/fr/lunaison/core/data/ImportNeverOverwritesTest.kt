@@ -39,6 +39,13 @@ class ImportNeverOverwritesTest {
 
     private val clueJson = """{"2025-01-06": {"period": "heavy"}, "2025-01-07": {"period": "light"}, "2025-01-10": {"period": "medium"}}"""
 
+    private val appleHealthXml = """
+        <HealthData>
+          <Record type="HKCategoryTypeIdentifierMenstrualFlow" startDate="2025-01-06 08:00:00 +0100" value="HKCategoryValueMenstrualFlowHeavy" />
+          <Record type="HKCategoryTypeIdentifierMenstrualFlow" startDate="2025-01-07 08:00:00 +0100" value="HKCategoryValueMenstrualFlowLight" />
+        </HealthData>
+    """.trimIndent()
+
     private fun at(d: Int) = LocalDateTime(2025, 1, d, 12, 0, 0, 0)
 
     private val healthData = HealthMenstruationData(
@@ -67,6 +74,8 @@ class ImportNeverOverwritesTest {
         "drip." to previewAuto("date,bleeding.value,bleeding.exclude\n2025-01-03,2,false\n2025-01-04,1,false".encodeToByteArray()),
         "Clue" to previewClueFile(clueJson.toByteArray()),
         "Health Connect" to HealthRecordsMapper.toPreview(healthData),
+        "Apple Santé XML" to previewAuto(appleHealthXml.toByteArray()),
+        "Apple Santé ZIP" to previewAuto(PeriodCalendarImporterTest().zipEntries(listOf("apple_health_export/export.xml" to appleHealthXml), null)),
     )
 
     private fun d(day: Int) = LocalDate.of(2025, 1, day)

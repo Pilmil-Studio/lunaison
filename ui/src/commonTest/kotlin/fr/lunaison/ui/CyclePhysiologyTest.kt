@@ -26,7 +26,7 @@ class CyclePhysiologyTest {
     }
 
     @Test
-    fun `l'endometre s'amincit pendant les regles puis s'epaissit`() {
+    fun `l endometre s amincit pendant les regles puis s epaissit`() {
         assertTrue(P.endometrium(1f) > P.endometrium(5f))
         assertTrue(P.endometrium(5f) < P.endometrium(10f))
         assertTrue(P.endometrium(10f) < P.endometrium(14f))
@@ -35,7 +35,7 @@ class CyclePhysiologyTest {
     }
 
     @Test
-    fun `l'evolution est continue d'un dixieme de jour a l'autre`() {
+    fun `l evolution est continue d un dixieme de jour a l autre`() {
         // Pas de saut : c'est ce qui permet d'animer le schéma en glissant (l'éclat de l'ovulation excepté).
         listOf(P::estradiol, P::progesterone, P::endometrium, P::secretory, P::fertileMucus).forEach { f ->
             days.zipWithNext().forEach { (a, b) -> assertTrue(kotlin.math.abs(f(b) - f(a)) < 0.12f, "${f.name} saute entre $a et $b") }
@@ -43,7 +43,7 @@ class CyclePhysiologyTest {
     }
 
     @Test
-    fun `follicule puis corps jaune, jamais les deux`() {
+    fun `follicule puis corps jaune jamais les deux`() {
         days.forEach { d -> assertTrue(P.dominantFollicle(d) == 0f || P.corpusLuteum(d) == 0f, "jour $d") }
         assertTrue(P.dominantFollicle(13f) > 0.8f)
         assertTrue(P.corpusLuteum(20f) > 0.8f)
@@ -51,7 +51,7 @@ class CyclePhysiologyTest {
     }
 
     @Test
-    fun `l'ovule ne voyage que juste apres l'ovulation`() {
+    fun `l ovule ne voyage que juste apres l ovulation`() {
         assertNull(P.eggProgress(10f))
         assertNull(P.eggProgress(20f))
         val start = assertNotNull(P.eggProgress(14f))

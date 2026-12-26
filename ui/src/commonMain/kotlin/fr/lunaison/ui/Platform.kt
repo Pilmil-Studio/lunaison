@@ -206,7 +206,17 @@ class ScannerState(
 expect fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState
 
 /** Synchronise les rappels locaux sur la plateforme (iOS : `UNCalendarNotificationTrigger`). */
-expect fun syncReminders(settings: AppSettings, prediction: Prediction?)
+expect fun syncReminders(
+    settings: AppSettings,
+    prediction: Prediction?,
+    medicationAnsweredToday: Boolean = false,
+)
+
+/**
+ * Ouvre les réglages système du canal de notification persistant (son, vibration, priorité, Ne pas déranger).
+ * `null` quand la plateforme ne propose pas de réglage par canal (iOS).
+ */
+expect fun openPersistentMedicationChannelSettings(context: PlatformContext): (() -> Unit)?
 
 /**
  * Programme un rappel unique de changement de protection dans [afterHours] heures, ou annule le rappel en cours si `null`.

@@ -24,7 +24,7 @@ class PartnerShareUiTest {
     private val adult = AppSettings(onboarded = true, baseline = baseline)
 
     @Test
-    fun `aucun rappel tant qu'aucun code n'a ete donne`() {
+    fun `aucun rappel tant qu aucun code n a ete donne`() {
         assertNull(partnerUpdateDue(adult, cycle))
     }
 
@@ -41,7 +41,7 @@ class PartnerShareUiTest {
     }
 
     @Test
-    fun `plus tard fait taire le rappel jusqu'aux regles suivantes`() {
+    fun `plus tard fait taire le rappel jusqu aux regles suivantes`() {
         val shared = adult.copy(partnerSharedOn = lastStart.minusDays(20))
         val later = shared.postponePartnerUpdate(lastStart.plusDays(2))
         assertNull(partnerUpdateDue(later, cycle))

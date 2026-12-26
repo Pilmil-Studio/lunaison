@@ -25,14 +25,14 @@ class PregnancyCalculatorTest {
     }
 
     @Test
-    fun `la convention suit la langue de l'appli`() {
+    fun `la convention suit la langue de l appli`() {
         assertEquals(TermConvention.FRANCE_41_SA, TermConvention.forLanguage(Language.FR))
         assertEquals(TermConvention.STANDARD_40_WEEKS, TermConvention.forLanguage(Language.EN))
         assertEquals(TermConvention.STANDARD_40_WEEKS, TermConvention.forLanguage(Language.DE))
     }
 
     @Test
-    fun `semaines et jours d'amenorrhee`() {
+    fun `semaines et jours d amenorrhee`() {
         val s = status(13 * 7 + 6)
         assertEquals(13, s.weeksSA)
         assertEquals(6, s.daysSA)
@@ -58,7 +58,7 @@ class PregnancyCalculatorTest {
     }
 
     @Test
-    fun `lmpFromDueDate est l'inverse du calcul du terme`() {
+    fun `lmpFromDueDate est l inverse du calcul du terme`() {
         TermConvention.entries.forEach { convention ->
             val due = status(100, convention).estimatedDueDate
             assertEquals(LMP, PregnancyCalculator.lmpFromDueDate(due, convention))
@@ -84,7 +84,7 @@ class PregnancyCalculatorTest {
     }
 
     @Test
-    fun `une DDR plausible est comprise entre 315 jours avant aujourd'hui et aujourd'hui`() {
+    fun `une DDR plausible est comprise entre 315 jours avant aujourd hui et aujourd hui`() {
         val today = LMP.plusDays(400)
         assertTrue(PregnancyCalculator.isPlausibleLmp(today, today))
         assertTrue(PregnancyCalculator.isPlausibleLmp(today.plusDays(-315), today))
@@ -102,7 +102,7 @@ class PregnancyMilestonesTest {
     }
 
     @Test
-    fun `fenetres des reperes en semaines d'amenorrhee`() {
+    fun `fenetres des reperes en semaines d amenorrhee`() {
         val byKind = PregnancyCalculator.milestones(LMP, TermConvention.FRANCE_41_SA).associateBy { it.kind }
         val echo1 = byKind.getValue(MilestoneKind.ULTRASOUND_1)
         assertEquals(LMP.plusDays(11 * 7), echo1.start)

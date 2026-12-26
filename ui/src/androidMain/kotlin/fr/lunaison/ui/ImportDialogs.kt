@@ -293,6 +293,33 @@ actual fun ImportDialogs(
                     Card(
                         onClick = {
                             onDismiss()
+                            importer.launchBypassingPin(arrayOf("application/zip", "text/xml", "application/xml", "*/*"))
+                        },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tr("Apple Santé (export.xml / .zip)", "Apple Health (export.xml / .zip)", pl = "Apple Zdrowie (export.xml / .zip)", uk = "Apple Здоров'я (export.xml / .zip)", es = "Salud de Apple (export.xml / .zip)", de = "Apple Health (export.xml / .zip)"),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(
+                                    fr = "Flux menstruel, traces, température basale et glaire depuis l'archive exportée d'iOS.",
+                                    en = "Menstrual flow, spotting, basal temperature and mucus from the iOS export archive.",
+                                    pl = "Krwawienie, plamienie, temperatura podstawowa i śluz z archiwum iOS.",
+                                    uk = "Виділення, мазання, базальна температура та слиз із архіву iOS.",
+                                    es = "Flujo menstrual, manchado, temperatura basal y flujo cervical del archivo de iOS.",
+                                    de = "Blutung, Schmierblutung, Basaltemperatur und Zervixschleim aus dem iOS-Export.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    Card(
+                        onClick = {
+                            onDismiss()
                             importer.launchBypassingPin(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
                         },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),

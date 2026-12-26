@@ -364,5 +364,43 @@ internal object ArticlesDe {
         sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
     )
 
-    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, partners)
+    val pillCalm = Article(
+        id = "pilule-serenite",
+        title = "Pille: mentale Last verringern",
+        summary = "Warum die Angst vor dem Vergessen so verbreitet ist, welche Fakten Ruhe geben und wie sich der Alltag entlasten lässt.",
+        sections = listOf(
+            Section(
+                "Warum diese Sorge so häufig ist",
+                listOf(
+                    "Jeden Tag des Jahres zu einer festen Zeit an eine Tablette zu denken, bedeutet eine echte mentale Belastung. Zu zweifeln, ob man die heutige oder gestrige Tablette genommen hat, passiert fast allen: In Studien erklärt genau das den Unterschied zwischen idealer und typischer Anwendung, kein persönliches Versagen.",
+                    "Unruhe wächst vor allem aus Unsicherheit. Wer das genaue Zeitfenster der eigenen Pille oder das Vorgehen bei einer Verspätung nicht kennt, gerät schon bei zwanzig Minuten Verzug schnell in Panik.",
+                ),
+            ),
+            Section(
+                "Die eigenen Eckdaten vorab kennen",
+                listOf(
+                    "Schau einmal in Ruhe in die Packungsbeilage und merk dir eine einzige Zahl: das Einnahmefenster. Bei den meisten Kombinationspillen beeinträchtigen weniger als 12 Stunden Verspätung den Schutz nicht; bei reinen Gestagenpillen liegt das Fenster je nach Wirkstoff bei 3 oder 12 Stunden.",
+                    "Zu wissen, dass es einen klaren Plan B gibt, nimmt sofort Druck heraus: Folge der Packungsbeilage (vergessene Tablette nachnehmen und bei Bedarf 7 Tage zusätzlich mit Kondom verhüten). Nach einer riskanten Lücke ist je nach Methode bis zu 3 bis 5 Tage lang eine Notfallverhütung möglich, und Apotheken, Hebammen, Ärztinnen, Ärzte oder Beratungsstellen helfen ohne Vorwürfe.",
+                ),
+            ),
+            Section(
+                "Den Alltag spürbar entlasten",
+                listOf(
+                    "Verlass dich auf feste Routinen statt auf reine Willenskraft. Kopple die Einnahme an eine Handlung, die ohnehin automatisch abläuft (Zähneputzen, Morgenkaffee, Handy abends laden) und leg den Blister sichtbar genau dorthin.",
+                    "Lass äußere Hilfen mitdenken. Die Wochentage auf dem Blister klären Zweifel auf einen Blick. In Lunaison hält die dauerhafte Erinnerung die Benachrichtigung angeheftet und meldet sich wieder, bis du „Genommen“ oder „Nicht genommen“ antippst, sodass ein reflexhaftes Wegwischen sie nicht löscht.",
+                    "In einer Partnerschaft muss diese Verantwortung nicht allein auf einer Person lasten. Eine geteilte Erinnerung, griffbereite Ersatzkondome ohne Drama oder gemeinsame Arzttermine verteilen die Last.",
+                ),
+            ),
+            Section(
+                "Wenn der Stress trotzdem zu groß bleibt",
+                listOf(
+                    "Die Pille zu nehmen sollte nicht bedeuten, ständig angespannt zu sein. Wenn die Sorge vor dem Vergessen trotz Routinen und Erinnerungen bestehen bleibt, ist es völlig legitim, das mit einer Hebamme oder Ärztin bzw. einem Arzt zu besprechen.",
+                    "Manchmal helfen schon eine andere Uhrzeit, ein Präparat mit größerem Zeitfenster oder eine Methode mit weniger täglicher Verantwortung (Pflaster, Vaginalring, Implantat, Spirale, Kondome oder andere). Die richtige Verhütung ist schlicht die, die zu deinem Alltag passt.",
+                ),
+            ),
+        ),
+        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+    )
+
+    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)
 }

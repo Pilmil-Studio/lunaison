@@ -113,7 +113,7 @@ class LunaisonRepositoryTest {
     }
 
     @Test
-    fun `exportCsv puis l'import CSV confirmé reconstitue fidelement les donnees v2`() = runBlocking {
+    fun `exportCsv puis l'import CSV confirme reconstitue fidelement les donnees v2`() = runBlocking {
         val sourceRepo = LunaisonRepository(InMemoryLunaisonDao())
         val original = DayLog(
             date = LocalDate.of(2026, 5, 10),

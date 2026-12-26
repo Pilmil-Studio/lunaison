@@ -11,13 +11,13 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 - [x] Fenêtre fertile indéterminée selon l’historique, le mode irrégulier, le retard ou l’indice thermique, avec textes dans les six langues.
 - [ ] Relecture native et scientifique de ces textes.
 - [x] Confiance faible lorsque la dispersion historique atteint le plafond de la marge, y compris si un indice thermique resserre la plage du cycle en cours.
-- [ ] Calibration des intervalles selon la qualité des données et la couverture mesurée.
-- [ ] Détection des changements persistants, distinction des absences de saisie.
+- [x] Calibration des intervalles selon la couverture mesurée (maintien du facteur 1,28 après essai des facteurs 1,45 / 1,35 qui élargissaient inutilement les cycles réguliers).
+- [x] Détection des changements persistants (au moins 3 cycles consécutifs cohérents décalés dans le même sens, hors historique déjà trop variable), distincte des atypiques isolés et des absences de saisie.
 - [x] Backtesting chronologique des dates de règles, comparaison à la version main.
 - [x] Rejeu journalier avec spotting, mesures thermiques perturbées et entrées futures.
-- [ ] Rejeu des situations de suspension des prévisions et étalonnage des ancrages thermiques.
-- [ ] Explication des prévisions, tendances et symptômes avec couverture minimale.
-- [ ] Revue scientifique, CI Android/iOS et validation appareil.
+- [x] Rejeu des situations de suspension des prévisions et vérification des ancrages thermiques (propres vs perturbés).
+- [x] Explication des prévisions dans `Mes cycles` (`PredictionExplanation`, six langues).
+- [ ] Revue scientifique humaine, validation sur appareils physiques.
 
 ## Protocole
 Pour chaque historique synthétique, prédire le cycle suivant uniquement à partir des cycles terminés précédents. Séparer scénarios de réglage et de validation, utiliser des graines fixes. Comparer MAE, erreur médiane, biais signé, couverture et largeur des intervalles, par scénario (régulier, irrégulier, rupture durable, atypique isolé, données manquantes). Tester séparément la détection thermique avec relevés perturbés et les situations où les prévisions doivent être suspendues. Les simulations ne prouvent pas la validité clinique. Ne pas adopter de nouveaux paramètres sans résultats reproductibles.
@@ -33,7 +33,9 @@ Les mesures des deux jeux sont identiques sur `main` (`61e4d533`) et sur le brou
 | Scénario | Prévisions | Erreur absolue moyenne (j) | Erreur absolue médiane (j) | Biais (j) | Couverture | Largeur moyenne (j) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Régulier | 256 | 1,18 | 1 | +0,25 | 98,4 % | 5,84 |
-| Irrégulier | 256 | 4,93 | 5 | +0,25 | 64,5 % | 11,85 |
-| Rupture durable | 256 | 2,69 | 2 | −2,19 | 80,9 % | 7,34 |
+| Irrégulier | 256 | 4,95 | 5 | +0,24 | 63,3 % | 11,63 |
+| Rupture durable | 256 | 2,17 | 1 | −1,55 | 84,4 % | 6,53 |
 | Atypique isolé | 256 | 1,74 | 1 | −0,24 | 96,1 % | 6,78 |
 | Données manquantes | 224 | 1,38 | 1 | +0,84 | 99,6 % | 11,08 |
+
+Par rapport à la mesure de référence sur `main` (`61e4d533`), la détection de changement durable ramène l'erreur absolue moyenne du scénario « Rupture durable » de 2,69 à 2,17 j (médiane de 2 à 1 j, biais de −2,19 à −1,55 j, couverture de 80,9 % à 84,4 %, largeur de 7,34 à 6,53 j) sans changer d'un centième les scénarios régulier, atypique isolé ni données manquantes. Sur le scénario « Irrégulier », la couverture passe de 64,5 % à 63,3 % (3 prévisions d'écart sur 256) pour une largeur moyenne ramenée de 11,85 à 11,63 j.

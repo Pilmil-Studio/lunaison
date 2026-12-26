@@ -23,7 +23,7 @@ class ImportMergerTest {
     }
 
     @Test
-    fun `une journee vide existante ne bloque pas l'import`() {
+    fun `une journee vide existante ne bloque pas l import`() {
         val plan = ImportMerger.plan(preview(1), listOf(DayLog(date = d(1))))
         assertEquals(1, plan.toWrite.size)
         assertEquals(0, plan.keptExisting)

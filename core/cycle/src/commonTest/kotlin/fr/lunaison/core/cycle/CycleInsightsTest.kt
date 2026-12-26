@@ -43,7 +43,7 @@ private fun state(logs: List<DayLog>, today: LocalDate): CycleState.Known =
 class PhasePatternGuardsTest {
 
     @Test
-    fun `un symptome present tout le cycle n'est pas lie a une phase`() {
+    fun `un symptome present tout le cycle n est pas lie a une phase`() {
         // Fatigue notée un jour sur deux, partout ; maux de tête seulement juste avant les règles.
         val logs = cycles(28, 28, 28) { start, next ->
             (6 until 28 step 2).map { DayLog(start.plusDays(it.toLong()), symptoms = setOf(Symptom.FATIGUE)) } +
@@ -87,7 +87,7 @@ class CycleInsightsTest {
     }
 
     @Test
-    fun `vue d'ensemble des cycles et ecart des previsions`() {
+    fun `vue d ensemble des cycles et ecart des previsions`() {
         val lengths = intArrayOf(28, 30, 27, 29, 31)
         val logs = cycles(*lengths)
         val overview = assertNotNull(CycleInsights.overview(logs, state(logs, lastStart(*lengths).plusDays(3)), AgeGroup.ADULT))
@@ -103,7 +103,7 @@ class CycleInsightsTest {
     }
 
     @Test
-    fun `des cycles tres variables sortent des reperes chez l'adulte seulement`() {
+    fun `des cycles tres variables sortent des reperes chez l adulte seulement`() {
         val lengths = intArrayOf(25, 37, 26)
         val logs = cycles(*lengths)
         val s = state(logs, lastStart(*lengths).plusDays(3))
@@ -136,19 +136,19 @@ class CycleInsightsTest {
         val anticipation = assertNotNull(CycleInsights.anticipation(logs, state(logs, today)))
         assertEquals(Phase.LUTEAL, anticipation.phase)
         assertEquals(2, anticipation.inDays)
-        assertEquals(listOf("Maux de tête"), anticipation.pattern.labels)
+        assertEquals(listOf(Symptom.HEADACHE.label), anticipation.pattern.labels)
         // Sans motif dans la phase suivante, rien.
         assertNull(CycleInsights.anticipation(cycles(*lengths), state(cycles(*lengths), today)))
     }
 
     @Test
-    fun `apparition d'un symptome comptee a rebours depuis les regles`() {
+    fun `apparition d un symptome comptee a rebours depuis les regles`() {
         val lengths = intArrayOf(26, 30, 28)
         val logs = cycles(*lengths) { _, next ->
             listOf(DayLog(next.minusDays(3), symptoms = setOf(Symptom.BREAST_TENDERNESS)), DayLog(next.minusDays(1), symptoms = setOf(Symptom.BREAST_TENDERNESS)))
         }
         val onsets = CycleInsights.onsets(logs, state(logs, lastStart(*lengths).plusDays(5)))
-        assertEquals(listOf(Onset("Seins sensibles", 3, 3)), onsets)
+        assertEquals(listOf(Onset(Symptom.BREAST_TENDERNESS.label, 3, 3)), onsets)
     }
 
     @Test

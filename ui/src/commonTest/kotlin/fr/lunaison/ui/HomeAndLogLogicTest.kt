@@ -18,7 +18,7 @@ class HomeAndLogLogicTest {
     private val yesterday = LocalDate(2026, 3, 14)
 
     @Test
-    fun `shouldShowDifficultDayCard détecte douleur forte`() {
+    fun `shouldShowDifficultDayCard detecte douleur forte`() {
         assertFalse(shouldShowDifficultDayCard(DayLog(date = today)))
         assertFalse(shouldShowDifficultDayCard(DayLog(date = today, pain = Pain.MODERATE, moods = setOf(Mood.CALM))))
         assertFalse(shouldShowDifficultDayCard(DayLog(date = today, pain = Pain.MILD, moods = setOf(Mood.ANXIOUS))))
@@ -26,7 +26,7 @@ class HomeAndLogLogicTest {
     }
 
     @Test
-    fun `canCopyYesterdayLog exige une veille renseignée et un brouillon vide`() {
+    fun `canCopyYesterdayLog exige une veille renseignee et un brouillon vide`() {
         val emptyYesterday = DayLog(date = yesterday)
         val filledYesterday = DayLog(date = yesterday, flow = Flow.MEDIUM)
         val emptyDraft = DayLog(date = today)
@@ -38,7 +38,7 @@ class HomeAndLogLogicTest {
     }
 
     @Test
-    fun `copyFromYesterday copie les mesures mais préserve date et note du brouillon`() {
+    fun `copyFromYesterday copie les mesures mais preserve date et note du brouillon`() {
         val yesterdayLog = DayLog(
             date = yesterday,
             flow = Flow.HEAVY,
@@ -66,7 +66,7 @@ class HomeAndLogLogicTest {
     }
 
     @Test
-    fun `les mesures sont arrondies au dixième après contrôle des limites`() {
+    fun `les mesures sont arrondies au dixieme apres controle des limites`() {
         assertEquals(36.7f, parseDecimalInRange("36,68", 35.5f, 38.5f))
         assertEquals(62.1f, parseDecimalInRange("62.14", 30f, 250f))
         assertEquals(35.5f, parseDecimalInRange("35,5", 35.5f, 38.5f))

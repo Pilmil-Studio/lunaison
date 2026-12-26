@@ -10,6 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import fr.lunaison.core.model.of
 import fr.lunaison.core.model.plusDays
+import fr.lunaison.core.model.tr
 
 class SymptomCorrelationEngineTest {
 
@@ -82,9 +83,9 @@ class SymptomCorrelationEngineTest {
         assertEquals(2, correlation.occurrences)
 
         // Vérification de la tonalité protectrice et bienveillante
-        assertTrue(correlation.caringNote.contains("la veille de vos épisodes"))
-        assertTrue(correlation.caringNote.contains("temps calme") || correlation.caringNote.contains("chaleur"))
-        assertFalse(correlation.caringNote.contains("Alerte"), "Ne doit jamais contenir de mot anxiogène comme 'Alerte'")
+        assertTrue(correlation.caringNote.contains(tr("la veille de vos épisodes", "the day before your episodes", pl = "dzień przed Twoimi epizodami", uk = "за день до ваших епізодів", es = "el día antes de tus episodios", de = "am Tag vor deinen Episoden")))
+        assertTrue(correlation.caringNote.contains(tr("chaleur", "warmth", pl = "ciepła", uk = "тепла", es = "calor", de = "Wärmequelle")))
+        assertFalse(correlation.caringNote.contains("Alerte") || correlation.caringNote.contains("Alert"), "Ne doit jamais contenir de mot anxiogène")
     }
 
     @Test
@@ -104,6 +105,6 @@ class SymptomCorrelationEngineTest {
 
         assertTrue(bloatingCramps != null, "Doit détecter la co-occurrence le même jour sur cycles distincts")
         assertEquals(2, bloatingCramps.occurrences)
-        assertTrue(bloatingCramps.caringNote.contains("le même jour"))
+        assertTrue(bloatingCramps.caringNote.contains(tr("le même jour", "on the same day", pl = "tego samego dnia", uk = "того самого дня", es = "el mismo día", de = "am selben Tag")))
     }
 }

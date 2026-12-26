@@ -66,6 +66,10 @@ data class CycleStats(
     val temperatureAnchored: Boolean = false,
     /** Marge issue de l'historique, sans l'ancrage propre au cycle en cours. */
     val historicalSpread: Int = spread,
+    /** Nombre de cycles atypiques pondérés à la baisse dans la prévision. */
+    val outlierCyclesCount: Int = 0,
+    /** Vrai si un changement durable de durée de cycle (au moins 3 cycles consécutifs) a été détecté. */
+    val sustainedShiftDetected: Boolean = false,
 )
 
 /** Pourquoi la fenêtre fertile est, ou n'est pas, proposée. */
@@ -258,7 +262,10 @@ object CycleAnalyzer {
             daysLate = daysLate,
             stats = CycleStats(
                 forecast.historicalCycleLength, periodLength, forecast.spreadDays, recent.size, forecast.confidence,
-                temperatureAnchored = forecast.usedLutealAnchor, historicalSpread = forecast.historicalSpreadDays,
+                temperatureAnchored = forecast.usedLutealAnchor,
+                historicalSpread = forecast.historicalSpreadDays,
+                outlierCyclesCount = forecast.outlierCyclesCount,
+                sustainedShiftDetected = forecast.sustainedShiftDetected,
             ),
             periods = periods,
             cycles = cycles,

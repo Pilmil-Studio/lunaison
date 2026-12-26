@@ -482,6 +482,8 @@ internal fun SettingsEntity.toModel() = AppSettings(
         medicationReminder = medicationReminder,
         medicationReminderTime = runCatching { LocalTime.parse(medicationReminderTime) }.getOrDefault(LocalTime.of(9, 0)),
         medicationLabel = medicationLabel,
+        medicationReminderPersistent = medicationReminderPersistent,
+        medicationReminderRepeatMinutes = medicationReminderRepeatMinutes.coerceIn(0, 120),
     ),
     partner = if (partnerName != null && partnerChannel != null) {
         Partner(partnerName, partnerPhone, partnerChannel.toEnumOrNull<PartnerChannel>() ?: PartnerChannel.OTHER)
@@ -548,6 +550,8 @@ internal fun AppSettings.toEntity() = SettingsEntity(
     medicationReminder = reminders.medicationReminder,
     medicationReminderTime = reminders.medicationReminderTime.toString(),
     medicationLabel = reminders.medicationLabel,
+    medicationReminderPersistent = reminders.medicationReminderPersistent,
+    medicationReminderRepeatMinutes = reminders.medicationReminderRepeatMinutes.coerceIn(0, 120),
     pausePredictions = pausePredictions,
     showFertility = showFertility,
     themePalette = themePalette.name,

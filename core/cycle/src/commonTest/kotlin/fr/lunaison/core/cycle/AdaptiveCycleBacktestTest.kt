@@ -1,7 +1,12 @@
 package fr.lunaison.core.cycle
 
+import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.plusDays
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
@@ -9,6 +14,42 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AdaptiveCycleBacktestTest {
+
+    @Test
+    fun `les etats en pause suspendent toujours l annonce des regles`() {
+        val lastStart = LocalDate(2026, 1, 1)
+        val state = CycleAnalyzer.analyze(
+            listOf(DayLog(lastStart, flow = Flow.MEDIUM), DayLog(lastStart.plusDays(1), flow = Flow.LIGHT)),
+            baseline = null,
+            today = lastStart.plusDays(25),
+        )
+        val settings = ReminderSettings(periodReminder = true, periodReminderDaysBefore = 2)
+        val now = LocalDateTime(lastStart.plusDays(25), LocalTime(8, 0))
+        assertEquals(null, ReminderPlanner.periodToAnnounce(state, predictionsPaused = true))
+        assertEquals(false, ReminderPlanner.shouldAnnouncePeriod(state, predictionsPaused = true))
+        assertEquals(null, ReminderPlanner.nextPeriodReminder(state, settings, now, predictionsPaused = true))
+    }
+
+    @Test
+    fun `l ancrage thermique ameliore la precision et ignore les releves perturbes`() {
+        val lastStart = LocalDate(2026, 1, 1)
+        val lows = listOf(36.3f, 36.4f, 36.3f, 36.4f, 36.3f, 36.4f)
+        val cleanTemps = lows.mapIndexed { i, t -> DayLog(lastStart.plusDays(8 + i), basalTemperature = t) } +
+            listOf(36.7f, 36.8f, 36.8f).mapIndexed { i, t -> DayLog(lastStart.plusDays(14 + i), basalTemperature = t) }
+        val cleanLogs = listOf(DayLog(lastStart, flow = Flow.MEDIUM)) + cleanTemps
+        val cleanState = CycleAnalyzer.analyze(cleanLogs, null, lastStart.plusDays(17)) as CycleState.Known
+        assertTrue(cleanState.stats.temperatureAnchored)
+        assertEquals(CycleConfig.MIN_SPREAD, cleanState.stats.spread)
+
+        // Relevés hauts étiquetés comme perturbés (fièvre / alcool) -> aucun faux ancrage.
+        val disturbedLogs = listOf(DayLog(lastStart, flow = Flow.MEDIUM)) +
+            lows.mapIndexed { i, t -> DayLog(lastStart.plusDays(8 + i), basalTemperature = t) } +
+            listOf(36.9f, 37.0f, 37.1f).mapIndexed { i, t ->
+                DayLog(lastStart.plusDays(14 + i), basalTemperature = t, tags = setOf(DayTag.ILLNESS))
+            }
+        val disturbedState = CycleAnalyzer.analyze(disturbedLogs, null, lastStart.plusDays(17)) as CycleState.Known
+        assertEquals(false, disturbedState.stats.temperatureAnchored)
+    }
 
     @Test
     fun `le rejeu masque les debuts non saisis et predit avant de lire la cible`() {

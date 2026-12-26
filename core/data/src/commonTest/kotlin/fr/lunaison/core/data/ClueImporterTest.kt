@@ -15,13 +15,13 @@ class ClueImporterTest {
     private fun flows(json: String): Map<LocalDate, Flow?> = ClueImporter.parse(json).dayLogs.associate { it.date to it.flow }
 
     @Test
-    fun `dates en cles d'un objet`() {
+    fun `dates en cles d un objet`() {
         val result = flows("""{"2024-03-05": {"period": "heavy", "mood": ["happy"]}, "2024-03-06": {"period": {"value": "light"}}, "2024-03-07": {"mood": "sad"}}""")
         assertEquals(mapOf(d(2024, 3, 5) to Flow.HEAVY, d(2024, 3, 6) to Flow.LIGHT), result)
     }
 
     @Test
-    fun `liste d'entrees datees avec la regle sous une cle`() {
+    fun `liste d entrees datees avec la regle sous une cle`() {
         val result = flows("""{"days": [{"date": "2024-03-05", "period": {"value": "medium"}}, {"date": "2024-03-06", "bleeding": "spotting"}, {"date": "2024-03-07", "period": true}]}""")
         assertEquals(mapOf(d(2024, 3, 5) to Flow.MEDIUM, d(2024, 3, 6) to Flow.SPOTTING, d(2024, 3, 7) to Flow.MEDIUM), result)
     }
@@ -56,13 +56,13 @@ class ClueImporterTest {
     }
 
     @Test
-    fun `plusieurs entrees le meme jour gardent l'intensite la plus forte`() {
+    fun `plusieurs entrees le meme jour gardent l intensite la plus forte`() {
         val result = flows("""[{"date": "2024-03-05", "period": "light"}, {"date": "2024-03-05", "type": "period", "value": "heavy"}]""")
         assertEquals(mapOf(d(2024, 3, 5) to Flow.HEAVY), result)
     }
 
     @Test
-    fun `champs inconnus, reglages et valeurs negatives sont ignores`() {
+    fun `champs inconnus reglages et valeurs negatives sont ignores`() {
         val json = """
             {"settings": {"period_length": 5, "cycle_length": 28, "start": "2024-01-01", "end": "2024-01-09"},
              "weird": [null, 3, true, "texte libre qui parle de period et de heavy", {"a": {"b": {"c": []}}}],
@@ -83,7 +83,7 @@ class ClueImporterTest {
     }
 
     @Test
-    fun `JSON invalide, vide ou de forme inattendue ne plante pas`() {
+    fun `JSON invalide vide ou de forme inattendue ne plante pas`() {
         assertEquals(0, ClueImporter.parse("").validDocuments)
         assertEquals(0, ClueImporter.parse("   \n").validDocuments)
         assertEquals(0, ClueImporter.parse("{pas du json").validDocuments)
@@ -95,7 +95,7 @@ class ClueImporterTest {
     }
 
     @Test
-    fun `un BOM en tete est toleré`() {
+    fun `un BOM en tete est tolere`() {
         assertEquals(1, ClueImporter.parse("﻿" + """{"2024-03-05": {"period": "light"}}""").dayLogs.size)
     }
 
@@ -106,7 +106,7 @@ class ClueImporterTest {
     }
 
     @Test
-    fun `apercu avec cycles et periode couverte, erreurs typees`() {
+    fun `apercu avec cycles et periode couverte erreurs typees`() {
         val json = """{"2024-01-01": {"period": "medium"}, "2024-01-02": {"period": "heavy"}, "2024-01-29": {"period": "light"}, "2024-01-30": {"period": "light"}}"""
         val preview = ClueImporter.toPreview(listOf(json))
         assertEquals(ImportSource.CLUE, preview.source)
@@ -120,17 +120,43 @@ class ClueImporterTest {
     }
 
     @Test
-    fun `plusieurs fichiers d'une archive sont fusionnes`() {
+    fun `plusieurs fichiers d une archive sont fusionnes`() {
         val preview = ClueImporter.toPreview(listOf("""{"settings": {}}""", """{"2024-03-05": {"period": "light"}}""", "pas du json"))
         assertEquals(1, preview.daysCount)
     }
 
     @Test
-    fun `les mots d'intensite sont compares par mots entiers`() {
+    fun `les mots d intensite sont compares par mots entiers`() {
         assertEquals(null, ClueKeyMapping.intensityOf("flow"))
         assertEquals(null, ClueKeyMapping.intensityOf("overflow"))
         assertEquals(Flow.HEAVY, ClueKeyMapping.intensityOf("periodHeavy"))
         assertEquals(Flow.LIGHT, ClueKeyMapping.intensityOf("period-light"))
         assertEquals(Flow.SPOTTING, ClueKeyMapping.intensityOf("Spotting"))
+    }
+
+    @Test
+    fun `exports Clue synthetiques realistes avec structures imbriquees mixtes`() {
+        val mixed = """
+            {
+              "schema_version": 2,
+              "tracking": [
+                {"day": "2026-01-03", "type": "period", "value": {"option": "heavy"}},
+                {"day": "2026-01-04", "type": "bleeding", "value": {"level": 2}},
+                {"day": "2026-01-05", "tags": ["period_light", "fatigue"]},
+                {"day": "2026-01-18", "type": "spotting", "value": true},
+                {"day": "2026-01-20", "type": "mood", "value": "happy"}
+              ]
+            }
+        """.trimIndent()
+        val result = flows(mixed)
+        assertEquals(
+            mapOf(
+                d(2026, 1, 3) to Flow.HEAVY,
+                d(2026, 1, 4) to Flow.MEDIUM,
+                d(2026, 1, 5) to Flow.LIGHT,
+                d(2026, 1, 18) to Flow.SPOTTING,
+            ),
+            result,
+        )
     }
 }

@@ -364,5 +364,43 @@ internal object ArticlesEs {
         sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
     )
 
-    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, partners)
+    val pillCalm = Article(
+        id = "pilule-serenite",
+        title = "Píldora: aliviar la carga mental",
+        summary = "Por qué el miedo a olvidarla es tan frecuente, qué datos claros conviene conocer y cómo reducir la presión diaria.",
+        sections = listOf(
+            Section(
+                "Por qué esta preocupación es tan habitual",
+                listOf(
+                    "Acordarse de tomar una pastilla cada día a una hora fija durante todo el año supone una carga mental real. Dudar de si tomaste la de hoy o la de ayer le ocurre a casi todo el mundo: en los estudios clínicos, eso explica la diferencia entre el uso perfecto y el uso habitual, no una falta de cuidado.",
+                    "La angustia crece sobre todo con la incertidumbre. Cuando no conoces el margen exacto de tu píldora ni qué hacer si te retrasas, un desvío de veinte minutos puede parecer una urgencia.",
+                ),
+            ),
+            Section(
+                "Conocer tus referencias antes de un olvido",
+                listOf(
+                    "Consulta una vez con calma el prospecto de tu píldora para recordar una sola cifra: su margen de tolerancia. En la mayoría de las píldoras combinadas, un retraso menor de 12 horas no reduce la protección; en las de solo progestágeno, el margen es de 3 horas o de 12 horas según el principio activo.",
+                    "Saber que existe un plan claro si se supera ese plazo calma de inmediato: sigue el prospecto (tomar el comprimido olvidado cuanto antes y usar preservativo durante 7 días si se indica). Si hubo una relación de riesgo, la anticoncepción de urgencia es posible hasta 3 o 5 días según el método, y farmacias, matronas, médicas o centros de salud sexual orientan sin juzgar.",
+                ),
+            ),
+            Section(
+                "Aliviar la carga mental en el día a día",
+                listOf(
+                    "Apóyate en tus rutinas más que en la fuerza de voluntad. Asocia la toma a un gesto que ya haces en automático (cepillarte los dientes, el café de la mañana, poner a cargar el teléfono por la noche) y deja el blíster a la vista en ese lugar.",
+                    "Deja que los apoyos externos recuerden por ti. Los días impresos en el blíster resuelven la duda de un vistazo. En Lunaison, el recordatorio persistente mantiene la notificación fija y vuelve a avisar hasta que pulses «Tomado» o «No tomada», para que deslizarla por reflejo no la borre.",
+                    "Si tienes pareja, la anticoncepción no tiene por qué recaer en una sola persona. Compartir el recordatorio, tener preservativos de respaldo sin dramatizar o acompañar a las consultas ayuda a repartir el peso.",
+                ),
+            ),
+            Section(
+                "Si el estrés sigue pesando demasiado",
+                listOf(
+                    "Tomar la píldora no debería implicar vivir en alerta constante. Si el miedo a olvidarla te agobia pese a las rutinas y avisos, hablarlo con una matrona, médica o ginecóloga es totalmente legítimo.",
+                    "A veces basta con cambiar de horario, pasar a una fórmula con mayor margen o valorar métodos con menos carga diaria (parche, anillo, implante, DIU, preservativos u otros) para sentir un gran alivio. El mejor método es simplemente el que encaja con tu vida.",
+                ),
+            ),
+        ),
+        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+    )
+
+    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)
 }

@@ -24,6 +24,7 @@ private fun fullDate(date: LocalDate): String = "${Format.dayMonth(date)} ${date
 
 internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
+    ImportSource.APPLE_HEALTH -> tr("Apple Santé", "Apple Health", pl = "Apple Zdrowie", uk = "Apple Здоров'я", es = "Salud de Apple", de = "Apple Health")
     ImportSource.CLUE -> tr("Clue (expérimental)", "Clue (experimental)", pl = "Clue (eksperymentalne)", uk = "Clue (експериментально)", es = "Clue (experimental)", de = "Clue (experimentell)")
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
     ImportSource.DRIP_CSV -> "drip. (CSV)"

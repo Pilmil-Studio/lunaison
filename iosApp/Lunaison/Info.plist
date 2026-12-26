@@ -33,6 +33,8 @@
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Déverrouiller Lunaison avec Face ID.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Utilisé uniquement en lecture seule lorsque vous choisissez d'importer votre historique depuis Apple Santé.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Utilisée uniquement pour lire le QR Code de partage partenaire.</string>
 	<key>LSRequiresIPhoneOS</key>

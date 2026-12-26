@@ -31,7 +31,7 @@ class LogSectionTest {
     }
 
     @Test
-    fun `les choix s'ecrivent avec un tiret pour une section masquee et se relisent`() {
+    fun `les choix s ecrivent avec un tiret pour une section masquee et se relisent`() {
         val choices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false, LogSection.MUCUS to true)
         // Toujours dans l'ordre d'affichage par défaut, quel que soit l'ordre d'insertion.
         val raw = LogSection.encodeChoices(choices)
@@ -68,7 +68,7 @@ class LogSectionTest {
     }
 
     @Test
-    fun `toute donnee d'une journee non vide est reconnue par une section ou par regles et douleur`() {
+    fun `toute donnee d une journee non vide est reconnue par une section ou par regles et douleur`() {
         // Règles et douleur sont toujours visibles ; le reste de la journée doit appartenir à une section activable.
         val onlyOptional = DayLog(
             day,

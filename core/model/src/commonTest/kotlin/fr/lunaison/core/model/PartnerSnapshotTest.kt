@@ -168,7 +168,7 @@ class PartnerSnapshotTest {
     }
 
     @Test
-    fun `avec tendance de douleur le code passe en v3 et fait l'aller-retour`() {
+    fun `avec tendance de douleur le code passe en v3 et fait l aller-retour`() {
         PainTendencyLevel.entries.forEach { level ->
             (1..PartnerPain.MAX_DAYS).forEach { days ->
                 val original = withPain(level, days)
@@ -354,7 +354,7 @@ class PartnerSnapshotTest {
     }
 
     @Test
-    fun `mergeWith un v4 remplace l'etat et garde l'historique sans l'afficher`() {
+    fun `mergeWith un v4 remplace l etat et garde l historique sans l afficher`() {
         val old = sampleSnapshot() // v2 : 3 règles, fenêtre fertile
         val later = today.plusDays(20)
         listOf(
