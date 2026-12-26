@@ -136,7 +136,7 @@ class CycleInsightsTest {
         val anticipation = assertNotNull(CycleInsights.anticipation(logs, state(logs, today)))
         assertEquals(Phase.LUTEAL, anticipation.phase)
         assertEquals(2, anticipation.inDays)
-        assertEquals(listOf("Maux de tête"), anticipation.pattern.labels)
+        assertEquals(listOf(Symptom.HEADACHE.label), anticipation.pattern.labels)
         // Sans motif dans la phase suivante, rien.
         assertNull(CycleInsights.anticipation(cycles(*lengths), state(cycles(*lengths), today)))
     }
@@ -148,7 +148,7 @@ class CycleInsightsTest {
             listOf(DayLog(next.minusDays(3), symptoms = setOf(Symptom.BREAST_TENDERNESS)), DayLog(next.minusDays(1), symptoms = setOf(Symptom.BREAST_TENDERNESS)))
         }
         val onsets = CycleInsights.onsets(logs, state(logs, lastStart(*lengths).plusDays(5)))
-        assertEquals(listOf(Onset("Seins sensibles", 3, 3)), onsets)
+        assertEquals(listOf(Onset(Symptom.BREAST_TENDERNESS.label, 3, 3)), onsets)
     }
 
     @Test

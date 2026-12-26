@@ -5,6 +5,7 @@ import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.plusDays
+import fr.lunaison.core.model.tr
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +19,7 @@ class PredictionExplanationTest {
         val state = CycleAnalyzer.analyze(emptyList(), Baseline(AgeGroup.ADULT, lastPeriodStart = LocalDate(2026, 5, 1)), today) as CycleState.Known
         val lines = PredictionExplanation.lines(state)
         assertEquals(1, lines.size)
-        assertTrue(lines.first().contains("provisoire"))
+        assertTrue(lines.first().contains(tr("provisoire", "Provisional", pl = "Wstępne", uk = "Попередній", es = "provisional", de = "Vorläufige")))
     }
 
     @Test
@@ -34,7 +35,7 @@ class PredictionExplanationTest {
         logs += DayLog(cur, flow = Flow.MEDIUM)
         val state = CycleAnalyzer.analyze(logs, Baseline(AgeGroup.ADULT), cur.plusDays(5)) as CycleState.Known
         assertTrue(state.stats.sustainedShiftDetected)
-        assertTrue(PredictionExplanation.lines(state).any { it.contains("changement durable") })
+        assertTrue(PredictionExplanation.lines(state).any { it.contains(tr("changement durable", "lasting shift", pl = "trwałą zmianę", uk = "тривала зміна", es = "cambio duradero", de = "anhaltende Veränderung")) })
 
         val outlier = listOf(28, 28, 45, 29, 28, 28)
         cur = base
@@ -46,6 +47,6 @@ class PredictionExplanationTest {
         outlierLogs += DayLog(cur, flow = Flow.MEDIUM)
         val outlierState = CycleAnalyzer.analyze(outlierLogs, Baseline(AgeGroup.ADULT), cur.plusDays(5)) as CycleState.Known
         assertTrue(outlierState.stats.outlierCyclesCount >= 1)
-        assertTrue(PredictionExplanation.lines(outlierState).any { it.contains("atypique") })
+        assertTrue(PredictionExplanation.lines(outlierState).any { it.contains(tr("atypique", "outlier", pl = "Nietypowe", uk = "Нетипові", es = "atípico", de = "Ausreißer")) })
     }
 }
