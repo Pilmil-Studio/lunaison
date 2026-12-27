@@ -1,7 +1,6 @@
 package fr.lunaison.core.data
 
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
@@ -129,6 +128,6 @@ private fun InputStream.readAtMost(count: Int): ByteArray {
 
 private fun InputStream.readWithin(maxBytes: Int): ByteArray {
     val bytes = readAtMost(maxBytes + 1)
-    if (bytes.size > maxBytes) throw IOException("File exceeds $maxBytes bytes limit")
+    if (bytes.size > maxBytes) throw ImportTooLargeException()
     return bytes
 }
