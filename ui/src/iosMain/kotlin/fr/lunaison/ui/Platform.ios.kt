@@ -96,8 +96,7 @@ import platform.Foundation.setValue
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
-import platform.Foundation.NSURLFileSizeKey
-import platform.Foundation.resourceValuesForKeys
+import platform.Foundation.NSFileSize
 import platform.Foundation.pathExtension
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
@@ -390,7 +389,7 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                 var tooLarge = false
                 val bytes = try {
                     // La taille est lue avant le contenu : un export trop gros épuiserait la mémoire.
-                    val size = url.resourceValuesForKeys(listOf(NSURLFileSizeKey), error = null)?.get(NSURLFileSizeKey) as? NSNumber
+                    val size = url.path?.let { NSFileManager.defaultManager.attributesOfItemAtPath(it, error = null)?.get(NSFileSize) } as? NSNumber
                     tooLarge = size != null && size.longLongValue > MAX_IOS_IMPORT_BYTES
                     if (tooLarge || url.pathExtension?.lowercase() == "zip") null else NSData.dataWithContentsOfURL(url)?.toByteArray()
                 } finally {
@@ -792,7 +791,6 @@ actual fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState 
 private const val ID_LOG_REMINDER = "lunaison.reminder.log"
 private const val ID_MED_REMINDER = "lunaison.reminder.medication"
 private const val ID_PERIOD_REMINDER = "lunaison.reminder.period"
-private const val MAX_IOS_MED_FOLLOW_UPS_PER_DAY = 6
 
 // iOS ne garde que 64 notifications en attente : le reste est laissé aux rappels quotidien, de saisie, de règles et de protection.
 private const val MAX_IOS_MED_FOLLOW_UPS = 56
@@ -855,7 +853,7 @@ actual fun syncReminders(
             reminders,
             LocalDateTime.now(),
             medicationAnsweredToday,
-            perDay = MAX_IOS_MED_FOLLOW_UPS_PER_DAY,
+            perDay = ReminderPlanner.IOS_MAX_FOLLOW_UPS_PER_DAY,
             budget = MAX_IOS_MED_FOLLOW_UPS,
         )
         val followUpBody = if (discreet) {
