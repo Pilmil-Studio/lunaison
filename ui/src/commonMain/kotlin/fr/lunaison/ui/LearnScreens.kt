@@ -449,17 +449,19 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
 
         contents.Paragraphs(article.sections)
         // Les références ne sont pas dans le texte : un lien discret mène à la page du site qui les détaille.
-        val verifiedDate = "${Format.dayMonth(article.verifiedOn)} ${article.verifiedOn.year}"
-        Muted(
-            tr(
-                "Contenu vérifié le $verifiedDate.",
-                "Content reviewed on $verifiedDate.",
-                pl = "Treść sprawdzona $verifiedDate.",
-                uk = "Матеріал перевірено $verifiedDate.",
-                es = "Contenido revisado el $verifiedDate.",
-                de = "Inhalt geprüft am $verifiedDate.",
-            ),
-        )
+        article.verifiedOn?.let { verifiedOn ->
+            val verifiedDate = "${Format.dayMonth(verifiedOn)} ${verifiedOn.year}"
+            Muted(
+                tr(
+                    "Contenu vérifié le $verifiedDate.",
+                    "Content reviewed on $verifiedDate.",
+                    pl = "Treść sprawdzona $verifiedDate.",
+                    uk = "Матеріал перевірено $verifiedDate.",
+                    es = "Contenido revisado el $verifiedDate.",
+                    de = "Inhalt geprüft am $verifiedDate.",
+                ),
+            )
+        }
         if (article.sources.isNotEmpty()) {
             TextButton(onClick = { openLink(context, Links.sourcesOf(article.id)) }) {
                 Text(

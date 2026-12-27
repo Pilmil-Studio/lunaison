@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.Prediction
+import fr.lunaison.core.cycle.ReminderPlanner
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.Partner
@@ -52,6 +53,7 @@ import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.AutoBackupStatus
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -93,6 +95,10 @@ import platform.Foundation.NSString
 import platform.Foundation.setValue
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
+import platform.Foundation.NSURLFileSizeKey
+import platform.Foundation.resourceValuesForKeys
+import platform.Foundation.pathExtension
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.create
@@ -336,6 +342,9 @@ actual fun rememberHealthReportPdfSaver(
 
 actual val importAvailable: Boolean = true
 
+// Le fichier est tenu en mémoire en entier, puis converti en texte.
+private const val MAX_IOS_IMPORT_BYTES = 64 * 1024 * 1024
+
 @Composable
 actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Actions, onResult: (String) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -378,12 +387,40 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                 activePickerDelegate = null
                 val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
                 val accessed = url.startAccessingSecurityScopedResource()
+                var tooLarge = false
                 val bytes = try {
-                    NSData.dataWithContentsOfURL(url)?.toByteArray()
+                    // La taille est lue avant le contenu : un export trop gros épuiserait la mémoire.
+                    val size = url.resourceValuesForKeys(listOf(NSURLFileSizeKey), error = null)?.get(NSURLFileSizeKey) as? NSNumber
+                    tooLarge = size != null && size.longLongValue > MAX_IOS_IMPORT_BYTES
+                    if (tooLarge || url.pathExtension?.lowercase() == "zip") null else NSData.dataWithContentsOfURL(url)?.toByteArray()
                 } finally {
                     if (accessed) url.stopAccessingSecurityScopedResource()
                 }
-                if (bytes == null || bytes.isEmpty()) {
+                val zip = url.pathExtension?.lowercase() == "zip" || (bytes != null && bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())
+                if (zip) {
+                    onResult(
+                        tr(
+                            "Les archives ZIP ne sont pas prises en charge sur iPhone. Décompressez le fichier dans Fichiers, puis choisissez le fichier extrait (export.xml pour Apple Santé).",
+                            "ZIP archives are not supported on iPhone. Unzip the file in Files, then pick the extracted file (export.xml for Apple Health).",
+                            pl = "Archiwa ZIP nie są obsługiwane na iPhonie. Rozpakuj plik w aplikacji Pliki, a następnie wybierz wypakowany plik (export.xml dla Apple Zdrowie).",
+                            uk = "Архіви ZIP на iPhone не підтримуються. Розпакуйте файл у програмі «Файли», а потім виберіть розпакований файл (export.xml для Apple Здоров'я).",
+                            es = "Los archivos ZIP no son compatibles en iPhone. Descomprímelo en Archivos y elige el archivo extraído (export.xml para Salud de Apple).",
+                            de = "ZIP-Archive werden auf dem iPhone nicht unterstützt. Entpacke die Datei in der App „Dateien“ und wähle dann die entpackte Datei (export.xml für Apple Health).",
+                        ),
+                    )
+                } else if (tooLarge || (bytes != null && bytes.size > MAX_IOS_IMPORT_BYTES)) {
+                    val megabytes = MAX_IOS_IMPORT_BYTES / (1024 * 1024)
+                    onResult(
+                        tr(
+                            "Fichier trop volumineux : la limite est de $megabytes Mo.",
+                            "File too large: the limit is $megabytes MB.",
+                            pl = "Plik jest zbyt duży: limit to $megabytes MB.",
+                            uk = "Файл завеликий: обмеження — $megabytes МБ.",
+                            es = "Archivo demasiado grande: el límite es de $megabytes MB.",
+                            de = "Datei zu groß: Die Grenze liegt bei $megabytes MB.",
+                        ),
+                    )
+                } else if (bytes == null || bytes.isEmpty()) {
                     onResult(tr("Fichier vide ou illisible.", "Empty or unreadable file.", pl = "Plik jest pusty lub nieczytelny.", uk = "Файл порожній або нечитабельний.", es = "Archivo vacío o ilegible.", de = "Datei leer oder nicht lesbar."))
                 } else {
                     preview(bytes)
@@ -598,7 +635,12 @@ actual suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupSta
 
 actual fun hideBackupCardUntil(context: PlatformContext, date: LocalDate) = Unit
 
-actual fun onAllDataErased(context: PlatformContext) = Unit
+// Les relances sont posées plusieurs jours à l'avance : elles ne doivent pas survivre à « Tout effacer ».
+actual fun onAllDataErased(context: PlatformContext) {
+    val center = UNUserNotificationCenter.currentNotificationCenter()
+    center.removeAllPendingNotificationRequests()
+    center.removeAllDeliveredNotifications()
+}
 
 actual suspend fun readRestoreOffer(context: PlatformContext): RestoreOffer? = null
 
@@ -750,7 +792,10 @@ actual fun rememberScanner(onSnapshot: (PartnerSnapshot) -> Unit): ScannerState 
 private const val ID_LOG_REMINDER = "lunaison.reminder.log"
 private const val ID_MED_REMINDER = "lunaison.reminder.medication"
 private const val ID_PERIOD_REMINDER = "lunaison.reminder.period"
-private const val MAX_IOS_MED_FOLLOW_UPS = 6
+private const val MAX_IOS_MED_FOLLOW_UPS_PER_DAY = 6
+
+// iOS ne garde que 64 notifications en attente : le reste est laissé aux rappels quotidien, de saisie, de règles et de protection.
+private const val MAX_IOS_MED_FOLLOW_UPS = 56
 private val ID_MED_FOLLOW_UPS = (1..MAX_IOS_MED_FOLLOW_UPS).map { "lunaison.reminder.medication.followup.$it" }
 
 actual fun syncReminders(
@@ -805,45 +850,44 @@ actual fun syncReminders(
         val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = true)
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(ID_MED_REMINDER, content, trigger), withCompletionHandler = null)
 
-        // Relances limitées le même jour (max 6, plafond 6 h et 23 h 59) quand le mode persistant est actif.
-        if (reminders.medicationReminderPersistent && reminders.medicationReminderRepeatMinutes > 0 && !medicationAnsweredToday) {
-            val today = LocalDate.now()
-            val repeatMinutes = reminders.medicationReminderRepeatMinutes.coerceIn(1, 120)
-            val baseMinutes = reminders.medicationReminderTime.hour * 60 + reminders.medicationReminderTime.minute
-            val maxMinutes = minOf(23 * 60 + 59, baseMinutes + fr.lunaison.core.cycle.ReminderPlanner.MAX_FOLLOW_UP_HOURS * 60)
-            val followUpBody = if (discreet) {
-                neutralBody
-            } else {
-                tr(
-                    "Rappel : pensez à confirmer votre prise du jour dans Lunaison.",
-                    "Reminder: confirm today's dose in Lunaison.",
-                    pl = "Przypomnienie: potwierdź dzisiejszą dawkę w Lunaison.",
-                    uk = "Нагадування: підтвердьте сьогоднішню дозу в Lunaison.",
-                    es = "Recordatorio: confirma la toma de hoy en Lunaison.",
-                    de = "Erinnerung: Bestätige deine heutige Einnahme in Lunaison.",
-                )
+        // Relances posées d'avance sur plusieurs jours : l'appli n'est pas forcément ouverte chaque jour.
+        val followUps = ReminderPlanner.upcomingMedicationFollowUps(
+            reminders,
+            LocalDateTime.now(),
+            medicationAnsweredToday,
+            perDay = MAX_IOS_MED_FOLLOW_UPS_PER_DAY,
+            budget = MAX_IOS_MED_FOLLOW_UPS,
+        )
+        val followUpBody = if (discreet) {
+            neutralBody
+        } else {
+            tr(
+                "Rappel : pensez à confirmer votre prise du jour dans Lunaison.",
+                "Reminder: confirm today's dose in Lunaison.",
+                pl = "Przypomnienie: potwierdź dzisiejszą dawkę w Lunaison.",
+                uk = "Нагадування: підтвердьте сьогоднішню дозу в Lunaison.",
+                es = "Recordatorio: confirma la toma de hoy en Lunaison.",
+                de = "Erinnerung: Bestätige deine heutige Einnahme in Lunaison.",
+            )
+        }
+        followUps.forEachIndexed { index, at ->
+            val followUpContent = UNMutableNotificationContent().apply {
+                setTitle("Lunaison")
+                setBody(followUpBody)
+                setSound(UNNotificationSound.defaultSound())
             }
-            for (index in 1..MAX_IOS_MED_FOLLOW_UPS) {
-                val targetMinutes = baseMinutes + index * repeatMinutes
-                if (targetMinutes > maxMinutes) break
-                val followUpContent = UNMutableNotificationContent().apply {
-                    setTitle("Lunaison")
-                    setBody(followUpBody)
-                    setSound(UNNotificationSound.defaultSound())
-                }
-                val followUpComponents = NSDateComponents().apply {
-                    setYear(today.year.toLong())
-                    setMonth(today.monthNumber.toLong())
-                    setDay(today.dayOfMonth.toLong())
-                    setHour((targetMinutes / 60).toLong())
-                    setMinute((targetMinutes % 60).toLong())
-                }
-                val followUpTrigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(followUpComponents, repeats = false)
-                center.addNotificationRequest(
-                    UNNotificationRequest.requestWithIdentifier(ID_MED_FOLLOW_UPS[index - 1], followUpContent, followUpTrigger),
-                    withCompletionHandler = null,
-                )
+            val followUpComponents = NSDateComponents().apply {
+                setYear(at.year.toLong())
+                setMonth(at.monthNumber.toLong())
+                setDay(at.dayOfMonth.toLong())
+                setHour(at.hour.toLong())
+                setMinute(at.minute.toLong())
             }
+            val followUpTrigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(followUpComponents, repeats = false)
+            center.addNotificationRequest(
+                UNNotificationRequest.requestWithIdentifier(ID_MED_FOLLOW_UPS[index], followUpContent, followUpTrigger),
+                withCompletionHandler = null,
+            )
         }
     }
 

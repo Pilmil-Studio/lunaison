@@ -372,14 +372,14 @@ internal object ArticlesEs {
             Section(
                 "Por qué esta preocupación es tan habitual",
                 listOf(
-                    "Acordarse de tomar una pastilla cada día a una hora fija durante todo el año supone una carga mental real. Dudar de si tomaste la de hoy o la de ayer le ocurre a casi todo el mundo: en los estudios clínicos, eso explica la diferencia entre el uso perfecto y el uso habitual, no una falta de cuidado.",
+                    "Acordarse de tomar una pastilla cada día a una hora fija durante todo el año supone una carga mental real. Dudar de si tomaste la de hoy o la de ayer es frecuente. Los olvidos forman parte de lo que explica la diferencia de eficacia entre el uso perfecto y el uso habitual: no es una falta de cuidado.",
                     "La angustia crece sobre todo con la incertidumbre. Cuando no conoces el margen exacto de tu píldora ni qué hacer si te retrasas, un desvío de veinte minutos puede parecer una urgencia.",
                 ),
             ),
             Section(
                 "Conocer tus referencias antes de un olvido",
                 listOf(
-                    "Consulta una vez con calma el prospecto de tu píldora para recordar una sola cifra: su margen de tolerancia. En la mayoría de las píldoras combinadas, un retraso menor de 12 horas no reduce la protección; en las de solo progestágeno, el margen es de 3 horas o de 12 horas según el principio activo.",
+                    "Consulta una vez con calma el prospecto de tu píldora para recordar una sola cifra: su margen de tolerancia. El seguro médico público de Francia indica que, con una píldora combinada (estrógeno y progestágeno), la anticoncepción sigue siendo eficaz si el retraso es menor de 12 horas. En las de solo progestágeno, el margen es de 3 horas con levonorgestrel y de 12 horas con desogestrel. Las pautas pueden variar según la píldora y el país: manda el prospecto.",
                     "Saber que existe un plan claro si se supera ese plazo calma de inmediato: sigue el prospecto (tomar el comprimido olvidado cuanto antes y usar preservativo durante 7 días si se indica). Si hubo una relación de riesgo, la anticoncepción de urgencia es posible hasta 3 o 5 días según el método, y farmacias, matronas, médicas o centros de salud sexual orientan sin juzgar.",
                 ),
             ),
@@ -387,7 +387,7 @@ internal object ArticlesEs {
                 "Aliviar la carga mental en el día a día",
                 listOf(
                     "Apóyate en tus rutinas más que en la fuerza de voluntad. Asocia la toma a un gesto que ya haces en automático (cepillarte los dientes, el café de la mañana, poner a cargar el teléfono por la noche) y deja el blíster a la vista en ese lugar.",
-                    "Deja que los apoyos externos recuerden por ti. Los días impresos en el blíster resuelven la duda de un vistazo. En Lunaison, el recordatorio persistente mantiene la notificación fija y vuelve a avisar hasta que pulses «Tomado» o «No tomada», para que deslizarla por reflejo no la borre.",
+                    "Deja que los apoyos externos recuerden por ti. Los días impresos en el blíster resuelven la duda de un vistazo. En Lunaison, en Android, el recordatorio persistente mantiene la notificación fija y vuelve a avisar hasta que pulses «Tomado» o «No tomada», para que deslizarla por reflejo no la borre.",
                     "Si tienes pareja, la anticoncepción no tiene por qué recaer en una sola persona. Compartir el recordatorio, tener preservativos de respaldo sin dramatizar o acompañar a las consultas ayuda a repartir el peso.",
                 ),
             ),
@@ -399,7 +399,7 @@ internal object ArticlesEs {
                 ),
             ),
         ),
-        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.AMELI_CONTRACEPTION, Sources.TRUSSELL_2011),
     )
 
     val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)

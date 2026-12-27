@@ -14,6 +14,11 @@ targets:
     platform: iOS
     sources:
       - Lunaison
+    # Lecture d'Apple Santé. Sans effet sur la compilation simulateur sans signature.
+    entitlements:
+      path: Lunaison/Lunaison.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.lunaison.app

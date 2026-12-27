@@ -32,7 +32,28 @@ data class ReminderSettings(
     val medicationReminderRepeatMinutes: Int = ReminderPlanner.DEFAULT_SNOOZE_MINUTES,
 )
 
+/** Geste fait sur la notification de prise. */
+enum class MedicationEvent { TAKEN, NOT_TAKEN, SNOOZE, SWIPE }
+
+/** Suite à donner à un [MedicationEvent]. */
+enum class MedicationOutcome {
+    IGNORE,
+
+    /** Écrire la réponse sur la date du rappel. */
+    RECORD,
+
+    /** Fermer le rappel du jour : notification, relance et report. */
+    CLEAR,
+
+    /** Le rappel suivant a pris le relais : retirer la notification sans toucher à ceux du jour. */
+    DISMISS_STALE,
+    SNOOZE,
+    REPOST,
+}
+
 object ReminderPlanner {
+
+    private const val MIN_REPOST_INTERVAL_MS = 1_000L
 
     /** Heure de l'annonce des règles : le matin, quelques jours avant la date estimée. */
     val PERIOD_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
@@ -103,6 +124,63 @@ object ReminderPlanner {
         return !now.isBefore(LocalDateTime.of(now.toLocalDate(), settings.medicationReminderTime))
     }
 
+    /** Date du rappel en cours : la veille tant que l'heure du jour n'est pas atteinte. */
+    fun currentReminderDate(settings: ReminderSettings, now: LocalDateTime): LocalDate {
+        val today = now.toLocalDate()
+        return if (now.isBefore(LocalDateTime.of(today, settings.medicationReminderTime))) today.minusDays(1L) else today
+    }
+
+    /** Heure du rappel suivant celui du [reminderDate] : sa notification reste épinglée jusque-là. */
+    fun medicationReminderExpiry(settings: ReminderSettings, reminderDate: LocalDate): LocalDateTime =
+        LocalDateTime.of(reminderDate.plusDays(1), settings.medicationReminderTime)
+
+    /**
+     * Décide de la suite d'un geste. [reminderDate] est la date portée par la notification ;
+     * [answered] concerne cette date, [snoozed] le jour même.
+     */
+    fun medicationOutcome(
+        event: MedicationEvent,
+        settings: ReminderSettings,
+        reminderDate: LocalDate,
+        now: LocalDateTime,
+        pinLocked: Boolean,
+        answered: Boolean,
+        snoozed: Boolean,
+    ): MedicationOutcome {
+        if (event == MedicationEvent.TAKEN || event == MedicationEvent.NOT_TAKEN) {
+            return if (pinLocked) MedicationOutcome.IGNORE else MedicationOutcome.RECORD
+        }
+        return when {
+            !now.isBefore(medicationReminderExpiry(settings, reminderDate)) -> MedicationOutcome.DISMISS_STALE
+            !settings.medicationReminder || answered -> MedicationOutcome.CLEAR
+            event == MedicationEvent.SWIPE && !settings.medicationReminderPersistent -> MedicationOutcome.CLEAR
+            // Rappel de la veille avant l'heure du jour : remis tel quel, sans relance.
+            reminderDate != now.toLocalDate() -> MedicationOutcome.REPOST
+            event == MedicationEvent.SNOOZE -> MedicationOutcome.SNOOZE
+            snoozed || !isPersistentMedicationDue(settings, now, answered) -> MedicationOutcome.IGNORE
+            else -> MedicationOutcome.REPOST
+        }
+    }
+
+    /**
+     * Faut-il retirer la notification épinglée affichée ? Oui si le mode persistant ou le rappel est coupé,
+     * si la réponse est donnée, si le rappel suivant est atteint, ou si l'heure du jour a été repoussée.
+     */
+    fun shouldRemovePinnedReminder(
+        settings: ReminderSettings,
+        reminderDate: LocalDate,
+        now: LocalDateTime,
+        answered: Boolean,
+        snoozed: Boolean,
+    ): Boolean {
+        if (!settings.medicationReminder || !settings.medicationReminderPersistent || answered) return true
+        if (!now.isBefore(medicationReminderExpiry(settings, reminderDate))) return true
+        return reminderDate == now.toLocalDate() && !snoozed && !isPersistentMedicationDue(settings, now, answered)
+    }
+
+    /** Garde anti-boucle du ré-affichage. Un écart négatif (horloge repartie de zéro) ne bloque pas. */
+    fun isRepostAllowed(lastMs: Long, nowMs: Long): Boolean = nowMs - lastMs !in 0 until MIN_REPOST_INTERVAL_MS
+
     /**
      * Prochaine relance du rappel de contraception/traitement le même jour, ou `null` si aucune relance n'est prévue.
      * Un report explicite ([snoozeUntil]) prend priorité même si les relances périodiques sont désactivées.
@@ -130,6 +208,38 @@ object ReminderPlanner {
         val maxMinutes = minOf(23 * 60 + 59, scheduledMinutes + MAX_FOLLOW_UP_HOURS * 60)
         if (candidateMinutes > maxMinutes) return null
         return LocalDateTime.of(today, LocalTime.of(candidateMinutes / 60, candidateMinutes % 60))
+    }
+
+    /**
+     * Relances à programmer d'avance sur plusieurs jours (iOS ne relance rien tout seul), de la plus proche à la plus
+     * lointaine : [perDay] au plus par jour, [budget] au total, sur [days] jours au plus. Mêmes bornes horaires que
+     * [nextMedicationFollowUp]. Une réponse du jour ([answeredToday]) écarte les relances d'aujourd'hui.
+     */
+    fun upcomingMedicationFollowUps(
+        settings: ReminderSettings,
+        now: LocalDateTime,
+        answeredToday: Boolean,
+        perDay: Int,
+        budget: Int,
+        days: Int = 14,
+    ): List<LocalDateTime> {
+        if (!settings.medicationReminder || !settings.medicationReminderPersistent) return emptyList()
+        val repeatMinutes = settings.medicationReminderRepeatMinutes.coerceIn(0, 120)
+        if (repeatMinutes <= 0) return emptyList()
+        val scheduledMinutes = settings.medicationReminderTime.hour * 60 + settings.medicationReminderTime.minute
+        val maxMinutes = minOf(23 * 60 + 59, scheduledMinutes + MAX_FOLLOW_UP_HOURS * 60)
+        val today = now.toLocalDate()
+        return ((if (answeredToday) 1 else 0) until days).asSequence()
+            .flatMap { offset ->
+                val day = today.plusDays(offset.toLong())
+                (1..perDay).asSequence()
+                    .map { scheduledMinutes + it * repeatMinutes }
+                    .takeWhile { it <= maxMinutes }
+                    .map { LocalDateTime.of(day, LocalTime.of(it / 60, it % 60)) }
+            }
+            .filter { it.isAfter(now) }
+            .take(budget)
+            .toList()
     }
 
     /** Ajoute [minutes] minutes à [now] en restant sur le même jour (plafonné à 23:59). */

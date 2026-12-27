@@ -90,4 +90,37 @@ class AppleHealthImporterTest {
         assertFailsWith<UnreadableImportException> { AppleHealthImporter.toPreview("not xml") }
         assertFailsWith<NothingToImportException> { AppleHealthImporter.toPreview("<HealthData></HealthData>") }
     }
+
+    /** Forme d'un vrai export : une DTD de plusieurs Ko précède `<HealthData`. */
+    private val longDtd = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE HealthData [\n" +
+        "<!ELEMENT Record ((MetadataEntry)*)>\n".repeat(300) + "]>\n"
+
+    @Test
+    fun `reconnait un export precede d une longue DTD`() {
+        val xml = longDtd + sampleXml.substringAfter("?>")
+        assertTrue(AppleHealthImporter.isAppleHealthXml(xml))
+        assertEquals(AppleHealthImporter.parse(sampleXml), AppleHealthImporter.parse(xml))
+    }
+
+    @Test
+    fun `la reduction en flux garde les memes journees quelle que soit la coupure`() {
+        val xml = longDtd + sampleXml.substringAfter("?>")
+        for (size in listOf(1, 7, 100, 65536)) {
+            var position = 0
+            val reduced = AppleHealthImporter.reduce(1_000_000L) { buffer ->
+                if (position >= xml.length) return@reduce -1
+                val count = minOf(size, buffer.size, xml.length - position)
+                xml.toCharArray(buffer, 0, position, position + count)
+                position += count
+                count
+            }
+            assertFalse("StepCount" in reduced)
+            assertEquals(AppleHealthImporter.parse(sampleXml), AppleHealthImporter.parse(reduced))
+        }
+    }
+
+    @Test
+    fun `la reduction en flux refuse un fichier au dela du plafond`() {
+        assertFailsWith<ImportTooLargeException> { AppleHealthImporter.reduce(10L) { 11 } }
+    }
 }

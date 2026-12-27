@@ -41,6 +41,7 @@ import fr.lunaison.core.data.UnsupportedEncryptionException
 import fr.lunaison.core.data.platformHealthDataSource
 import fr.lunaison.core.data.InvalidPasswordException
 import fr.lunaison.core.data.PeriodCalendarImporter
+import fr.lunaison.core.data.readImportBytes
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -123,7 +124,7 @@ actual fun ImportDialogs(
         if (uri != null) {
             scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }.getOrNull()
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) } }.getOrNull()
                 }
                 when {
                     bytes == null || bytes.isEmpty() ->
@@ -159,7 +160,7 @@ actual fun ImportDialogs(
             scope.launch {
                 try {
                     val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() }
+                        context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) }
                     }
                     if (bytes == null || bytes.isEmpty()) {
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))

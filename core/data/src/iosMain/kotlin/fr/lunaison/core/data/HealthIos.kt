@@ -24,6 +24,7 @@ import platform.HealthKit.HKSampleQuery
 import platform.HealthKit.HKSampleType
 import platform.HealthKit.HKUnit
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Source Apple Santé (HealthKit) en lecture seule : flux menstruel, saignements intermenstruels
@@ -119,8 +120,14 @@ class IosHealthKitSource : HealthDataSource {
                 predicate = null,
                 limit = 0uL, // HKObjectQueryNoLimit
                 sortDescriptors = null,
-            ) { _, results, _ ->
-                if (cont.isActive) cont.resume(results.orEmpty())
+            ) { _, results, error ->
+                if (cont.isActive) {
+                    if (error != null) {
+                        cont.resumeWithException(Exception(error.localizedDescription))
+                    } else {
+                        cont.resume(results.orEmpty())
+                    }
+                }
             }
             cont.invokeOnCancellation { store.stopQuery(query) }
             store.executeQuery(query)

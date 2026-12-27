@@ -47,6 +47,17 @@ class PredictionExplanationTest {
         outlierLogs += DayLog(cur, flow = Flow.MEDIUM)
         val outlierState = CycleAnalyzer.analyze(outlierLogs, Baseline(AgeGroup.ADULT), cur.plusDays(5)) as CycleState.Known
         assertTrue(outlierState.stats.outlierCyclesCount >= 1)
-        assertTrue(PredictionExplanation.lines(outlierState).any { it.contains(tr("atypique", "outlier", pl = "Nietypowe", uk = "Нетипові", es = "atípico", de = "Ausreißer")) })
+        assertTrue(PredictionExplanation.lines(outlierState).any { it.contains(tr("atypique", "outlier", pl = "nietypow", uk = "нетипов", es = "atípico", de = "Ausreißer")) })
+    }
+
+    @Test
+    fun `apres un changement durable les anciens cycles proches ne sont pas retenus`() {
+        var start = LocalDate(2025, 1, 1)
+        val cycles = (List(9) { 28 } + List(3) { 33 }).map { length ->
+            Cycle(start, start.plusDays(length)).also { start = it.nextStart }
+        }
+        val prediction = AdaptiveCyclePredictor.predict(start, cycles)
+        assertTrue(prediction.sustainedShiftDetected)
+        assertEquals(33, prediction.predictedCycleLength)
     }
 }

@@ -425,7 +425,7 @@ private fun ProfileContent(
             todayLog.medicationTaken,
             todayLog.pillStatus != null,
         )
-        LaunchedEffect(currentSettings.reminders, currentSettings.discreetNotifications, predictedPeriod?.start, medicationAnsweredToday) {
+        LaunchedEffect(currentSettings.reminders, currentSettings.discreetNotifications, predictedPeriod?.start, medicationAnsweredToday, today) {
             syncReminders(currentSettings, predictedPeriod, medicationAnsweredToday)
         }
     }

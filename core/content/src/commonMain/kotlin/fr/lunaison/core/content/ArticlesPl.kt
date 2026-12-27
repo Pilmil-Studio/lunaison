@@ -372,14 +372,14 @@ internal object ArticlesPl {
             Section(
                 "Dlaczego ten niepokój jest tak powszechny",
                 listOf(
-                    "Pamiętanie o tabletce o stałej porze każdego dnia roku to realne obciążenie psychiczne. Wątpliwość, czy przyjęło się dzisiejszą czy wczorajszą dawkę, zdarza się niemal każdemu: w badaniach klinicznych właśnie to tworzy różnicę między stosowaniem idealnym a typowym, a nie brak odpowiedzialności.",
+                    "Pamiętanie o tabletce o stałej porze każdego dnia roku to realne obciążenie psychiczne. Wątpliwość, czy przyjęło się dzisiejszą czy wczorajszą dawkę, zdarza się często. Pominięte tabletki to jedna z przyczyn różnicy między skutecznością przy stosowaniu idealnym a typowym: to nie brak odpowiedzialności.",
                     "Stres nasila się przede wszystkim w niepewności. Gdy nie znasz dokładnego okna tolerancji swojej tabletki ani postępowania w razie opóźnienia, nawet dwudziestominutowy poślizg potrafi wywołać panikę.",
                 ),
             ),
             Section(
                 "Poznaj swoje zasady zanim zdarzy się pominięcie",
                 listOf(
-                    "Przeczytaj raz na spokojnie ulotkę swojej tabletki i zapamiętaj jedną liczbę: okno tolerancji. Przy większości tabletek dwuskładnikowych opóźnienie poniżej 12 godzin nie zmniejsza ochrony; przy tabletkach jednoskładnikowych okno wynosi 3 lub 12 godzin zależnie od substancji.",
+                    "Przeczytaj raz na spokojnie ulotkę swojej tabletki i zapamiętaj jedną liczbę: okno tolerancji. Francuskie ubezpieczenie zdrowotne podaje, że przy tabletce dwuskładnikowej (estrogen i progestagen) antykoncepcja pozostaje skuteczna, jeśli opóźnienie wynosi mniej niż 12 godzin. Przy tabletkach jednoskładnikowych okno to 3 godziny dla lewonorgestrelu i 12 godzin dla dezogestrelu. Zasady mogą się różnić zależnie od tabletki i kraju: rozstrzyga ulotka.",
                     "Świadomość jasnego planu awaryjnego od razu uspokaja: postępuj według ulotki (przyjmij pominiętą tabletkę jak najszybciej i stosuj prezerwatywę przez 7 dni, jeśli jest to zalecane). Po ryzykownym współżyciu antykoncepcja awaryjna pozostaje możliwa przez 3 do 5 dni zależnie od metody, a farmaceuta, położna lub lekarz pomogą bez oceniania.",
                 ),
             ),
@@ -387,7 +387,7 @@ internal object ArticlesPl {
                 "Odciąż pamięć w codziennym rytmie",
                 listOf(
                     "Opieraj się na nawykach zamiast samej silnej woli. Połącz przyjmowanie tabletki z czynnością wykonywaną automatycznie (mycie zębów, poranna kawa, podłączanie telefonu wieczorem) i trzymaj blister na widoku właśnie tam.",
-                    "Pozwól, by pilnowały tego zewnętrzne podpowiedzi. Dni tygodnia nadrukowane na blistrze od razu rozwiewają wątpliwości. W Lunaison stałe przypomnienie utrzymuje powiadomienie przypięte i ponawia je, dopóki nie wybierzesz „Przyjęte” lub „Nie przyjęto”, dzięki czemu odruchowe przesunięcie nie skasuje zadania.",
+                    "Pozwól, by pilnowały tego zewnętrzne podpowiedzi. Dni tygodnia nadrukowane na blistrze od razu rozwiewają wątpliwości. W Lunaison na Androidzie stałe przypomnienie utrzymuje powiadomienie przypięte i ponawia je, dopóki nie wybierzesz „Przyjęte” lub „Nie przyjęto”, dzięki czemu odruchowe przesunięcie nie skasuje zadania.",
                     "Jeśli jesteś w związku, ten ciężar nie musi spoczywać na jednej osobie. Wspólne przypomnienie, zapasowe prezerwatywy pod ręką bez zbędnego napięcia czy wspólne wizyty pomagają podzielić odpowiedzialność.",
                 ),
             ),
@@ -399,7 +399,7 @@ internal object ArticlesPl {
                 ),
             ),
         ),
-        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.AMELI_CONTRACEPTION, Sources.TRUSSELL_2011),
     )
 
     val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)

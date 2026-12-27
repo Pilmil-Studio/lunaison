@@ -11,13 +11,9 @@ data class Article(
     val summary: String,
     val sections: List<Section>,
     val sources: List<Source>,
-    val verifiedOn: LocalDate = DEFAULT_VERIFIED_ON,
-) {
-    companion object {
-        /** Date de dernière relecture documentaire par défaut ; une fiche relue individuellement porte sa propre date. */
-        val DEFAULT_VERIFIED_ON: LocalDate = LocalDate(2026, 12, 1)
-    }
-}
+    /** Date de la relecture de cette fiche ; `null` tant qu'aucune n'a eu lieu. */
+    val verifiedOn: LocalDate? = null,
+)
 
 /** Fiches de la rubrique « Comprendre », dans la langue de l'appli. */
 object Articles {
@@ -404,14 +400,14 @@ internal object ArticlesFr {
             Section(
                 "Pourquoi cette inquiétude est si fréquente",
                 listOf(
-                    "Penser à un comprimé chaque jour à heure régulière, toute l'année, représente une vraie charge mentale. Douter d'avoir pris celui d'aujourd'hui ou d'hier arrive à presque tout le monde : dans les études cliniques, c'est ce qui explique l'écart entre efficacité théorique et usage courant, pas un manque de sérieux.",
+                    "Penser à un comprimé chaque jour à heure régulière, toute l'année, représente une vraie charge mentale. Douter d'avoir pris celui d'aujourd'hui ou d'hier est fréquent. Les oublis font partie de ce qui explique l'écart entre efficacité en usage parfait et en usage courant : ce n'est pas un manque de sérieux.",
                     "L'angoisse naît surtout du flou. Quand on ne connaît pas exactement la marge de tolérance de sa pilule ni la marche à suivre en cas de retard, un simple décalage de vingt minutes peut déclencher une panique inutile.",
                 ),
             ),
             Section(
                 "Connaître ses repères avant un oubli",
                 listOf(
-                    "Relisez une fois la notice de votre pilule au calme pour retenir un seul chiffre : son délai de tolérance. Pour la plupart des pilules combinées, un retard de moins de 12 heures ne réduit pas la protection ; pour une pilule progestative seule, ce délai est de 3 heures ou de 12 heures selon la molécule.",
+                    "Relisez une fois la notice de votre pilule au calme pour retenir un seul chiffre : son délai de tolérance. L'Assurance Maladie, en France, indique que la contraception reste efficace pour un retard de moins de 12 heures avec une pilule combinée (œstroprogestative). Pour une pilule progestative seule, le délai est de 3 heures avec le lévonorgestrel et de 12 heures avec le désogestrel. La notice de votre pilule fait foi.",
                     "Savoir qu'il existe une conduite claire si le délai est dépassé rassure immédiatement : suivre la notice (prendre le comprimé oublié dès que possible et utiliser un préservatif pendant 7 jours si indiqué). En cas de rapport à risque, une contraception d'urgence reste possible pendant 3 à 5 jours selon la méthode, et un pharmacien, une sage-femme, un médecin ou un centre de santé sexuelle peuvent vous orienter sans jugement.",
                 ),
             ),
@@ -419,7 +415,7 @@ internal object ArticlesFr {
                 "Alléger la charge mentale au quotidien",
                 listOf(
                     "Appuyez-vous sur vos habitudes plutôt que sur votre seule mémoire. Associez la prise à un geste déjà automatique (brossage de dents, café du matin, mise en charge du téléphone le soir) et laissez la plaquette en vue à cet endroit.",
-                    "Laissez des repères extérieurs faire le travail. Les jours imprimés sur la plaquette lèvent le doute en un coup d'œil. Dans Lunaison, le rappel persistant garde la notification affichée et relance jusqu'à ce que vous indiquiez « C'est pris » ou « Pas prise », pour qu'un balayage par réflexe ne fasse pas oublier la prise.",
+                    "Laissez des repères extérieurs faire le travail. Les jours imprimés sur la plaquette lèvent le doute en un coup d'œil. Dans Lunaison, sur Android, le rappel persistant garde la notification affichée et relance jusqu'à ce que vous indiquiez « C'est pris » ou « Pas prise », pour qu'un balayage par réflexe ne fasse pas oublier la prise.",
                     "Si vous êtes en couple, cette charge n'a pas à reposer sur une seule personne. Partager un rappel, avoir des préservatifs d'appoint sans en faire un drame ou venir ensemble aux rendez-vous aide à répartir ce poids.",
                 ),
             ),
@@ -431,7 +427,7 @@ internal object ArticlesFr {
                 ),
             ),
         ),
-        sources = listOf(Sources.WHO_SPR_2016, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.AMELI_CONTRACEPTION, Sources.TRUSSELL_2011),
     )
 
     val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)

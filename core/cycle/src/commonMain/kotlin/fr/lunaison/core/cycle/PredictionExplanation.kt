@@ -22,14 +22,17 @@ object PredictionExplanation {
             )
             Confidence.LOW -> {
                 val count = stats.completedCycles
+                val one = count == 1
+                val plOne = if (one) "pełnego cyklu" else "pełnych cykli"
+                val ukOne = if (count % 10 == 1 && count % 100 != 11) "повного циклу" else "повних циклів"
                 add(
                     tr(
-                        "Estimation prudente basée sur $count cycle(s) complet(s) : l'intervalle reste large tant que l'historique est court ou variable.",
-                        "Cautious estimate based on $count complete cycle(s): the range stays wide while history is short or variable.",
-                        pl = "Ostrożne szacowanie na podstawie pełnych cykli ($count): przedział pozostaje szeroki, gdy historia jest krótka lub zmienna.",
-                        uk = "Обережний прогноз на основі повних циклів ($count): діапазон залишається широким, поки історія коротка або мінлива.",
-                        es = "Estimación prudente basada en $count ciclo(s) completo(s): el rango sigue siendo amplio mientras el historial sea corto o variable.",
-                        de = "Vorsichtige Schätzung aus $count vollständigen Zyklus/Zyklen: Der Bereich bleibt breit, solange die Historie kurz oder schwankend ist.",
+                        "Estimation prudente basée sur $count ${if (one) "cycle complet" else "cycles complets"} : l'intervalle reste large tant que l'historique est court ou variable.",
+                        "Cautious estimate based on $count complete ${if (one) "cycle" else "cycles"}: the range stays wide while history is short or variable.",
+                        pl = "Ostrożne szacowanie na podstawie $count $plOne: przedział pozostaje szeroki, gdy historia jest krótka lub zmienna.",
+                        uk = "Обережний прогноз на основі $count $ukOne: діапазон залишається широким, поки історія коротка або мінлива.",
+                        es = "Estimación prudente basada en $count ${if (one) "ciclo completo" else "ciclos completos"}: el rango sigue siendo amplio mientras el historial sea corto o variable.",
+                        de = "Vorsichtige Schätzung aus $count ${if (one) "vollständigen Zyklus" else "vollständigen Zyklen"}: Der Bereich bleibt breit, solange die Historie kurz oder schwankend ist.",
                     ),
                 )
             }
@@ -73,14 +76,25 @@ object PredictionExplanation {
             )
         } else if (stats.outlierCyclesCount > 0) {
             val n = stats.outlierCyclesCount
+            val one = n == 1
+            val pl = when {
+                one -> "nietypowy cykl otrzymał"
+                n % 10 in 2..4 && n % 100 !in 12..14 -> "nietypowe cykle otrzymały"
+                else -> "nietypowych cykli otrzymało"
+            }
+            val uk = when {
+                n % 10 == 1 && n % 100 != 11 -> "нетиповий цикл отримав"
+                n % 10 in 2..4 && n % 100 !in 12..14 -> "нетипові цикли отримали"
+                else -> "нетипових циклів отримали"
+            }
             add(
                 tr(
-                    "$n cycle(s) atypique(s) a/ont été pondéré(s) à la baisse pour éviter de fausser la fenêtre.",
-                    "$n outlier cycle(s) were downweighted to avoid skewing the window.",
-                    pl = "Nietypowe cykle ($n) otrzymały mniejszą wagę, aby nie zniekształcać przedziału.",
-                    uk = "Нетипові цикли ($n) отримали меншу вагу, щоб не спотворювати діапазон.",
-                    es = "Se redujo el peso de $n ciclo(s) atípico(s) para no desviar la ventana.",
-                    de = "$n Ausreißer-Zyklus/Zyklen wurden geringer gewichtet, um das Fenster nicht zu verzerren.",
+                    "$n ${if (one) "cycle atypique a été pondéré" else "cycles atypiques ont été pondérés"} à la baisse pour éviter de fausser la fenêtre.",
+                    "$n ${if (one) "outlier cycle was" else "outlier cycles were"} downweighted to avoid skewing the window.",
+                    pl = "$n $pl mniejszą wagę, aby nie zniekształcać przedziału.",
+                    uk = "$n $uk меншу вагу, щоб не спотворювати діапазон.",
+                    es = "Se redujo el peso de $n ${if (one) "ciclo atípico" else "ciclos atípicos"} para no desviar la ventana.",
+                    de = "$n ${if (one) "Ausreißer-Zyklus wurde" else "Ausreißer-Zyklen wurden"} geringer gewichtet, um das Fenster nicht zu verzerren.",
                 ),
             )
         }

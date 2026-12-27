@@ -45,7 +45,7 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 |---|---|
 | Anses. *Protections intimes : composition et choc toxique, toutes nos recommandations*, 2025. [Lien](https://www.anses.fr/fr/content/protections-intimes-composition-et-choc-toxique-toutes-nos-recommandations) | Bons gestes avec tampons et coupes |
 | Trussell J. *Contraceptive failure in the United States.* Contraception, 2011;83(5):397-404. [doi:10.1016/j.contraception.2011.01.021](https://doi.org/10.1016/j.contraception.2011.01.021) | Méthodes fondées sur le calendrier (environ une grossesse sur quatre en un an d'usage courant) et écart entre usage parfait et usage courant de la pilule |
-| OMS / WHO. *Selected practice recommendations for contraceptive use*, 3e éd., 2016. [WHO IRIS](https://iris.who.int/handle/10665/252267) | Délais de tolérance en cas de retard ou d'oubli de pilule, conduite à tenir et choix contraceptifs |
+| Assurance Maladie. *Contraception hormonale : pilule, patch, anneau vaginal, implant, injection intramusculaire*, consulté en décembre 2026. [ameli.fr](https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale) | Délai de rattrapage en cas d'oubli de pilule : moins de 12 h pour les estroprogestatives et le désogestrel, moins de 3 h pour le lévonorgestrel |
 
 ## Grossesse
 
@@ -128,7 +128,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 
 ### Pilule : alléger la charge mentale {#fiche-pilule-serenite}
 
-- [OMS / WHO, Selected practice recommendations for contraceptive use, 2016](https://iris.who.int/handle/10665/252267)
+- [Assurance Maladie, Contraception hormonale](https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
 
 ## Sources des conseils du jour

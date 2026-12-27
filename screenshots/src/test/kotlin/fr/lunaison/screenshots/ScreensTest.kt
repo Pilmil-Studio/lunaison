@@ -179,7 +179,7 @@ class DiagrammesTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 5600),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 2600),
         maxPercentDifference = 0.1,
     )
 
@@ -235,7 +235,7 @@ class FriseGrandePoliceDeTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 6200),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 2600),
         maxPercentDifference = 0.1,
     )
 
@@ -263,7 +263,20 @@ class FriseGrandePoliceDeTest {
     }
 }
 
-/** Captures du rappel pilule persistant (accueil clair/sombre et réglages). */
+/** Réglages fabriqués avec le rappel persistant actif. */
+private fun medState(): AppState {
+    val medSettings = Sample.settings.copy(
+        reminders = Sample.settings.reminders.copy(
+            medicationReminder = true,
+            medicationLabel = "Pilule",
+            medicationReminderPersistent = true,
+            medicationReminderRepeatMinutes = 15,
+        ),
+    )
+    return AppState.compute(Sample.logs(), medSettings, Sample.today)
+}
+
+/** Captures du rappel pilule persistant (accueil clair/sombre). */
 class RappelPiluleTest {
     init {
         Locale.setDefault(Locale.FRENCH)
@@ -271,7 +284,7 @@ class RappelPiluleTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 5600),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 3600),
         maxPercentDifference = 0.1,
     )
 
@@ -279,18 +292,6 @@ class RappelPiluleTest {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) = Unit
         }
-    }
-
-    private fun medState(): AppState {
-        val medSettings = Sample.settings.copy(
-            reminders = Sample.settings.reminders.copy(
-                medicationReminder = true,
-                medicationLabel = "Pilule",
-                medicationReminderPersistent = true,
-                medicationReminderRepeatMinutes = 15,
-            ),
-        )
-        return AppState.compute(Sample.logs(), medSettings, Sample.today)
     }
 
     @Test
@@ -314,6 +315,30 @@ class RappelPiluleTest {
                 }
             }
         }
+    }
+}
+
+/** Section de réglages du rappel : elle est loin dans la page, d'où l'écran haut. */
+class RappelPiluleReglagesTest {
+    init {
+        Locale.setDefault(Locale.FRENCH)
+    }
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 5600),
+        maxPercentDifference = 0.1,
+    )
+
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) = Unit
+        }
+    }
+
+    @Test
+    fun captures() {
+        val state = medState()
         paparazzi.snapshot("rappel_pilule_reglages") {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
                 LunaisonTheme(dark = false) {
@@ -334,7 +359,7 @@ class RappelPiluleDe2xTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 6200),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "de", fontScale = 2f, screenHeight = 2600),
         maxPercentDifference = 0.1,
     )
 

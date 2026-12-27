@@ -83,4 +83,79 @@ class PersistentMedicationReminderTest {
         assertEquals(at(10, 15), ReminderPlanner.snoozeTargetToday(at(10, 0), 15))
         assertNull(ReminderPlanner.snoozeTargetToday(at(23, 50), 15))
     }
+
+    private val nextDay = LocalDate(2026, 12, 26)
+    private val evening = persistent.copy(medicationReminderTime = LocalTime(22, 0))
+    private val afterMidnight = LocalDateTime(nextDay, LocalTime(0, 30))
+
+    private fun outcome(
+        event: MedicationEvent,
+        now: LocalDateTime,
+        settings: ReminderSettings = evening,
+        pinLocked: Boolean = false,
+        answered: Boolean = false,
+        snoozed: Boolean = false,
+    ) = ReminderPlanner.medicationOutcome(event, settings, day, now, pinLocked, answered, snoozed)
+
+    @Test
+    fun `rappel 22 h, reponse 0 h 30 depuis la notification`() {
+        // La notification de la veille reste épinglée ; la réponse s'écrit sur sa date.
+        assertFalse(ReminderPlanner.shouldRemovePinnedReminder(evening, day, afterMidnight, false, false))
+        assertEquals(day, ReminderPlanner.currentReminderDate(evening, afterMidnight))
+        assertEquals(MedicationOutcome.RECORD, outcome(MedicationEvent.TAKEN, afterMidnight))
+        assertEquals(MedicationOutcome.RECORD, outcome(MedicationEvent.NOT_TAKEN, afterMidnight))
+        // Report et balayage la remettent, sans relance avant l'heure du jour.
+        assertEquals(MedicationOutcome.REPOST, outcome(MedicationEvent.SNOOZE, afterMidnight))
+        assertEquals(MedicationOutcome.REPOST, outcome(MedicationEvent.SWIPE, afterMidnight))
+        assertNull(ReminderPlanner.nextMedicationFollowUp(evening, afterMidnight))
+    }
+
+    @Test
+    fun `le rappel suivant remplace celui de la veille`() {
+        val next = LocalDateTime(nextDay, LocalTime(22, 0))
+        assertEquals(next, ReminderPlanner.medicationReminderExpiry(evening, day))
+        assertEquals(nextDay, ReminderPlanner.currentReminderDate(evening, next))
+        assertTrue(ReminderPlanner.shouldRemovePinnedReminder(evening, day, next, false, false))
+        assertEquals(MedicationOutcome.DISMISS_STALE, outcome(MedicationEvent.SWIPE, next))
+        assertEquals(MedicationOutcome.DISMISS_STALE, outcome(MedicationEvent.SNOOZE, next))
+    }
+
+    @Test
+    fun `un code PIN bloque l'ecriture mais pas le report`() {
+        assertEquals(MedicationOutcome.IGNORE, outcome(MedicationEvent.TAKEN, at(22, 5), pinLocked = true))
+        assertEquals(MedicationOutcome.IGNORE, outcome(MedicationEvent.NOT_TAKEN, at(22, 5), pinLocked = true))
+        assertEquals(MedicationOutcome.SNOOZE, outcome(MedicationEvent.SNOOZE, at(22, 5), pinLocked = true))
+        assertEquals(MedicationOutcome.REPOST, outcome(MedicationEvent.SWIPE, at(22, 5), pinLocked = true))
+    }
+
+    @Test
+    fun `balayage et report selon l'etat du jour`() {
+        assertEquals(MedicationOutcome.REPOST, outcome(MedicationEvent.SWIPE, at(22, 5)))
+        assertEquals(MedicationOutcome.IGNORE, outcome(MedicationEvent.SWIPE, at(22, 5), snoozed = true))
+        assertEquals(MedicationOutcome.IGNORE, outcome(MedicationEvent.SWIPE, at(21, 0)))
+        assertEquals(MedicationOutcome.CLEAR, outcome(MedicationEvent.SWIPE, at(22, 5), answered = true))
+        assertEquals(MedicationOutcome.CLEAR, outcome(MedicationEvent.SNOOZE, at(22, 5), answered = true))
+        assertEquals(
+            MedicationOutcome.CLEAR,
+            outcome(MedicationEvent.SWIPE, at(22, 5), settings = evening.copy(medicationReminderPersistent = false)),
+        )
+    }
+
+    @Test
+    fun `la notification epinglee est retiree quand elle n'a plus lieu d'etre`() {
+        assertFalse(ReminderPlanner.shouldRemovePinnedReminder(evening, day, at(22, 5), false, false))
+        assertFalse(ReminderPlanner.shouldRemovePinnedReminder(evening, day, at(21, 0), false, true))
+        // Heure repoussée, mode persistant ou rappel coupé, réponse donnée.
+        assertTrue(ReminderPlanner.shouldRemovePinnedReminder(evening, day, at(21, 0), false, false))
+        assertTrue(ReminderPlanner.shouldRemovePinnedReminder(evening.copy(medicationReminderPersistent = false), day, at(22, 5), false, false))
+        assertTrue(ReminderPlanner.shouldRemovePinnedReminder(evening.copy(medicationReminder = false), day, at(22, 5), false, false))
+        assertTrue(ReminderPlanner.shouldRemovePinnedReminder(evening, day, at(22, 5), true, false))
+    }
+
+    @Test
+    fun `la garde de re-affichage ne bloque pas sur un ecart negatif`() {
+        assertFalse(ReminderPlanner.isRepostAllowed(lastMs = 5_000, nowMs = 5_500))
+        assertTrue(ReminderPlanner.isRepostAllowed(lastMs = 5_000, nowMs = 6_000))
+        assertTrue(ReminderPlanner.isRepostAllowed(lastMs = 5_000, nowMs = 100))
+    }
 }
