@@ -24,7 +24,7 @@ Critère de sortie : une personne trouve et installe Lunaison en moins de trois 
 ## Phase 1 : socle de découvrabilité (dans le dépôt, sans publier)
 
 - Fiches de boutique soignées dans les six langues (déjà en place dans `fastlane/metadata/android/`).
-- Site : titres, descriptions, Open Graph et `hreflang` à vérifier sur chaque page (audit du 27 décembre 2026 : `references.html` et `galerie_anatomie.html` n'ont pas d'Open Graph) ; sitemap à tenir à jour ; une page par question qu'on tape dans un moteur de recherche (règles douloureuses, choc toxique, contraception d'urgence existent déjà).
+- Site : titres, descriptions, Open Graph et `hreflang` à vérifier sur chaque page (audit du 27 décembre 2026 : seule `references.html` manquait d'Open Graph, corrigé dans `scripts/site-sources.py` ; `galerie_anatomie.html` est en `noindex`) ; sitemap à tenir à jour ; une page par question qu'on tape dans un moteur de recherche (règles douloureuses, choc toxique, contraception d'urgence existent déjà).
 - Page de présentation pour la presse et les relais : [kit de diffusion](kit-diffusion.md) (faits vérifiables, texte court et moyen, messages types, questions fréquentes ; visuels dans `docs/marketing/out/`).
 - Un bouton « Recommander Lunaison » dans les Réglages, via le menu de partage système, qui envoie le lien du site. Aucun suivi, aucune permission. À spécifier avant de coder (arbitrage produit pour Quentin).
 
