@@ -803,6 +803,24 @@ fun SettingsScreen(
                     Text(tr("Revoir l'accueil de bienvenue", "Replay the welcome tour", pl = "Zobacz ponownie ekran powitalny", uk = "Переглянути вітання ще раз", es = "Volver a ver la bienvenida", de = "Willkommen erneut ansehen"), style = MaterialTheme.typography.labelMedium)
                 }
             }
+            TextButton(
+                onClick = {
+                    ShareLauncher.shareAny(
+                        context,
+                        tr(
+                            "Lunaison, suivi du cycle libre, sans compte et sans Internet : ${Links.WEBSITE}",
+                            "Lunaison, a free period tracker with no account and no Internet: ${Links.WEBSITE}",
+                            pl = "Lunaison, wolny kalendarz cyklu bez konta i bez internetu: ${Links.WEBSITE}",
+                            uk = "Lunaison, вільний трекер циклу без облікового запису та без інтернету: ${Links.WEBSITE}",
+                            es = "Lunaison, seguimiento del ciclo libre, sin cuenta y sin Internet: ${Links.WEBSITE}",
+                            de = "Lunaison, freier Zyklustracker ohne Konto und ohne Internet: ${Links.WEBSITE}",
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(tr("Recommander", "Recommend", pl = "Poleć", uk = "Порадити", es = "Recomendar", de = "Empfehlen"), style = MaterialTheme.typography.labelMedium)
+            }
             if (storePageAvailable) {
                 TextButton(onClick = { openStore(context) }, modifier = Modifier.fillMaxWidth()) {
                     Text(
