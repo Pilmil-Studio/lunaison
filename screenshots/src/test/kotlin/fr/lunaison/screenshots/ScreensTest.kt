@@ -284,7 +284,7 @@ class RappelPiluleTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr", screenHeight = 3600),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "fr"),
         maxPercentDifference = 0.1,
     )
 
