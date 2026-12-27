@@ -22,6 +22,7 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 ## 1. Priorité produit : simplifier la prise en main
 
+- **Implémenté** : rappel quotidien de prise de pilule persistant facultatif (notification épinglée avec relances limitées au même jour, boutons « C'est pris » / « +X min » / « Pas prise », respect du mode discret et du code PIN, carte de confirmation sur l'accueil, réglage son/priorité du canal Android) et fiche « Pilule : alléger la charge mentale » (`pilule-serenite`, six langues, sourcée OMS 2016 et Trussell 2011).
 - **Implémentation fusionnée le 3 décembre 2026 — audit de lisibilité** : les PR #54 à #57 sont intégrées à `main`. La recette sur appareils, l’accessibilité et la compatibilité des migrations restent à valider (issue #65).
 - Faire tester les parcours essentiels par des personnes aux profils variés : première utilisation, historique importé, cycles irréguliers, jeune utilisatrice, grossesse/post-partum et usage avec plusieurs profils.
 - Associer des utilisatrices concernées à la relecture des parcours. Observer si les libellés les aident à choisir leur suivi, à reprendre après une interruption et à comprendre les suggestions de lecture.
@@ -35,8 +36,8 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 ## 2. Priorité produit : confiance et qualité des contenus
 
 - Organiser une relecture des contenus médicaux par des personnes qualifiées, en particulier les repères liés aux alertes, à la grossesse et au post-partum, à la température et à la symptothermie.
-- Faire relire par des personnes natives les traductions polonaises, ukrainiennes, espagnoles et allemandes ; mesurer séparément la couverture des textes de l'application, du site et de la politique de confidentialité.
-- Afficher et maintenir les sources et dates de vérification des contenus sensibles ; prévoir un canal simple pour signaler une erreur ou une traduction ambiguë.
+- **Implémenté** : mesure séparée de la couverture des textes de l'application, du site (`docs/`) et de la politique de confidentialité via `python3 scripts/couverture-langues.py --site`. Reste à faire relire par des personnes natives les traductions polonaises, ukrainiennes, espagnoles et allemandes.
+- **Implémenté** : affichage des dates de vérification (`Article.verifiedOn`) et bouton de signalement d'erreur ou de traduction (`ContentFeedbackButton`, sans envoi automatique ni donnée jointe) sur chaque fiche dans les six langues.
 - Avant chaque publication, contrôler la cohérence entre le comportement effectif des sauvegardes, les textes de l'application, la politique de confidentialité et les fiches des stores.
 - Conserver les limites médicales visibles et compréhensibles : les prévisions sont des estimations ; l'application n'est ni un dispositif médical ni une méthode de contraception.
 
@@ -55,8 +56,7 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 - Tout nouvel import doit produire un `ImportPreview` et passer par `applyImport` : aperçu, confirmation, fusion non destructive et aucune journée déjà saisie écrasée. Ajouter un test garde-fou pour chaque nouveau format.
 - Valider l'import Clue (expérimental) sur des exports réels et ajuster `ClueKeyMapping` sans envoyer de fichier à un serveur.
-- Prioriser les nouveaux formats selon les demandes confirmées : export Flo si disponible, export Apple Santé pour faciliter le passage d'iOS à Android, puis extension de Health Connect.
-- Implémenter l'import HealthKit sur iOS via `HealthDataSource` lorsque le parcours et les permissions sont prêts.
+- **Implémenté** : import Apple Santé XML (`export.xml` / archive `.zip` sur Android, XML sur iOS) via `AppleHealthImporter` (`ImportPreview` et `applyImport` sans écrasement) et raccordement HealthKit en lecture seule sur iOS (`IosHealthKitSource`, `NSHealthShareUsageDescription` dans les six langues). À valider sur iPhone réel. Flo reste en attente d'un échantillon anonymisé exploitable.
 - Étudier l'import de température basale et des autres données de santé avec consentement explicite et permissions minimales ; ne lire aucune donnée sans action de la personne.
 - Intégrer `pilmil-core` (`BackupVault`, format `.pilmil` AES-256-GCM) si cela réduit la duplication sans fragiliser la compatibilité des sauvegardes existantes.
 - Maintenir des tests de migration entre versions, de sauvegardes anciennes et nouvelles, et de restauration interrompue ; expliquer clairement les différences entre sauvegarde chiffrée, CSV et sauvegarde système.
@@ -79,14 +79,13 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 ## 7. Qualité, sécurité et accessibilité
 
-- Renforcer les tests des parcours critiques : verrou PIN et `PinThrottle`, code leurre et effacement, sauvegarde/restauration, imports, migrations et calculs de cycle.
-- Vérifier sur appareils réels les conversions de base existantes, les restaurations, les rappels et les parcours de discrétion ; une compilation CI ne remplace pas ces essais.
+- **Implémenté** : tests sécurité dédiés (`PinSecurityTest` : sel aléatoire PBKDF2-HMAC-SHA256, compatibilité anciens hash SHA-256, priorité `WIPE`/`DECOY`/`PRIMARY`, escalade `PinThrottle`), migration Room v17 → v18 testée (`DatabaseMigrationTest`), et déplacement des suites portables vers `commonTest` (`core:cycle` et `ui`, exécutées aussi sur simulateur iOS en CI).
+- Vérifier sur appareils réels les conversions de base existantes, les restaurations, les rappels (dont le mode persistant) et les parcours de discrétion ; une compilation CI ne remplace pas ces essais.
 - Maintenir `detekt` et `lintDebug` en CI ; ajouter `ktlint` si son coût d'adoption reste raisonnable.
-- Le [plan moteur V2](documentation/cycle-engine-v2.md) trace les mesures synthétiques, les conditions d’affichage de la fenêtre fertile et les validations encore ouvertes (#80).
-- Pour les branches historiques de #70, les guides, pages de droits, canonique, sitemap et tests d’import Period Calendar sont déjà présents sur `main`. Les anciennes captures et la structure Android antérieure restent dans les branches historiques.
-- Déplacer vers `commonTest` les tests qui ne dépendent pas de `java.util.Locale`, afin de tester davantage de logique commune sur les cibles multiplateformes.
-- Compléter l'audit accessibilité : TalkBack et VoiceOver, grandes polices, contrastes AA/AAA, cibles tactiles et réglage système de réduction des animations.
-- Documenter les limites des mécanismes de sécurité et éviter de promettre une protection absolue, notamment pour l'effacement sur stockage flash et les sauvegardes du système.
+- Le [plan moteur V2](documentation/cycle-engine-v2.md) trace les mesures synthétiques actualisées (détection de changement durable, calibration, rejeu des suspensions et ancrages thermiques, `PredictionExplanation` dans `Mes cycles`). Restent la revue scientifique humaine et les essais sur appareils physiques.
+- Pour les branches historiques de #70, les guides, pages de droits, canonique, sitemap et tests d’import Period Calendar sont déjà présents sur `main`. La suppression des branches distantes reste à valider avec le mainteneur.
+- Compléter l'audit accessibilité sur appareil réel : TalkBack et VoiceOver, grandes polices, contrastes AA/AAA, cibles tactiles et réglage système de réduction des animations.
+- **Implémenté** : limites explicites de la sécurité (mémoire flash, sauvegardes système, appareil déverrouillé/compromis, phrase en mémoire, notifications) documentées dans `documentation/chiffrement.md` (§ 8 bis).
 
 ## 8. Mesure du progrès, sans télémétrie de santé
 

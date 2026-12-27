@@ -29,6 +29,7 @@ import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.cycle.PhasePatterns
+import fr.lunaison.core.cycle.PredictionExplanation
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
@@ -82,6 +83,7 @@ fun InsightsScreen(
         SectionTitle(tr("Vos prévisions", "Your forecasts", pl = "Twoje prognozy", uk = "Ваші прогнози", es = "Tus previsiones", de = "Deine Vorhersagen"))
         LunaCard {
             Text(InsightTexts.predictionLine(overview), style = MaterialTheme.typography.bodyMedium)
+            PredictionExplanation.lines(cycle).forEach { Bullet(it) }
             if (onArticle != null) TextButton(onClick = { onArticle("previsions") }) { Text(tr("Ce que les prévisions peuvent dire", "What predictions can tell you", pl = "Co mówią przewidywania", uk = "Що можуть підказати прогнози", es = "Qué dicen las previsiones", de = "Was Prognosen leisten können")) }
         }
 

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
+import fr.lunaison.core.data.ImportTooLargeException
 import fr.lunaison.core.data.HealthAvailability
 import fr.lunaison.core.data.HealthConnectSource
 import fr.lunaison.core.data.HealthReadResult
@@ -41,6 +42,7 @@ import fr.lunaison.core.data.UnsupportedEncryptionException
 import fr.lunaison.core.data.platformHealthDataSource
 import fr.lunaison.core.data.InvalidPasswordException
 import fr.lunaison.core.data.PeriodCalendarImporter
+import fr.lunaison.core.data.readImportBytes
 import fr.lunaison.core.model.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -122,9 +124,15 @@ actual fun ImportDialogs(
     val clueImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() } }.getOrNull()
+                val read = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) } }
                 }
+                val tooLarge = read.exceptionOrNull() as? ImportTooLargeException
+                if (tooLarge != null) {
+                    importResult(importPreviewErrorMessage(tooLarge).orEmpty())
+                    return@launch
+                }
+                val bytes = read.getOrNull()
                 when {
                     bytes == null || bytes.isEmpty() ->
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))
@@ -159,7 +167,7 @@ actual fun ImportDialogs(
             scope.launch {
                 try {
                     val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytesLimited() }
+                        context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) }
                     }
                     if (bytes == null || bytes.isEmpty()) {
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))
@@ -189,7 +197,7 @@ actual fun ImportDialogs(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
+                    importResult(importPreviewErrorMessage(e) ?: tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                 }
             }
         }
@@ -285,6 +293,33 @@ actual fun ImportDialogs(
                                     uk = "Архів .zip із паролем (ZipCrypto), файл .json або стара копія .cluedata. Формат не задокументований: перевірте результат.",
                                     es = "Archivo .zip protegido con contraseña (ZipCrypto), archivo .json o copia antigua .cluedata. Formato no documentado: revisa el resultado.",
                                     de = "Passwortgeschütztes .zip-Archiv (ZipCrypto), .json-Datei oder alte .cluedata-Sicherung. Nicht dokumentiertes Format: Ergebnis prüfen.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    Card(
+                        onClick = {
+                            onDismiss()
+                            importer.launchBypassingPin(arrayOf("application/zip", "text/xml", "application/xml", "*/*"))
+                        },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tr("Apple Santé (export.xml / .zip)", "Apple Health (export.xml / .zip)", pl = "Apple Zdrowie (export.xml / .zip)", uk = "Apple Здоров'я (export.xml / .zip)", es = "Salud de Apple (export.xml / .zip)", de = "Apple Health (export.xml / .zip)"),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(
+                                    fr = "Flux menstruel, traces, température basale et glaire depuis l'archive exportée d'iOS.",
+                                    en = "Menstrual flow, spotting, basal temperature and mucus from the iOS export archive.",
+                                    pl = "Krwawienie, plamienie, temperatura podstawowa i śluz z archiwum iOS.",
+                                    uk = "Виділення, мазання, базальна температура та слиз із архіву iOS.",
+                                    es = "Flujo menstrual, manchado, temperatura basal y flujo cervical del archivo de iOS.",
+                                    de = "Blutung, Schmierblutung, Basaltemperatur und Zervixschleim aus dem iOS-Export.",
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                             )

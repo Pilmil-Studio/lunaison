@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalDate
  */
 enum class ImportSource {
     HEALTH_CONNECT,
+    APPLE_HEALTH,
     CLUE,
     PERIOD_CALENDAR,
     LUNAISON_CSV,

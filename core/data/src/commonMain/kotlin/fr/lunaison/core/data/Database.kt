@@ -102,6 +102,10 @@ data class SettingsEntity(
     val partnerSharedOn: String? = null,
     /** « Plus tard » sur le rappel de mise à jour du ou de la partenaire (date ISO). */
     val partnerUpdateDismissed: String? = null,
+    /** Notification de pilule épinglée avec relances tant qu'aucune réponse n'est notée. */
+    val medicationReminderPersistent: Boolean = false,
+    /** Intervalle de relance du rappel persistant de pilule, en minutes (0 : sans relance). */
+    val medicationReminderRepeatMinutes: Int = 15,
 )
 
 /**
@@ -187,14 +191,14 @@ interface LunaisonDao : ProfileDao {
     }
 }
 
-@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 17, exportSchema = true)
+@Database(entities = [DayLogEntity::class, SettingsEntity::class, ProfileEntity::class], version = 18, exportSchema = true)
 @ConstructedBy(LunaisonDatabaseConstructor::class)
 abstract class LunaisonDatabase : RoomDatabase() {
     abstract fun dao(): LunaisonDao
 
     companion object {
         /**
-         * Toutes les migrations, de la version 1 à la version 16, sous forme de requêtes SQL.
+         * Toutes les migrations, de la version 1 à la version 18, sous forme de requêtes SQL.
          * Chaque étape se contente d'ajouter des colonnes : aucune donnée existante n'est touchée.
          */
         internal val MIGRATIONS: List<SqlMigration> = listOf(
@@ -313,6 +317,12 @@ abstract class LunaisonDatabase : RoomDatabase() {
                 16, 17,
                 "ALTER TABLE settings ADD COLUMN partnerSharedOn TEXT",
                 "ALTER TABLE settings ADD COLUMN partnerUpdateDismissed TEXT",
+            ),
+            // Version 18 : rappel de pilule/traitement persistant et intervalle de relance en minutes.
+            SqlMigration(
+                17, 18,
+                "ALTER TABLE settings ADD COLUMN medicationReminderPersistent INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE settings ADD COLUMN medicationReminderRepeatMinutes INTEGER NOT NULL DEFAULT 15",
             ),
         )
     }

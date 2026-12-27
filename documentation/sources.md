@@ -44,7 +44,8 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Référence | Utilisée pour |
 |---|---|
 | Anses. *Protections intimes : composition et choc toxique, toutes nos recommandations*, 2025. [Lien](https://www.anses.fr/fr/content/protections-intimes-composition-et-choc-toxique-toutes-nos-recommandations) | Bons gestes avec tampons et coupes |
-| Trussell J. *Contraceptive failure in the United States.* Contraception, 2011;83(5):397-404. [doi:10.1016/j.contraception.2011.01.021](https://doi.org/10.1016/j.contraception.2011.01.021) | Méthodes fondées sur le calendrier : environ une grossesse sur quatre en un an d'usage courant |
+| Trussell J. *Contraceptive failure in the United States.* Contraception, 2011;83(5):397-404. [doi:10.1016/j.contraception.2011.01.021](https://doi.org/10.1016/j.contraception.2011.01.021) | Méthodes fondées sur le calendrier (environ une grossesse sur quatre en un an d'usage courant) et écart entre usage parfait et usage courant de la pilule |
+| Assurance Maladie. *Contraception hormonale : pilule, patch, anneau vaginal, implant, injection intramusculaire*, consulté en décembre 2026. [ameli.fr](https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale) | Délai de rattrapage en cas d'oubli de pilule : moins de 12 h pour les estroprogestatives et le désogestrel, moins de 3 h pour le lévonorgestrel |
 
 ## Grossesse
 
@@ -124,6 +125,11 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [ACOG, Committee Opinion n° 651, 2015](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign)
 - [Munro MG et al. (FIGO), 2018](https://doi.org/10.1002/ijgo.12666)
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
+
+### Pilule : alléger la charge mentale {#fiche-pilule-serenite}
+
+- [Assurance Maladie, Contraception hormonale](https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale)
+- [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
 
 ## Sources des conseils du jour
 

@@ -80,6 +80,7 @@ import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Situation
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -141,6 +142,9 @@ fun HomeScreen(
     onBreathe: () -> Unit = {},
     onBackupSettings: () -> Unit = {},
     greetingHour: Int? = null,
+    medicationReminderHighlighted: Boolean = false,
+    onMedicationReminderHandled: () -> Unit = {},
+    medicationReminderDate: LocalDate? = null,
 ) {
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
@@ -404,6 +408,32 @@ fun HomeScreen(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            // Tant que la prise attend une réponse, elle passe avant le cycle : pas besoin de faire défiler.
+            // Date simulée (captures, tests) : l'heure réelle ne doit pas faire remonter la veille.
+            val medicationNow = LocalDateTime.now()
+            val medicationDay = medicationCardDate(
+                remindersApply = state.remindersApplyToActiveProfile,
+                isDecoy = actions.isDecoy,
+                reminders = state.settings.reminders,
+                now = if (state.today == medicationNow.date) medicationNow else LocalDateTime(state.today, maxOf(medicationNow.time, state.settings.reminders.medicationReminderTime)),
+                logFor = state::logFor,
+                highlightedFromNotification = medicationReminderHighlighted,
+                linkedDate = medicationReminderDate,
+            )
+            if (medicationDay != null) {
+                val medicationLog = state.logFor(medicationDay)
+                fun answer(taken: Boolean, status: PillStatus) {
+                    onMedicationReminderHandled()
+                    actions.save(medicationLog.copy(medicationTaken = taken, pillStatus = status))
+                }
+                PersistentMedicationCard(
+                    reminders = state.settings.reminders,
+                    onTaken = { answer(true, PillStatus.TAKEN) },
+                    onMissed = { answer(false, PillStatus.MISSED) },
+                    onPlacebo = { answer(false, PillStatus.PLACEBO) },
+                    pastDate = medicationDay.takeIf { it != state.today },
+                )
+            }
             // Le cycle d'abord : l'anneau, puis une seule action principale pleine, la seconde au contour.
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {

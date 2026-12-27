@@ -1,1 +1,2 @@
 "NSFaceIDUsageDescription" = "Lunaison mit Face ID entsperren.";
+"NSHealthShareUsageDescription" = "Wird nur schreibgeschützt verwendet, wenn du deinen Verlauf aus Apple Health importierst.";

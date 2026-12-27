@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.lunaison.core.data.ImportTooLargeException
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.ImportPreview
 import fr.lunaison.core.data.ImportSource
@@ -24,6 +25,7 @@ private fun fullDate(date: LocalDate): String = "${Format.dayMonth(date)} ${date
 
 internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
+    ImportSource.APPLE_HEALTH -> tr("Apple Santé", "Apple Health", pl = "Apple Zdrowie", uk = "Apple Здоров'я", es = "Salud de Apple", de = "Apple Health")
     ImportSource.CLUE -> tr("Clue (expérimental)", "Clue (experimental)", pl = "Clue (eksperymentalne)", uk = "Clue (експериментально)", es = "Clue (experimental)", de = "Clue (experimentell)")
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
     ImportSource.DRIP_CSV -> "drip. (CSV)"
@@ -146,6 +148,14 @@ internal fun importPreviewErrorMessage(e: Throwable): String? = when (e) {
         uk = "Файл не вдалося прочитати: це не дійсний експорт JSON.",
         es = "Archivo ilegible: no es una exportación JSON válida.",
         de = "Datei nicht lesbar: Das ist kein gültiger JSON-Export.",
+    )
+    is ImportTooLargeException -> tr(
+        fr = "Fichier trop volumineux pour être importé.",
+        en = "This file is too large to import.",
+        pl = "Plik jest zbyt duży, aby go zaimportować.",
+        uk = "Файл завеликий для імпорту.",
+        es = "El archivo es demasiado grande para importarlo.",
+        de = "Die Datei ist zu groß für den Import.",
     )
     is NothingToImportException -> tr(
         fr = "Aucune donnée de règles trouvée dans ce fichier.",

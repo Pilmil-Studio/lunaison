@@ -813,8 +813,44 @@ actual val cloudBackupControllable: Boolean = BackupPolicy.settingAvailable(Buil
 
 actual val cloudBackupOptIn: Boolean = true
 
-// Android : WorkManager observe déjà le dépôt dans LunaisonApplication.
-actual fun syncReminders(settings: AppSettings, prediction: Prediction?) = Unit
+// Android : LunaisonApplication observe déjà le dépôt et appelle ReminderScheduler.reschedule.
+actual fun syncReminders(
+    settings: AppSettings,
+    prediction: Prediction?,
+    medicationAnsweredToday: Boolean,
+) = Unit
+
+private const val PERSISTENT_MEDICATION_CHANNEL_ID = "rappel-medication-persistent"
+
+actual fun openPersistentMedicationChannelSettings(context: PlatformContext): (() -> Unit)? = {
+    val manager = context.getSystemService(android.app.NotificationManager::class.java)
+    if (manager != null && manager.getNotificationChannel(PERSISTENT_MEDICATION_CHANNEL_ID) == null) {
+        val channel = android.app.NotificationChannel(
+            PERSISTENT_MEDICATION_CHANNEL_ID,
+            tr(
+                "Prise quotidienne (persistant)",
+                "Daily dose (persistent)",
+                pl = "Codzienna dawka (stałe)",
+                uk = "Щоденна доза (постійне)",
+                es = "Toma diaria (persistente)",
+                de = "Tägliche Einnahme (dauerhaft)",
+            ),
+            android.app.NotificationManager.IMPORTANCE_HIGH,
+        )
+        channel.enableVibration(true)
+        channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+        manager.createNotificationChannel(channel)
+    }
+    val channelIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, PERSISTENT_MEDICATION_CHANNEL_ID)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val fallback = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(channelIntent) }
+        .onFailure { runCatching { context.startActivity(fallback) } }
+}
 
 actual fun currentElapsedRealtimeMs(): Long = android.os.SystemClock.elapsedRealtime()
 
