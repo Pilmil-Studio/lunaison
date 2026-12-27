@@ -98,7 +98,7 @@ class PersistentMedicationReminderTest {
     ) = ReminderPlanner.medicationOutcome(event, settings, day, now, pinLocked, answered, snoozed)
 
     @Test
-    fun `rappel 22 h, reponse 0 h 30 depuis la notification`() {
+    fun `rappel 22 h reponse 0 h 30 depuis la notification`() {
         // La notification de la veille reste épinglée ; la réponse s'écrit sur sa date.
         assertFalse(ReminderPlanner.shouldRemovePinnedReminder(evening, day, afterMidnight, false, false))
         assertEquals(day, ReminderPlanner.currentReminderDate(evening, afterMidnight))
