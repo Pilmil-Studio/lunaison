@@ -17,6 +17,7 @@ import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.tr
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 /** Vrai si la carte de confirmation de prise quotidienne doit s'afficher sur l'accueil. */
@@ -35,6 +36,29 @@ internal fun shouldShowMedicationCard(
 }
 
 /**
+ * Jour sur lequel la carte écrit la réponse, ou `null` si elle ne s'affiche pas. La date de la notification ouverte
+ * ([linkedDate]) passe d'abord ; sinon le rappel persistant de la veille resté sans réponse, puis le jour même.
+ */
+internal fun medicationCardDate(
+    remindersApply: Boolean,
+    isDecoy: Boolean,
+    reminders: ReminderSettings,
+    now: LocalDateTime,
+    logFor: (LocalDate) -> DayLog,
+    highlightedFromNotification: Boolean = false,
+    linkedDate: LocalDate? = null,
+): LocalDate? {
+    if (!remindersApply || isDecoy || !reminders.medicationReminder) return null
+    fun answered(date: LocalDate) = logFor(date).let { ReminderPlanner.isMedicationAnswered(it.medicationTaken, it.pillStatus != null) }
+    val today = now.date
+    if (linkedDate != null && linkedDate <= today && !answered(linkedDate)) return linkedDate
+    val current = ReminderPlanner.currentReminderDate(reminders, now)
+    if (reminders.medicationReminderPersistent && current != today && !answered(current)) return current
+    val highlighted = highlightedFromNotification && (linkedDate == null || linkedDate == today)
+    return today.takeIf { shouldShowMedicationCard(remindersApply, isDecoy, reminders, now, logFor(today), highlighted) }
+}
+
+/**
  * Carte d'accueil dédiée à la confirmation de la prise du jour (pilule ou traitement).
  * Trois réponses explicites en un geste, sans culpabilisation, compatibles grandes polices (`FlowRow`).
  */
@@ -45,9 +69,15 @@ internal fun PersistentMedicationCard(
     onTaken: () -> Unit,
     onMissed: () -> Unit,
     onPlacebo: () -> Unit,
+    /** Renseignée quand la réponse porte sur un jour passé. */
+    pastDate: LocalDate? = null,
 ) {
     val name = reminders.medicationLabel.trim()
-    val title = if (name.isNotEmpty()) {
+    val title = if (pastDate != null) {
+        val day = Format.dayMonth(pastDate)
+        val subject = name.ifEmpty { tr("Prise quotidienne", "Daily dose", pl = "Codzienna dawka", uk = "Щоденна доза", es = "Toma diaria", de = "Tägliche Einnahme") }
+        tr("$subject : $day", "$subject: $day", pl = "$subject: $day", uk = "$subject: $day", es = "$subject: $day", de = "$subject: $day")
+    } else if (name.isNotEmpty()) {
         tr(
             "Prise du jour : $name",
             "Today's dose: $name",
@@ -74,7 +104,17 @@ internal fun PersistentMedicationCard(
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            tr(
+            if (pastDate != null) {
+                val day = Format.dayMonth(pastDate)
+                tr(
+                    "Indiquez ce qu'il en a été le $day.",
+                    "Record the status for $day.",
+                    pl = "Zaznacz stan z dnia $day.",
+                    uk = "Позначте стан за $day.",
+                    es = "Indica el estado del $day.",
+                    de = "Gib den Stand vom $day an.",
+                )
+            } else tr(
                 "Indiquez ce qu'il en est aujourd'hui pour arrêter les rappels jusqu'à demain.",
                 "Record today's status to stop reminders until tomorrow.",
                 pl = "Zaznacz dzisiejszy stan, aby zatrzymać przypomnienia do jutra.",

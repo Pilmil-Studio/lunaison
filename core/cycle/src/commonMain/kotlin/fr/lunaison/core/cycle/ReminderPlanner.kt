@@ -67,6 +67,13 @@ object ReminderPlanner {
     /** Durée maximale des relances automatiques après l'heure prévue, pour ne pas réveiller la nuit. */
     const val MAX_FOLLOW_UP_HOURS: Int = 6
 
+    /** Nombre maximal de relances programmées par jour sur iOS, où elles sont posées à l'avance. */
+    const val IOS_MAX_FOLLOW_UPS_PER_DAY: Int = 6
+
+    /** Pas de report sur un rappel déjà reporté, ni sur celui d'un jour passé (il ne relancerait rien). */
+    fun offersSnooze(reminderDate: LocalDate, today: LocalDate, snoozed: Boolean): Boolean =
+        !snoozed && reminderDate == today
+
     /** Vrai si la prise du jour a reçu une réponse (marquée prise ou statut de pilule renseigné). */
     fun isMedicationAnswered(medicationTaken: Boolean, hasPillStatus: Boolean): Boolean =
         medicationTaken || hasPillStatus

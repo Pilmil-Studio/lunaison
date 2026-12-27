@@ -97,9 +97,9 @@ object AdaptiveCyclePredictor {
             val tail = plausible.takeLast(SHIFT_TAIL_CYCLES)
             val tailMed = medianDouble(tail)
             val headMed = medianDouble(plausible.dropLast(SHIFT_TAIL_CYCLES))
-            // Conserver les derniers cycles plus proches du nouveau régime que de l'ancien.
-            plausible.takeLastWhile { abs(it - tailMed) < abs(it - headMed) }
-                .ifEmpty { tail }
+            // Conserver les derniers cycles plus proches du nouveau régime que de l'ancien, jamais moins que ceux de la détection.
+            val recent = plausible.takeLastWhile { abs(it - tailMed) < abs(it - headMed) }.size
+            plausible.takeLast(max(recent, SHIFT_TAIL_CYCLES))
         } else {
             plausible
         }

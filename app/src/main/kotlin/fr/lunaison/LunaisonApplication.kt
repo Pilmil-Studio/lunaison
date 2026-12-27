@@ -5,6 +5,7 @@ import android.util.Log
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.LunaisonRepositoryProvider
 import fr.lunaison.core.data.ProfileManager
+import fr.lunaison.core.data.deleteImportLeftovers
 import fr.lunaison.reminders.ReminderScheduler
 import fr.lunaison.ui.backup.AutoBackupScheduler
 import fr.lunaison.widget.LunaisonWidget
@@ -33,6 +34,8 @@ class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileMa
 
     override fun onCreate() {
         super.onCreate()
+        // Avant tout écran, donc avant tout import : la copie d'un import interrompu ne doit pas rester.
+        deleteImportLeftovers(cacheDir)
         // La sauvegarde automatique, si la personne l'a activée : la tâche quotidienne doit exister (hors du fil principal, le Keystore est lu).
         scope.launch {
             try {

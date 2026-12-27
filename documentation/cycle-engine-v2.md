@@ -12,7 +12,7 @@ Le modèle actuel utilise un a priori de poids 1,5, une décroissance de 0,82 et
 - [ ] Relecture native et scientifique de ces textes.
 - [x] Confiance faible lorsque la dispersion historique atteint le plafond de la marge, y compris si un indice thermique resserre la plage du cycle en cours.
 - [x] Calibration des intervalles selon la couverture mesurée (maintien du facteur 1,28 après essai des facteurs 1,45 / 1,35 qui élargissaient inutilement les cycles réguliers).
-- [x] Détection des changements persistants (au moins 3 cycles consécutifs cohérents décalés dans le même sens, hors historique déjà trop variable), distincte des atypiques isolés et des absences de saisie. Après détection, seuls les derniers cycles plus proches de la nouvelle médiane que de l'ancienne sont retenus.
+- [x] Détection des changements persistants (au moins 3 cycles consécutifs cohérents décalés dans le même sens, hors historique déjà trop variable), distincte des atypiques isolés et des absences de saisie. Après détection, seuls les derniers cycles plus proches de la nouvelle médiane que de l'ancienne sont retenus, et jamais moins de 3.
 - [x] Backtesting chronologique des dates de règles, comparaison à la version main.
 - [x] Rejeu journalier avec spotting, mesures thermiques perturbées et entrées futures.
 - [x] Rejeu des situations de suspension des prévisions et vérification des ancrages thermiques (propres vs perturbés).

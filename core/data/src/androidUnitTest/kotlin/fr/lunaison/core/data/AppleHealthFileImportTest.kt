@@ -56,4 +56,12 @@ class AppleHealthFileImportTest {
         }
         assertEquals(emptyList(), cacheDir.list().orEmpty().toList())
     }
+
+    @Test
+    fun `le nettoyage ne supprime que les temporaires d import`() {
+        File(cacheDir, "import-123.tmp").writeText("x")
+        File(cacheDir, "autre.tmp").writeText("x")
+        deleteImportLeftovers(cacheDir)
+        assertEquals(listOf("autre.tmp"), cacheDir.list().orEmpty().toList())
+    }
 }

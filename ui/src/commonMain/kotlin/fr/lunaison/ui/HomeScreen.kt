@@ -144,6 +144,7 @@ fun HomeScreen(
     greetingHour: Int? = null,
     medicationReminderHighlighted: Boolean = false,
     onMedicationReminderHandled: () -> Unit = {},
+    medicationReminderDate: LocalDate? = null,
 ) {
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
@@ -513,29 +514,29 @@ fun HomeScreen(
                     }
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
-                if (shouldShowMedicationCard(
-                        remindersApply = state.remindersApplyToActiveProfile,
-                        isDecoy = actions.isDecoy,
-                        reminders = state.settings.reminders,
-                        now = LocalDateTime.now(),
-                        todayLog = todayLog,
-                        highlightedFromNotification = medicationReminderHighlighted,
-                    )
-                ) {
+                // Date simulée (captures, tests) : l'heure réelle ne doit pas faire remonter la veille.
+                val medicationNow = LocalDateTime.now()
+                val medicationDay = medicationCardDate(
+                    remindersApply = state.remindersApplyToActiveProfile,
+                    isDecoy = actions.isDecoy,
+                    reminders = state.settings.reminders,
+                    now = if (state.today == medicationNow.date) medicationNow else LocalDateTime(state.today, maxOf(medicationNow.time, state.settings.reminders.medicationReminderTime)),
+                    logFor = state::logFor,
+                    highlightedFromNotification = medicationReminderHighlighted,
+                    linkedDate = medicationReminderDate,
+                )
+                if (medicationDay != null) {
+                    val medicationLog = state.logFor(medicationDay)
+                    fun answer(taken: Boolean, status: PillStatus) {
+                        onMedicationReminderHandled()
+                        actions.save(medicationLog.copy(medicationTaken = taken, pillStatus = status))
+                    }
                     PersistentMedicationCard(
                         reminders = state.settings.reminders,
-                        onTaken = {
-                            onMedicationReminderHandled()
-                            actions.save(todayLog.copy(medicationTaken = true, pillStatus = PillStatus.TAKEN))
-                        },
-                        onMissed = {
-                            onMedicationReminderHandled()
-                            actions.save(todayLog.copy(medicationTaken = false, pillStatus = PillStatus.MISSED))
-                        },
-                        onPlacebo = {
-                            onMedicationReminderHandled()
-                            actions.save(todayLog.copy(medicationTaken = false, pillStatus = PillStatus.PLACEBO))
-                        },
+                        onTaken = { answer(true, PillStatus.TAKEN) },
+                        onMissed = { answer(false, PillStatus.MISSED) },
+                        onPlacebo = { answer(false, PillStatus.PLACEBO) },
+                        pastDate = medicationDay.takeIf { it != state.today },
                     )
                 }
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)

@@ -49,6 +49,11 @@ private const val MAX_APPLE_XML_CHARS = 4L * 1024 * 1024 * 1024
 private const val TEMP_PREFIX = "import-"
 private const val TEMP_SUFFIX = ".tmp"
 
+/** Supprime les copies temporaires laissées par un import interrompu. */
+fun deleteImportLeftovers(cacheDir: File) {
+    cacheDir.listFiles { _, name -> name.startsWith(TEMP_PREFIX) && name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+}
+
 /**
  * Lit un fichier choisi pour l'import. Un export Apple Santé (XML ou ZIP) est parcouru en flux et réduit à ses
  * enregistrements du cycle ; tout autre fichier est renvoyé tel quel, dans la limite de [maxBytes].
@@ -69,7 +74,7 @@ fun InputStream.readImportBytes(cacheDir: File, maxBytes: Int): ByteArray {
     if (PeriodCalendarImporter.isEncryptedZip(head)) return input.readWithin(maxBytes)
 
     // Restes éventuels d'un import interrompu par l'arrêt de l'appli.
-    cacheDir.listFiles { _, name -> name.startsWith(TEMP_PREFIX) && name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+    deleteImportLeftovers(cacheDir)
     val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, cacheDir)
     try {
         temp.outputStream().use { out ->

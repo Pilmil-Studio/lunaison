@@ -451,6 +451,14 @@ const val LINK_PERIOD = "regles"
 /** Rappel pilule : ouvre l'accueil avec la carte de confirmation mise en avant. */
 const val LINK_MEDICATION = "medication"
 
+/** Lien du rappel pilule avec la date portée par la notification (AAAA-MM-JJ), s'il y en a une. */
+fun medicationLink(date: String?): String = if (date == null) LINK_MEDICATION else "$LINK_MEDICATION/$date"
+
+internal fun isMedicationLink(link: String): Boolean = link == LINK_MEDICATION || link.startsWith("$LINK_MEDICATION/")
+
+internal fun medicationLinkDate(link: String): LocalDate? =
+    runCatching { LocalDate.parse(link.removePrefix("$LINK_MEDICATION/")) }.getOrNull()
+
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
     fun save(log: DayLog)
@@ -657,14 +665,16 @@ private fun MainScaffold(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var medicationHighlighted by rememberSaveable { mutableStateOf(false) }
+    var medicationDate by rememberSaveable { mutableStateOf<String?>(null) }
     // Lien de notification : la navigation n'est prête qu'une fois la première destination affichée.
     LaunchedEffect(link, route == null) {
         if (link == null || route == null) return@LaunchedEffect
-        when (link) {
-            LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
-            LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
-            LINK_MEDICATION -> {
+        when {
+            link == LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
+            link == LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+            isMedicationLink(link) -> {
                 medicationHighlighted = true
+                medicationDate = medicationLinkDate(link)?.toString()
                 navController.openTab(Tab.HOME.route)
             }
         }
@@ -760,7 +770,11 @@ private fun MainScaffold(
                     onBreathe = { navController.navigate("respirer") },
                     onBackupSettings = { navController.openTab(Tab.SETTINGS.route) },
                     medicationReminderHighlighted = medicationHighlighted,
-                    onMedicationReminderHandled = { medicationHighlighted = false },
+                    onMedicationReminderHandled = {
+                        medicationHighlighted = false
+                        medicationDate = null
+                    },
+                    medicationReminderDate = medicationDate?.let(LocalDate::parse),
                 )
             }
             composable(Tab.CALENDAR.route) {

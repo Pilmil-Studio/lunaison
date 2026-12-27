@@ -158,4 +158,11 @@ class PersistentMedicationReminderTest {
         assertTrue(ReminderPlanner.isRepostAllowed(lastMs = 5_000, nowMs = 6_000))
         assertTrue(ReminderPlanner.isRepostAllowed(lastMs = 5_000, nowMs = 100))
     }
+
+    @Test
+    fun `pas de report sur un rappel de la veille ou deja reporte`() {
+        assertTrue(ReminderPlanner.offersSnooze(day, day, snoozed = false))
+        assertFalse(ReminderPlanner.offersSnooze(day, nextDay, snoozed = false))
+        assertFalse(ReminderPlanner.offersSnooze(day, day, snoozed = true))
+    }
 }

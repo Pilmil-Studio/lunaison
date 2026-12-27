@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
+import fr.lunaison.core.data.ImportTooLargeException
 import fr.lunaison.core.data.HealthAvailability
 import fr.lunaison.core.data.HealthConnectSource
 import fr.lunaison.core.data.HealthReadResult
@@ -123,9 +124,15 @@ actual fun ImportDialogs(
     val clueImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) } }.getOrNull()
+                val read = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readImportBytes(context.cacheDir, MAX_IMPORT_BYTES) } }
                 }
+                val tooLarge = read.exceptionOrNull() as? ImportTooLargeException
+                if (tooLarge != null) {
+                    importResult(importPreviewErrorMessage(tooLarge).orEmpty())
+                    return@launch
+                }
+                val bytes = read.getOrNull()
                 when {
                     bytes == null || bytes.isEmpty() ->
                         importResult(tr("Fichier vide ou inaccessible.", "Empty or inaccessible file.", pl = "Plik jest pusty lub niedostępny.", uk = "Файл порожній або недоступний.", es = "Archivo vacío o inaccesible.", de = "Datei leer oder nicht zugänglich."))
@@ -190,7 +197,7 @@ actual fun ImportDialogs(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    importResult(tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
+                    importResult(importPreviewErrorMessage(e) ?: tr("Erreur lors de l'import : ${e.localizedMessage}", "Import error: ${e.localizedMessage}", pl = "Błąd podczas importu: ${e.localizedMessage}", uk = "Помилка під час імпорту: ${e.localizedMessage}", es = "Error al importar: ${e.localizedMessage}", de = "Fehler beim Import: ${e.localizedMessage}"))
                 }
             }
         }

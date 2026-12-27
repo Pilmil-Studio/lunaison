@@ -1112,8 +1112,16 @@ private fun PersistentMedicationSettings(
                 },
             )
             val hours = ReminderPlanner.MAX_FOLLOW_UP_HOURS
+            val iosMax = ReminderPlanner.IOS_MAX_FOLLOW_UPS_PER_DAY
             Muted(
-                tr(
+                if (isIos) tr(
+                    "Au plus $iosMax relances, dans les $hours h qui suivent l'heure du rappel et avant minuit.",
+                    "At most $iosMax follow-ups, within $hours hours of the reminder time and before midnight.",
+                    pl = "Najwyżej $iosMax ponownych przypomnień, w ciągu $hours godz. od godziny przypomnienia i przed północą.",
+                    uk = "Не більше $iosMax повторних нагадувань, протягом $hours год після часу нагадування й до опівночі.",
+                    es = "Como máximo $iosMax avisos, en las $hours h siguientes a la hora del recordatorio y antes de medianoche.",
+                    de = "Höchstens $iosMax Nachfass-Erinnerungen, innerhalb von $hours Stunden nach der Erinnerungszeit und vor Mitternacht.",
+                ) else tr(
                     "Les relances s'arrêtent $hours h après l'heure du rappel, ou à minuit.",
                     "Follow-ups stop $hours hours after the reminder time, or at midnight.",
                     pl = "Ponowne przypomnienia kończą się $hours godz. po godzinie przypomnienia lub o północy.",

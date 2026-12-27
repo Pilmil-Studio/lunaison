@@ -28,9 +28,12 @@ import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.LunaisonRepositoryProvider
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.of
+import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.now
 import fr.lunaison.core.model.toLocalDate
 import fr.lunaison.core.model.tr
+import fr.lunaison.ui.Format
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,6 +122,7 @@ internal object MedicationReminderState {
 object ReminderScheduler {
 
     private const val FOLLOW_UP_REQUEST_CODE = 101
+    private const val DAY_CHANGE_REQUEST_CODE = 102
 
     /** Sérialise replanification, envois et actions. Non réentrant : sous verrou, appeler [rescheduleLocked]. */
     internal val mutex = Mutex()
@@ -184,7 +188,8 @@ object ReminderScheduler {
 
         val shown = activeMedicationNotification(context)
         val shownDate = shown?.let { reminderDate(it) ?: today }
-        val removed = shown != null && shownDate != null && (
+        // Pas de retrait depuis un envoi : la liste des actives peut encore montrer la notification remplacée.
+        val removed = repostPersistent && shown != null && shownDate != null && (
             answered(shownDate) ||
                 shown.flags and Notification.FLAG_ONGOING_EVENT != 0 &&
                 ReminderPlanner.shouldRemovePinnedReminder(settings.reminders, shownDate, now, false, snoozeUntil != null)
@@ -218,6 +223,18 @@ object ReminderScheduler {
                 snoozedUntil = snoozeUntil?.time?.takeIf { pendingDate == today },
             )
         }
+    }
+
+    /** À minuit : la notification affichée est reposée avec sa date, sans « +X min ». */
+    fun planDayChange(context: Context, date: LocalDate) {
+        val midnight = LocalDateTime.of(date.plusDays(1), LocalTime.of(0, 0))
+        scheduleAlarm(context, dayChangePendingIntent(context), midnight, useAlarmClock = false)
+    }
+
+    private fun dayChangePendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, ReminderAlarmReceiver::class.java)
+            .setAction(ReminderAlarmReceiver.ACTION_MEDICATION_DAY_CHANGE)
+        return PendingIntent.getBroadcast(context, DAY_CHANGE_REQUEST_CODE, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     internal fun activeMedicationNotification(context: Context): Notification? {
@@ -315,6 +332,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     ACTION_MEDICATION_FOLLOW_UP -> {
                         ReminderNotifier.deliverMedicationFollowUp(context.applicationContext, provider.repository)
                     }
+                    ACTION_MEDICATION_DAY_CHANGE -> {
+                        ReminderNotifier.relabelPastReminder(context.applicationContext, provider.repository)
+                    }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -329,6 +349,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_FIRE = "fr.lunaison.action.REMINDER"
         const val ACTION_MEDICATION_FOLLOW_UP = "fr.lunaison.action.MEDICATION_FOLLOW_UP"
+        const val ACTION_MEDICATION_DAY_CHANGE = "fr.lunaison.action.MEDICATION_DAY_CHANGE"
     }
 }
 
@@ -456,6 +477,24 @@ object ReminderNotifier {
         ReminderScheduler.planMedicationFollowUp(context, next, settings)
     }
 
+    suspend fun relabelPastReminder(context: Context, repository: LunaisonRepository) = ReminderScheduler.mutex.withLock {
+        val shown = ReminderScheduler.activeMedicationNotification(context) ?: return@withLock
+        val date = ReminderScheduler.reminderDate(shown) ?: return@withLock
+        val now = LocalDateTime.now()
+        if (date == now.toLocalDate()) return@withLock
+        val settings = repository.settingsOnce()
+        val log = repository.logsOnce().firstOrNull { it.date == date }
+        val answered = log != null && ReminderPlanner.isMedicationAnswered(log.medicationTaken, log.pillStatus != null)
+        val pinned = shown.flags and Notification.FLAG_ONGOING_EVENT != 0
+        if (!settings.reminders.medicationReminder || answered ||
+            pinned && ReminderPlanner.shouldRemovePinnedReminder(settings.reminders, date, now, answered, false)
+        ) {
+            NotificationManagerCompat.from(context).cancel(ReminderWorker.notificationId(ReminderKind.MEDICATION))
+        } else {
+            showMedication(context, settings, date, silent = true, snoozedUntil = null)
+        }
+    }
+
     internal fun showMedication(
         context: Context,
         settings: AppSettings,
@@ -472,6 +511,14 @@ object ReminderNotifier {
         val persistent = settings.reminders.medicationReminderPersistent
         val planned = formatClock(settings.reminders.medicationReminderTime)
         val text = when {
+            date != LocalDate.now() -> tr(
+                "Prise prévue à $planned, sans réponse.",
+                "Scheduled for $planned, not answered.",
+                pl = "Zaplanowano na $planned, brak odpowiedzi.",
+                uk = "Заплановано на $planned, без відповіді.",
+                es = "Prevista a las $planned, sin respuesta.",
+                de = "Geplant für $planned, ohne Antwort.",
+            )
             snoozedUntil != null -> {
                 val until = formatClock(snoozedUntil)
                 tr(
@@ -511,6 +558,7 @@ object ReminderNotifier {
             snoozedUntil = snoozedUntil,
             date = date,
         )
+        if (date == LocalDate.now()) ReminderScheduler.planDayChange(context, date)
     }
 
     private fun formatClock(time: LocalTime): String =
@@ -533,13 +581,22 @@ object ReminderNotifier {
         // Mode discret : aucun mot sur le cycle ni sur le traitement, même téléphone déverrouillé.
         val discreet = settings.discreetNotifications
         val title = if (discreet) context.getString(R.string.app_name) else fullTitle
+        // Un rappel d'un autre jour le dit en clair, sans rien révéler de plus en mode discret.
+        val pastDay = date?.takeIf { it != LocalDate.now() }?.let { Format.dayMonth(it) }
+        val dated = pastDay?.let {
+            tr("Rappel du $it.", "Reminder from $it.", pl = "Przypomnienie z $it.", uk = "Нагадування за $it.", es = "Recordatorio del $it.", de = "Erinnerung vom $it.")
+        }
         val text = if (discreet) {
-            if (snoozedUntil != null) {
+            if (dated != null) {
+                dated
+            } else if (snoozedUntil != null) {
                 val until = formatClock(snoozedUntil)
                 tr("Rappel reporté à $until.", "Reminder snoozed until $until.", pl = "Przypomnienie odłożone do $until.", uk = "Нагадування відкладено до $until.", es = "Recordatorio pospuesto a las $until.", de = "Erinnerung bis $until verschoben.")
             } else {
                 tr("Vous avez un rappel.", "You have a reminder.", pl = "Masz przypomnienie.", uk = "У вас є нагадування.", es = "Tienes un recordatorio.", de = "Du hast eine Erinnerung.")
             }
+        } else if (dated != null) {
+            "$dated $fullText"
         } else {
             fullText
         }
@@ -561,7 +618,11 @@ object ReminderNotifier {
         }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            ?.apply { if (openExtra != null) putExtra(ReminderWorker.EXTRA_OPEN, openExtra) }
+            ?.apply {
+                if (openExtra != null) putExtra(ReminderWorker.EXTRA_OPEN, openExtra)
+                // « Ouvrir Lunaison » (seule réponse avec un code PIN) écrit sur cette date.
+                if (date != null) putExtra(ReminderWorker.EXTRA_DATE, date.toString())
+            }
         val pending = launch?.let {
             PendingIntent.getActivity(context, kind.ordinal, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
@@ -607,13 +668,15 @@ object ReminderNotifier {
             val snoozeMin = settings.reminders.medicationReminderRepeatMinutes.takeIf { it > 0 }
                 ?: ReminderPlanner.DEFAULT_SNOOZE_MINUTES
             val snoozeLabel = tr("+$snoozeMin min", "+$snoozeMin min", pl = "+$snoozeMin min", uk = "+$snoozeMin хв", es = "+$snoozeMin min", de = "+$snoozeMin Min.")
+            val today = LocalDate.now()
+            val offersSnooze = ReminderPlanner.offersSnooze(date ?: today, today, snoozedUntil != null)
             val snoozePending = actionBroadcast(context, ACTION_REQUEST_SNOOZE, ReminderActionReceiver.ACTION_MEDICATION_SNOOZE, date)
             if (locked) {
                 // Code PIN actif : aucune écriture en base sans déverrouillage.
                 if (pending != null) {
                     builder.addAction(0, tr("Ouvrir Lunaison", "Open Lunaison", pl = "Otwórz Lunaison", uk = "Відкрити Lunaison", es = "Abrir Lunaison", de = "Lunaison öffnen"), pending)
                 }
-                if (snoozedUntil == null) {
+                if (offersSnooze) {
                     builder.addAction(0, snoozeLabel, snoozePending)
                 }
             } else {
@@ -628,7 +691,7 @@ object ReminderNotifier {
                     tr("Pas prise", "Not taken", pl = "Nie przyjęto", uk = "Не прийнято", es = "No tomada", de = "Nicht genommen")
                 }
                 builder.addAction(0, takenLabel, actionBroadcast(context, ACTION_REQUEST_TAKEN, ReminderActionReceiver.ACTION_MEDICATION_TAKEN, date))
-                if (snoozedUntil == null) {
+                if (offersSnooze) {
                     builder.addAction(0, snoozeLabel, snoozePending)
                 }
                 builder.addAction(0, skippedLabel, actionBroadcast(context, ACTION_REQUEST_SKIPPED, ReminderActionReceiver.ACTION_MEDICATION_SKIPPED, date))

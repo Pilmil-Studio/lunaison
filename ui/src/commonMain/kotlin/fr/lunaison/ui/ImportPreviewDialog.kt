@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.lunaison.core.data.ImportTooLargeException
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.ImportPreview
 import fr.lunaison.core.data.ImportSource
@@ -147,6 +148,14 @@ internal fun importPreviewErrorMessage(e: Throwable): String? = when (e) {
         uk = "Файл не вдалося прочитати: це не дійсний експорт JSON.",
         es = "Archivo ilegible: no es una exportación JSON válida.",
         de = "Datei nicht lesbar: Das ist kein gültiger JSON-Export.",
+    )
+    is ImportTooLargeException -> tr(
+        fr = "Fichier trop volumineux pour être importé.",
+        en = "This file is too large to import.",
+        pl = "Plik jest zbyt duży, aby go zaimportować.",
+        uk = "Файл завеликий для імпорту.",
+        es = "El archivo es demasiado grande para importarlo.",
+        de = "Die Datei ist zu groß für den Import.",
     )
     is NothingToImportException -> tr(
         fr = "Aucune donnée de règles trouvée dans ce fichier.",

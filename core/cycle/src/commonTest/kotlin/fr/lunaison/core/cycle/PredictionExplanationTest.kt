@@ -60,4 +60,16 @@ class PredictionExplanationTest {
         assertTrue(prediction.sustainedShiftDetected)
         assertEquals(33, prediction.predictedCycleLength)
     }
+
+    @Test
+    fun `un changement durable garde au moins les trois derniers cycles`() {
+        var start = LocalDate(2025, 1, 1)
+        val cycles = (List(9) { 28 } + listOf(33, 38, 38)).map { length ->
+            Cycle(start, start.plusDays(length)).also { start = it.nextStart }
+        }
+        val prediction = AdaptiveCyclePredictor.predict(start, cycles)
+        assertTrue(prediction.sustainedShiftDetected)
+        // Avec les deux seuls cycles de 38 j, la prévision serait de 37 j.
+        assertEquals(36, prediction.predictedCycleLength)
+    }
 }
