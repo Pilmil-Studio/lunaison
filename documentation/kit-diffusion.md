@@ -4,10 +4,10 @@ Textes prêts à adapter. Rien n'a été envoyé ni publié. Ton sobre, faits v�
 
 ## Faits vérifiables
 
-- Android et iOS ; gratuit, sans publicité ; licence MPL-2.0 ; code : <https://github.com/Pilmil-Studio/lunaison>.
+- Android (iOS en préparation, App Store pas encore ouvert) ; gratuit, sans publicité ; licence MPL-2.0 ; code : <https://github.com/Pilmil-Studio/lunaison>.
 - Aucune permission Internet dans le manifeste Android (`app/src/main/AndroidManifest.xml`), aucun traceur, aucun compte. Les données restent sur l'appareil.
 - Six langues : français, anglais, allemand, espagnol, polonais, ukrainien.
-- Sauvegarde chiffrée `.pilmil` (AES-256-GCM), import depuis Period Calendar, CSV, Health Connect et Clue (expérimental), toujours avec aperçu et confirmation.
+- Sur Android : sauvegarde chiffrée `.pilmil` (AES-256-GCM), import depuis Period Calendar, CSV, Health Connect et Clue (expérimental), toujours avec aperçu et confirmation.
 - Rapport de consultation en PDF ; guides sourcés ([références](https://lunaison.pilmil.org/references.html)).
 - Pas un dispositif médical : ne diagnostique ni ne traite. L'estimation de la fenêtre fertile est désactivée par défaut, jamais proposée aux moins de 18 ans, et ne remplace pas la contraception.
 - Contact : contact@pilmil.org. Site : <https://lunaison.pilmil.org/>.
@@ -29,7 +29,7 @@ en: Lunaison lets you log periods, symptoms and mood, estimate your next period 
 
 Titre : Show HN: Lunaison, an open source period tracker with no Internet permission
 
-Corps : I built a cycle tracker where the privacy claim is checkable: the Android manifest declares no INTERNET permission, there is no account, and the source is MPL-2.0. Backups are an encrypted file the user stores themselves. Predictions are local and show a range, not a single date. Limits: estimates are statistical and the fertile window is off by default. I would value feedback on the threat model and on the backup format. Code and docs: https://github.com/Pilmil-Studio/lunaison
+Corps : We built a cycle tracker where the privacy claim is checkable: the Android manifest declares no INTERNET permission, there is no account, and the source is MPL-2.0. Backups are an encrypted file the user stores themselves. Predictions are local and show a range, not a single date. Limits: estimates are statistical and the fertile window is off by default. We would value feedback on the threat model and on the backup format. Code and docs: https://github.com/Pilmil-Studio/lunaison
 
 ## Message pour un professionnel de santé
 
@@ -39,7 +39,7 @@ Bonjour, Lunaison est une appli libre de suivi du cycle qui produit, à la deman
 
 ## Message pour une association
 
-Bonjour, nous publions des guides sourcés sur le cycle, les règles douloureuses, l'endométriose et le SOPK, intégrés à une appli gratuite sans compte ni collecte de données. Si ces fiches peuvent servir à vos membres, vous pouvez les citer ou les relire ; vos corrections sont bienvenues (références : https://lunaison.pilmil.org/references.html). Aucune publicité, aucun partenariat commercial.
+Bonjour, nous publions des guides sourcés sur le cycle, les règles douloureuses, l'endométriose et le SOPK, intégrés à une appli gratuite sans compte ni collecte de données. Si ces fiches peuvent servir à vos membres, vous pouvez les citer ou les relire ; vos corrections sont bienvenues (références : https://lunaison.pilmil.org/references.html). Aucune publicité, aucune vente ni partage de données.
 
 ## Réponses aux questions fréquentes
 

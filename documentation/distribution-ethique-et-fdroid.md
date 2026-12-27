@@ -10,7 +10,7 @@ Les trois dépôts incluent déjà l'arborescence `fastlane/metadata/android/` (
 
 ### `metadata/fr.lunaison.yml`
 
-Mis à jour le 27 décembre 2026 pour la 1.12.0 (code 11200 d'après `fastlane/.../changelogs/11200.txt`). Non vérifié par un `fdroid build` : le sous-module `pilmil-core` et le module KMP doivent être testés avec `fdroid build` avant le dépôt de la demande, et la branche `fdroid/preparation` (`version.properties`, `dependenciesInfo`) n'est pas fusionnée.
+Mis à jour le 27 décembre 2026 pour la 1.12.0 (code 11200 d'après `fastlane/.../changelogs/11200.txt`). Non vérifié par un `fdroid build` : le sous-module `pilmil-core` et le module KMP doivent être testés avec `fdroid build` avant le dépôt de la demande, et la branche `fdroid/preparation` (`version.properties`, `dependenciesInfo`) n'est pas fusionnée ; si elle l'est, revoir le `sed` de `prebuild`, qui dépend des lignes `versionCode = System…` de `app/build.gradle.kts`.
 
 ```yaml
 Categories:
