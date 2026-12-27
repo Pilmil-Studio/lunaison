@@ -6,18 +6,24 @@ Your next period is estimated from your recent cycles and shown as a date range,
 
 CYCLE TRACKING AND PHYSIOLOGY
 • Calendar of logged and predicted periods, with landmarks for the phases of the cycle.
-• Daily symptom logging: flow intensity, pain, cervical mucus, mood, energy, sleep, digestion.
-• Interactive reproductive anatomy diagram: explore uterine and ovarian structures and use the cycle slider (D1 to D28) to observe endometrial thickening, follicular growth, ovulation, and corpus luteum regression.
-• Trends: which symptoms tend to come back at which phase of your cycle.
+• Daily logging tailored to your situation: flow intensity, pain (described by impact), symptoms (including pelvic pain, endometriosis and peri-menopause), mood, cervical mucus, contraception, medication and daily context tags.
+• Pregnancy, post-partum, peri-menopause, PCOS and irregular cycle modes: widened ranges or paused forecasts with no late alerts.
+• Up to 6 separate profiles on a single phone.
+• Interactive reproductive anatomy diagram: explore uterine and ovarian structures and use the cycle slider (D1 to D28) to observe endometrial thickening, follicular growth, ovulation and corpus luteum regression.
+• 1-page PDF consultation summary: median cycle length and regularity over the last 6 cycles (FIGO/ACOG landmarks) plus 90-day indicators ready for a medical appointment.
 
 EVIDENCE-BASED EDUCATION
 • Concise, referenced articles (ACOG, ESHRE, FIGO, Inserm) explaining physiology without condescending metaphors.
 • Adolescent cycle variability guidelines (21 to 45 days according to ACOG 2015).
-• Comprehensive guide on endometriosis, chronic pelvic pain, and red flag symptoms.
+• Comprehensive guide on endometriosis, chronic pelvic pain and red flag symptoms.
 
 STRICT PRIVACY
-• Zero data collection, zero analytics, zero trackers.
+• Zero data collection, zero analytics, zero trackers, zero ad IDs.
+• PIN lock, decoy PIN (dummy data) and quick-wipe code.
+• Partner sharing (18+) with no server, via QR code or message.
+• Local import with preview: Period Calendar, Clue, drip. or CSV, never overwriting logged days.
 • Optional Health Connect import (read-only): periods and flow saved by other apps. Lunaison writes nothing to Health Connect.
-• CSV export and encrypted backup.
+• Encrypted backup (.pilmil) and CSV export.
+• Interface available in 6 languages (English, French, German, Spanish, Polish and Ukrainian).
 
 An estimate of the fertile window is available to adults who turn it on in the settings. It is off by default, never offered to anyone under 18, often wrong, and does not replace contraception.
