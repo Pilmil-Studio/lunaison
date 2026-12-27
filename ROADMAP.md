@@ -66,6 +66,7 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 - Renforcer les pages d'aide et de présentation pour expliquer en termes simples la confidentialité, les prévisions, l'import, le rapport médical et les limites de l'application.
 - Proposer le rapport de consultation et les guides aux sages-femmes, médecins, associations et structures de santé pour obtenir des retours volontaires ; aucun partenaire ne reçoit les données individuelles.
+- Plan détaillé : [documentation/plan-notoriete.md](documentation/plan-notoriete.md) ; textes prêts à adapter : [documentation/kit-diffusion.md](documentation/kit-diffusion.md).
 - Étudier des canaux de financement compatibles avec le produit : dons volontaires, subventions, mécénat ou partenariats de diffusion avec indépendance éditoriale. Ne pas introduire de publicité ni de vente ou partage de données de santé.
 - Expliquer publiquement comment sont financés la maintenance, la relecture médicale et les traductions, même si le financement reste principalement assuré par le studio.
 - Valider toute nouvelle fonction par un besoin utilisateur identifié et la capacité réelle de la maintenir, de la traduire et d'en vérifier les contenus.
