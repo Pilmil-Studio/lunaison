@@ -78,7 +78,7 @@ jobs:
         with:
           name: lunaison-debug
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          retention-days: 3
 
   # Compile le socle partagé et l'appli iPhone (simulateur, sans signature) : seul un Mac sait le faire.
   ios:
@@ -134,5 +134,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: lunaison-simulateur-ios
+          retention-days: 3
           path: Lunaison-simulateur.zip
           if-no-files-found: error
