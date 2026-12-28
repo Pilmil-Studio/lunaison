@@ -48,11 +48,10 @@ private fun known(state: CycleState): CycleState.Known = assertIs<CycleState.Kno
 class PeriodDetectorTest {
 
     @Test
-    fun `des jours proches forment les memes regles malgre un oubli`() {
+    fun `des jours separes par un oubli forment deux episodes distincts`() {
         val logs = period(0, 2) + period(3, 2)
         val detection = PeriodDetector.detect(logs)
-        assertEquals(1, detection.periods.size)
-        assertEquals(5, detection.periods.single().length)
+        assertEquals(2, detection.periods.size)
     }
 
     @Test
