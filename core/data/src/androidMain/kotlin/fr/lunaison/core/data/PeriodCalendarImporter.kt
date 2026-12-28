@@ -24,7 +24,6 @@ import fr.lunaison.core.model.plusDays
 
 class PasswordRequiredException(message: String = "Cette archive est protégée par un mot de passe") : Exception(message)
 class InvalidPasswordException(message: String = "Mot de passe de sauvegarde incorrect") : Exception(message)
-class ImportTooLargeException(message: String = "Archive trop volumineuse pour être importée") : Exception(message)
 class CorruptArchiveException(message: String = "Archive illisible ou endommagée") : Exception(message)
 
 data class PeriodCalendarImportResult(

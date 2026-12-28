@@ -21,7 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.designsystem.LunaisonTheme
+import fr.lunaison.ui.LINK_MEDICATION
 import fr.lunaison.ui.LunaisonApp
+import fr.lunaison.ui.medicationLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -36,7 +38,7 @@ class MainActivity : FragmentActivity() {
         // Écran protégé avant tout rendu : la protection n'est levée qu'une fois les réglages lus, sans code PIN.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        if (savedInstanceState == null) pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
+        if (savedInstanceState == null) pendingLink = linkOf(intent)
         val app = application as LunaisonApplication
         val biometric = AndroidBiometricUnlock(this)
         setContent {
@@ -80,6 +82,11 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingLink = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
+        pendingLink = linkOf(intent)
+    }
+
+    private fun linkOf(intent: Intent): String? {
+        val open = intent.getStringExtra(ReminderWorker.EXTRA_OPEN)
+        return if (open == LINK_MEDICATION) medicationLink(intent.getStringExtra(ReminderWorker.EXTRA_DATE)) else open
     }
 }

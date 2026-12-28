@@ -21,7 +21,7 @@ class BackupFileNamesTest {
     }
 
     @Test
-    fun `un nom de l appli se relit, les autres sont ignores`() {
+    fun `un nom de l appli se relit les autres sont ignores`() {
         assertEquals(BackupFileNames.Parsed(today, 1), BackupFileNames.parse("sauvegarde-2026-11-17.pilmil"))
         assertEquals(BackupFileNames.Parsed(today, 2), BackupFileNames.parse("sauvegarde-2026-11-17-2.pilmil"))
         assertNull(BackupFileNames.parse("photo.jpg"))
@@ -43,7 +43,7 @@ class BackupFileNamesTest {
     }
 
     @Test
-    fun `rotation - on garde les 3 plus recentes, nouvelle comprise`() {
+    fun `rotation - on garde les 3 plus recentes nouvelle comprise`() {
         val existing = listOf(
             "sauvegarde-2026-11-10.pilmil",
             "sauvegarde-2026-11-12.pilmil",
@@ -56,7 +56,7 @@ class BackupFileNamesTest {
     }
 
     @Test
-    fun `rotation - moins de 3 fichiers, rien n est supprime`() {
+    fun `rotation - moins de 3 fichiers rien n est supprime`() {
         val existing = listOf("sauvegarde-2026-11-16.pilmil", "sauvegarde-2026-11-17.pilmil")
         assertTrue(BackupFileNames.toDelete(existing, "sauvegarde-2026-11-17.pilmil").isEmpty())
     }
@@ -75,7 +75,7 @@ class BackupFileNamesTest {
     }
 
     @Test
-    fun `rotation - le fichier qui vient d etre ecrit n est jamais supprime, meme avec une horloge en retard`() {
+    fun `rotation - le fichier qui vient d etre ecrit n est jamais supprime meme avec une horloge en retard`() {
         val existing = listOf(
             "sauvegarde-2027-01-01.pilmil",
             "sauvegarde-2027-01-02.pilmil",
@@ -119,7 +119,7 @@ class BackupPlannerTest {
         assertEquals(BackupDecision.Skip(SkipReason.UNCHANGED), decide(lastFingerprint = "nouvelle"))
 
     @Test
-    fun `deja sauvegarde aujourd hui, meme si les donnees ont change`() =
+    fun `deja sauvegarde aujourd hui meme si les donnees ont change`() =
         assertEquals(BackupDecision.Skip(SkipReason.DONE_TODAY), decide(lastSuccessDate = today))
 
     @Test

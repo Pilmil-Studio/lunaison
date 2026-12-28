@@ -8,10 +8,11 @@ La CI prévoit une compilation sur simulateur iOS. La publication sur l’App St
 |---|---|---|
 | Moteur du cycle, contenus, profils | Disponible | Disponible |
 | Interface Compose | Disponible | Disponible |
-| Rappels locaux | Disponible | Disponible, à vérifier sur appareil |
+| Rappels locaux | Disponible (mode persistant anti-oubli inclus) | Disponible (relances programmées environ 9 jours à l’avance, 6 par jour au plus, renouvelées à l’ouverture ; aucune notification épinglée ; à vérifier sur appareil) |
 | QR Code encoder/lecteur | Disponible | Disponible |
 | Rapport PDF | Disponible | Disponible |
-| Import de fichiers | Disponible | Disponible |
+| Import de fichiers | Disponible (Calendrier, Clue, CSV, Apple Santé XML/ZIP) | Disponible (Apple Santé XML, Clue JSON, CSV ; 64 Mo au plus, ZIP à décompresser) |
+| Import santé système | Health Connect (lecture seule) | HealthKit (lecture seule, intégré, à vérifier sur appareil ; capacité `com.apple.developer.healthkit` déclarée dans `iosApp/project.yml` ; vérifier qu’elle est activée sur l’identifiant d’application Apple avant la signature) |
 | Sauvegarde `.pilmil` chiffrée | Disponible | Intégré, à vérifier sur appareil |
 | Restauration `.pilmil` | Disponible | Intégrée, à vérifier sur appareil |
 | Sauvegarde automatique vers un dossier | Disponible | Hors périmètre initial |

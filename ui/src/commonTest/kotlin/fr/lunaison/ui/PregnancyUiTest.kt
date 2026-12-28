@@ -31,7 +31,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `la fin de grossesse efface la date, desactive le mode et garde les previsions en pause`() {
+    fun `la fin de grossesse efface la date desactive le mode et garde les previsions en pause`() {
         val settings = AppSettings(onboarded = true).startPregnancy(lmp).endPregnancy()
         assertFalse(settings.pregnancyMode)
         assertNull(settings.pregnancyLmpDate)
@@ -45,7 +45,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `en grossesse l'accueil ne recoit que les alertes de grossesse`() {
+    fun `en grossesse l accueil ne recoit que les alertes de grossesse`() {
         val settings = AppSettings(onboarded = true).startPregnancy(lmp)
         val logs = listOf(DayLog(today.minusDays(2), flow = Flow.SPOTTING))
         assertEquals(listOf(AlertKind.PREGNANCY_BLEEDING), AppState.compute(logs, settings, today).alerts)
@@ -57,7 +57,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `garder la pause apres la grossesse note la date, sans rien presumer`() {
+    fun `garder la pause apres la grossesse note la date sans rien presumer`() {
         val settings = AppSettings(onboarded = true).startPregnancy(lmp).endPregnancy().keepPostpartumPause(today)
         assertEquals(today, settings.postpartumSince)
         assertTrue(settings.pausePredictions)
@@ -65,7 +65,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `le retour des regles est propose au premier saignement note apres la date, pas aux traces`() {
+    fun `le retour des regles est propose au premier saignement note apres la date pas aux traces`() {
         val since = today.minusDays(40)
         val settings = AppSettings(onboarded = true, pausePredictions = true, postpartumSince = since)
         val logs = listOf(
@@ -98,7 +98,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `pendant la pause rien n'est projete depuis l'avant-grossesse`() {
+    fun `pendant la pause rien n est projete depuis l avant-grossesse`() {
         val logs = (0 until 3).flatMap { c -> (0 until 5).map { DayLog(today.minusDays(150L - 28 * c + it), flow = Flow.MEDIUM) } }
         val active = AppState.compute(logs, AppSettings(onboarded = true), today)
         assertTrue(active.predictedKnown != null)
@@ -110,7 +110,7 @@ class PregnancyUiTest {
     }
 
     @Test
-    fun `garder la pause note la date de fin choisie, pas celle du jour`() {
+    fun `garder la pause note la date de fin choisie pas celle du jour`() {
         val endedOn = today.minusDays(3)
         val settings = AppSettings(onboarded = true).startPregnancy(lmp).endPregnancy().keepPostpartumPause(endedOn)
         assertEquals(endedOn, settings.postpartumSince)

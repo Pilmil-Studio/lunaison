@@ -1,1 +1,2 @@
 "NSFaceIDUsageDescription" = "Déverrouiller Lunaison avec Face ID.";
+"NSHealthShareUsageDescription" = "Utilisé uniquement en lecture seule lorsque vous choisissez d'importer votre historique depuis Apple Santé.";

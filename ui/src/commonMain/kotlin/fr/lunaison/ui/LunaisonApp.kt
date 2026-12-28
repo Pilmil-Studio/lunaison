@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -225,6 +226,8 @@ private fun LunaisonScreens(
     val scope = rememberCoroutineScope()
     var unlockedGeneration by rememberSaveable { mutableStateOf<Long?>(null) }
     val unlocked = unlockedGeneration == lockGeneration
+    // Change à chaque effacement par code : les états restaurés de l'ancien écran ne correspondent plus.
+    var wipeGeneration by rememberSaveable { mutableIntStateOf(0) }
     val platformContext = rememberPlatformContext()
     var openingDecoy by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -293,6 +296,8 @@ private fun LunaisonScreens(
                     AppSettings.PinMatchResult.WIPE -> {
                         RepositoryActions(profiles, active, scope).eraseAll()
                         onAllDataErased(platformContext)
+                        // Aucun brouillon ni écran restauré après la mort du processus ne doit survivre à l'effacement.
+                        wipeGeneration++
                     }
                     AppSettings.PinMatchResult.INVALID -> Unit
                 }
@@ -305,7 +310,7 @@ private fun LunaisonScreens(
     val decoy = decoyState?.takeIf { unlocked && it.generation == lockGeneration }
     val shown = if (decoy != null) ActiveProfile(Profile.MAIN_ID, decoy.session.repository) else active
     // Changer de profil repart d'un écran neuf : plus aucun état (navigation, saisie) ne traîne d'un profil à l'autre.
-    key(if (decoy != null) "decoy" else active.id, shown.repository) {
+    key(if (decoy != null) "decoy" else active.id, shown.repository, wipeGeneration) {
         val own by shown.repository.settings.collectAsStateWithLifecycle(initialValue = null)
         if (shown.isMain || own != null) {
             val profileHash = if (shown.isMain) null else own?.pinHash
@@ -443,8 +448,13 @@ private fun ProfileContent(
     // Pause des prévisions (contraception en continu, grossesse, post-partum) : plus de rappel de règles prévues.
     if (active.isMain && !decoy) {
         val predictedPeriod = ReminderPlanner.periodToAnnounce(state.cycle, currentSettings.pausePredictions)
-        LaunchedEffect(currentSettings.reminders, predictedPeriod?.start) {
-            syncReminders(currentSettings, predictedPeriod)
+        val todayLog = state.logFor(today)
+        val medicationAnsweredToday = ReminderPlanner.isMedicationAnswered(
+            todayLog.medicationTaken,
+            todayLog.pillStatus != null,
+        )
+        LaunchedEffect(currentSettings.reminders, currentSettings.discreetNotifications, predictedPeriod?.start, medicationAnsweredToday, today) {
+            syncReminders(currentSettings, predictedPeriod, medicationAnsweredToday)
         }
     }
     MainScaffold(
@@ -465,6 +475,17 @@ const val LINK_LOG = "log"
 
 /** Raccourci « Mes règles ont commencé » : ouvre la journée du jour avec le début des règles déjà coché. */
 const val LINK_PERIOD = "regles"
+
+/** Rappel pilule : ouvre l'accueil avec la carte de confirmation mise en avant. */
+const val LINK_MEDICATION = "medication"
+
+/** Lien du rappel pilule avec la date portée par la notification (AAAA-MM-JJ), s'il y en a une. */
+fun medicationLink(date: String?): String = if (date == null) LINK_MEDICATION else "$LINK_MEDICATION/$date"
+
+internal fun isMedicationLink(link: String): Boolean = link == LINK_MEDICATION || link.startsWith("$LINK_MEDICATION/")
+
+internal fun medicationLinkDate(link: String): LocalDate? =
+    runCatching { LocalDate.parse(link.removePrefix("$LINK_MEDICATION/")) }.getOrNull()
 
 /** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
 interface Actions {
@@ -692,12 +713,19 @@ private fun MainScaffold(
     val showBar = Tab.entries.any { it.route == route }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var medicationHighlighted by rememberSaveable { mutableStateOf(false) }
+    var medicationDate by rememberSaveable { mutableStateOf<String?>(null) }
     // Lien de notification : la navigation n'est prête qu'une fois la première destination affichée.
     LaunchedEffect(link, route == null) {
         if (link == null || route == null) return@LaunchedEffect
-        when (link) {
-            LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
-            LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+        when {
+            link == LINK_LOG -> navController.navigate("jour/${state.today}") { launchSingleTop = true }
+            link == LINK_PERIOD -> navController.navigate("jour/${state.today}?debut=true") { launchSingleTop = true }
+            isMedicationLink(link) -> {
+                medicationHighlighted = true
+                medicationDate = medicationLinkDate(link)?.toString()
+                navController.openTab(Tab.HOME.route)
+            }
         }
         onLinkHandled()
     }
@@ -790,6 +818,12 @@ private fun MainScaffold(
                     onInsights = { navController.navigate("cycles") },
                     onBreathe = { navController.navigate("respirer") },
                     onBackupSettings = { navController.openTab(Tab.SETTINGS.route) },
+                    medicationReminderHighlighted = medicationHighlighted,
+                    onMedicationReminderHandled = {
+                        medicationHighlighted = false
+                        medicationDate = null
+                    },
+                    medicationReminderDate = medicationDate?.let(LocalDate::parse),
                 )
             }
             composable(Tab.CALENDAR.route) {

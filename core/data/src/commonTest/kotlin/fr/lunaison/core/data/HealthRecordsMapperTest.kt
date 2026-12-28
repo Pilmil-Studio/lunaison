@@ -26,7 +26,7 @@ class HealthRecordsMapperTest {
     }
 
     @Test
-    fun `un enregistrement de flux precise l'intensite du jour`() {
+    fun `un enregistrement de flux precise l intensite du jour`() {
         val logs = map(
             periods = listOf(HealthPeriodRecord(at(2026, 3, 1), at(2026, 3, 3, 23, 59))),
             flows = listOf(
@@ -38,7 +38,7 @@ class HealthRecordsMapperTest {
     }
 
     @Test
-    fun `plusieurs flux le meme jour gardent le plus fort et l'inconnu ne l'emporte pas`() {
+    fun `plusieurs flux le meme jour gardent le plus fort et l inconnu ne l emporte pas`() {
         val logs = map(
             flows = listOf(
                 HealthFlowRecord(at(2026, 3, 1, 8), HealthFlowLevel.LIGHT),
@@ -64,7 +64,7 @@ class HealthRecordsMapperTest {
     }
 
     @Test
-    fun `une periode d'un seul instant donne un jour, meme si la fin precede le debut`() {
+    fun `une periode d un seul instant donne un jour meme si la fin precede le debut`() {
         val same = map(periods = listOf(HealthPeriodRecord(at(2026, 3, 1, 0), at(2026, 3, 1, 0))))
         assertEquals(listOf(day(2026, 3, 1)), same.map { it.date })
         val inverted = map(periods = listOf(HealthPeriodRecord(at(2026, 3, 5), at(2026, 3, 2))))
@@ -78,7 +78,7 @@ class HealthRecordsMapperTest {
     }
 
     @Test
-    fun `aucune donnee ne donne aucun jour et l'apercu compte les cycles`() {
+    fun `aucune donnee ne donne aucun jour et l apercu compte les cycles`() {
         assertTrue(map().isEmpty())
         val data = HealthMenstruationData(
             periods = listOf(
@@ -93,5 +93,26 @@ class HealthRecordsMapperTest {
         assertEquals(2, preview.cyclesCount)
         assertEquals(day(2026, 1, 1), preview.firstDate)
         assertEquals(day(2026, 2, 2), preview.lastDate)
+    }
+
+    @Test
+    fun `les temperatures basales et le spotting sont convertis sans casser les jours de regles`() {
+        val data = HealthMenstruationData(
+            periods = listOf(HealthPeriodRecord(at(2026, 3, 1), at(2026, 3, 2, 20))),
+            flows = listOf(HealthFlowRecord(at(2026, 3, 10), HealthFlowLevel.SPOTTING)),
+            temperatures = listOf(
+                HealthTemperatureRecord(at(2026, 3, 2, 6, 30), 36.44f),
+                HealthTemperatureRecord(at(2026, 3, 12, 6, 30), 36.86f),
+                HealthTemperatureRecord(at(2026, 3, 13, 6, 30), 45.0f),
+            ),
+        )
+        val byDate = HealthRecordsMapper.toDayLogs(data).associateBy { it.date }
+        assertEquals(Flow.MEDIUM, byDate.getValue(day(2026, 3, 1)).flow)
+        assertEquals(36.4f, byDate.getValue(day(2026, 3, 2)).basalTemperature)
+        assertEquals(Flow.SPOTTING, byDate.getValue(day(2026, 3, 10)).flow)
+        assertEquals(36.9f, byDate.getValue(day(2026, 3, 12)).basalTemperature)
+        assertEquals(null, byDate[day(2026, 3, 13)])
+
+        assertEquals(ImportSource.APPLE_HEALTH, HealthRecordsMapper.toPreview(data, ImportSource.APPLE_HEALTH).source)
     }
 }

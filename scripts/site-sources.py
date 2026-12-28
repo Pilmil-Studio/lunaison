@@ -84,6 +84,12 @@ TEMPLATE = """<!doctype html>
   <meta name="description" content="D'où viennent les repères de Lunaison, et pourquoi l'appli est faite ainsi : références scientifiques et choix de conception.">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="canonical" href="https://lunaison.pilmil.org/references.html">
+  <meta property="og:title" content="Sources et choix de conception | Lunaison">
+  <meta property="og:description" content="D'où viennent les repères de Lunaison, et pourquoi l'appli est faite ainsi : références scientifiques et choix de conception.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lunaison.pilmil.org/references.html">
+  <meta property="og:image" content="https://lunaison.pilmil.org/marketing/captures/fr/accueil.png">
 </head>
 <body>
   <!-- Page générée par scripts/site-sources.py à partir de documentation/sources.md : ne pas la modifier à la main. -->

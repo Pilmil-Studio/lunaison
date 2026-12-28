@@ -164,6 +164,16 @@ Personne ne peut rouvrir les fichiers : ni la personne, ni l'éditeur, ni un tie
 - Une écriture lancée juste avant le verrouillage peut échouer après une dizaine de secondes. L'appli iOS ne fait aujourd'hui aucun travail en arrière-plan ; à revoir quand les rappels locaux arriveront (classe `CompleteUnlessOpen` à envisager).
 - Piste : un pilote `SQLiteDriver` basé sur SQLCipher pour iOS, quand une version maintenue existera.
 
+## 8 bis. Limites générales des mécanismes de protection
+
+Ces protections réduisent fortement les risques courants, sans promettre une sécurité absolue :
+
+- **Mémoire flash et effacement** : sur mémoire flash (SSD/eMMC/UFS), l'écrasement d'un fichier par des zéros ne garantit pas l'effacement physique immédiat des anciens blocs (wear leveling). Le chiffrement de fichier d'Android (obligatoire depuis Android 10) et le chiffrement SQLCipher limitent l'exposition des blocs résiduels.
+- **Sauvegardes du système et dossiers synchronisés** : « Tout effacer » et le code PIN d'effacement rapide suppriment les bases locales et la copie interne `sauvegarde-privee`, mais ne suppriment pas les fichiers `.pilmil` déjà exportés dans un dossier externe, synchronisés par un service tiers, ni les copies déjà envoyées dans un compte Google ou iCloud.
+- **Appareil compromis ou déverrouillé** : si le système d'exploitation est compromis (root/jailbreak, logiciel malveillant) ou si le téléphone est saisi déverrouillé, le code PIN et le chiffrement au repos ne protègent pas les données en cours d'affichage ou en mémoire vive.
+- **Saisie de la phrase secrète** : tant que le champ de saisie reste ouvert à l'écran, la phrase existe sous forme de `String` en mémoire (contrainte des composants texte Compose).
+- **Notifications et écran verrouillé** : tant que « Notifications et widget discrets » n'est pas activé, une notification affichée téléphone déverrouillé peut laisser apparaître un libellé de rappel ; sur l'écran verrouillé, seule la version publique neutre (« Lunaison ») est fournie au système.
+
 ## 9. Plan de test manuel sur téléphone réel (avant toute fusion)
 
 1. **Migration d'une base existante** : installer la dernière version publiée, saisir au moins 30 jours (notes, températures, poids) et un code PIN, fermer l'appli. Installer l'APK de cette branche par-dessus (`adb install -r`), ouvrir : toutes les données et le PIN sont là. Vérifier par `adb shell run-as fr.lunaison head -c 16 databases/lunaison.db | xxd` (version de développement) que l'en-tête n'est plus `SQLite format 3`, et qu'il ne reste ni `-chiffrement` ni `-ancienne`.

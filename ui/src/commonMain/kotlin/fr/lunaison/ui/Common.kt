@@ -133,6 +133,15 @@ object Links {
 
     /** Ancre de la fiche sur la page des sources, au format de documentation/sources.md. */
     fun sourcesOf(articleId: String) = "$SOURCES#fiche-$articleId"
+    val WEBSITE: String
+        get() = tr(
+            "https://lunaison.pilmil.org/",
+            "https://lunaison.pilmil.org/en/",
+            pl = "https://lunaison.pilmil.org/pl/",
+            uk = "https://lunaison.pilmil.org/uk/",
+            es = "https://lunaison.pilmil.org/es/",
+            de = "https://lunaison.pilmil.org/de/",
+        )
     const val SOURCE = "https://github.com/Pilmil-Studio/lunaison"
     const val CONTACT = "mailto:contact@pilmil.org"
 }

@@ -2,8 +2,26 @@
 
 package fr.lunaison.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
+import fr.lunaison.core.data.HealthAvailability
+import fr.lunaison.core.data.HealthReadResult
+import fr.lunaison.core.data.HealthRecordsMapper
+import fr.lunaison.core.data.ImportSource
+import fr.lunaison.core.data.platformHealthDataSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lunaison.core.cycle.HealthReport
 import fr.lunaison.core.cycle.LogReminderMode
 import fr.lunaison.core.cycle.Prediction
+import fr.lunaison.core.cycle.ReminderPlanner
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.Partner
@@ -29,10 +48,12 @@ import fr.lunaison.core.data.setBackupExcluded
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.PartnerSnapshot
 import fr.lunaison.core.model.minusDays
+import fr.lunaison.core.model.now
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.AutoBackupStatus
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -74,6 +95,9 @@ import platform.Foundation.NSString
 import platform.Foundation.setValue
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
+import platform.Foundation.NSFileSize
+import platform.Foundation.pathExtension
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.create
@@ -317,12 +341,16 @@ actual fun rememberHealthReportPdfSaver(
 
 actual val importAvailable: Boolean = true
 
+// Le fichier est tenu en mémoire en entier, puis converti en texte.
+private const val MAX_IOS_IMPORT_BYTES = 64 * 1024 * 1024
+
 @Composable
 actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Actions, onResult: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    // Même contrat qu'Android : fichier -> aperçu -> confirmation -> fusion. Rien n'est écrit avant la confirmation.
+    // Même contrat qu'Android : source -> aperçu -> confirmation -> fusion. Rien n'est écrit avant la confirmation.
     var pendingPlan by remember { mutableStateOf<ImportPlan?>(null) }
     var activePickerDelegate by remember { mutableStateOf<NSObject?>(null) }
+    val health = remember { platformHealthDataSource(null) }
 
     fun preview(bytes: ByteArray) {
         scope.launch {
@@ -345,8 +373,7 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
         }
     }
 
-    LaunchedEffect(showSource) {
-        if (!showSource) return@LaunchedEffect
+    fun openFilePicker() {
         val picker = UIDocumentPickerViewController(
             forOpeningContentTypes = listOf(UTTypeData, UTTypeItem),
         )
@@ -357,19 +384,42 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                 didPickDocumentsAtURLs: List<*>,
             ) {
                 activePickerDelegate = null
-                val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
-                if (url == null) {
-                    onDismiss()
-                    return
-                }
+                val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
                 val accessed = url.startAccessingSecurityScopedResource()
+                var tooLarge = false
                 val bytes = try {
-                    NSData.dataWithContentsOfURL(url)?.toByteArray()
+                    // La taille est lue avant le contenu : un export trop gros épuiserait la mémoire.
+                    val size = url.path?.let { NSFileManager.defaultManager.attributesOfItemAtPath(it, error = null)?.get(NSFileSize) } as? NSNumber
+                    tooLarge = size != null && size.longLongValue > MAX_IOS_IMPORT_BYTES
+                    if (tooLarge || url.pathExtension?.lowercase() == "zip") null else NSData.dataWithContentsOfURL(url)?.toByteArray()
                 } finally {
                     if (accessed) url.stopAccessingSecurityScopedResource()
                 }
-                onDismiss()
-                if (bytes == null || bytes.isEmpty()) {
+                val zip = url.pathExtension?.lowercase() == "zip" || (bytes != null && bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())
+                if (zip) {
+                    onResult(
+                        tr(
+                            "Les archives ZIP ne sont pas prises en charge sur iPhone. Décompressez le fichier dans Fichiers, puis choisissez le fichier extrait (export.xml pour Apple Santé).",
+                            "ZIP archives are not supported on iPhone. Unzip the file in Files, then pick the extracted file (export.xml for Apple Health).",
+                            pl = "Archiwa ZIP nie są obsługiwane na iPhonie. Rozpakuj plik w aplikacji Pliki, a następnie wybierz wypakowany plik (export.xml dla Apple Zdrowie).",
+                            uk = "Архіви ZIP на iPhone не підтримуються. Розпакуйте файл у програмі «Файли», а потім виберіть розпакований файл (export.xml для Apple Здоров'я).",
+                            es = "Los archivos ZIP no son compatibles en iPhone. Descomprímelo en Archivos y elige el archivo extraído (export.xml para Salud de Apple).",
+                            de = "ZIP-Archive werden auf dem iPhone nicht unterstützt. Entpacke die Datei in der App „Dateien“ und wähle dann die entpackte Datei (export.xml für Apple Health).",
+                        ),
+                    )
+                } else if (tooLarge || (bytes != null && bytes.size > MAX_IOS_IMPORT_BYTES)) {
+                    val megabytes = MAX_IOS_IMPORT_BYTES / (1024 * 1024)
+                    onResult(
+                        tr(
+                            "Fichier trop volumineux : la limite est de $megabytes Mo.",
+                            "File too large: the limit is $megabytes MB.",
+                            pl = "Plik jest zbyt duży: limit to $megabytes MB.",
+                            uk = "Файл завеликий: обмеження — $megabytes МБ.",
+                            es = "Archivo demasiado grande: el límite es de $megabytes MB.",
+                            de = "Datei zu groß: Die Grenze liegt bei $megabytes MB.",
+                        ),
+                    )
+                } else if (bytes == null || bytes.isEmpty()) {
                     onResult(tr("Fichier vide ou illisible.", "Empty or unreadable file.", pl = "Plik jest pusty lub nieczytelny.", uk = "Файл порожній або нечитабельний.", es = "Archivo vacío o ilegible.", de = "Datei leer oder nicht lesbar."))
                 } else {
                     preview(bytes)
@@ -378,7 +428,6 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
 
             override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
                 activePickerDelegate = null
-                onDismiss()
             }
         }
         activePickerDelegate = delegate
@@ -388,8 +437,161 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
             presenter.presentViewController(picker, animated = true, completion = null)
         } else {
             activePickerDelegate = null
-            onDismiss()
         }
+    }
+
+    fun startHealthKitImport() {
+        scope.launch {
+            if (health.availability() != HealthAvailability.AVAILABLE) {
+                onResult(
+                    tr(
+                        "Apple Santé n'est pas disponible sur cet appareil.",
+                        "Apple Health is not available on this device.",
+                        pl = "Apple Zdrowie nie jest dostępne na tym urządzeniu.",
+                        uk = "Apple Здоров'я недоступне на цьому пристрої.",
+                        es = "Salud de Apple no está disponible en este dispositivo.",
+                        de = "Apple Health ist auf diesem Gerät nicht verfügbar.",
+                    ),
+                )
+                return@launch
+            }
+            if (!health.hasPermission() && !health.requestPermission()) {
+                onResult(
+                    tr(
+                        "Autorisation Apple Santé refusée.",
+                        "Apple Health permission denied.",
+                        pl = "Odmowa dostępu do Apple Zdrowie.",
+                        uk = "Доступ до Apple Здоров'я не надано.",
+                        es = "Permiso de Salud de Apple denegado.",
+                        de = "Zugriff auf Apple Health verweigert.",
+                    ),
+                )
+                return@launch
+            }
+            when (val result = health.read()) {
+                is HealthReadResult.Data -> {
+                    val found = HealthRecordsMapper.toPreview(result.data, ImportSource.APPLE_HEALTH)
+                    if (found.daysCount == 0) {
+                        onResult(
+                            tr(
+                                "Aucune donnée de cycle trouvée dans Apple Santé.",
+                                "No cycle data found in Apple Health.",
+                                pl = "Nie znaleziono danych cyklu w Apple Zdrowie.",
+                                uk = "В Apple Здоров'я не знайдено даних циклу.",
+                                es = "No se encontraron datos del ciclo en Salud de Apple.",
+                                de = "In Apple Health wurden keine Zyklusdaten gefunden.",
+                            ),
+                        )
+                    } else {
+                        pendingPlan = actions.planImport(found)
+                    }
+                }
+                HealthReadResult.PermissionDenied -> onResult(
+                    tr(
+                        "Autorisation Apple Santé refusée.",
+                        "Apple Health permission denied.",
+                        pl = "Odmowa dostępu do Apple Zdrowie.",
+                        uk = "Доступ до Apple Здоров'я не надано.",
+                        es = "Permiso de Salud de Apple denegado.",
+                        de = "Zugriff auf Apple Health verweigert.",
+                    ),
+                )
+                is HealthReadResult.Unavailable -> onResult(
+                    tr(
+                        "Apple Santé n'est pas disponible sur cet appareil.",
+                        "Apple Health is not available on this device.",
+                        pl = "Apple Zdrowie nie jest dostępne na tym urządzeniu.",
+                        uk = "Apple Здоров'я недоступне на цьому пристрої.",
+                        es = "Salud de Apple no está disponible en este dispositivo.",
+                        de = "Apple Health ist auf diesem Gerät nicht verfügbar.",
+                    ),
+                )
+                is HealthReadResult.Failure -> onResult(
+                    tr(
+                        "Lecture d'Apple Santé impossible : ${result.message ?: "erreur inconnue"}",
+                        "Could not read Apple Health: ${result.message ?: "unknown error"}",
+                        pl = "Nie można odczytać Apple Zdrowie: ${result.message ?: "nieznany błąd"}",
+                        uk = "Не вдалося прочитати Apple Здоров'я: ${result.message ?: "невідома помилка"}",
+                        es = "No se pudo leer Salud de Apple: ${result.message ?: "error desconocido"}",
+                        de = "Apple Health konnte nicht gelesen werden: ${result.message ?: "unbekannter Fehler"}",
+                    ),
+                )
+            }
+        }
+    }
+
+    if (showSource) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(tr("Importer des données", "Import data", pl = "Importuj dane", uk = "Імпорт даних", es = "Importar datos", de = "Daten importieren")) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Card(
+                        onClick = {
+                            onDismiss()
+                            startHealthKitImport()
+                        },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tr("Apple Santé (HealthKit)", "Apple Health (HealthKit)", pl = "Apple Zdrowie (HealthKit)", uk = "Apple Здоров'я (HealthKit)", es = "Salud de Apple (HealthKit)", de = "Apple Health (HealthKit)"),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(
+                                    "Lecture seule du flux, des traces et de la température basale. Rien n'est écrit ni envoyé.",
+                                    "Read-only access to flow, spotting and basal temperature. Nothing is written or sent.",
+                                    pl = "Tylko odczyt krwawienia, plamienia i temperatury podstawowej. Nic nie jest zapisywane ani wysyłane.",
+                                    uk = "Лише читання виділень, мазання та базальної температури. Нічого не записується й не надсилається.",
+                                    es = "Solo lectura de flujo, manchado y temperatura basal. No se escribe ni se envía nada.",
+                                    de = "Nur Lesen von Blutung, Schmierblutung und Basaltemperatur. Nichts wird geschrieben oder gesendet.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                    Card(
+                        onClick = {
+                            onDismiss()
+                            openFilePicker()
+                        },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tr("Fichier (Apple Santé, Clue, CSV)", "File (Apple Health, Clue, CSV)", pl = "Plik (Apple Zdrowie, Clue, CSV)", uk = "Файл (Apple Здоров'я, Clue, CSV)", es = "Archivo (Salud de Apple, Clue, CSV)", de = "Datei (Apple Health, Clue, CSV)"),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                tr(
+                                    "Export XML Apple Santé, JSON Clue ou CSV Lunaison / drip.",
+                                    "Apple Health XML export, Clue JSON or Lunaison / drip. CSV.",
+                                    pl = "Eksport XML Apple Zdrowie, JSON Clue lub CSV Lunaison / drip.",
+                                    uk = "Експорт XML Apple Здоров'я, JSON Clue або CSV Lunaison / drip.",
+                                    es = "Exportación XML de Salud de Apple, JSON de Clue o CSV de Lunaison / drip.",
+                                    de = "Apple-Health-XML-Export, Clue-JSON oder Lunaison-/drip.-CSV.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
+                }
+            },
+        )
     }
 
     pendingPlan?.let { plan ->
@@ -432,7 +634,12 @@ actual suspend fun readAutoBackupStatus(context: PlatformContext): AutoBackupSta
 
 actual fun hideBackupCardUntil(context: PlatformContext, date: LocalDate) = Unit
 
-actual fun onAllDataErased(context: PlatformContext) = Unit
+// Les relances sont posées plusieurs jours à l'avance : elles ne doivent pas survivre à « Tout effacer ».
+actual fun onAllDataErased(context: PlatformContext) {
+    val center = UNUserNotificationCenter.currentNotificationCenter()
+    center.removeAllPendingNotificationRequests()
+    center.removeAllDeliveredNotifications()
+}
 
 actual suspend fun readRestoreOffer(context: PlatformContext): RestoreOffer? = null
 
@@ -585,16 +792,34 @@ private const val ID_LOG_REMINDER = "lunaison.reminder.log"
 private const val ID_MED_REMINDER = "lunaison.reminder.medication"
 private const val ID_PERIOD_REMINDER = "lunaison.reminder.period"
 
-actual fun syncReminders(settings: AppSettings, prediction: Prediction?) {
-    val center = UNUserNotificationCenter.currentNotificationCenter()
-    val ids = listOf(ID_LOG_REMINDER, ID_MED_REMINDER, ID_PERIOD_REMINDER)
-    center.removePendingNotificationRequestsWithIdentifiers(ids)
+// iOS ne garde que 64 notifications en attente : le reste est laissé aux rappels quotidien, de saisie, de règles et de protection.
+private const val MAX_IOS_MED_FOLLOW_UPS = 56
+private val ID_MED_FOLLOW_UPS = (1..MAX_IOS_MED_FOLLOW_UPS).map { "lunaison.reminder.medication.followup.$it" }
 
+actual fun syncReminders(
+    settings: AppSettings,
+    prediction: Prediction?,
+    medicationAnsweredToday: Boolean,
+) {
+    val center = UNUserNotificationCenter.currentNotificationCenter()
+    val ids = listOf(ID_LOG_REMINDER, ID_MED_REMINDER, ID_PERIOD_REMINDER) + ID_MED_FOLLOW_UPS
+    center.removePendingNotificationRequestsWithIdentifiers(ids)
+    if (medicationAnsweredToday) {
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(ID_MED_REMINDER) + ID_MED_FOLLOW_UPS)
+    }
+
+    val discreet = settings.discreetNotifications
+    val neutralBody = tr("Vous avez un rappel.", "You have a reminder.", pl = "Masz przypomnienie.", uk = "У вас є нагадування.", es = "Tienes un recordatorio.", de = "Du hast eine Erinnerung.")
     val reminders = settings.reminders
     if (reminders.logReminder != LogReminderMode.OFF) {
+        val body = if (discreet) {
+            neutralBody
+        } else {
+            tr("Prends un instant pour noter ta journée.", "Take a moment to log your day.", pl = "Poświęć chwilę na zapisanie dnia.", uk = "Знайди хвилинку, щоб записати свій день.", es = "Tómate un momento para anotar tu día.", de = "Nimm dir einen Moment, um deinen Tag einzutragen.")
+        }
         val content = UNMutableNotificationContent().apply {
             setTitle("Lunaison")
-            setBody(tr("Prends un instant pour noter ta journée.", "Take a moment to log your day.", pl = "Poświęć chwilę na zapisanie dnia.", uk = "Знайди хвилинку, щоб записати свій день.", es = "Tómate un momento para anotar tu día.", de = "Nimm dir einen Moment, um deinen Tag einzutragen."))
+            setBody(body)
             setSound(UNNotificationSound.defaultSound())
         }
         val components = NSDateComponents().apply {
@@ -606,10 +831,14 @@ actual fun syncReminders(settings: AppSettings, prediction: Prediction?) {
     }
 
     if (reminders.medicationReminder) {
-        val label = reminders.medicationLabel.trim().ifBlank { tr("Traitement", "Medication", pl = "Lek", uk = "Ліки", es = "Tratamiento", de = "Medikament") }
+        val medBody = if (discreet) {
+            neutralBody
+        } else {
+            reminders.medicationLabel.trim().ifBlank { tr("Traitement", "Medication", pl = "Lek", uk = "Ліки", es = "Tratamiento", de = "Medikament") }
+        }
         val content = UNMutableNotificationContent().apply {
             setTitle("Lunaison")
-            setBody(label)
+            setBody(medBody)
             setSound(UNNotificationSound.defaultSound())
         }
         val components = NSDateComponents().apply {
@@ -618,13 +847,58 @@ actual fun syncReminders(settings: AppSettings, prediction: Prediction?) {
         }
         val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = true)
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(ID_MED_REMINDER, content, trigger), withCompletionHandler = null)
+
+        // Relances posées d'avance sur plusieurs jours : l'appli n'est pas forcément ouverte chaque jour.
+        val followUps = ReminderPlanner.upcomingMedicationFollowUps(
+            reminders,
+            LocalDateTime.now(),
+            medicationAnsweredToday,
+            perDay = ReminderPlanner.IOS_MAX_FOLLOW_UPS_PER_DAY,
+            budget = MAX_IOS_MED_FOLLOW_UPS,
+        )
+        val followUpBody = if (discreet) {
+            neutralBody
+        } else {
+            tr(
+                "Rappel : pensez à confirmer votre prise du jour dans Lunaison.",
+                "Reminder: confirm today's dose in Lunaison.",
+                pl = "Przypomnienie: potwierdź dzisiejszą dawkę w Lunaison.",
+                uk = "Нагадування: підтвердьте сьогоднішню дозу в Lunaison.",
+                es = "Recordatorio: confirma la toma de hoy en Lunaison.",
+                de = "Erinnerung: Bestätige deine heutige Einnahme in Lunaison.",
+            )
+        }
+        followUps.forEachIndexed { index, at ->
+            val followUpContent = UNMutableNotificationContent().apply {
+                setTitle("Lunaison")
+                setBody(followUpBody)
+                setSound(UNNotificationSound.defaultSound())
+            }
+            val followUpComponents = NSDateComponents().apply {
+                setYear(at.year.toLong())
+                setMonth(at.monthNumber.toLong())
+                setDay(at.dayOfMonth.toLong())
+                setHour(at.hour.toLong())
+                setMinute(at.minute.toLong())
+            }
+            val followUpTrigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(followUpComponents, repeats = false)
+            center.addNotificationRequest(
+                UNNotificationRequest.requestWithIdentifier(ID_MED_FOLLOW_UPS[index], followUpContent, followUpTrigger),
+                withCompletionHandler = null,
+            )
+        }
     }
 
     if (reminders.periodReminder && prediction != null) {
         val targetDate = prediction.start.minusDays(reminders.periodReminderDaysBefore.toLong())
+        val periodBody = if (discreet) {
+            neutralBody
+        } else {
+            tr("Tes règles approchent selon ton estimation.", "Your period may start soon based on your estimate.", pl = "Zbliża się przewidywana miesiączka.", uk = "За твоїм прогнозом незабаром почнеться менструація.", es = "Tu regla se acerca según tu estimación.", de = "Deine Periode nähert sich laut Schätzung.")
+        }
         val content = UNMutableNotificationContent().apply {
             setTitle("Lunaison")
-            setBody(tr("Tes règles approchent selon ton estimation.", "Your period may start soon based on your estimate.", pl = "Zbliża się przewidywana miesiączka.", uk = "За твоїм прогнозом незабаром почнеться менструація.", es = "Tu regla se acerca según tu estimación.", de = "Deine Periode nähert sich laut Schätzung."))
+            setBody(periodBody)
             setSound(UNNotificationSound.defaultSound())
         }
         val components = NSDateComponents().apply {
@@ -638,6 +912,8 @@ actual fun syncReminders(settings: AppSettings, prediction: Prediction?) {
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(ID_PERIOD_REMINDER, content, trigger), withCompletionHandler = null)
     }
 }
+
+actual fun openPersistentMedicationChannelSettings(context: PlatformContext): (() -> Unit)? = null
 
 private const val ID_PROTECTION_REMINDER = "lunaison.reminder.protection"
 

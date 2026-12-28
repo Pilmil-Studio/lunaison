@@ -6,6 +6,7 @@ import fr.lunaison.core.model.daysTo
 import fr.lunaison.core.model.plusDays
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlin.math.roundToInt
 
 /*
  * Import des règles écrites par d'autres applis dans le magasin de santé du téléphone
@@ -27,16 +28,20 @@ enum class HealthAvailability {
     NOT_SUPPORTED,
 }
 
-enum class HealthFlowLevel { UNKNOWN, LIGHT, MEDIUM, HEAVY }
+enum class HealthFlowLevel { SPOTTING, UNKNOWN, LIGHT, MEDIUM, HEAVY }
 
 /** Règles lues dans le magasin de santé, en heure locale de l'enregistrement. Valeurs neutres, sans type de SDK. */
 data class HealthPeriodRecord(val start: LocalDateTime, val end: LocalDateTime)
 
 data class HealthFlowRecord(val time: LocalDateTime, val level: HealthFlowLevel)
 
+/** Relevé de température basale lu dans le magasin de santé, en degrés Celsius. */
+data class HealthTemperatureRecord(val time: LocalDateTime, val celsius: Float)
+
 data class HealthMenstruationData(
     val periods: List<HealthPeriodRecord>,
     val flows: List<HealthFlowRecord>,
+    val temperatures: List<HealthTemperatureRecord> = emptyList(),
 )
 
 sealed interface HealthReadResult {
@@ -58,6 +63,9 @@ interface HealthDataSource {
     suspend fun availability(): HealthAvailability
 
     suspend fun hasPermission(): Boolean
+
+    /** Demande l'autorisation de lecture quand la plateforme la gère directement dans la source (iOS HealthKit). */
+    suspend fun requestPermission(): Boolean = hasPermission()
 
     /** Lit les règles. Ne demande jamais la permission elle-même (la demande passe par l'interface). */
     suspend fun read(): HealthReadResult
@@ -95,16 +103,29 @@ object HealthRecordsMapper {
         for (record in data.flows) {
             val day = record.time.date
             val best = levelByDay[day]
-            if (record.level.rank() > (best?.rank() ?: -1)) levelByDay[day] = record.level
+            if (record.level.rank() > (best?.rank() ?: -2)) levelByDay[day] = record.level
         }
-        val days = mutableSetOf<LocalDate>()
-        for (period in data.periods) days += daysOf(period)
-        days += levelByDay.keys
-        return days.sorted().map { DayLog(date = it, flow = levelByDay[it].toFlow()) }
+        val tempByDay = mutableMapOf<LocalDate, Float>()
+        for (record in data.temperatures) {
+            if (record.celsius in 34.0f..42.0f) {
+                tempByDay[record.time.date] = (record.celsius * 10f).roundToInt() / 10f
+            }
+        }
+        val bleedingDays = mutableSetOf<LocalDate>()
+        for (period in data.periods) bleedingDays += daysOf(period)
+        bleedingDays += levelByDay.keys
+        val allDays = (bleedingDays + tempByDay.keys).sorted()
+        return allDays.map { date ->
+            DayLog(
+                date = date,
+                flow = if (date in bleedingDays) levelByDay[date].toFlow() else null,
+                basalTemperature = tempByDay[date],
+            )
+        }
     }
 
-    fun toPreview(data: HealthMenstruationData): ImportPreview =
-        ImportPreview.of(ImportSource.HEALTH_CONNECT, toDayLogs(data))
+    fun toPreview(data: HealthMenstruationData, source: ImportSource = ImportSource.HEALTH_CONNECT): ImportPreview =
+        ImportPreview.of(source, toDayLogs(data))
 
     internal fun daysOf(period: HealthPeriodRecord): List<LocalDate> {
         val first = period.start.date
@@ -117,6 +138,7 @@ object HealthRecordsMapper {
     }
 
     private fun HealthFlowLevel.rank(): Int = when (this) {
+        HealthFlowLevel.SPOTTING -> -1
         HealthFlowLevel.UNKNOWN -> 0
         HealthFlowLevel.LIGHT -> 1
         HealthFlowLevel.MEDIUM -> 2
@@ -124,6 +146,7 @@ object HealthRecordsMapper {
     }
 
     private fun HealthFlowLevel?.toFlow(): Flow = when (this) {
+        HealthFlowLevel.SPOTTING -> Flow.SPOTTING
         HealthFlowLevel.LIGHT -> Flow.LIGHT
         HealthFlowLevel.HEAVY -> Flow.HEAVY
         HealthFlowLevel.MEDIUM, HealthFlowLevel.UNKNOWN, null -> Flow.MEDIUM

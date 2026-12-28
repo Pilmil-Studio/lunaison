@@ -47,19 +47,19 @@ class TemperatureShiftTest {
     }
 
     @Test
-    fun `une fausse montee faite de releves etiquetes n'est pas detectee`() {
+    fun `une fausse montee faite de releves etiquetes n est pas detectee`() {
         val disturbed = readings(10, 36.7f, 36.8f, 36.8f).map { it.copy(tags = setOf(DayTag.SHORT_NIGHT)) }
         assertNull(TemperatureShift.detect(readings(4, *LOWS) + disturbed, START, end))
     }
 
     @Test
-    fun `le stress seul n'ecarte pas le releve`() {
+    fun `le stress seul n ecarte pas le releve`() {
         val stressed = readings(10, 36.7f, 36.8f, 36.8f).map { it.copy(tags = setOf(DayTag.STRESS)) }
         assertNotNull(TemperatureShift.detect(readings(4, *LOWS) + stressed, START, end))
     }
 
     @Test
-    fun `un troisieme releve haut a +0,15 seulement ne suffit pas`() {
+    fun `un troisieme releve haut a plus 0 15 seulement ne suffit pas`() {
         val logs = readings(4, *LOWS) + readings(10, 36.7f, 36.8f, 36.65f)
         assertNull(TemperatureShift.detect(logs, START, end))
     }
@@ -80,7 +80,7 @@ class TemperatureShiftTest {
     }
 
     @Test
-    fun `une montee seulement faite de releves hors plage n'est pas detectee`() {
+    fun `une montee seulement faite de releves hors plage n est pas detectee`() {
         val logs = readings(4, *LOWS) + readings(10, 38.5f, 38.6f, 38.7f)
         assertNull(TemperatureShift.detect(logs, START, end))
     }

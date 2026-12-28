@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 18,
-    "identityHash": "a8a8d061281dfd1d6991314b5944fa66",
+    "identityHash": "a98c0b34cf4ecf519741197885ef7ee4",
     "entities": [
       {
         "tableName": "day_logs",
@@ -101,7 +101,7 @@
       },
       {
         "tableName": "settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `onboarded` INTEGER NOT NULL, `ageGroup` TEXT NOT NULL, `lastPeriodStart` TEXT, `usualCycleLength` INTEGER, `usualPeriodLength` INTEGER, `periodReminder` INTEGER NOT NULL, `periodReminderDaysBefore` INTEGER NOT NULL, `logReminder` TEXT NOT NULL, `logReminderTime` TEXT NOT NULL, `partnerName` TEXT, `partnerPhone` TEXT, `partnerChannel` TEXT, `dismissedAlerts` TEXT NOT NULL, `recapSeen` TEXT, `medicationReminder` INTEGER NOT NULL, `medicationReminderTime` TEXT NOT NULL, `medicationLabel` TEXT NOT NULL, `pausePredictions` INTEGER NOT NULL, `showFertility` INTEGER NOT NULL, `themePalette` TEXT NOT NULL, `pinHash` TEXT, `followedPartnerSnapshot` TEXT, `myShareName` TEXT NOT NULL, `trackOvulationSigns` INTEGER NOT NULL, `irregularCyclesMode` INTEGER NOT NULL, `reviewPromptDismissed` INTEGER NOT NULL, `articleLastShown` TEXT NOT NULL, `pregnancyMode` INTEGER NOT NULL, `pregnancyLmpDate` TEXT, `decoyPinHash` TEXT, `wipePinHash` TEXT, `biometricUnlock` INTEGER NOT NULL, `discreetNotifications` INTEGER NOT NULL, `country` TEXT NOT NULL, `protectionReminder` INTEGER NOT NULL, `tamponHours` INTEGER NOT NULL, `cupHours` INTEGER NOT NULL, `padHours` INTEGER NOT NULL, `postpartumSince` TEXT, `postpartumReturnDismissed` TEXT, `situation` TEXT NOT NULL, `logSections` TEXT NOT NULL, `showReadingSuggestions` INTEGER NOT NULL, `suggestionLastShown` TEXT NOT NULL, `partnerSharedOn` TEXT, `partnerUpdateDismissed` TEXT, `consultationPurpose` TEXT, `consultationQuestions` TEXT, `consultationNotes` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `onboarded` INTEGER NOT NULL, `ageGroup` TEXT NOT NULL, `lastPeriodStart` TEXT, `usualCycleLength` INTEGER, `usualPeriodLength` INTEGER, `periodReminder` INTEGER NOT NULL, `periodReminderDaysBefore` INTEGER NOT NULL, `logReminder` TEXT NOT NULL, `logReminderTime` TEXT NOT NULL, `partnerName` TEXT, `partnerPhone` TEXT, `partnerChannel` TEXT, `dismissedAlerts` TEXT NOT NULL, `recapSeen` TEXT, `medicationReminder` INTEGER NOT NULL, `medicationReminderTime` TEXT NOT NULL, `medicationLabel` TEXT NOT NULL, `pausePredictions` INTEGER NOT NULL, `showFertility` INTEGER NOT NULL, `themePalette` TEXT NOT NULL, `pinHash` TEXT, `followedPartnerSnapshot` TEXT, `myShareName` TEXT NOT NULL, `trackOvulationSigns` INTEGER NOT NULL, `irregularCyclesMode` INTEGER NOT NULL, `reviewPromptDismissed` INTEGER NOT NULL, `articleLastShown` TEXT NOT NULL, `pregnancyMode` INTEGER NOT NULL, `pregnancyLmpDate` TEXT, `decoyPinHash` TEXT, `wipePinHash` TEXT, `biometricUnlock` INTEGER NOT NULL, `discreetNotifications` INTEGER NOT NULL, `country` TEXT NOT NULL, `protectionReminder` INTEGER NOT NULL, `tamponHours` INTEGER NOT NULL, `cupHours` INTEGER NOT NULL, `padHours` INTEGER NOT NULL, `postpartumSince` TEXT, `postpartumReturnDismissed` TEXT, `situation` TEXT NOT NULL, `logSections` TEXT NOT NULL, `showReadingSuggestions` INTEGER NOT NULL, `suggestionLastShown` TEXT NOT NULL, `partnerSharedOn` TEXT, `partnerUpdateDismissed` TEXT, `medicationReminderPersistent` INTEGER NOT NULL, `medicationReminderRepeatMinutes` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -370,19 +370,16 @@
             "affinity": "TEXT"
           },
           {
-            "fieldPath": "consultationPurpose",
-            "columnName": "consultationPurpose",
-            "affinity": "TEXT"
+            "fieldPath": "medicationReminderPersistent",
+            "columnName": "medicationReminderPersistent",
+            "affinity": "INTEGER",
+            "notNull": true
           },
           {
-            "fieldPath": "consultationQuestions",
-            "columnName": "consultationQuestions",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "consultationNotes",
-            "columnName": "consultationNotes",
-            "affinity": "TEXT"
+            "fieldPath": "medicationReminderRepeatMinutes",
+            "columnName": "medicationReminderRepeatMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -431,7 +428,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a8a8d061281dfd1d6991314b5944fa66')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a98c0b34cf4ecf519741197885ef7ee4')"
     ]
   }
 }

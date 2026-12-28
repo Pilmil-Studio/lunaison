@@ -59,7 +59,7 @@ class PainTendencyTest {
     }
 
     @Test
-    fun `moins d'un tiers ou aucune regle douloureuse ne donne rien`() {
+    fun `moins d un tiers ou aucune regle douloureuse ne donne rien`() {
         assertNull(compute(logs(painful(1), mild, mild, mild), 4))
         assertNull(compute(logs(mild, mild, mild), 3))
     }

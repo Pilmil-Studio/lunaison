@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.lunaison.core.data.ImportTooLargeException
 import fr.lunaison.core.data.ImportPlan
 import fr.lunaison.core.data.ImportPreview
 import fr.lunaison.core.data.ImportSource
@@ -24,7 +25,8 @@ private fun fullDate(date: LocalDate): String = "${Format.dayMonth(date)} ${date
 
 internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
-    ImportSource.CLUE -> tr("Clue (expérimental)", "Clue (experimental)", pl = "Clue (eksperymentalne)", uk = "Clue (експериментально)", es = "Clue (experimental)", de = "Clue (experimentell)")
+    ImportSource.APPLE_HEALTH -> tr("Apple Santé", "Apple Health", pl = "Apple Zdrowie", uk = "Apple Здоров'я", es = "Salud de Apple", de = "Apple Health")
+    ImportSource.CLUE -> "Clue"
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
     ImportSource.DRIP_CSV -> "drip. (CSV)"
     ImportSource.LUNAISON_CSV -> "Lunaison (CSV)"
@@ -147,6 +149,14 @@ internal fun importPreviewErrorMessage(e: Throwable): String? = when (e) {
         es = "Archivo ilegible: no es una exportación JSON válida.",
         de = "Datei nicht lesbar: Das ist kein gültiger JSON-Export.",
     )
+    is ImportTooLargeException -> tr(
+        fr = "Fichier trop volumineux pour être importé.",
+        en = "This file is too large to import.",
+        pl = "Plik jest zbyt duży, aby go zaimportować.",
+        uk = "Файл завеликий для імпорту.",
+        es = "El archivo es demasiado grande para importarlo.",
+        de = "Die Datei ist zu groß für den Import.",
+    )
     is NothingToImportException -> tr(
         fr = "Aucune donnée de règles trouvée dans ce fichier.",
         en = "No period data found in this file.",
@@ -194,12 +204,12 @@ internal fun ImportPlanDialog(plan: ImportPlan, onConfirm: () -> Unit, onDismiss
                 if (plan.preview.source == ImportSource.CLUE) {
                     Text(
                         tr(
-                            fr = "Import expérimental : le format de Clue n'est pas documenté, vérifiez le résultat dans le calendrier.",
-                            en = "Experimental import: Clue's format is not documented, check the result in the calendar.",
-                            pl = "Import eksperymentalny: format Clue nie jest udokumentowany, sprawdź wynik w kalendarzu.",
-                            uk = "Експериментальний імпорт: формат Clue не задокументований, перевірте результат у календарі.",
-                            es = "Importación experimental: el formato de Clue no está documentado, revisa el resultado en el calendario.",
-                            de = "Experimenteller Import: Das Format von Clue ist nicht dokumentiert, prüfe das Ergebnis im Kalender.",
+                            fr = "Le format d'export de Clue pouvant évoluer, vérifiez le résultat dans le calendrier.",
+                            en = "Clue's export format may change; check the result in the calendar.",
+                            pl = "Format eksportu Clue może się zmieniać; sprawdź wynik w kalendarzu.",
+                            uk = "Формат експорту Clue може змінюватися; перевірте результат у календарі.",
+                            es = "El formato de exportación de Clue puede cambiar; revisa el resultado en el calendario.",
+                            de = "Das Exportformat von Clue kann sich ändern; prüfe das Ergebnis im Kalender.",
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
