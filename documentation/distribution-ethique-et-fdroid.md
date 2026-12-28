@@ -9,6 +9,9 @@ Ce document regroupe les fiches techniques prêtes à copier-coller pour référ
 Les trois dépôts incluent déjà l'arborescence `fastlane/metadata/android/` (descriptions, titres, captures et notes de version), que F-Droid et IzzyOnDroid lisent automatiquement.
 
 ### `metadata/fr.lunaison.yml`
+
+Mis à jour le 27 décembre 2026 pour la 1.12.0 (code 11200 d'après `fastlane/.../changelogs/11200.txt`). Non vérifié par un `fdroid build` : le sous-module `pilmil-core` et le module KMP doivent être testés avec `fdroid build` avant le dépôt de la demande, et la branche `fdroid/preparation` (`version.properties`, `dependenciesInfo`) n'est pas fusionnée ; si elle l'est, revoir le `sed` de `prebuild`, qui dépend des lignes `versionCode = System…` de `app/build.gradle.kts`.
+
 ```yaml
 Categories:
   - Science & Education
@@ -27,18 +30,18 @@ RepoType: git
 Repo: https://github.com/Pilmil-Studio/lunaison.git
 
 Builds:
-  - versionName: 1.2.0
-    versionCode: 10200
-    commit: v1.2.0
+  - versionName: 1.12.0
+    versionCode: 11200
+    commit: v1.12.0
     subdir: app
     gradle:
       - yes
-    prebuild: sed -i -e 's/versionCode = .*/versionCode = 10200/' -e 's/versionName = .*/versionName = "1.2.0"/' build.gradle.kts
+    prebuild: sed -i -e 's/versionCode = System.*/versionCode = 11200/' -e 's/versionName = System.*/versionName = "1.12.0"/' build.gradle.kts
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.2.0
-CurrentVersionCode: 10200
+CurrentVersion: 1.12.0
+CurrentVersionCode: 11200
 ```
 
 ### `metadata/fr.sommelle.yml`
