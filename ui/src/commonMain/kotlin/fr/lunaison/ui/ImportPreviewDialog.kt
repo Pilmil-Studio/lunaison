@@ -26,7 +26,7 @@ private fun fullDate(date: LocalDate): String = "${Format.dayMonth(date)} ${date
 internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
     ImportSource.APPLE_HEALTH -> tr("Apple Santé", "Apple Health", pl = "Apple Zdrowie", uk = "Apple Здоров'я", es = "Salud de Apple", de = "Apple Health")
-    ImportSource.CLUE -> tr("Clue (expérimental)", "Clue (experimental)", pl = "Clue (eksperymentalne)", uk = "Clue (експериментально)", es = "Clue (experimental)", de = "Clue (experimentell)")
+    ImportSource.CLUE -> "Clue"
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
     ImportSource.DRIP_CSV -> "drip. (CSV)"
     ImportSource.LUNAISON_CSV -> "Lunaison (CSV)"
@@ -204,12 +204,12 @@ internal fun ImportPlanDialog(plan: ImportPlan, onConfirm: () -> Unit, onDismiss
                 if (plan.preview.source == ImportSource.CLUE) {
                     Text(
                         tr(
-                            fr = "Import expérimental : le format de Clue n'est pas documenté, vérifiez le résultat dans le calendrier.",
-                            en = "Experimental import: Clue's format is not documented, check the result in the calendar.",
-                            pl = "Import eksperymentalny: format Clue nie jest udokumentowany, sprawdź wynik w kalendarzu.",
-                            uk = "Експериментальний імпорт: формат Clue не задокументований, перевірте результат у календарі.",
-                            es = "Importación experimental: el formato de Clue no está documentado, revisa el resultado en el calendario.",
-                            de = "Experimenteller Import: Das Format von Clue ist nicht dokumentiert, prüfe das Ergebnis im Kalender.",
+                            fr = "Le format d'export de Clue pouvant évoluer, vérifiez le résultat dans le calendrier.",
+                            en = "Clue's export format may change; check the result in the calendar.",
+                            pl = "Format eksportu Clue może się zmieniać; sprawdź wynik w kalendarzu.",
+                            uk = "Формат експорту Clue може змінюватися; перевірте результат у календарі.",
+                            es = "El formato de exportación de Clue puede cambiar; revisa el resultado en el calendario.",
+                            de = "Das Exportformat von Clue kann sich ändern; prüfe das Ergebnis im Kalender.",
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

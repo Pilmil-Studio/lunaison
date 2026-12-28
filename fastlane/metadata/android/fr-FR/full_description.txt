@@ -21,7 +21,7 @@ RESPECT ABSOLU DE LA VIE PRIVÉE
 • Aucune collecte de données, aucun traceur, aucun identifiant publicitaire.
 • Verrouillage par code PIN, code PIN leurre (données fictives) et code d'effacement rapide.
 • Partage avec un ou une partenaire (à partir de 18 ans), sans serveur, par QR code ou message.
-• Import local avec aperçu préalable : Calendrier des règles (Period Calendar), Clue (expérimental) ou CSV.
+• Import local avec aperçu préalable : Calendrier des règles (Period Calendar), Clue, drip. ou CSV.
 • Health Connect (facultatif, lecture seule) : import des règles et du flux enregistrés par d'autres applis. Lunaison n'écrit rien dans Health Connect.
 • Sauvegarde chiffrée (.pilmil) et export CSV.
 • Interface disponible en 6 langues.
