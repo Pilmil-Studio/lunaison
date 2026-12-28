@@ -308,8 +308,15 @@ class ProfileManager(
     suspend fun exportIndividual(expected: ActiveProfile): String = lock.withLock {
         check(expected === _active.value)
         val content = expected.repository.backupContent()
-        val own = content.settings?.toModel()?.withGlobalFrom(AppSettings())
-            ?.copy(partner = null, followedPartners = emptyList(), partnerSharedOn = null, partnerUpdateDismissed = null)?.toEntity()
+        val settings = content.settings?.toModel() ?: AppSettings()
+        val name = if (expected.isMain) settings.myShareName else registry.profilesOnce().single { it.id == expected.id }.name
+        val own = settings.withGlobalFrom(AppSettings()).copy(
+            myShareName = name,
+            partner = null,
+            followedPartners = emptyList(),
+            partnerSharedOn = null,
+            partnerUpdateDismissed = null,
+        ).toEntity()
         LunaisonBackup.encodeProfile(content.copy(settings = own))
     }
 

@@ -386,6 +386,7 @@ class ProfilesTest {
         val env = Env(this, listOf("lea00001", "zoe00002", "copy0003"))
         filled(env)
         val active = env.manager.active.value
+        env.manager.renameProfile(active.id, "Inès")
         val json = env.manager.exportIndividual(active)
         assertFalse(json.contains("principal"))
         assertFalse(json.contains("Zoé"))
@@ -394,6 +395,7 @@ class ProfilesTest {
         assertFailsWith<BackupFormatException> { env.manager.restoreIndividual(env.manager.exportBackupJson(), active, true) }
         env.manager.restoreIndividual(json, active, true)
         assertEquals(4, env.manager.profilesOnce().size)
+        assertEquals("Inès", env.manager.profilesOnce().single { it.id == "copy0003" }.name)
         assertEquals("principal", env.manager.main.logsOnce().single().note)
         env.manager.switchTo("copy0003")
         assertEquals("Léa", env.manager.active.value.repository.logsOnce().single().note)
