@@ -10,6 +10,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SituationSettingsTest {
+    @Test
+    fun journalOnlySurvivesPersistenceWithoutChangingOlderSituations() {
+        val journal = AppSettings().withSituation(Situation.JOURNAL_ONLY)
+        assertTrue(journal.pausePredictions)
+        assertFalse(journal.pregnancyMode)
+        assertEquals(Situation.JOURNAL_ONLY, journal.toEntity().toModel().situation)
+        assertEquals(Situation.CONTINUOUS_CONTRACEPTION, journal.toEntity().copy(situation = "").toModel().situation)
+    }
+
 
     private val lmp = LocalDate(2026, 8, 3)
     private val birth = LocalDate(2026, 10, 20)

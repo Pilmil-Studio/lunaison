@@ -16,7 +16,7 @@
   "langs": {
     "fr": {
       "tagline": "Votre cycle reste chez vous",
-      "social_line": "Suivi du cycle menstruel libre, sans compte et sans Internet, avec des fiches sourcées.",
+      "social_line": "Suivez vos règles et vos douleurs, sans compte et hors ligne.",
       "chips": [
         "Sans compte",
         "Hors ligne"
@@ -49,6 +49,36 @@
           "side_title": "Noter sans clavier",
           "side_subtitle": "Flux, douleur, symptômes, humeur : quelques taps suffisent.",
           "side": "right"
+        },
+        {
+          "slug": "tendances",
+          "capture": "docs/marketing/captures/fr/tendances.png",
+          "layout": "solo",
+          "tilt": -3,
+          "title": "Mes douleurs reviennent-elles souvent ?",
+          "subtitle": "Comparez les jours de douleur au fil des mois et voyez combien de jours vous avez renseignés.",
+          "chips": [
+            "Sans compte",
+            "Hors ligne"
+          ],
+          "side_title": "Mes douleurs reviennent-elles souvent ?",
+          "side_subtitle": "Comparez les jours de douleur au fil des mois et voyez combien de jours vous avez renseignés.",
+          "side": "left"
+        },
+        {
+          "slug": "consultation",
+          "capture": "docs/marketing/captures/fr/consultation.png",
+          "layout": "solo",
+          "tilt": -3,
+          "title": "Que raconter en consultation ?",
+          "subtitle": "Choisissez les rubriques du bilan à partager. Vos questions et vos notes personnelles restent hors du PDF.",
+          "chips": [
+            "Sans compte",
+            "Hors ligne"
+          ],
+          "side_title": "Que raconter en consultation ?",
+          "side_subtitle": "Choisissez les rubriques du bilan à partager. Vos questions et vos notes personnelles restent hors du PDF.",
+          "side": "left"
         },
         {
           "slug": "comprendre",
@@ -110,7 +140,7 @@
     },
     "en": {
       "tagline": "Your cycle stays on your phone",
-      "social_line": "Free and open source period tracker, no account, no Internet, with sourced articles.",
+      "social_line": "Track periods and pain offline, without an account.",
       "chips": [
         "No account",
         "Offline"
@@ -143,6 +173,36 @@
           "side_title": "Log without typing",
           "side_subtitle": "Flow, pain, symptoms, mood: a few taps are enough.",
           "side": "right"
+        },
+        {
+          "slug": "tendances",
+          "capture": "docs/marketing/captures/en/tendances.png",
+          "layout": "solo",
+          "tilt": -3,
+          "title": "How often does pain return?",
+          "subtitle": "Compare days with pain across months and see how many days you logged.",
+          "chips": [
+            "No account",
+            "Offline"
+          ],
+          "side_title": "How often does pain return?",
+          "side_subtitle": "Compare days with pain across months and see how many days you logged.",
+          "side": "left"
+        },
+        {
+          "slug": "consultation",
+          "capture": "docs/marketing/captures/en/consultation.png",
+          "layout": "solo",
+          "tilt": -3,
+          "title": "What should I bring up at my appointment?",
+          "subtitle": "Choose which sections to share. Your private questions and notes stay out of the PDF.",
+          "chips": [
+            "No account",
+            "Offline"
+          ],
+          "side_title": "What should I bring up at my appointment?",
+          "side_subtitle": "Choose which sections to share. Your private questions and notes stay out of the PDF.",
+          "side": "left"
         },
         {
           "slug": "comprendre",

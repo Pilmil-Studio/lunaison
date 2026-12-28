@@ -266,6 +266,7 @@ enum class DayTag(
     private val es: String,
     private val de: String,
     val disturbsTemperature: Boolean,
+    val painGroup: PainDetailGroup? = null,
 ) {
     ILLNESS(
         "Malade ou fièvre", "Ill or feverish", "Choroba lub gorączka", "Хвороба або температура", "Enfermedad o fiebre", "Krank oder Fieber",
@@ -290,6 +291,78 @@ enum class DayTag(
     LATE_WAKE(
         "Réveil à une heure inhabituelle", "Woke at an unusual time", "Pobudka o nietypowej porze", "Незвичний час пробудження", "Despertar a una hora inusual", "Ungewöhnliche Aufwachzeit",
         true,
+    ),
+    IMPACT_WORK(
+        "Travail ou études perturbés", "Work or studies disrupted", "Utrudniona praca lub nauka", "Труднощі з роботою або навчанням", "Trabajo o estudios afectados", "Arbeit oder Studium beeinträchtigt",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_SLEEP(
+        "Sommeil perturbé", "Sleep disrupted", "Zaburzony sen", "Порушення сну", "Sueño interrumpido", "Schlaf gestört",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_CANCEL(
+        "Activité annulée", "Activity cancelled", "Odwołane zajęcia", "Скасована активність", "Actividad cancelada", "Aktivität abgesagt",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_MOVE(
+        "Déplacements difficiles", "Difficulty moving around", "Trudności z poruszaniem się", "Важко пересуватися", "Dificultad para moverse", "Bewegung eingeschränkt",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_FOCUS(
+        "Concentration difficile", "Difficulty concentrating", "Trudności z koncentracją", "Важко зосередитися", "Dificultad para concentrarme", "Konzentration erschwert",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_REST(
+        "Besoin de m’allonger", "Needed to lie down", "Potrzeba położenia się", "Потреба прилягти", "Necesidad de tumbarme", "Hinlegen nötig",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_DAILY(
+        "Activités quotidiennes limitées", "Daily activities limited", "Ograniczone codzienne czynności", "Обмеження щоденних справ", "Actividades diarias limitadas", "Alltag eingeschränkt",
+        false, PainDetailGroup.IMPACT,
+    ),
+    IMPACT_NONE(
+        "Aucune gêne déclarée", "No disruption reported", "Brak utrudnień", "Без обмежень", "Sin limitaciones", "Keine Einschränkungen",
+        false, PainDetailGroup.IMPACT,
+    ),
+    LOCATION_HEAD(
+        "Tête", "Head", "Głowa", "Голова", "Cabeza", "Kopf",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_CHEST(
+        "Poitrine", "Chest", "Klatka piersiowa", "Груди", "Pecho", "Brust",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_ABDOMEN(
+        "Abdomen", "Abdomen", "Brzuch", "Живіт", "Abdomen", "Bauch",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_LOWER(
+        "Bas-ventre", "Lower abdomen", "Podbrzusze", "Низ живота", "Bajo vientre", "Unterbauch",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_PELVIS(
+        "Bassin", "Pelvis", "Miednica", "Таз", "Pelvis", "Becken",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_LEFT(
+        "Côté gauche", "Left side", "Lewa strona", "Лівий бік", "Lado izquierdo", "Linke Seite",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_RIGHT(
+        "Côté droit", "Right side", "Prawa strona", "Правий бік", "Lado derecho", "Rechte Seite",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_BACK(
+        "Bas du dos", "Lower back", "Lędźwie", "Поперек", "Zona lumbar", "Unterer Rücken",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_LEGS(
+        "Jambes", "Legs", "Nogi", "Ноги", "Piernas", "Beine",
+        false, PainDetailGroup.LOCATION,
+    ),
+    LOCATION_OTHER(
+        "Autre zone", "Other area", "Inna okolica", "Інша ділянка", "Otra zona", "Andere Stelle",
+        false, PainDetailGroup.LOCATION,
     ),
     ;
 
@@ -325,12 +398,13 @@ data class DayLog(
     val basalTemperature: Float? = null,
     /** Contexte du jour (maladie, nuit courte...), noté librement. */
     val tags: Set<DayTag> = emptySet(),
+    val wellbeing: Map<Wellbeing, Int> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = flow == null && pain == null && symptoms.isEmpty() && moods.isEmpty() &&
             note.isBlank() && !medicationTaken && pillStatus == null && medications.isEmpty() &&
             weight == null && intimacy.isEmpty() && libido == null && mucus == null && basalTemperature == null &&
-            tags.isEmpty()
+            tags.isEmpty() && wellbeing.isEmpty()
 }
 
 /** Palette de couleurs de l'interface, toutes conformes au contraste WCAG AA. */
@@ -402,3 +476,25 @@ data class Baseline(
     val usualCycleLength: Int? = null,
     val usualPeriodLength: Int? = null,
 )
+
+
+enum class Wellbeing { ENERGY, SLEEP, STRESS, MENTAL_LOAD }
+
+fun DayLog.rate(metric: Wellbeing, value: Int?): DayLog {
+    require(value == null || value in 1..5)
+    return copy(wellbeing = if (value == null) wellbeing - metric else wellbeing + (metric to value))
+}
+
+enum class PainDetailGroup { IMPACT, LOCATION }
+
+/** Les détails de douleur sont stockés avec les étiquettes, sans modifier les anciennes entrées. */
+fun DayLog.togglePainDetail(tag: DayTag): DayLog {
+    require(tag.painGroup != null)
+    val updated = when {
+        tag in tags -> tags - tag
+        tag == DayTag.IMPACT_NONE -> tags.filterNot { it.painGroup == PainDetailGroup.IMPACT }.toSet() + tag
+        tag.painGroup == PainDetailGroup.IMPACT -> tags - DayTag.IMPACT_NONE + tag
+        else -> tags + tag
+    }
+    return copy(tags = updated)
+}

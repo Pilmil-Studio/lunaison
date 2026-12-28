@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -262,7 +263,10 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
         options = suggestions,
         label = { it.label },
         isSelected = { it == kind },
-        onToggle = { kind = it },
+        onToggle = {
+            kind = it
+            includePain = false
+        },
     )
     OutlinedTextField(
         value = text,
@@ -334,13 +338,12 @@ private fun CalendarShareSection(
     val settings = state.settings
     val pregnancyLmp = settings.pregnancyLmpDate?.takeIf { settings.pregnancyMode }
     val sharesPause = settings.pausePredictions || pregnancyLmp != null
-    var showQr by rememberSaveable { mutableStateOf(false) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
-    var includeFertility by rememberSaveable { mutableStateOf(state.settings.showFertility) }
+    var includeFertility by rememberSaveable { mutableStateOf(false) }
     // Désactivé par défaut et jamais enregistré : la tendance de douleur n'est partagée que sur choix explicite.
     var includePain by rememberSaveable { mutableStateOf(false) }
-    // Tout le calendrier par défaut, jamais enregistré ; la grossesse (information sensible) n'est jamais indiquée d'office.
-    var scope by rememberSaveable { mutableStateOf(CalendarScope.FULL) }
+    // Par défaut, partager la plage prévue sans historique ni signes de fertilité.
+    var scope by rememberSaveable { mutableStateOf(CalendarScope.NEXT_ONLY) }
     var includePregnancy by rememberSaveable { mutableStateOf(false) }
     val markShared = { actions.updateSettings { it.markPartnerShared(state.today) } }
 
@@ -580,6 +583,21 @@ private fun CalendarShareSection(
             }
         }
 
+        val preview = remember(encoded, state.today) { PartnerSnapshot.decode(encoded, today = state.today) }
+        if (preview == null) {
+            Muted(tr6(
+                "Ce code ne peut pas être relu. Vérifiez le prénom, les dates et les options.",
+                "This code cannot be read. Check the name, dates and options.",
+                "Nie można odczytać kodu. Sprawdź imię, daty i opcje.",
+                "Не вдалося прочитати код. Перевірте ім’я, дати й параметри.",
+                "No se puede leer el código. Revisa el nombre, las fechas y las opciones.",
+                "Code nicht lesbar. Prüfe Name, Daten und Optionen.",
+            ))
+            return@LunaCard
+        }
+        // Une modification du contenu ferme immédiatement le QR affiché.
+        var showQr by key(encoded) { rememberSaveable { mutableStateOf(false) } }
+        CalendarPreview(preview)
         LunaButton(
             if (showQr) {
                 tr("Masquer le QR Code", "Hide the QR Code", pl = "Ukryj kod QR", uk = "Сховати QR-код", es = "Ocultar el código QR", de = "QR-Code ausblenden")
@@ -720,6 +738,38 @@ private fun ReceiveCodeSection(
             onDismiss = { showScanner = false },
         )
     }
+}
+
+@Composable
+private fun CalendarPreview(snapshot: PartnerSnapshot) {
+    SectionTitle(tr6("Données transmises", "Shared data", "Udostępniane dane", "Передані дані", "Datos compartidos", "Geteilte Daten"))
+    Text(snapshot.partnerName + " · " + Format.dayMonthYear(snapshot.sharedAt))
+    Text(tr6("Durée habituelle", "Usual cycle length", "Typowa długość cyklu", "Звична тривалість циклу", "Duración habitual del ciclo", "Übliche Zykluslänge") +
+        " · " + Format.days(snapshot.usualCycleLength))
+    when (snapshot.mode) {
+        PartnerMode.CYCLE -> {
+            snapshot.periods.forEach { period ->
+                Text(Format.dayMonthYear(period.start) + " · " + Format.days(period.length))
+            }
+            if (snapshot.showFertility) {
+                Text(tr6("Fertilité estimée activée", "Fertility estimates enabled", "Szacunki płodności włączone", "Оцінка фертильності увімкнена", "Estimación de fertilidad activada", "Fruchtbarkeitsschätzung aktiviert"))
+            }
+        }
+        PartnerMode.RANGE_ONLY -> Text(listOfNotNull(snapshot.rangeEarliest, snapshot.rangeLatest).joinToString(" – ") { Format.dayMonthYear(it) })
+        PartnerMode.PAUSED -> Text(tr6("Prévisions en pause", "Predictions paused", "Prognozy wstrzymane", "Прогнози призупинено", "Previsiones en pausa", "Prognosen pausiert"))
+        PartnerMode.PREGNANCY -> snapshot.dueDate?.let { date ->
+            Text(tr6("Grossesse", "Pregnancy", "Ciąża", "Вагітність", "Embarazo", "Schwangerschaft") + " · " + Format.dayMonthYear(date))
+        }
+    }
+    snapshot.pain?.let { Text(it.ownSentence()) }
+    Muted(tr6(
+        "Une copie déjà transmise peut être conservée par la personne qui la reçoit.",
+        "The recipient may keep a copy after you share it.",
+        "Odbiorca może zachować kopię po udostępnieniu.",
+        "Отримувач може зберегти копію після надсилання.",
+        "La persona que la reciba puede conservar una copia.",
+        "Die empfangende Person kann die Kopie behalten.",
+    ))
 }
 
 @Composable

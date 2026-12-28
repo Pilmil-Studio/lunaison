@@ -49,7 +49,7 @@ class OnboardingFlowTest {
 
     @Test
     fun skipsTheCycleScreenForPregnancyAndContinuousContraception() {
-        listOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION).forEach { situation ->
+        listOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION, Situation.JOURNAL_ONLY).forEach { situation ->
             assertTrue(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
             assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
             assertEquals(OnboardingStep.SITUATION, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = false, situation = situation), situation.name)
@@ -58,7 +58,7 @@ class OnboardingFlowTest {
 
     @Test
     fun keepsTheCycleScreenForEveryOtherSituation() {
-        val others = Situation.entries - setOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION)
+        val others = Situation.entries - setOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION, Situation.JOURNAL_ONLY)
         others.forEach { situation ->
             assertFalse(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
             assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
@@ -192,13 +192,13 @@ class OnboardingFlowTest {
     }
 
     @Test
-    fun underEighteenSeesOnlyFourSituationsAndAdultsSeeSix() {
+    fun underEighteenSeesOnlyFourSituationsAndAdultsSeeSeven() {
         assertEquals(
             listOf(Situation.USUAL, Situation.IRREGULAR, Situation.CONTINUOUS_CONTRACEPTION, Situation.UNSPECIFIED),
             onboardingSituations(AgeGroup.UNDER_18),
         )
-        assertEquals(6, onboardingSituations(AgeGroup.ADULT).size)
-        assertEquals(6, onboardingSituations(null).size)
+        assertEquals(7, onboardingSituations(AgeGroup.ADULT).size)
+        assertEquals(7, onboardingSituations(null).size)
     }
 
     @Test

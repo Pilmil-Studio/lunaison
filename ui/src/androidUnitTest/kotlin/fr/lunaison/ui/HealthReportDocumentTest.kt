@@ -30,6 +30,16 @@ import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.of
 
 class HealthReportDocumentTest {
+    @Test
+    fun journalWindowFiltersNotesEvenWhenTheCallerPassesAllLogs() {
+        val document = buildReportDocument(
+            report().copy(journalDays = 30), "",
+            listOf(DayLog(today.minusDays(29), note = "Incluse"), DayLog(today.minusDays(30), note = "Exclue")),
+            setOf(ReportSection.NOTES),
+        )
+        assertTrue("Incluse" in document.parts.toString())
+        assertFalse("Exclue" in document.parts.toString())
+    }
 
     @Test
     fun bleedingDiaryExportKeepsLongIntervalsAndRespectsTheSectionChoice() {
@@ -84,7 +94,7 @@ class HealthReportDocumentTest {
         recentPeriods = emptyList(),
         phasePatterns = emptyList(),
         alerts = alerts,
-        spottingCountLast90Days = spotting,
+        spottingCount = spotting,
         medicationDaysLast30Days = 0,
     )
 
@@ -147,8 +157,7 @@ class HealthReportDocumentTest {
         assertEquals(listOf("14", "27 octobre", "29 jours", "3 jours"), withAll.tiles.map { it.value })
         assertEquals("règles : 5 jours", withAll.tiles[2].detail)
         val minimal = buildReportDocument(report(withOverview = false), "", logs, emptySet())
-        assertEquals(2, minimal.tiles.size)
-        assertNull(minimal.tiles.last().detail)
+        assertTrue(minimal.tiles.isEmpty())
     }
 
     @Test
@@ -302,6 +311,8 @@ class HealthReportDocumentTest {
         val status = PregnancyCalculator.calculate(today.minusDays(100), today, TermConvention.FRANCE_41_SA)
         assertTrue(status != null)
         val withPregnancy = buildReportDocument(report().copy(pregnancy = status), "", logs, setOf(ReportSection.OVERVIEW))
+        val hidden = buildReportDocument(report().copy(pregnancy = status), "", logs, setOf(ReportSection.WEIGHT))
+        assertTrue(hidden.tiles.isEmpty())
         val tile = withPregnancy.tiles.single { it.label == "Grossesse" }
         assertEquals("14 SA + 2 j", tile.value)
         assertTrue(tile.detail!!.startsWith("Trimestre 2"))

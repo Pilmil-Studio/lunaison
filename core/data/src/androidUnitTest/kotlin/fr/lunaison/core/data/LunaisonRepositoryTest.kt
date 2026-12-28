@@ -7,6 +7,8 @@ import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.Baseline
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.DayTag
+import fr.lunaison.core.model.Wellbeing
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
@@ -89,6 +91,25 @@ internal class InMemoryLunaisonDao : LunaisonDao, ProfileDao by InMemoryProfileD
 }
 
 class LunaisonRepositoryTest {
+    @Test
+    fun wellbeingAndPainDetailsRoundTrip() = runBlocking {
+        val repo = LunaisonRepository(InMemoryLunaisonDao())
+        val day = DayLog(
+            LocalDate.of(2026, 2, 1),
+            pain = Pain.MODERATE,
+            tags = setOf(DayTag.IMPACT_SLEEP, DayTag.LOCATION_BACK, DayTag.TRAVEL),
+            wellbeing = mapOf(Wellbeing.ENERGY to 3, Wellbeing.SLEEP to 1),
+        )
+        repo.save(day)
+        assertEquals(day, repo.logsOnce().single())
+        val preview = previewLunaisonCsv(repo.exportCsv())
+        assertEquals(0, preview.unknownValues)
+        assertEquals(day, preview.dayLogs.single())
+        val target = LunaisonRepository(InMemoryLunaisonDao())
+        target.restoreBackupJson(repo.exportBackupJson())
+        assertEquals(day, target.logsOnce().single())
+    }
+
 
     @Test
     fun `save supprime une journee vide et eraseAll reinitialise tout`() = runBlocking {
@@ -219,6 +240,8 @@ class LunaisonRepositoryTest {
             discreetNotifications = true,
             country = "FR",
             situation = Situation.CONTINUOUS_CONTRACEPTION,
+            consultation = ConsultationDraft("PAIN", "Question", "Compte rendu"),
+            quickSymptoms = listOf(Symptom.FATIGUE, Symptom.CRAMPS),
             logSectionChoices = mapOf(LogSection.WEIGHT to true, LogSection.MOOD to false),
             showReadingSuggestions = false,
             suggestionLastShown = mapOf("cycle" to LocalDate.of(2026, 4, 10)),
@@ -232,7 +255,8 @@ class LunaisonRepositoryTest {
         assertEquals(Situation.CONTINUOUS_CONTRACEPTION, settings.toEntity().copy(situation = "AUTRE").toModel().situation)
 
         // Les choix de saisie sont écrits dans l'ordre d'affichage par défaut ; un jeton inconnu est ignoré.
-        assertEquals("-mood,weight", settings.toEntity().logSections)
+        assertEquals("-mood,weight,quick:FATIGUE,quick:CRAMPS", settings.toEntity().logSections)
+        assertEquals("-mood,weight", settings.copy(quickSymptoms = emptyList()).toEntity().logSections)
         assertEquals(
             mapOf(LogSection.WEIGHT to true),
             settings.toEntity().copy(logSections = "inconnue,weight,-autre").toModel().logSectionChoices,

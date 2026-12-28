@@ -33,6 +33,7 @@ internal val Situation.label: String
             "Después de un embarazo",
             "Nach einer Schwangerschaft",
         )
+        Situation.JOURNAL_ONLY -> tr6("Journal sans prévisions", "Journal without predictions", "Dziennik bez prognoz", "Щоденник без прогнозів", "Diario sin previsiones", "Tagebuch ohne Prognosen")
         Situation.UNSPECIFIED -> tr6("Je préfère ne pas dire", "I prefer not to say", "Wolę nie mówić", "Волію не казати", "Prefiero no decirlo", "Möchte ich nicht sagen")
     }
 
@@ -79,6 +80,14 @@ internal val Situation.explanation: String
             "Las previsiones están en pausa hasta que vuelva la regla. Cuando anotes el primer sangrado, Lunaison te propondrá reanudarlas.",
             "Die Vorhersagen sind pausiert, bis deine Periode zurückkehrt. Sobald du die erste Blutung einträgst, schlägt Lunaison vor, sie wieder aufzunehmen.",
         )
+        Situation.JOURNAL_ONLY -> tr6(
+            "Vous pouvez noter vos symptômes, par exemple après la ménopause, sans estimation des prochaines règles. Les alertes liées au cycle sont en pause.",
+            "Log symptoms, for example after menopause, without period predictions. Cycle alerts are paused.",
+            "Zapisuj objawy, na przykład po menopauzie, bez prognoz miesiączki. Alerty cyklu są wstrzymane.",
+            "Записуйте симптоми, наприклад після менопаузи, без прогнозів місячних. Сповіщення про цикл призупинено.",
+            "Registra síntomas, por ejemplo tras la menopausia, sin previsiones de regla. Las alertas del ciclo están en pausa.",
+            "Erfasse Beschwerden, etwa nach der Menopause, ohne Periodenvorhersage. Zyklushinweise sind pausiert.",
+        )
         Situation.UNSPECIFIED -> tr6(
             "Les estimations sont activées par défaut. Vous pouvez modifier ce choix dans les réglages.",
             "Estimates are on by default. You can change this in Settings.",
@@ -89,13 +98,14 @@ internal val Situation.explanation: String
         )
     }
 
-/** Les six situations, dans l'ordre d'affichage des réglages. */
+/** Les situations, dans l'ordre d'affichage des réglages. */
 internal val SettingsSituations: List<Situation> = listOf(
     Situation.USUAL,
     Situation.IRREGULAR,
     Situation.CONTINUOUS_CONTRACEPTION,
     Situation.PREGNANT,
     Situation.POSTPARTUM,
+    Situation.JOURNAL_ONLY,
     Situation.UNSPECIFIED,
 )
 
@@ -157,6 +167,7 @@ internal fun situationGuideId(situation: Situation, ageGroup: AgeGroup): String?
     Situation.IRREGULAR -> if (ageGroup == AgeGroup.UNDER_18) "transitions" else "consulter"
     Situation.CONTINUOUS_CONTRACEPTION -> "contraception"
     Situation.POSTPARTUM -> "transitions"
+    Situation.JOURNAL_ONLY -> "consulter"
     Situation.PREGNANT -> null
     Situation.USUAL, Situation.UNSPECIFIED -> if (ageGroup == AgeGroup.UNDER_18) "transitions" else null
 }

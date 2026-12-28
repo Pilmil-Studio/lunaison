@@ -13,6 +13,7 @@ import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Symptom
+import fr.lunaison.core.model.Wellbeing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,6 +44,7 @@ class DayLogSaverTest {
             mucus = CervicalMucus.entries.first(),
             basalTemperature = 36.6f,
             tags = DayTag.entries.take(2).toSet(),
+            wellbeing = Wellbeing.entries.associateWith { it.ordinal + 1 },
         )
         assertEquals(log, roundTrip(log))
     }

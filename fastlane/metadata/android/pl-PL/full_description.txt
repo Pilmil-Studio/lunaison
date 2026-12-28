@@ -1,9 +1,13 @@
+Kiedy zaczęła się ostatnia miesiączka? Przez ile dni ból utrudniał codzienne zajęcia? Lunaison pomaga wrócić do tych zapisów – dla siebie i na wizytę lekarską.
+
 Lunaison to dziennik cyklu i objawów dla wszystkich osób, które miesiączkują: od nastolatek po okres okołomenopauzalny. Lunaison nie jest wyrobem medycznym: nie diagnozuje, nie leczy ani nie zapobiega żadnej chorobie i nie jest metodą antykoncepcji. Po poradę, diagnozę lub leczenie zwróć się do lekarza.
 
 Wolne oprogramowanie (MPL-2.0), darmowe, bez reklam, bez konta i bez internetu: Lunaison nie prosi o żadne uprawnienie sieciowe. Dane o cyklu są zapisywane w Twoim telefonie, a aplikacja nie wysyła ich na żaden serwer. Opuszczają telefon tylko wtedy, gdy o tym zdecydujesz: eksport, udostępnienie lub kopia zaszyfrowana tajną frazą, w wybranym folderze albo, jeśli to włączysz (Android 12 lub nowszy), na Twoim koncie Google.
 
 ZAPISZ DZIEŃ W KILKA SEKUND
-• Krwawienie, ból (opisany przez jego skutek), objawy, nastrój, antykoncepcja lub leki oraz osobista notatka.
+• Krwawienie, ból, objawy, nastrój, antykoncepcja lub leki oraz osobista notatka.
+• Ból: miejsca na sylwetce z przodu i z tyłu (lub na liście) oraz wpływ na dzień.
+• Opcjonalnie: energia, sen, stres i obciążenie psychiczne od 1 do 5 oraz do trzech skrótów objawów.
 • Opcjonalnie: śluz szyjkowy i temperatura podstawowa do obserwacji owulacji.
 • Pasek ostatnich dni na ekranie głównym, aby uzupełnić pominięty dzień jednym dotknięciem.
 
@@ -11,6 +15,10 @@ PROGNOZY Z OSTROŻNOŚCIĄ
 • Przewidywany początek miesiączki jako przedział dat, obliczany na podstawie Twoich ostatnich cykli.
 • Tryb naturalnie nieregularnych cykli (perimenopauza, PCOS, połóg) oraz tryb pauzy (ciąża, karmienie piersią, ciągła antykoncepcja).
 • Prognozy to szacunki. Lunaison nie jest metodą antykoncepcji.
+• Można też prowadzić dziennik bez prognoz.
+
+OSOBISTE TRENDY
+• 3, 6 lub 12 miesięcy albo cała historia: dni z wpisami, dni z bólem w miesiącu, objawy i nastroje.
 
 ZROZUMIEĆ
 • Krótkie artykuły ze źródłami o cyklu, bólu miesiączkowym, zespole napięcia przedmiesiączkowego, diecie, antykoncepcji, endometriozie, PCOS, adenomiozie i perimenopauzie (m.in. PTGiP, ESHRE, FIGO, ACOG).
@@ -18,13 +26,17 @@ ZROZUMIEĆ
 • Sygnały, przy których warto skontaktować się z lekarzem. Nigdy diagnoza.
 
 NA WIZYTĘ U LEKARZA
-• Raport dla lekarza w PDF lub na jednej stronie: długość cyklu, czas trwania miesiączki, dni bólu, krwawienia poza miesiączką i wzorce bólu.
+• Wybierz powód wizyty (ból, obfite miesiączki, nieregularne cykle…) i sekcje do pokazania.
+• Raport na telefonie lub w PDF: cykle oraz dziennik z ostatnich 30, 60 lub 90 dni.
+• Prywatne pytania i notatki zostają w profilu i jego kopiach, poza PDF i CSV.
 
 ZMIANA APLIKACJI I PRYWATNOŚĆ
 • Import kopii zapasowej z aplikacji „Calendrier des règles” (ZIP lub JSON) oraz plików CSV z Lunaison, w całości na urządzeniu.
 • Health Connect (opcjonalnie, tylko odczyt): import miesiączek i ich obfitości zapisanych przez inne aplikacje. Lunaison niczego nie zapisuje w Health Connect.
+• Do 6 profili, z opcjonalnym osobnym kodem PIN dla każdego dodatkowego profilu.
 • Opcjonalna blokada kodem PIN, neutralne powiadomienia („Lunaison”), eksport do CSV.
-• Udostępnianie partnerowi lub partnerce (od 18 lat) wiadomością lub kodem QR, bez serwera i tylko wtedy, gdy sama zdecydujesz.
+• Zaszyfrowana kopia całości lub jednego profilu.
+• Udostępnianie partnerowi lub partnerce (od 18 lat) wiadomością lub kodem QR, bez serwera, z podglądem tego, co zostanie wysłane, i tylko wtedy, gdy sama zdecydujesz.
 • Brak zbierania danych, brak trackerów, brak identyfikatora reklamowego.
 
 Dostępna po polsku, francusku, angielsku, niemiecku, hiszpańsku i ukraińsku. Szacunek okna płodnego jest dostępny dla dorosłych, którzy włączą go w ustawieniach. Jest domyślnie wyłączony, nigdy nie jest proponowany osobom poniżej 18 lat, często się myli i nie zastępuje antykoncepcji.

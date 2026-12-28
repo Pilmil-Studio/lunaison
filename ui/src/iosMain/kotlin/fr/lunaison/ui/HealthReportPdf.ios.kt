@@ -277,7 +277,7 @@ internal object HealthReportPdfIos {
 
         fun buildChunks(document: ReportDocument): List<PdfChunk> {
             val list = ArrayList<PdfChunk>()
-            list.add(SituationChunk(document))
+            if (document.tiles.isNotEmpty()) list.add(SituationChunk(document))
             if (document.categoryBadges.isNotEmpty()) {
                 list.add(CategoriesChunk(document.categoriesTitle, document.categoryBadges))
             }
@@ -398,7 +398,7 @@ internal object HealthReportPdfIos {
                 drawText(bar.label, x, y + 3.0, labelWidth, bodyFont, INK)
                 val centerY = y + 3.0 + bodyFont.pointSize * 0.6
                 fillRoundedRect(x + trackLeft, centerY - 4.0, trackWidth, 8.0, 4.0, palette.soft.toUIColor())
-                val ratio = (bar.days.toDouble() / ReportDocument.PERIOD_DAYS).coerceIn(0.0, 1.0)
+                val ratio = (bar.days.toDouble() / bar.journalDays).coerceIn(0.0, 1.0)
                 if (ratio > 0.0) {
                     val fillW = maxOf(trackWidth * ratio, 8.0)
                     val color = if (emphasized) 0xFF8F2D2CL.toUIColor() else palette.accent.toUIColor()

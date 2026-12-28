@@ -18,6 +18,10 @@ enum class LogSection(val id: String) {
     WEIGHT("weight"),
     CONTEXT("context"),
     NOTE("note"),
+    ENERGY("energy"),
+    SLEEP("sleep"),
+    STRESS("stress"),
+    MENTAL_LOAD("mental_load"),
     ;
 
     /** Vrai si [log] contient une valeur pour cette section : une telle section n'est jamais cachée. */
@@ -30,8 +34,9 @@ enum class LogSection(val id: String) {
         MEDICATIONS -> log.medications.isNotEmpty()
         TEMPERATURE -> log.basalTemperature != null
         WEIGHT -> log.weight != null
-        CONTEXT -> log.tags.isNotEmpty()
+        CONTEXT -> log.tags.any { it.painGroup == null }
         NOTE -> log.note.isNotBlank()
+        ENERGY, SLEEP, STRESS, MENTAL_LOAD -> Wellbeing.valueOf(name) in log.wellbeing
     }
 
     companion object {

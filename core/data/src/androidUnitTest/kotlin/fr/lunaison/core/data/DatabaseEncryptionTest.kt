@@ -130,7 +130,7 @@ class DatabaseEncryptorTest {
     }
 
     @Test
-    fun `la conversion copie la base telle quelle et Room migre ensuite de 8 a 18`() {
+    fun `la conversion copie la base telle quelle et Room migre ensuite de 8 a 19`() {
         writePlaintext(files.main, rows = 12)
 
         val prepared = assertIs<PreparedDatabase.Encrypted>(encryptor.prepare())

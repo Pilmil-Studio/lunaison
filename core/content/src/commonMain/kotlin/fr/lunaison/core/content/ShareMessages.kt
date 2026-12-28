@@ -16,6 +16,10 @@ enum class ShareKind {
     HELP,
     PERIOD_SOON,
     PHASE_UPDATE,
+    LISTEN,
+    SPACE,
+    COMPANY,
+    CHECK_IN,
     FEELING_BETTER,
     ;
 
@@ -35,6 +39,38 @@ enum class ShareKind {
             uk = "Сьогодні мені боляче",
             es = "Hoy tengo dolor",
             de = "Ich habe heute Schmerzen",
+        )
+        LISTEN -> tr(
+            fr = "Écoute",
+            en = "Listening",
+            pl = "Rozmowa",
+            uk = "Вислухати",
+            es = "Escucha",
+            de = "Zuhören",
+        )
+        SPACE -> tr(
+            fr = "Un moment pour moi",
+            en = "Time alone",
+            pl = "Czas dla siebie",
+            uk = "Час для себе",
+            es = "Tiempo para mí",
+            de = "Zeit für mich",
+        )
+        COMPANY -> tr(
+            fr = "Rendez-vous",
+            en = "Appointment",
+            pl = "Wizyta",
+            uk = "Прийом",
+            es = "Consulta",
+            de = "Termin",
+        )
+        CHECK_IN -> tr(
+            fr = "Donner des nouvelles",
+            en = "Check in",
+            pl = "Wiadomość",
+            uk = "Повідомлення",
+            es = "Contar cómo estoy",
+            de = "Kurze Nachricht",
         )
         REST -> tr(
             fr = "J'ai besoin de calme",
@@ -97,7 +133,7 @@ object ShareMessages {
             known.daysUntilNext in 0..5 || known.daysLate > 0 ->
                 listOf(ShareKind.PERIOD_SOON, ShareKind.PHASE_UPDATE, ShareKind.PERIOD_STARTED, ShareKind.REST, ShareKind.PAIN, ShareKind.HELP)
             else -> listOf(ShareKind.PHASE_UPDATE, ShareKind.REST, ShareKind.PAIN, ShareKind.HELP, ShareKind.FEELING_BETTER)
-        }
+        } + listOf(ShareKind.LISTEN, ShareKind.SPACE, ShareKind.COMPANY, ShareKind.CHECK_IN)
     }
 
     fun partnerGuide(phase: Phase): PartnerSupportGuide = when (phase) {
@@ -309,13 +345,45 @@ object ShareMessages {
             es = "Hoy tengo dolor (regla). Una bolsa de agua caliente y un poco de calma me vendrían bien.",
             de = "Ich habe heute Schmerzen (Periode). Eine Wärmflasche und etwas Ruhe würden mir guttun.",
         )
+        ShareKind.LISTEN -> tr(
+            fr = "J’aimerais que tu m’écoutes un moment. Est-ce possible pour toi ?",
+            en = "Could you listen for a little while? I’d like to talk.",
+            pl = "Czy możesz mnie przez chwilę wysłuchać?",
+            uk = "Можеш трохи мене послухати?",
+            es = "¿Podrías escucharme un momento?",
+            de = "Könntest du mir kurz zuhören?",
+        )
+        ShareKind.SPACE -> tr(
+            fr = "J’ai besoin d’un moment pour moi. Je te recontacte plus tard.",
+            en = "I need a little time to myself. I’ll be in touch later.",
+            pl = "Potrzebuję chwili dla siebie. Odezwę się później.",
+            uk = "Мені потрібен час для себе. Напишу пізніше.",
+            es = "Necesito un rato para mí. Te escribo luego.",
+            de = "Ich brauche etwas Zeit für mich. Ich melde mich später.",
+        )
+        ShareKind.COMPANY -> tr(
+            fr = "Est-ce que tu pourrais m’accompagner à mon prochain rendez-vous ?",
+            en = "Could you come with me to my next appointment?",
+            pl = "Czy możesz pójść ze mną na następną wizytę?",
+            uk = "Можеш піти зі мною на наступний прийом?",
+            es = "¿Podrías acompañarme a mi próxima cita?",
+            de = "Könntest du mich zu meinem nächsten Termin begleiten?",
+        )
+        ShareKind.CHECK_IN -> tr(
+            fr = "Je voulais juste te dire comment je me sens aujourd’hui. Je n’attends rien de particulier.",
+            en = "I just wanted to tell you how I feel today. I don’t need anything in particular.",
+            pl = "Chcę tylko powiedzieć, jak się dziś czuję. Niczego nie oczekuję.",
+            uk = "Просто хочу розповісти, як я сьогодні почуваюся. Мені нічого не потрібно.",
+            es = "Solo quería contarte cómo me siento hoy. No necesito nada en especial.",
+            de = "Ich möchte dir nur sagen, wie es mir heute geht. Ich brauche nichts Besonderes.",
+        )
         ShareKind.REST -> tr(
-            fr = "J'ai besoin d'une soirée calme aujourd'hui. Rien de grave, c'est le cycle.",
-            en = "I need a quiet evening today. Nothing serious, it's my cycle.",
-            pl = "Potrzebuję dziś spokojnego wieczoru. Nic poważnego, to cykl.",
-            uk = "Мені сьогодні потрібен спокійний вечір. Нічого серйозного, це цикл.",
-            es = "Hoy necesito una noche tranquila. Nada grave, es el ciclo.",
-            de = "Ich brauche heute einen ruhigen Abend. Nichts Schlimmes, das ist der Zyklus.",
+            fr = "J'ai besoin d'une soirée calme aujourd'hui.",
+            en = "I need a quiet evening today.",
+            pl = "Potrzebuję dziś spokojnego wieczoru.",
+            uk = "Мені сьогодні потрібен спокійний вечір.",
+            es = "Hoy necesito una noche tranquila.",
+            de = "Ich brauche heute einen ruhigen Abend.",
         )
         ShareKind.HELP -> tr(
             fr = "Je suis à plat aujourd'hui. Tu pourrais prendre le relais pour le repas ou les courses ?",

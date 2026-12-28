@@ -79,6 +79,20 @@ class PhasePatternGuardsTest {
 }
 
 class CycleInsightsTest {
+    @Test
+    fun journalWindowIncludesTodayAndExactlyTheRequestedDays() {
+        val logs = cycles(28, 28, 28, 28)
+        val today = lastStart(28, 28, 28, 28)
+        for (days in listOf(30, 60, 90)) {
+            val known = state(logs, today).copy(
+                spotting = listOf(today.minusDays(days), today.minusDays(days - 1), today, today.plusDays(1)),
+            )
+            val report = CycleInsights.healthReport(logs, known, AgeGroup.ADULT, days)
+            assertEquals(2, report.spottingCount)
+            assertEquals(days, report.journalDays)
+        }
+    }
+
 
     @Test
     fun `rien avant deux cycles complets`() {

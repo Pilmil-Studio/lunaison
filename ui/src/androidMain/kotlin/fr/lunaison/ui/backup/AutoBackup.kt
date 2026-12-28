@@ -250,7 +250,7 @@ object AutoBackup {
         val repository = (app as? LunaisonRepositoryProvider)?.repository
             ?: return RunResult.Failed(BackupProblem.WRITE_FAILED)
         // Tous les profils du téléphone, comme une sauvegarde faite à la main depuis les réglages.
-        val payload = (app as? ProfileManagerProvider)?.profiles?.exportBackupJson() ?: repository.exportBackupJson()
+        val payload = (app as? ProfileManagerProvider)?.profiles?.exportBackupJson(automatic = true) ?: repository.exportBackupJson()
         val today = LocalDate.now()
         val fingerprint = BackupPlanner.fingerprint(payload)
         val decision = BackupPlanner.decide(
