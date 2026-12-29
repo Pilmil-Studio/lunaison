@@ -28,8 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow as CoroutineFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -42,53 +40,6 @@ import kotlin.test.assertTrue
 
 /** Aperçu, plan puis écriture, comme le fait l'interface après la confirmation. Renvoie le nombre de journées écrites. */
 internal suspend fun LunaisonRepository.confirmImport(preview: ImportPreview): Int = applyImport(planImport(preview))
-
-internal class InMemoryLunaisonDao : LunaisonDao, ProfileDao by InMemoryProfileDao() {
-    private val logsMap = MutableStateFlow<Map<String, DayLogEntity>>(emptyMap())
-    private val settingsFlow = MutableStateFlow<SettingsEntity?>(null)
-
-    override fun logs(): CoroutineFlow<List<DayLogEntity>> =
-        logsMap.map { it.values.sortedBy { entity -> entity.date } }
-
-    override suspend fun logsOnce(): List<DayLogEntity> =
-        logsMap.value.values.sortedBy { it.date }
-
-    override suspend fun upsertLog(log: DayLogEntity) {
-        logsMap.value = logsMap.value + (log.date to log)
-    }
-
-    override suspend fun insertLogsIfAbsent(logs: List<DayLogEntity>): List<Long> {
-        val next = logsMap.value.toMutableMap()
-        val rowIds = logs.map { log ->
-            if (log.date in next) -1L else {
-                next[log.date] = log
-                next.size.toLong()
-            }
-        }
-        logsMap.value = next
-        return rowIds
-    }
-
-    override suspend fun deleteLog(date: String) {
-        logsMap.value = logsMap.value - date
-    }
-
-    override fun settings(): CoroutineFlow<SettingsEntity?> = settingsFlow
-
-    override suspend fun settingsOnce(): SettingsEntity? = settingsFlow.value
-
-    override suspend fun upsertSettings(settings: SettingsEntity) {
-        settingsFlow.value = settings
-    }
-
-    override suspend fun deleteLogs() {
-        logsMap.value = emptyMap()
-    }
-
-    override suspend fun deleteSettings() {
-        settingsFlow.value = null
-    }
-}
 
 class LunaisonRepositoryTest {
     @Test
