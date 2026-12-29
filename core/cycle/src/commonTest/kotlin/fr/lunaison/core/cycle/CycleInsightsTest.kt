@@ -183,4 +183,18 @@ class CycleInsightsTest {
         assertEquals(6, report.dayOfCycle)
         assertEquals(1, report.medicationDaysLast30Days)
     }
+
+    @Test
+    fun `anticipation n anticipe pas les regles a partir de next start et next latest`() {
+        val lengths = intArrayOf(28, 28, 28)
+        val logs = cycles(*lengths) { start, _ ->
+            listOf(DayLog(start, symptoms = setOf(Symptom.CRAMPS)))
+        }
+        val atStart = state(logs, lastStart(*lengths).plusDays(28))
+        assertEquals(atStart.next.start, atStart.today)
+        assertEquals(null, CycleInsights.anticipation(logs, atStart))
+
+        val atLatest = state(logs, atStart.next.latest)
+        assertEquals(null, CycleInsights.anticipation(logs, atLatest))
+    }
 }

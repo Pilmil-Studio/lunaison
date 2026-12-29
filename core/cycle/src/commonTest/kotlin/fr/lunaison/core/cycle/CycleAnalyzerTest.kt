@@ -606,4 +606,31 @@ class AdaptivePredictionIntegrationTest {
         assertEquals(CycleConfig.MIN_SPREAD, state.next.uncertaintyDays)
         assertEquals(CycleConfig.MIN_SPREAD, state.stats.spread)
     }
+
+    @Test
+    fun `alertes ignorent les cycles et traces anterieurs a une coupure non plausible`() {
+        // 3 cycles de 28j avec humeur negative, acne et spotting, suivis d'une coupure de 120j, puis 1 cycle de 28j propre
+        val oldStarts = listOf(D0, D0.plusDays(28), D0.plusDays(56))
+        val oldLogs = oldStarts.flatMap { start ->
+            (0..3).map { d -> DayLog(start.plusDays(d.toLong()), flow = Flow.MEDIUM) } +
+                listOf(
+                    DayLog(start.plusDays(12), flow = Flow.SPOTTING),
+                    DayLog(start.plusDays(15), symptoms = setOf(Symptom.ACNE)),
+                    DayLog(start.plusDays(22), moods = setOf(Mood.ANXIOUS)),
+                    DayLog(start.plusDays(23), moods = setOf(Mood.IRRITABLE)),
+                )
+        }
+        val afterGapStart = D0.plusDays(56 + 120)
+        val recentLogs = listOf(afterGapStart, afterGapStart.plusDays(28)).flatMap { start ->
+            (0..3).map { d -> DayLog(start.plusDays(d.toLong()), flow = Flow.MEDIUM) }
+        }
+        val logs = oldLogs + recentLogs
+        val today = afterGapStart.plusDays(35)
+        val state = known(CycleAnalyzer.analyze(logs, null, today))
+        val alerts = CycleAlerts.evaluate(state, AgeGroup.ADULT, logs)
+
+        assertFalse(CycleAlerts.hasCyclicDistress(state, logs))
+        assertFalse(CycleAlerts.hasRecurringAcne(state, logs))
+        assertFalse(AlertKind.SPOTTING in alerts)
+    }
 }

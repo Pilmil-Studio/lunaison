@@ -93,4 +93,23 @@ class AdaptiveCyclePredictorTest {
             assertEquals(last.plusDays(28), result.start)
         }
     }
+
+    @Test
+    fun `douze cycles stables a 35 jours sans usualCycleLength predisent 35 jours`() {
+        val (last, cycles) = cyclesFromLengths(LocalDate(2025, 1, 1), List(12) { 35 })
+        val result = AdaptiveCyclePredictor.predict(last, cycles)
+        assertEquals(35, result.predictedCycleLength)
+        assertEquals(last.plusDays(35), result.start)
+    }
+
+    @Test
+    fun `changement de regime reste detecte au sixieme cycle du nouveau regime`() {
+        val (last, cycles) = cyclesFromLengths(
+            LocalDate(2025, 1, 1),
+            List(6) { 28 } + List(6) { 35 },
+        )
+        val result = AdaptiveCyclePredictor.predict(last, cycles)
+        assertEquals(35, result.predictedCycleLength)
+        assertEquals(last.plusDays(35), result.start)
+    }
 }
