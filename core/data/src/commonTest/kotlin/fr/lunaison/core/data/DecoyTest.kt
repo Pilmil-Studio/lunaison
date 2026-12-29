@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -51,14 +52,21 @@ class DecoyTest {
         val mainDao = InMemoryLunaisonDao()
         val decoyDao = InMemoryLunaisonDao()
         var closed = false
-        val manager = manager(this, mainDao) {
-            object : SecondaryStore {
-                override val dao: LunaisonDao = decoyDao
-                override fun close() {
-                    closed = true
+        val factory = FakeStoreFactory()
+        val manager = ProfileManager(
+            main = LunaisonRepository(mainDao),
+            factory = factory,
+            scope = this,
+            closeDelayMs = 0,
+            decoyFactory = {
+                object : SecondaryStore {
+                    override val dao: LunaisonDao = decoyDao
+                    override fun close() {
+                        closed = true
+                    }
                 }
-            }
-        }
+            },
+        )
         manager.main.save(DayLog(today, note = "donnee de test"))
 
         val session = assertNotNull(manager.openDecoy(today, AppSettings(pinHash = "hash")))
@@ -67,6 +75,9 @@ class DecoyTest {
         // Les écritures du leurre restent dans sa base.
         session.repository.save(DayLog(today, note = "ecriture du leurre"))
         assertEquals(listOf("donnee de test"), manager.main.logsOnce().map { it.note })
+        // Ni le registre des profils ni les bases secondaires ne sont sollicités.
+        assertEquals(listOf(Profile.MAIN_ID), manager.profilesOnce().map { it.id })
+        assertTrue(factory.opened.isEmpty())
 
         session.close()
         assertTrue(closed)
@@ -76,5 +87,42 @@ class DecoyTest {
     fun `sans fabrique de leurre aucune session n'est ouverte`() = runBlocking {
         val manager = manager(this, InMemoryLunaisonDao(), null)
         assertNull(manager.openDecoy(today, AppSettings()))
+    }
+
+    @Test
+    fun `un remplissage du leurre en echec ferme sa base en memoire et laisse tout intact`() = runBlocking {
+        val mainDao = InMemoryLunaisonDao()
+        val factory = FakeStoreFactory()
+        var closed = false
+        val failingDao = object : LunaisonDao by InMemoryLunaisonDao() {
+            override suspend fun upsertLog(log: DayLogEntity) {
+                throw IllegalStateException("écriture refusée")
+            }
+        }
+        val manager = ProfileManager(
+            main = LunaisonRepository(mainDao),
+            factory = factory,
+            scope = this,
+            closeDelayMs = 0,
+            decoyFactory = {
+                object : SecondaryStore {
+                    override val dao: LunaisonDao = failingDao
+                    override fun close() {
+                        closed = true
+                    }
+                }
+            },
+        )
+        manager.main.save(DayLog(today, note = "donnee de test"))
+        val before = manager.main.logsOnce()
+        val profilesBefore = manager.profilesOnce()
+
+        val failure = assertFailsWith<IllegalStateException> { manager.openDecoy(today, AppSettings(pinHash = "hash")) }
+
+        assertEquals("écriture refusée", failure.message)
+        assertTrue(closed)
+        assertEquals(before, manager.main.logsOnce())
+        assertEquals(profilesBefore, manager.profilesOnce())
+        assertTrue(factory.opened.isEmpty())
     }
 }

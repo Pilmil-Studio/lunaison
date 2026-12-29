@@ -56,6 +56,16 @@ class PeriodDetectorTest {
     }
 
     @Test
+    fun `l ecart exact de trois jours reste dans le meme episode et quatre jours en ouvre un second`() {
+        val same = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(3), flow = Flow.MEDIUM)))
+        assertEquals(1, same.periods.size)
+        assertEquals(4, same.periods.single().length)
+
+        val split = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(4), flow = Flow.MEDIUM)))
+        assertEquals(listOf(D0, D0.plusDays(4)), split.periods.map { it.start })
+    }
+
+    @Test
     fun `les traces avant les regles ne decalent pas le premier jour`() {
         val logs = listOf(DayLog(D0, flow = Flow.SPOTTING)) + period(1, 4)
         val period = PeriodDetector.detect(logs).periods.single()
@@ -542,6 +552,28 @@ class TemperatureAnalysisTest {
         assertFalse(beforeThirdHigh.stats.temperatureAnchored)
         assertTrue(atThirdHigh.stats.temperatureAnchored)
         assertFalse(withDisturbance.stats.temperatureAnchored)
+    }
+
+    @Test
+    fun `une montee thermique avec seulement deux cycles complets annonce le decalage thermique`() {
+        val logs = history(28, 28) + temperatures(start, 14)
+        val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(17)))
+        assertEquals(2, state.stats.completedCycles)
+        assertEquals(start.plusDays(14), state.observedOvulation)
+        assertEquals(FertilityStatus.THERMAL_SHIFT_DETECTED, state.fertilityStatus)
+        assertNull(state.fertileWindow)
+        assertFalse(state.inFertileWindow)
+    }
+
+    @Test
+    fun `des cycles recents variables masquent le statut thermique et la fenetre fertile`() {
+        val logs = history(26, 34, 24) + temperatures(start, 14)
+        val state = known(CycleAnalyzer.analyze(logs, null, start.plusDays(20)))
+        assertTrue(state.stats.temperatureAnchored)
+        assertEquals(start.plusDays(14), state.observedOvulation)
+        assertEquals(FertilityStatus.IRREGULAR_CYCLES, state.fertilityStatus)
+        assertNull(state.fertileWindow)
+        assertFalse(state.inFertileWindow)
     }
 
     @Test

@@ -323,6 +323,103 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun `la migration 5 vers 6 ajoute le masquage de la demande d avis sans rien modifier d autre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 5 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts) VALUES (0, 1, 'ADULT', NULL, 0, NULL, 1, 2, 'EVENING', " +
+                "'20:30', NULL, NULL, NULL, '')",
+        )
+        db.execSQL("UPDATE settings SET showFertility = 1, themePalette = 'SAGE', pinHash = 'pbkdf2\$aa\$bb', trackOvulationSigns = 1 WHERE id = 0")
+
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 5 && it.endVersion == 6 }.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals(0, rs.getInt("reviewPromptDismissed"))
+            assertEquals(1, rs.getInt("showFertility"))
+            assertEquals("SAGE", rs.getString("themePalette"))
+            assertEquals("pbkdf2\$aa\$bb", rs.getString("pinHash"))
+            assertEquals(1, rs.getInt("trackOvulationSigns"))
+        }
+    }
+
+    @Test
+    fun `la migration 6 vers 7 ajoute les colonnes de suivi du jour avec leurs valeurs par defaut`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 6 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL("INSERT INTO day_logs (date, flow, pain, symptoms, moods, note) VALUES ('2026-10-01', 'MEDIUM', NULL, '', '', 'Avant')")
+
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 6 && it.endVersion == 7 }.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM day_logs WHERE date = '2026-10-01'") { rs ->
+            assertTrue(rs.next())
+            assertEquals("MEDIUM", rs.getString("flow"))
+            assertEquals("Avant", rs.getString("note"))
+            assertNull(rs.getString("pillStatus"))
+            assertEquals("", rs.getString("medications"))
+            assertNull(rs.getObject("weight"))
+            assertEquals("", rs.getString("intimacy"))
+            assertNull(rs.getString("libido"))
+        }
+    }
+
+    @Test
+    fun `la migration 7 vers 8 ajoute la date des fiches vides sans toucher aux reglages`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 7 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts) VALUES (0, 1, 'ADULT', NULL, 31, NULL, 1, 2, 'EVENING', " +
+                "'20:30', NULL, NULL, NULL, '')",
+        )
+
+        LunaisonDatabase.MIGRATIONS.single { it.startVersion == 7 && it.endVersion == 8 }.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals("", rs.getString("articleLastShown"))
+            assertEquals(31, rs.getInt("usualCycleLength"))
+            assertEquals(0, rs.getInt("reviewPromptDismissed"))
+        }
+    }
+
+    @Test
+    fun `la migration 8 vers 9 desactive la fenetre fertile sans rien modifier d autre`() = withDatabase { conn, db ->
+        createV1(db)
+        LunaisonDatabase.MIGRATIONS.filter { it.endVersion <= 8 }.forEach { step -> step.statements.forEach(db::execSQL) }
+        db.execSQL(
+            "INSERT INTO settings (id, onboarded, ageGroup, lastPeriodStart, usualCycleLength, usualPeriodLength, " +
+                "periodReminder, periodReminderDaysBefore, logReminder, logReminderTime, partnerName, partnerPhone, " +
+                "partnerChannel, dismissedAlerts) VALUES (0, 1, 'ADULT', NULL, 30, NULL, 1, 2, 'EVENING', " +
+                "'20:30', 'Alex', NULL, NULL, '')",
+        )
+        db.execSQL("UPDATE settings SET showFertility = 1, themePalette = 'OCEAN', myShareName = 'Sam', articleLastShown = 'cycle@2026-01-20' WHERE id = 0")
+
+        val step = LunaisonDatabase.MIGRATIONS.single { it.startVersion == 8 && it.endVersion == 9 }
+        step.statements.forEach(db::execSQL)
+
+        conn.query("SELECT * FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals(0, rs.getInt("showFertility"))
+            assertEquals("OCEAN", rs.getString("themePalette"))
+            assertEquals("Sam", rs.getString("myShareName"))
+            assertEquals("Alex", rs.getString("partnerName"))
+            assertEquals("cycle@2026-01-20", rs.getString("articleLastShown"))
+        }
+        // Rejouer l'étape remet encore à zéro une valeur réactivée à la main.
+        db.execSQL("UPDATE settings SET showFertility = 1 WHERE id = 0")
+        step.statements.forEach(db::execSQL)
+        conn.query("SELECT showFertility FROM settings WHERE id = 0") { rs ->
+            assertTrue(rs.next())
+            assertEquals(0, rs.getInt(1))
+        }
+    }
+
+    @Test
     fun `la base migree correspond exactement au schema Room v19`() {
         val expected = withDatabase { conn, db ->
             createTablesSql(latestSchema).values.forEach(db::execSQL)
