@@ -132,8 +132,8 @@ internal fun ProtectionsWearVisual() {
         )
         WearBar(
             label = tr("Coupe menstruelle", "Menstrual cup", pl = "Kubeczek menstruacyjny", uk = "Менструальна чаша", es = "Copa menstrual", de = "Menstruationstasse"),
-            duration = "6–8 h",
-            fraction = 8f / 12f,
+            duration = "4–6 h",
+            fraction = 6f / 12f,
             color = secondary,
             trackColor = track,
         )
@@ -215,7 +215,7 @@ internal fun PainMechanismVisual() {
             MechanismStep(
                 modifier = Modifier.fillMaxWidth(),
                 title = tr("3. Leviers", "3. Relief", pl = "3. Ulga", uk = "3. Полегшення", es = "3. Alivio", de = "3. Linderung"),
-                subtitle = tr("Chaleur · Mouvement · 4-6 s", "Heat · Movement · 4-6 s", pl = "Ciepło · Ruch · 4-6 s", uk = "Тепло · Рух · 4-6 с", es = "Calor · Movimiento · 4-6 s", de = "Wärme · Bewegung · 4-6 s"),
+                subtitle = tr("Anti-inflammatoires · Chaleur · Mouvement", "NSAIDs · Heat · Movement", pl = "Leki przeciwzapalne · Ciepło · Ruch", uk = "НПЗП · Тепло · Рух", es = "Antiinflamatorios · Calor · Movimiento", de = "Entzündungshemmer · Wärme · Bewegung"),
                 bg = secondary,
                 fg = onSecondary,
             )
