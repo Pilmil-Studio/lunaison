@@ -19,9 +19,9 @@ Quatre onglets : Aujourd'hui (`accueil`), Calendrier (`calendrier`), Comprendre 
 | Aujourd'hui | Anneau du cycle, une phrase, bouton Noter | Contexte du jour, rappels | Partage, Tendances, Respirer |
 | Noter | Règles et Douleur (déjà ouvertes d'office) | Sections activables (déjà repliées, ouvertes si une valeur existe) | Réglage des sections suivies |
 | Calendrier | Grille du mois, légende courte | Jour choisi | Tendances, Bilan |
-| Tendances | Synthèse des cycles enregistrés | Variabilité, suivi prémenstruel, symptothermie (déjà en `DisclosureSection`) | Bilan, fiches |
+| Tendances | Synthèse des cycles enregistrés | Variabilité et suivi prémenstruel (en `DisclosureSection`), symptothermie (affichée à part, sans repli de ce type) | Bilan, fiches |
 | Bilan | Motif et export | Réglages du bilan (déjà en `DisclosureSection`) | Fichier exporté |
-| Partage | Besoin à communiquer et aperçu | Détails du partage (déjà en `DisclosureSection`) | Fiche entourage |
+| Partage | Besoin à communiquer et aperçu | Détails du partage (besoin du jour en `DisclosureSection`, options repliées par un autre en-tête) | Fiche entourage |
 | Comprendre | Accès par situation (cible) | Fiches courtes | Fiche complète, Respirer |
 | Réglages | Cinq thèmes : Profil et suivi, Confidentialité, Mes données, Affichage et rappels, À propos | Options du thème | Imports, sauvegardes, comparatif des formats |
 
