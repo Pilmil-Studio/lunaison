@@ -1,0 +1,122 @@
+package fr.lunaison.core.cycle
+
+import fr.lunaison.core.model.AgeGroup
+import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Symptom
+import kotlinx.datetime.LocalDate
+import kotlin.math.abs
+
+/** Tendance descriptive des durées de cycle (jamais un diagnostic). */
+enum class CycleTrendDirection {
+    INSUFFICIENT_DATA,
+    STABLE,
+    LENGTHENING,
+    SHORTENING,
+    VARIABLE,
+}
+
+/**
+ * Synthèse descriptive de la variabilité sur 6 ou 12 cycles complets (repère utile notamment en
+ * périménopause ou avec des cycles irréguliers, sans diagnostic médical).
+ */
+data class CycleVariabilitySummary(
+    val windowSize: Int,
+    val lengths: List<Int>,
+    val starts: List<LocalDate>,
+    val usualRange: IntRange,
+    val minLength: Int,
+    val maxLength: Int,
+    val medianLength: Int,
+    val span: Int,
+    val meanAbsoluteDiff: Double,
+    val consecutiveShifts7Plus: Int,
+    val shortCycleCount: Int,
+    val longCycleCount: Int,
+    val trendDirection: CycleTrendDirection,
+    val vasomotorDaysCount: Int,
+    val underReferenceSample: Boolean,
+) {
+    val cycleCount: Int get() = lengths.size
+}
+
+object CycleVariabilityAnalyzer {
+    const val MIN_CYCLES_TO_SHOW = 3
+    const val RECOMMENDED_MIN_WINDOW = 6
+    const val DEFAULT_WINDOW = 6
+    const val EXTENDED_WINDOW = 12
+
+    private val vasomotorSymptoms = setOf(
+        Symptom.HOT_FLASHES,
+        Symptom.NIGHT_SWEATS,
+        Symptom.SLEEP,
+        Symptom.BRAIN_FOG,
+    )
+
+    fun analyze(
+        logs: List<DayLog>,
+        ageGroup: AgeGroup,
+        today: LocalDate,
+        windowSize: Int = DEFAULT_WINDOW,
+    ): CycleVariabilitySummary? {
+        val past = logs.filter { it.date <= today }
+        val periods = PeriodDetector.detect(past).periods
+        val cycles = periods.zipWithNext { current, next ->
+            val len = daysBetween(current.start, next.start)
+            current.start to len
+        }.filter { (_, len) -> len in CycleConfig.MIN_PLAUSIBLE_CYCLE..CycleConfig.MAX_PLAUSIBLE_CYCLE }
+
+        if (cycles.size < MIN_CYCLES_TO_SHOW) return null
+
+        val clampedWindow = if (windowSize >= EXTENDED_WINDOW) EXTENDED_WINDOW else RECOMMENDED_MIN_WINDOW
+        val selected = cycles.takeLast(clampedWindow)
+        val lengths = selected.map { it.second }
+        val starts = selected.map { it.first }
+        val range = CycleConfig.normalCycleRange(ageGroup)
+
+        val minLen = lengths.min()
+        val maxLen = lengths.max()
+        val span = maxLen - minLen
+        val diffs = lengths.zipWithNext { a, b -> abs(b - a) }
+        val mad = if (diffs.isEmpty()) 0.0 else diffs.average()
+        val shifts7 = diffs.count { it >= 7 }
+
+        val firstStart = starts.first()
+        val vasomotorDays = past.count { log ->
+            log.date >= firstStart && log.symptoms.any { it in vasomotorSymptoms }
+        }
+
+        return CycleVariabilitySummary(
+            windowSize = clampedWindow,
+            lengths = lengths,
+            starts = starts,
+            usualRange = range,
+            minLength = minLen,
+            maxLength = maxLen,
+            medianLength = median(lengths),
+            span = span,
+            meanAbsoluteDiff = mad,
+            consecutiveShifts7Plus = shifts7,
+            shortCycleCount = lengths.count { it < range.first },
+            longCycleCount = lengths.count { it > range.last },
+            trendDirection = computeTrend(lengths, shifts7),
+            vasomotorDaysCount = vasomotorDays,
+            underReferenceSample = lengths.size < RECOMMENDED_MIN_WINDOW,
+        )
+    }
+
+    private fun computeTrend(lengths: List<Int>, shifts7: Int): CycleTrendDirection {
+        if (lengths.size < MIN_CYCLES_TO_SHOW) return CycleTrendDirection.INSUFFICIENT_DATA
+        val span = lengths.max() - lengths.min()
+        val half = lengths.size / 2
+        val firstAvg = lengths.take(half).average()
+        val secondAvg = lengths.takeLast(half).average()
+        val delta = secondAvg - firstAvg
+        return when {
+            shifts7 >= 2 && abs(delta) < 4.0 -> CycleTrendDirection.VARIABLE
+            delta >= 4.0 -> CycleTrendDirection.LENGTHENING
+            delta <= -4.0 -> CycleTrendDirection.SHORTENING
+            span > CycleConfig.MAX_NORMAL_VARIATION -> CycleTrendDirection.VARIABLE
+            else -> CycleTrendDirection.STABLE
+        }
+    }
+}

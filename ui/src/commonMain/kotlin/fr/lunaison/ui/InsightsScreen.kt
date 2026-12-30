@@ -34,6 +34,7 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.model.plusDays
 import fr.lunaison.core.model.tr
 
 /** « Mes cycles » : ce que les données notées disent, calculé sur le téléphone. */
@@ -57,6 +58,7 @@ fun InsightsScreen(
         if (state.logs.isNotEmpty()) PersonalTrends(state)
 
         val recordedBleeding = state.recordedBleeding
+        CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle)
         if (recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))
         } else if (cycle == null || overview == null) {
@@ -71,6 +73,17 @@ fun InsightsScreen(
             style = LunaButtonStyle.Outlined,
         )
         if (recordedBleeding != null || cycle == null || overview == null) return@Page
+
+        val hasSymptoData = state.settings.trackOvulationSigns ||
+            state.logs.any { it.basalTemperature != null || it.mucusFeeling != null || it.mucus != null }
+        if (hasSymptoData) {
+            SymptothermalSummarySection(
+                logs = state.logs,
+                cycleStart = cycle.lastStart,
+                cycleEndExclusive = state.today.plusDays(1),
+                onArticle = onArticle,
+            )
+        }
 
         SectionTitle(tr("Durée de vos cycles", "Length of your cycles", pl = "Długość Twoich cykli", uk = "Тривалість ваших циклів", es = "Duración de tus ciclos", de = "Länge deiner Zyklen"))
         LunaCard {
@@ -181,7 +194,7 @@ private fun CycleBars(overview: CycleOverview) {
                     Modifier
                         .fillMaxWidth(scale.fraction(record.length))
                         .height(10.dp)
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(7.dp)),
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)),
                 )
             }
         }
