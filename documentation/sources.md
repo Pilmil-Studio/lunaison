@@ -2,7 +2,7 @@
 
 L'appli reste au strict nécessaire : ce document explique ce qu'elle ne dit pas elle-même, à savoir d'où viennent ses repères et pourquoi elle est faite ainsi. Il est publié sur le site : [Sources et choix de conception](https://lunaison.pilmil.org/references.html).
 
-Chaque affirmation de santé de l'appli renvoie à l'une de ces références. Elles sont aussi déclarées dans [`Sources.kt`](../core/content/src/main/kotlin/fr/lunaison/core/content/Sources.kt), et un test vérifie que chaque fiche en cite au moins une.
+Chaque affirmation de santé de l'appli renvoie à l'une de ces références. Elles sont aussi déclarées dans [`Sources.kt`](../core/content/src/commonMain/kotlin/fr/lunaison/core/content/Sources.kt) et [`ResearchSources.kt`](../core/content/src/commonMain/kotlin/fr/lunaison/core/content/ResearchSources.kt), et un test vérifie que chaque fiche en cite au moins une.
 
 ## Le cycle et ses repères
 
@@ -30,6 +30,7 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | DGGG / OEGGG / SGGG (AWMF). *S2k-Leitlinie Diagnostik und Therapie der Endometriose (015-045)*, 2020. [Lien](https://register.awmf.org/de/leitlinien/detail/015-045) | Recommandations germano-autrichiennes-suisses sur le repérage et le suivi des douleurs menstruelles invalidantes |
 | Ministerio de Sanidad (Espagne), avec la SEGO. *Guía de atención a las mujeres con endometriosis en el Sistema Nacional de Salud*, 2013. [PDF](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/pdf/equidad/ENDOMETRIOSIS.pdf) | Guide espagnol : dysménorrhée secondaire, signes qui doivent faire consulter |
 | МОЗ України (ministère de la Santé d'Ukraine). Arrêté n° 319 du 06.04.2016, protocole clinique unifié *Тактика ведення пацієнток з генітальним ендометріозом*. [Registre DEC](https://www.dec.gov.ua/cat_mtd/galuzevi-standarti-ta-klinichni-nastanovi/) | Protocole ukrainien sur l'endométriose (adapté des recommandations ESHRE) |
+| Schroll JB, Black AY, Farquhar C, Chen I. *Combined oral contraceptive pill for primary dysmenorrhoea.* Cochrane, 2023. [doi:10.1002/14651858.CD002120.pub4](https://doi.org/10.1002/14651858.CD002120.pub4) | Pilule combinée et dysménorrhée primaire : réduction modérée en moyenne (21 essais), effets indésirables possibles, douleur persistante à réévaluer |
 
 ## Alimentation et syndrome prémenstruel
 
@@ -47,6 +48,23 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Trussell J. *Contraceptive failure in the United States.* Contraception, 2011;83(5):397-404. [doi:10.1016/j.contraception.2011.01.021](https://doi.org/10.1016/j.contraception.2011.01.021) | Méthodes fondées sur le calendrier (environ une grossesse sur quatre en un an d'usage courant) et écart entre usage parfait et usage courant de la pilule |
 | Assurance Maladie. *Contraception hormonale : pilule, patch, anneau vaginal, implant, injection intramusculaire*, consulté en décembre 2026. [ameli.fr](https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale) | Délai de rattrapage en cas d'oubli de pilule : moins de 12 h pour les estroprogestatives et le désogestrel, moins de 3 h pour le lévonorgestrel |
 
+## Entourage, biais cognitifs et conception centrée utilisatrice
+
+| Référence | Utilisée pour |
+|---|---|
+| Harlow SD et al. *Executive summary of the Stages of Reproductive Aging Workshop + 10 (STRAW + 10).* J Clin Endocrinol Metab, 2012. [doi:10.1210/jc.2011-3362](https://doi.org/10.1210/jc.2011-3362) | Repères descriptifs de transition ménopausique : écarts >= 7 j entre cycles (stade -2) et intervalles >= 60 j sans règles (stade -1) |
+| Culley L, Law C, Hudson N et al. *A qualitative study of the impact of endometriosis on male partners (ENDOPART).* Human Reproduction, 2017;32(8):1667-1673. [doi:10.1093/humrep/dex221](https://doi.org/10.1093/humrep/dex221) | Impact émotionnel, sentiment d'impuissance, inquiétude et manque d'information des partenaires |
+| Cano A, Williams AC. *Social interaction in pain: reinforcing pain behaviors or building intimacy?* Pain, 2010;149(1):9-11. [doi:10.1016/j.pain.2009.10.010](https://doi.org/10.1016/j.pain.2009.10.010) | Effet de la validation vs invalidation/minimisation dans la communication autour de la douleur en couple |
+| McNulty KL et al. *The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women.* Sports Medicine, 2020;50(10):1813-1827. [doi:10.1007/s40279-020-01319-3](https://doi.org/10.1007/s40279-020-01319-3) | Effet moyen trivial de la phase du cycle sur la performance sportive : nuance sur les programmes rigides par phase |
+| Eisenlohr-Moul TA et al. *Toward the Reliable Diagnosis of DSM-5 Premenstrual Dysphoric Disorder: The Carolina Premenstrual Assessment Scoring System (C-PASS).* Am J Psychiatry, 2017;174(1):51-59. [doi:10.1176/appi.ajp.2016.15121510](https://doi.org/10.1176/appi.ajp.2016.15121510) | Intérêt du suivi prospectif au jour le jour sur au moins deux cycles complets face au biais rétrospectif |
+| Shilaih M, Goodale BM et al. *Modern fertility awareness methods: wrist wearables capture the changes in temperature associated with the menstrual cycle.* Bioscience Reports, 2018. [doi:10.1042/BSR20171279](https://doi.org/10.1042/BSR20171279) | Distinction entre température cutanée nocturne (capteur portable) et température basale au réveil |
+| Li K, Urteaga I, Elhadad N et al. *Characterizing physiological and symptomatic variation in menstrual cycles using self-tracked mobile-health data.* npj Digital Medicine, 2020. [doi:10.1038/s41746-020-0269-8](https://doi.org/10.1038/s41746-020-0269-8) | Distinction entre vraie variabilité physiologique et artefacts liés à l'adhérence ou aux périodes non enregistrées |
+| Grieger JA, Norman RJ. *Menstrual Cycle Length and Patterns in a Global Cohort of Women Using a Mobile Phone App.* JMIR, 2020;22(6):e17109. [doi:10.2196/17109](https://doi.org/10.2196/17109) | Variabilité interindividuelle de la durée du cycle sur grande cohorte |
+| Worsfold L, Marriott L, Johnson S, Harper JC. *Period tracker applications: What menstrual cycle information are they giving women?* Women's Health, 2021. [doi:10.1177/17455065211049905](https://doi.org/10.1177/17455065211049905) | Limites et erreurs de prévision des applications commerciales sur profils variables ou irréguliers |
+| Epstein DA et al. *Examining Menstrual Tracking to Inform the Design of Personal Informatics Tools.* ACM CHI, 2017. [doi:10.1145/3025453.3025635](https://doi.org/10.1145/3025453.3025635) | Motivations du suivi menstruel et préparation des échanges médicaux |
+| Homewood S, Karlsson A, Vallgårda A. *Removal as a Method: A Fourth Wave HCI Approach to Understanding the Experience of Self-Tracking.* ACM DIS, 2020. [doi:10.1145/3357236.3395425](https://doi.org/10.1145/3357236.3395425) | Droit à la pause et réduction des injonctions dans le suivi de soi |
+| Felsberger S (Minderoo Centre for Technology and Democracy, University of Cambridge). *The High Stakes of Tracking Menstruation*, 2025. [doi:10.17863/CAM.118325](https://doi.org/10.17863/CAM.118325) | Risques liés aux données menstruelles hébergées et justification du stockage strictement local |
+
 ## Grossesse
 
 - Date prévue à 41 SA en France : « En France, la DPA est fixée par convention à 41 semaines d'aménorrhée », et l'échographie de datation du premier trimestre devient la référence ([sante.fr](https://www.sante.fr/node/1068443)). Dans les autres langues, 40 semaines (règle de Naegele).
@@ -56,8 +74,7 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 
 ## Ce qui n'est pas tiré d'une étude
 
-- La fiche « Pour l'entourage » donne des conseils de bon sens, sans référence.
-- Quelques conseils du jour relèvent du bon sens ou de l'usage de l'appli : prévoir une protection en fin de cycle, alléger les jours chargés, parler à un médecin si le moral s'effondre avant les règles, noter son humeur, ajouter des règles oubliées, faire un test de grossesse en cas de retard. Ils sont marqués `withoutStudy` dans [`PhaseGuides.kt`](../core/content/src/main/kotlin/fr/lunaison/core/content/PhaseGuides.kt) ; un test vérifie que tous les autres citent une source.
+- Quelques conseils du jour relèvent du bon sens ou de l'usage de l'appli : prévoir une protection en fin de cycle, alléger les jours chargés, parler à un médecin si le moral s'effondre avant les règles, noter son humeur, ajouter des règles oubliées, faire un test de grossesse en cas de retard. Ils sont marqués `withoutStudy` dans [`PhaseGuides.kt`](../core/content/src/commonMain/kotlin/fr/lunaison/core/content/PhaseGuides.kt) ; un test vérifie que tous les autres citent une source.
 - Les seuils des signaux (deux règles sur les trois dernières avec des douleurs fortes, trois jours abondants ou plus) sont des choix prudents de l'appli, pas des critères cliniques. Ils servent à suggérer un avis, jamais à poser un diagnostic.
 
 ## Sources par fiche
@@ -78,6 +95,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Daily JW et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26177393/)
 - [ACOG n° 760, 2018](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2018/12/dysmenorrhea-and-endometriosis-in-the-adolescent)
 - [Becker CM et al. (ESHRE), 2022](https://doi.org/10.1093/hropen/hoac009)
+- [Schroll JB et al. (Cochrane), 2023](https://doi.org/10.1002/14651858.CD002120.pub4)
 
 ### Alimentation et règles {#fiche-alimentation}
 
@@ -85,11 +103,14 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Mohammadi MM et al., 2022](https://pubmed.ncbi.nlm.nih.gov/35059756/)
 - [Thys-Jacobs S et al., 1998](https://doi.org/10.1016/S0002-9378(98)70377-1)
 - [Daily JW et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26177393/)
+- [McNulty KL et al., 2020](https://doi.org/10.1007/s40279-020-01319-3)
 
 ### Le syndrome prémenstruel {#fiche-spm}
 
 - [Thys-Jacobs S et al., 1998](https://doi.org/10.1016/S0002-9378(98)70377-1)
 - [Armour M et al., 2019](https://doi.org/10.1002/14651858.CD004142.pub4)
+- [Eisenlohr-Moul TA et al. (C-PASS), 2017](https://doi.org/10.1176/appi.ajp.2016.15121510)
+- [Li K et al., 2020](https://doi.org/10.1038/s41746-020-0269-8)
 
 ### Quand consulter {#fiche-consulter}
 
@@ -113,18 +134,27 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
+- [Grieger JA et Norman RJ, 2020](https://doi.org/10.2196/17109)
+- [Li K et al., 2020](https://doi.org/10.1038/s41746-020-0269-8)
+
+### Pour l'entourage {#fiche-entourage}
+
+- [Culley L, Law C, Hudson N et al. (ENDOPART), 2017](https://doi.org/10.1093/humrep/dex221)
+- [Cano A et Williams AC, 2010](https://doi.org/10.1016/j.pain.2009.10.010)
 
 ### Observer sa glaire et sa température {#fiche-symptothermie}
 
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
 - [Frank-Herrmann P et al., 2007](https://doi.org/10.1093/humrep/dem003)
+- [Shilaih M et al., 2018](https://doi.org/10.1042/BSR20171279)
 
 ### Premières règles, arrêt de pilule et post-partum {#fiche-transitions}
 
 - [ACOG, Committee Opinion n° 651, 2015](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign)
 - [Munro MG et al. (FIGO), 2018](https://doi.org/10.1002/ijgo.12666)
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
+- [Harlow SD et al. (STRAW+10), 2012](https://doi.org/10.1210/jc.2011-3362)
 
 ### Pilule : alléger la charge mentale {#fiche-pilule-serenite}
 

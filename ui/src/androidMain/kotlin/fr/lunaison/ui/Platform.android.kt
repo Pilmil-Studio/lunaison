@@ -714,9 +714,10 @@ actual suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String?,
+    ageGroup: fr.lunaison.core.model.AgeGroup,
 ) {
     val file = withContext(Dispatchers.IO) {
-        HealthReportPdf.export(context, buildReportDocument(report, medicationLabel, logs, sections, profileName))
+        HealthReportPdf.export(context, buildReportDocument(report, medicationLabel, logs, sections, profileName, ageGroup))
     }
     sharePdf(context, file)
 }
@@ -728,12 +729,13 @@ private class PendingReport(
     val logs: List<DayLog>,
     val sections: Set<ReportSection>,
     val profileName: String?,
+    val ageGroup: fr.lunaison.core.model.AgeGroup,
 )
 
 @Composable
 actual fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? {
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?, ageGroup: fr.lunaison.core.model.AgeGroup) -> Unit)? {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val done by rememberUpdatedState(onDone)
@@ -745,7 +747,7 @@ actual fun rememberHealthReportPdfSaver(
             scope.launch {
                 val success = withContext(Dispatchers.IO) {
                     try {
-                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections, request.profileName)
+                        val document = buildReportDocument(request.report, request.medicationLabel, request.logs, request.sections, request.profileName, request.ageGroup)
                         val file = HealthReportPdf.export(context, document)
                         val output = context.contentResolver.openOutputStream(uri)
                         if (output == null) {
@@ -765,8 +767,8 @@ actual fun rememberHealthReportPdfSaver(
             done(false)
         }
     }
-    return { report, medicationLabel, logs, sections, profileName ->
-        pending = PendingReport(report, medicationLabel, logs, sections, profileName)
+    return { report, medicationLabel, logs, sections, profileName, ageGroup ->
+        pending = PendingReport(report, medicationLabel, logs, sections, profileName, ageGroup)
         launcher.launchBypassingPin(pdfFileName(profileName)) {
             pending = null
             done(false)

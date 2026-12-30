@@ -2,7 +2,7 @@
 
 > Mise à jour : décembre 2026. Cette feuille de route distingue les fonctions déjà présentes, les travaux en cours et les pistes à valider. Les priorités produit ci-dessous sont des orientations à confirmer par des tests utilisateurs ; elles ne supposent pas de collecte de données de santé.
 >
-> Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md). Analyse concurrentielle : [documentation/analyse-concurrents.md](documentation/analyse-concurrents.md).
+> Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md). Analyse concurrentielle : [documentation/analyse-concurrents.md](documentation/analyse-concurrents.md). État de l'art scientifique : [documentation/etat-de-l-art.md](documentation/etat-de-l-art.md).
 
 ## Backlog de consolidation
 
@@ -76,7 +76,10 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 - Importer de nouveaux formats uniquement si les demandes le justifient et si un export d'exemple peut être testé de façon sûre.
 - **Implémenté (opt-in, hors ligne, sans culpabilisation)** :
   - Symptothermie en deux critères (aspect + sensation vulvaire, stockage rétrocompatible sans changement de schéma Room) et synthèse croisée avec la montée thermique (`SymptothermalAnalyzer`, `SymptothermalUi`).
-  - Vue descriptive de la variabilité sur 6 à 12 cycles (`CycleVariabilityAnalyzer`, `CycleVariabilityUi`) utile en périménopause ou avec des cycles irréguliers, sans diagnostic médical ni alarme.
+  - Vue descriptive de la variabilité sur 6 à 12 cycles (`CycleVariabilityAnalyzer`, `CycleVariabilityUi`) incluant les repères descriptifs STRAW+10 (écarts ≥ 7 j et intervalles ≥ 60 j sans règles), utile en périménopause ou avec des cycles irréguliers, sans diagnostic médical ni alarme.
+  - Synthèse PGHD pour la consultation (`ClinicalReportAnalyzer`, `ClinicalInsightsUi`, `ReportDocument`, `HealthReportScreen`) : taux de complétude explicite contre le biais de données manquantes, retentissement fonctionnel structuré de la douleur et comparaison prospective prémenstruelle sur ≥ 2 cycles (inspirée de C-PASS / DSM-5, non diagnostique).
+  - Soutien du partenaire fondé sur ENDOPART (Culley et al., 2017) et le *dyadic coping* : compositeur « Ce qui m'aide aujourd'hui » (`PartnerNeedSection`) sans divulgation de date de cycle ni donnée intime, repères « À éviter » dans `ShareMessages.partnerGuide` et `PartnerSnapshotCard`, et fiche `entourage` désormais sourcée.
+  - Déconstruction sourcée dans les 6 langues : pilule et douleurs (Cochrane Schroll 2023), sport et phases du cycle (McNulty 2020), suivi prospectif TDPM (C-PASS 2017), capteur portable vs température basale (Shilaih 2018), périménopause STRAW+10 (Harlow 2012), variabilité et données manquantes (Grieger 2020, Li 2020).
   - Widget d'écran d'accueil Android discret avec saisie rapide en 1 appui respectant strictement le mode discret, le code PIN et le verrouillage système (`WidgetState`, `LunaisonWidgetLogicTest`).
 - **Hors périmètre actuel** : position/fermeté du col, widget iOS, relecture médicale qualifiée des contenus et textes symptothermiques/périménopause.
 - Ne pas ajouter de suivi ou de notification par défaut au seul motif qu'il est techniquement possible ; chaque nouvelle collecte doit avoir un bénéfice expliqué et une option de désactivation claire.

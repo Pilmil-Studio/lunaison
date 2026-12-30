@@ -83,6 +83,13 @@ internal object ArticlesEn {
                 ),
             ),
             Section(
+                "The pill and period pain",
+                listOf(
+                    "The combined pill reduces primary period pain moderately on average (Cochrane review of 21 trials), but it does not eliminate pain for everyone and can cause side effects such as irregular bleeding, headaches or nausea.",
+                    "Bleeding during the break between packs is withdrawal bleeding, not an ovulatory period. Persistent pain while using hormonal contraception deserves medical advice so a cause like endometriosis is not missed.",
+                ),
+            ),
+            Section(
                 "When to see someone",
                 listOf(
                     "Painful periods are common, but pain that keeps you from school or work, that does not respond to anti-inflammatories or that gets worse over the years is not normal. It can point to endometriosis or another cause that can be treated.",
@@ -97,6 +104,7 @@ internal object ArticlesEn {
             Sources.GINGER_2015,
             Sources.ACOG_DYSMENORRHEA_2018,
             Sources.ESHRE_ENDOMETRIOSIS_2022,
+            ResearchSources.COCHRANE_COCP_2023,
         ),
     )
 
@@ -131,8 +139,14 @@ internal object ArticlesEn {
                     "No food makes painful periods go away, and diets that adapt your whole menu to each phase of the cycle are not backed by solid studies. A varied diet, enough water and regular meals remain the best foundation.",
                 ),
             ),
+            Section(
+                "Exercise and cycle phases",
+                listOf(
+                    "A meta-analysis on exercise performance across menstrual cycle phases finds only a very small average effect, with wide differences between individuals. Adjusting effort to how you actually feel beats following a rigid phase-based schedule.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015),
+        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
     )
 
     val pms = Article(
@@ -160,8 +174,15 @@ internal object ArticlesEn {
                     "If your mood collapses on those days, or if anxiety or anger damage your relationships or your work, talk to a doctor. A severe form, premenstrual dysphoric disorder, can be treated. And if dark thoughts appear, do not wait: contact a crisis line in your country now, such as 3114 in France, 116 123 in Poland and Germany, 7333 in Ukraine, 024 in Spain, 988 in the United States, or 112 across Europe.",
                 ),
             ),
+            Section(
+                "Day-by-day tracking over two cycles",
+                listOf(
+                    "From memory, hard days stand out most, and it is easy to blame every bout of tiredness or frustration on hormones. Logging day by day across at least two complete cycles lets you compare the end of the cycle with the start.",
+                    "This benchmark helps prepare a medical appointment when symptoms are severe or premenstrual dysphoric disorder is suspected. A day without an entry does not mean there were no symptoms.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019),
+        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
     )
 
     val consult = Article(
@@ -264,8 +285,14 @@ internal object ArticlesEn {
                     "A late period can have many causes: stress, travel, illness, weight change, intense exercise, breastfeeding, pregnancy. If a pregnancy is possible, a urine test is usually reliable from the day your period was expected, and even more so a few days later.",
                 ),
             ),
+            Section(
+                "Variability and missing days",
+                listOf(
+                    "Large cohorts show substantial variation from person to person and from cycle to cycle. A day left blank in the app never means absence of symptoms or bleeding.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
     )
 
     val partners = Article(
@@ -289,13 +316,20 @@ internal object ArticlesEn {
                 ),
             ),
             Section(
+                "What can hurt unintentionally",
+                listOf(
+                    "The ENDOPART qualitative study highlights feelings of helplessness, worry and limited information among partners. Research on pain in couples also indicates that validation builds closeness, whereas invalidation or minimizing pain tends to isolate.",
+                    "In practice, asking what helps concretely, accepting changed plans without resentment, avoiding unsolicited medical advice and never monitoring or requesting app sharing help protect trust.",
+                ),
+            ),
+            Section(
                 "What you receive",
                 listOf(
                     "If someone sends you a message from Lunaison, it is because they chose to do so, at that moment. Nothing is shared automatically. Also respect the day they stop sharing anything: that is their right.",
                 ),
             ),
         ),
-        sources = emptyList(),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -332,8 +366,14 @@ internal object ArticlesEn {
                     "Together, these signs help confirm after the fact that ovulation occurred, or better target the fertile window when trying to conceive. However, self-observation alone without structured training is not a reliable contraceptive method.",
                 ),
             ),
+            Section(
+                "Basal thermometer or wearable",
+                listOf(
+                    "Watches and rings track overnight skin temperature, which often reflects the biphasic shift but fluctuates more with room temperature or sleep. It does not replace a waking basal body temperature reading for a symptothermal method.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
     )
 
     val transitions = Article(
@@ -360,8 +400,15 @@ internal object ArticlesEn {
                     "During pregnancy, breastfeeding or continuous contraception, choose the matching situation in Settings > My situation: predictions are then paused. When cycles resume irregularly, choose \"Irregular cycles\" instead.",
                 ),
             ),
+            Section(
+                "Perimenopause",
+                listOf(
+                    "During the transition to menopause, cycle length often becomes more variable: persistent shifts of 7 days or more between consecutive cycles, then gaps of 60 days or more without bleeding, are markers described in the STRAW+10 international criteria, often alongside hot flashes, night sweats or disrupted sleep.",
+                    "Lunaison does not diagnose perimenopause. If your cycles become very changeable, turning on \"Irregular cycles\" in settings avoids misleading forecasts while keeping a clear record for medical visits.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
+        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
     )
 
     val pillCalm = Article(

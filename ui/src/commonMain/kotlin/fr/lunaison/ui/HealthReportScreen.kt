@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -162,23 +163,6 @@ fun HealthReportScreen(
         ConsultationPreparation(state.activeProfileId, state.settings.consultation, onSaveDraft) {
             selectedSectionNames = it.joinToString(",") { section -> section.name }
         }
-        if (report != null) {
-            SectionTitle(tr6("Période du journal", "Journal period", "Okres dziennika", "Період щоденника", "Período del diario", "Tagebuchzeitraum"))
-            ChoiceChips(
-                options = listOf(30, 60, 90),
-                label = { Format.days(it) },
-                isSelected = { it == journalDays },
-                onToggle = { journalDays = it },
-            )
-            Text(tr6(
-                "Les cycles, les tendances par phase et les alertes utilisent toujours leur historique.",
-                "Cycles, phase patterns and alerts still use their own history.",
-                "Cykle, wzorce faz i alerty nadal korzystają z własnej historii.",
-                "Цикли, тенденції за фазами й попередження зберігають власну історію.",
-                "Los ciclos, las tendencias por fase y las alertas conservan su propio historial.",
-                "Zyklen, Phasenmuster und Hinweise nutzen weiterhin ihren eigenen Verlauf.",
-            ))
-        }
         if (cycle == null || report == null) {
             LunaCard {
                 Text(
@@ -198,39 +182,64 @@ fun HealthReportScreen(
 
         val recordedBleeding = report.recordedBleeding
 
-        // Sélecteur de sections pour l'export médical
-        SectionTitle(
-            tr(
-                fr = "Sélectionner ce qui est inclus",
-                en = "Select what is included",
-                pl = "Wybierz, co ma zostać uwzględnione",
-                uk = "Оберіть, що включити",
-                es = "Selecciona qué se incluye",
-                de = "Auswählen, was enthalten ist",
+        DisclosureSection(
+            eyebrow = tr6("PERSONNALISER", "CUSTOMIZE", "DOSTOSUJ", "НАЛАШТУВАТИ", "PERSONALIZAR", "ANPASSEN"),
+            title = tr6(
+                "Période et rubriques incluses",
+                "Period and included sections",
+                "Okres i wybrane sekcje",
+                "Період і вибрані розділи",
+                "Período y secciones incluidas",
+                "Zeitraum und enthaltene Abschnitte",
             ),
-        )
-        LunaCard {
-            Text(
-                tr(
-                    fr = "Cochez les rubriques à afficher et exporter selon ce que vous souhaitez partager avec votre soignant :",
-                    en = "Choose the categories to display and export according to what you wish to share with your clinician:",
-                    pl = "Zaznacz rubryki do wyświetlenia i wyeksportowania, zależnie od tego, czym chcesz podzielić się z personelem medycznym:",
-                    uk = "Позначте розділи для показу та експорту залежно від того, чим ви хочете поділитися з медичним працівником:",
-                    es = "Marca las secciones que quieres mostrar y exportar según lo que desees compartir con tu profesional sanitario:",
-                    de = "Wähle die Rubriken aus, die angezeigt und exportiert werden sollen, je nachdem, was du mit deiner behandelnden Person teilen möchtest:",
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ChoiceChips(
-                options = ReportSection.entries,
-                label = { it.label },
-                isSelected = { it in selectedSections },
-                onToggle = { section ->
-                    val updated = if (section in selectedSections) selectedSections - section else selectedSections + section
-                    selectedSectionNames = updated.joinToString(",") { it.name }
-                },
-            )
+            summary = "${Format.days(journalDays)} · ${selectedSections.size}/${ReportSection.entries.size}",
+            initiallyExpanded = false,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    tr6("Période du journal", "Journal period", "Okres dziennika", "Період щоденника", "Período del diario", "Tagebuchzeitraum"),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                ChoiceChips(
+                    options = listOf(30, 60, 90),
+                    label = { Format.days(it) },
+                    isSelected = { it == journalDays },
+                    onToggle = { journalDays = it },
+                )
+                Text(
+                    tr6(
+                        "Les cycles, les tendances par phase et les alertes utilisent toujours leur historique.",
+                        "Cycles, phase patterns and alerts still use their own history.",
+                        "Cykle, wzorce faz i alerty nadal korzystają z własnej historii.",
+                        "Цикли, тенденції за фазами й попередження зберігають власну історію.",
+                        "Los ciclos, las tendencias por fase y las alertas conservan su propio historial.",
+                        "Zyklen, Phasenmuster und Hinweise nutzen weiterhin ihren eigenen Verlauf.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    tr(
+                        fr = "Cochez les rubriques à afficher et exporter selon ce que vous souhaitez partager avec votre soignant :",
+                        en = "Choose the categories to display and export according to what you wish to share with your clinician:",
+                        pl = "Zaznacz rubryki do wyświetlenia i wyeksportowania, zależnie od tego, czym chcesz podzielić się z personelem medycznym:",
+                        uk = "Позначте розділи для показу та експорту залежно від того, чим ви хочете поділитися з медичним працівником:",
+                        es = "Marca las secciones que quieres mostrar y exportar según lo que desees compartir con tu profesional sanitario:",
+                        de = "Wähle die Rubriken aus, die angezeigt und exportiert werden sollen, je nachdem, was du mit deiner behandelnden Person teilen möchtest:",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ChoiceChips(
+                    options = ReportSection.entries,
+                    label = { it.label },
+                    isSelected = { it in selectedSections },
+                    onToggle = { section ->
+                        val updated = if (section in selectedSections) selectedSections - section else selectedSections + section
+                        selectedSectionNames = updated.joinToString(",") { it.name }
+                    },
+                )
+            }
         }
 
         if (ReportSection.OVERVIEW in selectedSections) LunaCard(container = MaterialTheme.colorScheme.primaryContainer) {
@@ -284,10 +293,62 @@ fun HealthReportScreen(
         }
 
         val overview = report.overview
+        val completeness = remember(state.logs, report.generatedOn, journalDays) {
+            fr.lunaison.core.cycle.ClinicalReportAnalyzer.completeness(state.logs, report.generatedOn, journalDays)
+        }
+        val variability = remember(state.logs, ageGroup, report.generatedOn, report.predictionsPaused, report.pregnancy) {
+            if (ageGroup == fr.lunaison.core.model.AgeGroup.ADULT && !report.predictionsPaused && report.pregnancy == null) {
+                fr.lunaison.core.cycle.CycleVariabilityAnalyzer.analyze(
+                    state.logs,
+                    ageGroup,
+                    report.generatedOn,
+                    fr.lunaison.core.cycle.CycleVariabilityAnalyzer.EXTENDED_WINDOW,
+                )
+            } else {
+                null
+            }
+        }
+        val painImpact = remember(journalLogs) {
+            fr.lunaison.core.cycle.ClinicalReportAnalyzer.functionalPainImpact(journalLogs)
+        }
+        val prospective = remember(state.logs, report.generatedOn, report.predictionsPaused, report.pregnancy) {
+            if (!report.predictionsPaused && report.pregnancy == null) {
+                fr.lunaison.core.cycle.ClinicalReportAnalyzer.prospectivePremenstrual(state.logs, report.generatedOn)
+            } else {
+                null
+            }
+        }
         if (ReportSection.OVERVIEW in selectedSections && overview != null) {
             SectionTitle(ReportText.overviewTitle())
             LunaCard {
                 InsightTexts.overviewLines(overview).forEach { Bullet(it) }
+                if (completeness.loggedDays > 0) {
+                    Bullet(
+                        ReportText.labelValue(
+                            tr6(
+                                "Complétude du journal",
+                                "Journal completeness",
+                                "Kompletność dziennika",
+                                "Повнота щоденника",
+                                "Completitud del diario",
+                                "Vollständigkeit des Tagebuchs",
+                            ),
+                            "${completeness.loggedDays}/${completeness.windowDays} (${completeness.coveragePercent} %)",
+                        ),
+                    )
+                    Text(
+                        tr6(
+                            "Un jour sans saisie ne signifie pas absence de symptôme.",
+                            "A day without an entry does not mean no symptoms occurred.",
+                            "Dzień bez wpisu nie oznacza braku objawów.",
+                            "День без запису не означає відсутність симптомів.",
+                            "Un día sin registro no significa ausencia de síntomas.",
+                            "Ein Tag ohne Eintrag bedeutet nicht, dass keine Symptome vorlagen.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Bullet(
                     if (overview.withinReferences) ReportText.referencesWithin() else ReportText.referencesOutside(),
                 )
@@ -296,6 +357,26 @@ fun HealthReportScreen(
 
         if (ReportSection.CYCLES_HISTORY in selectedSections && recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = report.recordedMarkers)
+            if (variability != null && (variability.hasStrawEarlyMarker || variability.hasStrawLateMarker)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    strawReportBlocks(variability).forEach { block ->
+                        when (block) {
+                            is ReportBlock.Rows -> block.rows.forEach { (k, v) -> Bullet(ReportText.labelValue(k, v)) }
+                            is ReportBlock.Paragraph -> Text(
+                                block.text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            else -> Unit
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
         } else if (ReportSection.CYCLES_HISTORY in selectedSections && overview != null) {
             SectionTitle(ReportText.cyclesHistoryTitle())
             LunaCard {
@@ -333,6 +414,17 @@ fun HealthReportScreen(
                         ),
                     )
                 }
+                strawReportBlocks(variability).forEach { block ->
+                    when (block) {
+                        is ReportBlock.Rows -> block.rows.forEach { (k, v) -> Bullet(ReportText.labelValue(k, v)) }
+                        is ReportBlock.Paragraph -> Text(
+                            block.text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        else -> Unit
+                    }
+                }
             }
         }
 
@@ -345,8 +437,8 @@ fun HealthReportScreen(
             val urinaryPainDays = journalLogs.count { Symptom.URINARY_PAIN in it.symptoms }
             val radiatingPainDays = journalLogs.count { Symptom.RADIATING_PAIN in it.symptoms }
             val crampsDays = journalLogs.count { Symptom.CRAMPS in it.symptoms }
-            val details = painDetailCounts(journalLogs)
-            val hasPainData = details.isNotEmpty() || severePainDays > 0 || moderatePainDays > 0 || pelvicPainDays > 0 ||
+            val details = painDetailCounts(journalLogs).filter { it.first.painGroup != fr.lunaison.core.model.PainDetailGroup.IMPACT }
+            val hasPainData = details.isNotEmpty() || painImpact.hasImpact || severePainDays > 0 || moderatePainDays > 0 || pelvicPainDays > 0 ||
                 dyspareuniaDays > 0 || digestivePainDays > 0 || urinaryPainDays > 0 ||
                 radiatingPainDays > 0 || crampsDays > 0
 
@@ -394,6 +486,35 @@ fun HealthReportScreen(
                     if (radiatingPainDays > 0) {
                         Bullet(ReportText.labelValue(ReportText.painRadiating(), ReportText.loggedDays(radiatingPainDays)))
                     }
+                    if (painImpact.impactTagCounts.isNotEmpty()) {
+                        Text(
+                            tr6(
+                                "Retentissement sur le quotidien",
+                                "Impact on daily life",
+                                "Wpływ na codzienność",
+                                "Вплив на повсякденність",
+                                "Impacto en la vida diaria",
+                                "Auswirkung auf den Alltag",
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Bullet(
+                            ReportText.labelValue(
+                                tr6(
+                                    "Jours avec retentissement fonctionnel",
+                                    "Days with functional impact",
+                                    "Dni z wpływem na codzienność",
+                                    "Дні із впливом на повсякденність",
+                                    "Días con impacto funcional",
+                                    "Tage mit Alltagsbeeinträchtigung",
+                                ),
+                                Format.days(painImpact.impactedDays),
+                            ),
+                        )
+                        painImpact.impactTagCounts.forEach { (tag, count) ->
+                            Bullet(ReportText.labelValue(tag.label, Format.days(count)))
+                        }
+                    }
                     Text(
                         ReportText.painGuidelines(),
                         style = MaterialTheme.typography.bodySmall,
@@ -403,13 +524,58 @@ fun HealthReportScreen(
             }
         }
 
-        if (ReportSection.SYMPTOMS_AND_MOODS in selectedSections && report.phasePatterns.isNotEmpty()) {
+        val qualifiedProspective = prospective?.takeIf { it.evaluatedCycles >= fr.lunaison.core.cycle.ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN }
+        if (ReportSection.SYMPTOMS_AND_MOODS in selectedSections && (report.phasePatterns.isNotEmpty() || qualifiedProspective != null)) {
             SectionTitle(ReportText.symptomsTitle())
             LunaCard {
                 report.phasePatterns.forEach { p ->
                     val items = p.symptoms.map { "${ReportText.inline(it.first.label)} (${it.second}/${p.cycles})" } +
                         p.moods.map { "${ReportText.inline(it.first.label)} (${it.second}/${p.cycles})" }
                     Bullet(ReportText.labelValue(Format.phaseName(p.phase), items.joinToString(", ")))
+                }
+                if (qualifiedProspective != null) {
+                    val prePct = if (qualifiedProspective.totalPremenstrualLoggedDays == 0) 0
+                    else (qualifiedProspective.totalPremenstrualAffectedDays * 100) / qualifiedProspective.totalPremenstrualLoggedDays
+                    val follPct = if (qualifiedProspective.totalFollicularLoggedDays == 0) 0
+                    else (qualifiedProspective.totalFollicularAffectedDays * 100) / qualifiedProspective.totalFollicularLoggedDays
+                    Bullet(
+                        ReportText.labelValue(
+                            tr6(
+                                "Fin de cycle (J-7 à J-1)",
+                                "Late cycle (D-7 to D-1)",
+                                "Koniec cyklu (D-7 do D-1)",
+                                "Кінець циклу (Д-7 до Д-1)",
+                                "Fin de ciclo (D-7 a D-1)",
+                                "Zyklusende (T-7 bis T-1)",
+                            ),
+                            "${qualifiedProspective.totalPremenstrualAffectedDays}/${qualifiedProspective.totalPremenstrualLoggedDays} ($prePct %)",
+                        ),
+                    )
+                    Bullet(
+                        ReportText.labelValue(
+                            tr6(
+                                "Début de cycle (J+4 à J+10)",
+                                "Early cycle (D+4 to D+10)",
+                                "Początek cyklu (D+4 do D+10)",
+                                "Початок циклу (Д+4 до Д+10)",
+                                "Inicio de ciclo (D+4 a D+10)",
+                                "Zyklusbeginn (T+4 bis T+10)",
+                            ),
+                            "${qualifiedProspective.totalFollicularAffectedDays}/${qualifiedProspective.totalFollicularLoggedDays} ($follPct %)",
+                        ),
+                    )
+                    Text(
+                        tr6(
+                            "Observation prospective sur ${qualifiedProspective.evaluatedCycles} cycles complets (${qualifiedProspective.cyclesWithLutealContrast} avec contraste marqué). Non diagnostique.",
+                            "Prospective observation across ${qualifiedProspective.evaluatedCycles} complete cycles (${qualifiedProspective.cyclesWithLutealContrast} with clear contrast). Not diagnostic.",
+                            "Obserwacja prospektywna z ${qualifiedProspective.evaluatedCycles} pełnych cykli (${qualifiedProspective.cyclesWithLutealContrast} z wyraźną różnicą). Bez diagnozy.",
+                            "Проспективне спостереження за ${qualifiedProspective.evaluatedCycles} повних циклів (${qualifiedProspective.cyclesWithLutealContrast} із виразним контрастом). Не діагноз.",
+                            "Observación prospectiva en ${qualifiedProspective.evaluatedCycles} ciclos completos (${qualifiedProspective.cyclesWithLutealContrast} con contraste claro). No diagnóstica.",
+                            "Prospektive Beobachtung über ${qualifiedProspective.evaluatedCycles} vollständige Zyklen (${qualifiedProspective.cyclesWithLutealContrast} mit deutlichem Unterschied). Nicht diagnostisch.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -621,7 +787,7 @@ fun HealthReportScreen(
                             val medicationLabel = state.settings.reminders.medicationLabel
                             scope.launch {
                                 try {
-                                    shareHealthReportPdf(context, report, medicationLabel, journalLogs, sections, state.exportProfileName)
+                                    shareHealthReportPdf(context, report, medicationLabel, state.logs, sections, state.exportProfileName, ageGroup)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
@@ -647,7 +813,7 @@ fun HealthReportScreen(
                         tr(fr = "Télécharger le PDF", en = "Download the PDF", pl = "Pobierz PDF", uk = "Завантажити PDF", es = "Descargar el PDF", de = "PDF herunterladen"),
                         onClick = {
                             exportError = null
-                            savePdf(report, state.settings.reminders.medicationLabel, journalLogs, selectedSections, state.exportProfileName)
+                            savePdf(report, state.settings.reminders.medicationLabel, state.logs, selectedSections, state.exportProfileName, ageGroup)
                         },
                         style = LunaButtonStyle.Outlined,
                         enabled = !exporting,

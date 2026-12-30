@@ -78,4 +78,56 @@ class CycleVariabilityAnalyzerTest {
         val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 10, 1), windowSize = 6)!!
         assertEquals(CycleTrendDirection.VARIABLE, summary.trendDirection)
     }
+
+    @Test
+    fun `detecte un intervalle passe de 60 jours ou plus comme repere STRAW stade moins 1`() {
+        val logs = periodStarts(28, 36, 26, 72, 29)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 8, 1), windowSize = 6)!!
+        assertEquals(1, summary.amenorrhea60PlusCount)
+        assertTrue(summary.hasStrawLateMarker)
+        assertEquals(2, summary.distinctShift7Episodes)
+        assertTrue(summary.hasStrawEarlyMarker)
+        assertEquals(72, summary.longestObservedInterval)
+        assertNull(summary.ongoingGapDays)
+    }
+
+    @Test
+    fun `un seul cycle atypique isole compte pour un episode distinct`() {
+        val logs = periodStarts(28, 28, 36, 28, 28, 28)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 10, 1), windowSize = 6)!!
+        assertEquals(2, summary.consecutiveShifts7Plus)
+        assertEquals(1, summary.distinctShift7Episodes)
+        assertFalse(summary.hasStrawEarlyMarker)
+    }
+
+    @Test
+    fun `les reperes STRAW sont desactives avant 18 ans`() {
+        val logs = periodStarts(28, 36, 28, 38, 70, 29)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.UNDER_18, LocalDate(2025, 10, 1), windowSize = 6)!!
+        assertFalse(summary.hasStrawEarlyMarker)
+        assertFalse(summary.hasStrawLateMarker)
+    }
+
+    @Test
+    fun `pas de faux ecart consecutif a travers un trou superieur a la duree plausible`() {
+        val logs = periodStarts(28, 29, 95, 42, 41)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2026, 1, 1), windowSize = 6)!!
+        assertEquals(0, summary.consecutiveShifts7Plus)
+        assertEquals(0, summary.distinctShift7Episodes)
+        assertFalse(summary.hasStrawEarlyMarker)
+        assertTrue(summary.hasStrawLateMarker)
+    }
+
+    @Test
+    fun `detecte une absence de regles en cours de 60 jours ou plus`() {
+        val logs = periodStarts(28, 29, 28, 29)
+        val lastStart = LocalDate(2025, 1, 1).plusDays(28 + 29 + 28 + 29)
+        val today = lastStart.plusDays(68)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, today, windowSize = 6)!!
+        assertEquals(0, summary.amenorrhea60PlusCount)
+        assertEquals(68, summary.ongoingGapDays)
+        assertTrue(summary.hasStrawLateMarker)
+        assertFalse(summary.hasStrawEarlyMarker)
+        assertEquals(68, summary.longestObservedInterval)
+    }
 }

@@ -115,14 +115,156 @@ enum class ShareKind {
     }
 }
 
-/** Repères pour le ou la partenaire : comprendre la phase en cours et savoir comment soutenir concrètement. */
+/** Repères pour le ou la partenaire : comprendre la phase en cours, soutenir concrètement et éviter les maladresses fréquentes. */
 data class PartnerSupportGuide(
     val phaseTitle: String,
     val whatPartnerShouldKnow: String,
     val supportTips: List<String>,
+    val avoidTips: List<String> = emptyList(),
 )
 
+/** Besoin concret exprimable sans partager aucune donnée médicale, date de cycle ni note intime. */
+enum class PartnerNeed {
+    QUIET_REST,
+    WARMTH,
+    CHORES_RELAY,
+    LISTEN_NO_FIX,
+    LIGHTEN_PLANS,
+    NO_DECISIONS,
+    ;
+
+    val label: String get() = when (this) {
+        QUIET_REST -> tr(
+            fr = "Calme et repos",
+            en = "Quiet and rest",
+            pl = "Cisza i odpoczynek",
+            uk = "Спокій і відпочинок",
+            es = "Calma y descanso",
+            de = "Ruhe und Pause",
+        )
+        WARMTH -> tr(
+            fr = "Bouillotte",
+            en = "Hot water bottle",
+            pl = "Termofor",
+            uk = "Грілка",
+            es = "Bolsa caliente",
+            de = "Wärmflasche",
+        )
+        CHORES_RELAY -> tr(
+            fr = "Relais tâches",
+            en = "Take over chores",
+            pl = "Przejęcie obowiązków",
+            uk = "Допомога з побутом",
+            es = "Relevo en tareas",
+            de = "Aufgaben abnehmen",
+        )
+        LISTEN_NO_FIX -> tr(
+            fr = "Écoute simple",
+            en = "Just listen",
+            pl = "Samo wysłuchanie",
+            uk = "Просто вислухати",
+            es = "Solo escuchar",
+            de = "Einfach zuhören",
+        )
+        LIGHTEN_PLANS -> tr(
+            fr = "Alléger le programme",
+            en = "Lighter plans",
+            pl = "Lżejszy plan",
+            uk = "Легші плани",
+            es = "Aligerar planes",
+            de = "Weniger Programm",
+        )
+        NO_DECISIONS -> tr(
+            fr = "Pas de décision ce soir",
+            en = "No decisions tonight",
+            pl = "Bez decyzji dziś",
+            uk = "Без рішень сьогодні",
+            es = "Sin decisiones hoy",
+            de = "Keine Entscheidungen",
+        )
+    }
+
+    val phrase: String get() = when (this) {
+        QUIET_REST -> tr(
+            fr = "du calme et du repos",
+            en = "quiet and rest",
+            pl = "cisza i odpoczynek",
+            uk = "спокій і відпочинок",
+            es = "calma y descanso",
+            de = "Ruhe und Erholung",
+        )
+        WARMTH -> tr(
+            fr = "une bouillotte ou de la chaleur",
+            en = "a hot water bottle or warmth",
+            pl = "termofor lub trochę ciepła",
+            uk = "грілка або трохи тепла",
+            es = "una bolsa de agua caliente o calor",
+            de = "eine Wärmflasche oder Wärme",
+        )
+        CHORES_RELAY -> tr(
+            fr = "que tu prennes le relais sur le repas ou les tâches quotidiennes",
+            en = "for you to take over dinner or everyday chores",
+            pl = "przejęcie kolacji lub codziennych obowiązków",
+            uk = "щоб ти взяв або взяла на себе вечерю чи побутові справи",
+            es = "que te encargues de la cena o de las tareas diarias",
+            de = "dass du das Essen oder Alltagsaufgaben übernimmst",
+        )
+        LISTEN_NO_FIX -> tr(
+            fr = "une écoute attentive sans chercher de solution",
+            en = "listening without trying to fix things",
+            pl = "uważne wysłuchanie bez szukania rozwiązań",
+            uk = "уважно вислухати без пошуку рішень",
+            es = "escuchar sin buscar soluciones",
+            de = "zuhören, ohne sofort Lösungen vorzuschlagen",
+        )
+        LIGHTEN_PLANS -> tr(
+            fr = "qu'on allège ce qui était prévu",
+            en = "to lighten what we had planned",
+            pl = "odpuszczenie części planów",
+            uk = "спростити те, що планувалося",
+            es = "aligerar lo que teníamos previsto",
+            de = "dass wir das Geplante leichter machen",
+        )
+        NO_DECISIONS -> tr(
+            fr = "ne pas avoir de décision à prendre ce soir",
+            en = "not having to make decisions tonight",
+            pl = "nie podejmować dziś żadnych decyzji",
+            uk = "не ухвалювати жодних рішень сьогодні ввечері",
+            es = "no tener que tomar decisiones esta noche",
+            de = "heute Abend keine Entscheidungen treffen zu müssen",
+        )
+    }
+}
+
 object ShareMessages {
+
+    /** Compose un message de besoin concret sans donnée de cycle, symptôme ni note intime. */
+    fun composeNeedsMessage(needs: Set<PartnerNeed>, noUnsolicitedAdvice: Boolean = true): String {
+        if (needs.isEmpty()) return ""
+        val ordered = PartnerNeed.entries.filter { it in needs }
+        val joined = ordered.joinToString(", ") { it.phrase }
+        val lead = tr(
+            fr = "Ce qui m'aiderait aujourd'hui : $joined.",
+            en = "What would help me today: $joined.",
+            pl = "Co mi dziś pomoże: $joined.",
+            uk = "Що мені сьогодні допоможе: $joined.",
+            es = "Lo que me ayudaría hoy: $joined.",
+            de = "Was mir heute helfen würde: $joined.",
+        )
+        val extra = if (noUnsolicitedAdvice && PartnerNeed.LISTEN_NO_FIX !in needs) {
+            " " + tr(
+                fr = "Je préfère juste de l'écoute, sans conseils pour le moment.",
+                en = "I just prefer to be listened to, without advice for now.",
+                pl = "Wolę teraz samo wysłuchanie, bez rad.",
+                uk = "Зараз мені краще просто бути почутою, без порад.",
+                es = "Prefiero solo escucha, sin consejos por ahora.",
+                de = "Ich möchte gerade nur gehört werden, ohne Ratschläge.",
+            )
+        } else {
+            ""
+        }
+        return lead + extra
+    }
 
     /** Les modèles proposés aujourd'hui, du plus probable au moins probable. */
     fun suggestions(state: CycleState): List<ShareKind> {
@@ -173,6 +315,24 @@ object ShareMessages {
                     de = "Einen ruhigen Abend ohne gesellschaftlichen Druck vorschlagen, wenn die Energie niedrig ist.",
                 ),
             ),
+            avoidTips = listOf(
+                tr(
+                    fr = "Éviter de minimiser la douleur (« ça passe vite ») ou de proposer des remèdes non demandés.",
+                    en = "Avoid minimizing pain (\"it passes quickly\") or offering unsolicited remedies.",
+                    pl = "Unikaj bagatelizowania bólu („szybko minie”) i nieproszonych rad.",
+                    uk = "Уникайте применшення болю («це швидко мине») та непроханих порад.",
+                    es = "Evita minimizar el dolor («pasa rápido») o dar remedios sin que te los pidan.",
+                    de = "Schmerzen nicht herunterspielen („geht bald vorbei“) und keine ungebetenen Tipps geben.",
+                ),
+                tr(
+                    fr = "Éviter la surprotection ou le reproche si des plans doivent être annulés.",
+                    en = "Avoid overprotecting or showing resentment if plans need to be cancelled.",
+                    pl = "Unikaj nadopiekuńczości i żalu, gdy trzeba odwołać plany.",
+                    uk = "Уникайте гіперопіки або образи, якщо плани доводиться скасовувати.",
+                    es = "Evita sobreproteger o reprochar si hay que cancelar planes.",
+                    de = "Nicht überbehüten und keine Vorwürfe machen, wenn Pläne ausfallen.",
+                ),
+            ),
         )
         Phase.FOLLICULAR -> PartnerSupportGuide(
             phaseTitle = PhaseLabels.title(Phase.FOLLICULAR),
@@ -208,6 +368,24 @@ object ShareMessages {
                     uk = "Зберігати уважність: кожен цикл різний, а втома іноді може зберігатися.",
                     es = "Mantener la atención: cada ciclo es distinto y a veces el cansancio puede persistir.",
                     de = "Aufmerksam bleiben: Jeder Zyklus ist anders, und die Müdigkeit kann manchmal anhalten.",
+                ),
+            ),
+            avoidTips = listOf(
+                tr(
+                    fr = "Éviter d'attendre automatiquement un regain d'énergie ou de bonne humeur.",
+                    en = "Avoid automatically expecting a burst of energy or good mood.",
+                    pl = "Nie zakładaj z góry przypływu energii ani lepszego nastroju.",
+                    uk = "Не очікуйте автоматичного припливу енергії чи гарного настрою.",
+                    es = "Evita esperar automáticamente más energía o buen humor.",
+                    de = "Nicht automatisch mehr Energie oder gute Laune erwarten.",
+                ),
+                tr(
+                    fr = "Éviter de suivre ou réclamer des mises à jour de l'application sans accord explicite.",
+                    en = "Avoid monitoring or asking for app updates without explicit consent.",
+                    pl = "Unikaj sprawdzania aplikacji i dopytywania o aktualizacje bez zgody.",
+                    uk = "Уникайте контролю застосунку чи прохань про оновлення без згоди.",
+                    es = "Evita vigilar la aplicación o pedir actualizaciones sin permiso.",
+                    de = "Die App nicht überwachen und nicht ungefragt nach Aktualisierungen fragen.",
                 ),
             ),
         )
@@ -247,6 +425,24 @@ object ShareMessages {
                     de = "Zur Erinnerung: Die Schätzung per Kalender schützt nicht vor einer Schwangerschaft.",
                 ),
             ),
+            avoidTips = listOf(
+                tr(
+                    fr = "Éviter de supposer ce que la personne ressent ou souhaite à partir de la phase affichée.",
+                    en = "Avoid assuming what someone feels or wants from the displayed phase.",
+                    pl = "Nie zgaduj cudzych uczuć ani potrzeb na podstawie wyświetlanej fazy.",
+                    uk = "Не припускайте, що людина відчуває або хоче, лише за фазою.",
+                    es = "Evita suponer qué siente o desea la otra persona según la fase.",
+                    de = "Nicht von der angezeigten Phase auf Gefühle oder Wünsche schließen.",
+                ),
+                tr(
+                    fr = "Éviter d'utiliser une date estimée comme argument contraceptif.",
+                    en = "Avoid treating an estimated date as reliable contraception.",
+                    pl = "Nie traktuj szacowanej daty jako metody antykoncepcji.",
+                    uk = "Не сприймайте орієнтовну дату як метод контрацепції.",
+                    es = "Evita usar una fecha estimada como método anticonceptivo.",
+                    de = "Eine geschätzte Angabe nicht als Verhütungsmethode betrachten.",
+                ),
+            ),
         )
         Phase.LUTEAL -> PartnerSupportGuide(
             phaseTitle = PhaseLabels.title(Phase.LUTEAL),
@@ -284,6 +480,24 @@ object ShareMessages {
                     de = "Vermeiden, das Empfundene herunterzuspielen („Das ist doch nur deine Periode“).",
                 ),
             ),
+            avoidTips = listOf(
+                tr(
+                    fr = "Éviter d'attribuer toute contrariété ou fatigue aux hormones.",
+                    en = "Avoid blaming every frustration or tiredness on hormones.",
+                    pl = "Nie zrzucaj każdej frustracji ani zmęczenia na hormony.",
+                    uk = "Не пояснюйте будь-яке роздратування чи втому лише гормонами.",
+                    es = "Evita atribuir cualquier molestia o cansancio a las hormonas.",
+                    de = "Nicht jede Gereiztheit oder Müdigkeit auf Hormone schieben.",
+                ),
+                tr(
+                    fr = "Éviter de vouloir réparer la situation immédiatement au lieu d'écouter.",
+                    en = "Avoid rushing to fix things instead of listening first.",
+                    pl = "Unikaj natychmiastowego naprawiania problemu zamiast wysłuchania.",
+                    uk = "Не поспішайте одразу все вирішувати замість того, щоб вислухати.",
+                    es = "Evita intentar arreglarlo todo al instante en lugar de escuchar.",
+                    de = "Nicht sofort alles lösen wollen, statt erst zuzuhören.",
+                ),
+            ),
         )
         Phase.LATE -> PartnerSupportGuide(
             phaseTitle = PhaseLabels.title(Phase.LATE),
@@ -319,6 +533,24 @@ object ShareMessages {
                     uk = "Залишити простір і спокій, поки з'ясується, що буде далі.",
                     es = "Dejar espacio y calma mientras se espera a ver qué pasa.",
                     de = "Raum und Ruhe lassen, bis sich zeigt, wie es weitergeht.",
+                ),
+            ),
+            avoidTips = listOf(
+                tr(
+                    fr = "Éviter de multiplier les hypothèses ou de demander un nouveau code sans qu'il soit proposé.",
+                    en = "Avoid piling up guesses or asking for a new code unprompted.",
+                    pl = "Unikaj snucia domysłów i proszenia o nowy kod bez propozycji.",
+                    uk = "Уникайте зайвих припущень і не просіть новий код, якщо його не пропонують.",
+                    es = "Evita multiplicar suposiciones o pedir un nuevo código sin que surja.",
+                    de = "Keine Spekulationen häufen und nicht ungefragt nach einem neuen Code fragen.",
+                ),
+                tr(
+                    fr = "Éviter de mettre la pression pour faire un test avant que la personne ne se sente prête.",
+                    en = "Avoid pressuring someone to take a test before they feel ready.",
+                    pl = "Nie wywieraj presji na zrobienie testu przed gotowością.",
+                    uk = "Не тисніть щодо тесту, доки людина сама не буде готова.",
+                    es = "Evita presionar para hacer un test antes de que se sienta lista.",
+                    de = "Keinen Druck für einen Test machen, bevor die Person bereit ist.",
                 ),
             ),
         )

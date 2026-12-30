@@ -347,7 +347,7 @@ fun PartnerSnapshotCard(
                 )
                 if (onArticle != null) {
                     TextButton(onClick = { onArticle("entourage") }) {
-                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
                     }
                 }
             }
@@ -373,7 +373,7 @@ fun PartnerSnapshotCard(
                 }
                 if (onArticle != null) {
                     TextButton(onClick = { onArticle("entourage") }) {
-                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
                     }
                 }
             }
@@ -414,6 +414,19 @@ fun PartnerSnapshotCard(
                 )
                 guide?.supportTips?.take(2)?.forEach { tip ->
                     Bullet(tip)
+                }
+                guide?.avoidTips?.firstOrNull()?.let { avoid ->
+                    Text(
+                        tr6("À éviter :", "What to avoid:", "Czego unikać:", "Чого уникати:", "Qué evitar:", "Was vermeiden:"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ink,
+                    )
+                    Bullet(avoid)
+                }
+                if (onArticle != null) {
+                    TextButton(onClick = { onArticle("entourage") }) {
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
+                    }
                 }
             }
         }

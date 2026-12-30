@@ -100,6 +100,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
 
         when (activeTab) {
             ShareTab.MESSAGE -> {
+                val context = rememberPlatformContext()
                 var editing by rememberSaveable { mutableStateOf(partner == null) }
                 if (partner == null || editing) {
                     PartnerForm(
@@ -112,6 +113,36 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     )
                 } else {
                     Composer(state, partner, onEdit = { editing = true }, onRemove = { actions.updateSettings { it.copy(partner = null) } })
+                }
+
+                DisclosureSection(
+                    eyebrow = tr6("BESOIN DU JOUR", "TODAY'S NEED", "POTRZEBA DNIA", "ПОТРЕБА ДНЯ", "NECESIDAD DE HOY", "BEDARF HEUTE"),
+                    title = tr6(
+                        "Ce qui m'aide aujourd'hui",
+                        "What helps me today",
+                        "Co mi dziś pomoże",
+                        "Що мені сьогодні допоможе",
+                        "Qué me ayuda hoy",
+                        "Was mir heute hilft",
+                    ),
+                    summary = tr6(
+                        "Préparer un message de besoin concret sans données de cycle.",
+                        "Prepare a concrete need message with no cycle data.",
+                        "Przygotuj wiadomość o potrzebie bez danych o cyklu.",
+                        "Підготувати повідомлення про потребу без даних циклу.",
+                        "Preparar un mensaje de necesidad sin datos del ciclo.",
+                        "Eine Bedarfsnachricht ohne Zyklusdaten vorbereiten.",
+                    ),
+                    initiallyExpanded = false,
+                ) {
+                    PartnerNeedSection(
+                        partner = partner,
+                        showHeader = false,
+                        onSendText = { msg ->
+                            if (partner != null) ShareLauncher.send(context, partner, msg)
+                            else ShareLauncher.shareAny(context, msg)
+                        },
+                    )
                 }
 
                 val knownCycle = state.predictedKnown
@@ -140,6 +171,14 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                                 Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
                                 Text(tr("Comment soutenir concrètement :", "Concrete ways to help:", pl = "Jak konkretnie wesprzeć:", uk = "Як підтримати конкретно:", es = "Cómo apoyar de forma concreta:", de = "So kann man konkret unterstützen:"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                                 guide.supportTips.forEach { Bullet(it) }
+                                if (guide.avoidTips.isNotEmpty()) {
+                                    Text(
+                                        tr6("À éviter :", "What to avoid:", "Czego unikać:", "Чого уникати:", "Qué evitar:", "Was vermeiden:"),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    guide.avoidTips.forEach { Bullet(it) }
+                                }
                             }
                         }
                     }
@@ -176,6 +215,7 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                         } else {
                             Bullet(tr("Seulement ce que vous choisissez ci-dessus, quand vous montrez ou envoyez le code.", "Only what you choose above, when you show or send the code.", pl = "Tylko to, co wybierzesz powyżej, gdy pokażesz lub wyślesz kod.", uk = "Лише те, що ви вибрали вище, коли показуєте або надсилаєте код.", es = "Solo lo que eliges arriba, cuando muestras o envías el código.", de = "Nur das, was du oben auswählst, wenn du den Code zeigst oder sendest."))
                             Bullet(tr("Rien ne passe par Internet : le code va de votre téléphone à celui de votre partenaire. Vos notes ne sont jamais incluses.", "Nothing goes through the Internet: the code goes from your phone to your partner's. Your notes are never included.", pl = "Nic nie przechodzi przez internet: kod trafia z Twojego telefonu do telefonu partnera lub partnerki. Twoje notatki nigdy nie są dołączane.", uk = "Ніщо не проходить через інтернет: код переходить з вашого телефона на телефон партнера чи партнерки. Ваші нотатки ніколи не передаються.", es = "Nada pasa por Internet: el código va de tu teléfono al de tu pareja. Tus notas nunca se incluyen.", de = "Nichts läuft über das Internet: Der Code geht von deinem Telefon zu dem deines Partners oder deiner Partnerin. Deine Notizen werden nie übertragen."))
+                            Bullet(tr6("Votre vie intime, vos symptômes détaillés et vos notes personnelles ne sont jamais inclus dans le code.", "Your intimacy log, detailed symptoms and personal notes are never included in the code.", "Twoje życie intymne, szczegółowe objawy i notatki osobiste nigdy nie są dołączane do kodu.", "Ваше інтимне життя, детальні симптоми та особисті нотатки ніколи не включаються в код.", "Tu vida íntima, tus síntomas detallados y tus notas personales nunca se incluyen en el código.", "Deine Intimität, detaillierte Symptome und persönliche Notizen sind nie im Code enthalten."))
                             Bullet(tr("Votre partenaire voit la date du code.", "Your partner sees the date of the code.", pl = "Partner lub partnerka widzi datę kodu.", uk = "Партнер чи партнерка бачить дату коду.", es = "Tu pareja ve la fecha del código.", de = "Dein Partner oder deine Partnerin sieht das Datum des Codes."))
                             Bullet(tr("Un code donné ne peut pas être repris : il cesse simplement d'être à jour.", "A code you gave cannot be taken back: it simply stops being up to date.", pl = "Przekazanego kodu nie można cofnąć: po prostu przestaje być aktualny.", uk = "Переданий код не можна забрати назад: він просто перестає бути актуальним.", es = "Un código entregado no se puede retirar: simplemente deja de estar al día.", de = "Ein weitergegebener Code lässt sich nicht zurücknehmen: Er ist einfach nicht mehr aktuell."))
                         }
