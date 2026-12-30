@@ -347,7 +347,7 @@ class RappelPiluleReglagesTest {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner, LocalReduceMotion provides true) {
                 LunaisonTheme(dark = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        SettingsScreen(state, NoActions, versionName = "1.12.0", onArticle = {})
+                        SettingsScreen(state, NoActions, versionName = "1.12.0", onArticle = {}, remindersInitiallyOpen = true)
                     }
                 }
             }

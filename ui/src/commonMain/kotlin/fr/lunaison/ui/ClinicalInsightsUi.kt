@@ -102,7 +102,7 @@ internal fun DisclosureSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(eyebrow, style = monoLabel, color = colors.onSurfaceVariant)
+                if (eyebrow.isNotBlank()) Text(eyebrow, style = monoLabel, color = colors.onSurfaceVariant)
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineSmall,

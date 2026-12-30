@@ -1,5 +1,6 @@
 package fr.lunaison.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +57,6 @@ import fr.lunaison.core.data.Profile
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
-import fr.lunaison.core.designsystem.LunaCard
-import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
@@ -216,8 +215,8 @@ fun ProfilesSection(state: AppState, actions: Actions) {
     val profiles = state.profiles.ifEmpty { return }
     val full = profiles.size >= Profile.MAX_PROFILES
 
-    SectionTitle(tr("Profils", "Profiles", pl = "Profile", uk = "Профілі", es = "Perfiles", de = "Profile"))
-    LunaCard {
+    SettingsSubtitle(tr("Profils", "Profiles", pl = "Profile", uk = "Профілі", es = "Perfiles", de = "Profile"))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             tr(
                 "Suivez plusieurs personnes sur ce téléphone, chacune avec ses données séparées.",
@@ -259,7 +258,7 @@ fun ProfilesSection(state: AppState, actions: Actions) {
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .clip(MaterialTheme.shapes.medium)
+                    .clip(RoundedCornerShape(4.dp))
                     .clickable(role = Role.Button) { if (!active) actions.switchProfile(profile.id) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
