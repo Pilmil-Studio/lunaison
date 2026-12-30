@@ -1,8 +1,16 @@
 package fr.lunaison.ui
 
+import fr.lunaison.core.content.ResearchSources
 import fr.lunaison.core.content.Sources
+import fr.lunaison.core.cycle.ClinicalReportAnalyzer
 import fr.lunaison.core.cycle.CycleOverview
+import fr.lunaison.core.cycle.CycleVariabilityAnalyzer
+import fr.lunaison.core.cycle.CycleVariabilitySummary
+import fr.lunaison.core.cycle.FunctionalPainImpact
 import fr.lunaison.core.cycle.HealthReport
+import fr.lunaison.core.cycle.JournalCompleteness
+import fr.lunaison.core.cycle.ProspectivePremenstrualSummary
+import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.minusDays
@@ -108,6 +116,7 @@ fun buildReportDocument(
     sections: Set<ReportSection>,
     /** Prénom du profil, mentionné dans le titre quand plusieurs personnes sont suivies sur le téléphone. */
     profileName: String? = null,
+    ageGroup: AgeGroup = AgeGroup.ADULT,
 ): ReportDocument {
     val overview = report.overview
     val recordedBleeding = report.recordedBleeding
@@ -116,6 +125,18 @@ fun buildReportDocument(
     val start = report.generatedOn.minusDays(journalDays - 1)
     val journalLogs = logs.filter { it.date in start..report.generatedOn }
     val period = ReportText.lastDays(journalDays)
+    val completeness = ClinicalReportAnalyzer.completeness(logs, report.generatedOn, journalDays)
+    val variability = if (ageGroup == AgeGroup.ADULT && !report.predictionsPaused && pregnancyStatus == null && recordedBleeding == null) {
+        CycleVariabilityAnalyzer.analyze(logs, ageGroup, report.generatedOn, CycleVariabilityAnalyzer.EXTENDED_WINDOW)
+    } else {
+        null
+    }
+    val painImpact = ClinicalReportAnalyzer.functionalPainImpact(journalLogs)
+    val prospective = if (!report.predictionsPaused && pregnancyStatus == null) {
+        ClinicalReportAnalyzer.prospectivePremenstrual(logs, report.generatedOn)
+    } else {
+        null
+    }
 
     val tiles = buildList {
         if (ReportSection.OVERVIEW !in sections) return@buildList
@@ -187,7 +208,7 @@ fun buildReportDocument(
 
     val parts = ReportSection.entries.filter { it in sections }.mapNotNull { section ->
         when (section) {
-            ReportSection.OVERVIEW -> overviewPart(overview)
+            ReportSection.OVERVIEW -> overviewPart(overview, completeness)
             ReportSection.CYCLES_HISTORY -> recordedBleeding?.let { history ->
                 ReportPart(
                     section,
@@ -203,9 +224,9 @@ fun buildReportDocument(
                         )
                     }.orEmpty(),
                 )
-            } ?: cyclesHistoryPart(overview)
-            ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(journalLogs, period, journalDays)
-            ReportSection.SYMPTOMS_AND_MOODS -> symptomsPart(report)
+            } ?: cyclesHistoryPart(overview, variability)
+            ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(journalLogs, period, journalDays, painImpact)
+            ReportSection.SYMPTOMS_AND_MOODS -> symptomsPart(report, prospective)
             ReportSection.MEDICATIONS -> medicationsPart(medicationLabel, journalLogs, period)
             ReportSection.WEIGHT -> weightPart(journalLogs, period, journalDays)
             ReportSection.OVULATION_SIGNS -> ovulationPart(journalLogs, period)
@@ -256,7 +277,13 @@ fun buildReportDocument(
             add(Sources.FIGO_2018.label)
             add(Sources.ACOG_ADOLESCENTS_2015.label)
         }
+        if (ReportSection.CYCLES_HISTORY in shown && variability != null && (variability.hasStrawEarlyMarker || variability.hasStrawLateMarker)) {
+            add(ResearchSources.STRAW10_2012.label)
+        }
         if (ReportSection.PAIN_AND_ENDOMETRIOSIS in shown) add(Sources.ESHRE_ENDOMETRIOSIS_2022.label)
+        if (ReportSection.SYMPTOMS_AND_MOODS in shown && prospective != null && prospective.evaluatedCycles >= ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN) {
+            add(ResearchSources.CPASS_PMDD_2017.label)
+        }
     }
 
     return ReportDocument(
@@ -334,7 +361,7 @@ private fun usualCycleLength(): String = tr(
     de = "Übliche Zykluslänge",
 )
 
-private fun overviewPart(overview: CycleOverview?): ReportPart? {
+private fun overviewPart(overview: CycleOverview?, completeness: JournalCompleteness? = null): ReportPart? {
     if (overview == null) return null
     val rows = buildList {
         add(
@@ -379,16 +406,50 @@ private fun overviewPart(overview: CycleOverview?): ReportPart? {
                 ) to Format.days(it),
             )
         }
+        if (completeness != null && completeness.loggedDays > 0) {
+            add(
+                tr6(
+                    "Complétude du journal",
+                    "Journal completeness",
+                    "Kompletność dziennika",
+                    "Повнота щоденника",
+                    "Completitud del diario",
+                    "Vollständigkeit des Tagebuchs",
+                ) to "${completeness.loggedDays}/${completeness.windowDays} (${completeness.coveragePercent} %)",
+            )
+        }
     }
     val reference = if (overview.withinReferences) ReportText.referencesWithin() else ReportText.referencesOutside()
+    val blocks = buildList {
+        add(ReportBlock.Rows(rows))
+        add(ReportBlock.Paragraph(reference))
+        if (completeness != null && completeness.loggedDays > 0) {
+            add(
+                ReportBlock.Paragraph(
+                    tr6(
+                        "Un jour sans saisie ne signifie pas absence de symptôme.",
+                        "A day without an entry does not mean no symptoms occurred.",
+                        "Dzień bez wpisu nie oznacza braku objawów.",
+                        "День без запису не означає відсутність симптомів.",
+                        "Un día sin registro no significa ausencia de síntomas.",
+                        "Ein Tag ohne Eintrag bedeutet nicht, dass keine Symptome vorlagen.",
+                    ),
+                    muted = true,
+                ),
+            )
+        }
+    }
     return ReportPart(
         ReportSection.OVERVIEW,
         ReportText.overviewTitle(),
-        listOf(ReportBlock.Rows(rows), ReportBlock.Paragraph(reference)),
+        blocks,
     )
 }
 
-private fun cyclesHistoryPart(overview: CycleOverview?): ReportPart? {
+private fun cyclesHistoryPart(
+    overview: CycleOverview?,
+    variability: CycleVariabilitySummary? = null,
+): ReportPart? {
     if (overview == null || overview.records.isEmpty()) return null
     val rows = overview.records.reversed().map { rec ->
         listOf(
@@ -424,14 +485,92 @@ private fun cyclesHistoryPart(overview: CycleOverview?): ReportPart? {
         ReportText.periodLength(),
         ReportText.painBothersomeOrSevere(),
     )
+    val strawRows = if (variability != null && (variability.hasStrawEarlyMarker || variability.hasStrawLateMarker)) {
+        buildList {
+            if (variability.consecutiveShifts7Plus > 0) {
+                add(
+                    tr6(
+                        "Écarts consécutifs ≥ 7 jours",
+                        "Consecutive shifts ≥ 7 days",
+                        "Kolejne zmiany ≥ 7 dni",
+                        "Послідовні зсуви ≥ 7 днів",
+                        "Cambios consecutivos ≥ 7 días",
+                        "Aufeinanderfolgende Sprünge ≥ 7 Tage",
+                    ) to variability.consecutiveShifts7Plus.toString(),
+                )
+            }
+            if (variability.amenorrhea60PlusCount > 0) {
+                add(
+                    tr6(
+                        "Intervalles passés ≥ 60 jours",
+                        "Past gaps ≥ 60 days",
+                        "Wcześniejsze przerwy ≥ 60 dni",
+                        "Минулі перерви ≥ 60 днів",
+                        "Pausas previas ≥ 60 días",
+                        "Frühere Pausen ≥ 60 Tage",
+                    ) to variability.amenorrhea60PlusCount.toString(),
+                )
+            }
+            variability.ongoingGapDays?.let { gap ->
+                add(
+                    tr6(
+                        "Intervalle en cours depuis les dernières règles",
+                        "Current gap since last period",
+                        "Obecna przerwa od ostatniej miesiączki",
+                        "Поточна перерва від останньої менструації",
+                        "Pausa actual desde la última regla",
+                        "Aktuelle Pause seit letzter Periode",
+                    ) to Format.days(gap),
+                )
+            }
+            if (variability.vasomotorDaysCount > 0) {
+                add(
+                    tr6(
+                        "Jours avec symptômes vasomoteurs ou sommeil",
+                        "Days with vasomotor or sleep symptoms",
+                        "Dni z objawami naczynioruchowymi lub snu",
+                        "Дні з вазомоторними або сновими симптомами",
+                        "Días con síntomas vasomotores o de sueño",
+                        "Tage mit vasomotorischen oder Schlafsymptomen",
+                    ) to Format.days(variability.vasomotorDaysCount),
+                )
+            }
+        }
+    } else {
+        emptyList()
+    }
+    val blocks = buildList {
+        add(ReportBlock.CycleTable(headers, rows, summary))
+        if (strawRows.isNotEmpty()) {
+            add(ReportBlock.Rows(strawRows))
+            add(
+                ReportBlock.Paragraph(
+                    tr6(
+                        "Repères descriptifs de variabilité (STRAW+10, Harlow et al., 2012). Ce n'est pas un diagnostic médical.",
+                        "Descriptive variability markers (STRAW+10, Harlow et al., 2012). Not a medical diagnosis.",
+                        "Opisowe wskaźniki zmienności (STRAW+10, Harlow et al., 2012). Nie jest to diagnoza medyczna.",
+                        "Описові орієнтири варіативності (STRAW+10, Harlow et al., 2012). Це не медичний діагноз.",
+                        "Marcadores descriptivos de variabilidad (STRAW+10, Harlow et al., 2012). No es un diagnóstico médico.",
+                        "Beschreibende Schwankungsmerkmale (STRAW+10, Harlow et al., 2012). Keine medizinische Diagnose.",
+                    ),
+                    muted = true,
+                ),
+            )
+        }
+    }
     return ReportPart(
         ReportSection.CYCLES_HISTORY,
         ReportText.cyclesHistoryTitle(),
-        listOf(ReportBlock.CycleTable(headers, rows, summary)),
+        blocks,
     )
 }
 
-private fun painPart(logs: List<DayLog>, period: String, journalDays: Int): ReportPart? {
+private fun painPart(
+    logs: List<DayLog>,
+    period: String,
+    journalDays: Int,
+    painImpact: FunctionalPainImpact = ClinicalReportAnalyzer.functionalPainImpact(logs),
+): ReportPart? {
     val severe = logs.count { it.pain == Pain.SEVERE }
     val moderate = logs.count { it.pain == Pain.MODERATE }
     val pelvic = logs.count { Symptom.PELVIC_PAIN in it.symptoms }
@@ -481,6 +620,25 @@ private fun painPart(logs: List<DayLog>, period: String, journalDays: Int): Repo
         es = "Número de días con registro sobre ${journalDays}.",
         de = "Anzahl der erfassten Tage von ${journalDays}.",
     )
+    val impactRows = if (painImpact.impactTagCounts.isNotEmpty()) {
+        buildList {
+            add(
+                tr6(
+                    "Jours avec retentissement fonctionnel",
+                    "Days with functional impact",
+                    "Dni z wpływem na codzienność",
+                    "Дні із впливом на повсякденність",
+                    "Días con impacto funcional",
+                    "Tage mit Alltagsbeeinträchtigung",
+                ) to Format.days(painImpact.impactedDays),
+            )
+            painImpact.impactTagCounts.forEach { (tag, count) ->
+                add(tag.label to Format.days(count))
+            }
+        }
+    } else {
+        emptyList()
+    }
     return ReportPart(
         ReportSection.PAIN_AND_ENDOMETRIOSIS,
         tr(
@@ -491,34 +649,103 @@ private fun painPart(logs: List<DayLog>, period: String, journalDays: Int): Repo
             es = "Dolor e indicadores de endometriosis ($period)",
             de = "Schmerzen und Endometriose-Anhaltspunkte ($period)",
         ),
-        listOf(ReportBlock.Bars(bars), ReportBlock.Paragraph("$daysNote ${ReportText.painGuidelines()}", muted = true)),
+        buildList {
+            add(ReportBlock.Bars(bars))
+            if (impactRows.isNotEmpty()) {
+                add(ReportBlock.Rows(impactRows))
+            }
+            add(ReportBlock.Paragraph("$daysNote ${ReportText.painGuidelines()}", muted = true))
+        },
     )
 }
 
-private fun symptomsPart(report: HealthReport): ReportPart? {
-    if (report.phasePatterns.isEmpty()) return null
+private fun symptomsPart(
+    report: HealthReport,
+    prospective: ProspectivePremenstrualSummary? = null,
+): ReportPart? {
+    val qualifiedProspective = prospective?.takeIf { it.evaluatedCycles >= ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN }
+    if (report.phasePatterns.isEmpty() && qualifiedProspective == null) return null
     val rows = report.phasePatterns.map { p ->
         val items = p.symptoms.map { "${ReportText.inline(it.first.label)} (${it.second}/${p.cycles})" } +
             p.moods.map { "${ReportText.inline(it.first.label)} (${it.second}/${p.cycles})" }
         Format.phaseName(p.phase) to items.joinToString(", ")
     }
+    val blocks = buildList {
+        if (rows.isNotEmpty()) {
+            add(ReportBlock.Rows(rows))
+            add(
+                ReportBlock.Paragraph(
+                    tr(
+                        fr = "Entre parenthèses : nombre de cycles où l'élément a été noté, sur le nombre de cycles renseignés pour la phase.",
+                        en = "In brackets: number of cycles where the item was logged, out of the cycles logged for that phase.",
+                        pl = "W nawiasach: liczba cykli, w których dany element zapisano, w stosunku do liczby cykli z zapisami dla danej fazy.",
+                        uk = "У дужках: кількість циклів, у яких пункт було відмічено, з кількості циклів із записами для фази.",
+                        es = "Entre paréntesis: número de ciclos en los que se registró el elemento, sobre el número de ciclos con datos de esa fase.",
+                        de = "In Klammern: Anzahl der Zyklen, in denen der Punkt erfasst wurde, bezogen auf die Zyklen mit Einträgen für die Phase.",
+                    ),
+                    muted = true,
+                ),
+            )
+        }
+        if (qualifiedProspective != null) {
+            val prePct = if (qualifiedProspective.totalPremenstrualLoggedDays == 0) 0
+            else (qualifiedProspective.totalPremenstrualAffectedDays * 100) / qualifiedProspective.totalPremenstrualLoggedDays
+            val follPct = if (qualifiedProspective.totalFollicularLoggedDays == 0) 0
+            else (qualifiedProspective.totalFollicularAffectedDays * 100) / qualifiedProspective.totalFollicularLoggedDays
+            val prospectiveRows = listOf(
+                tr6(
+                    "Comparaison prospective (cycles évalués)",
+                    "Prospective comparison (evaluated cycles)",
+                    "Porównanie prospektywne (ocenione cykle)",
+                    "Проспективне порівняння (оцінені цикли)",
+                    "Comparación prospectiva (ciclos evaluados)",
+                    "Prospektiver Vergleich (ausgewertete Zyklen)",
+                ) to qualifiedProspective.evaluatedCycles.toString(),
+                tr6(
+                    "Fin de cycle (J-7 à J-1)",
+                    "Late cycle (D-7 to D-1)",
+                    "Koniec cyklu (D-7 do D-1)",
+                    "Кінець циклу (Д-7 до Д-1)",
+                    "Fin de ciclo (D-7 a D-1)",
+                    "Zyklusende (T-7 bis T-1)",
+                ) to "${qualifiedProspective.totalPremenstrualAffectedDays}/${qualifiedProspective.totalPremenstrualLoggedDays} ($prePct %)",
+                tr6(
+                    "Début de cycle (J+4 à J+10)",
+                    "Early cycle (D+4 to D+10)",
+                    "Początek cyklu (D+4 do D+10)",
+                    "Початок циклу (Д+4 до Д+10)",
+                    "Inicio de ciclo (D+4 a D+10)",
+                    "Zyklusbeginn (T+4 bis T+10)",
+                ) to "${qualifiedProspective.totalFollicularAffectedDays}/${qualifiedProspective.totalFollicularLoggedDays} ($follPct %)",
+                tr6(
+                    "Cycles avec contraste marqué",
+                    "Cycles with clear contrast",
+                    "Cykle z wyraźną różnicą",
+                    "Цикли з виразним контрастом",
+                    "Ciclos con contraste claro",
+                    "Zyklen mit deutlichem Unterschied",
+                ) to "${qualifiedProspective.cyclesWithLutealContrast}/${qualifiedProspective.evaluatedCycles}",
+            )
+            add(ReportBlock.Rows(prospectiveRows))
+            add(
+                ReportBlock.Paragraph(
+                    tr6(
+                        "Observation prospective sur au moins 2 cycles complets (méthode inspirée de C-PASS / DSM-5). Non diagnostique.",
+                        "Prospective observation across at least 2 complete cycles (C-PASS / DSM-5 inspired method). Not diagnostic.",
+                        "Obserwacja prospektywna z co najmniej 2 pełnych cykli (metoda inspirowana C-PASS / DSM-5). Bez diagnozy.",
+                        "Проспективне спостереження щонайменше за 2 повні цикли (підхід C-PASS / DSM-5). Не є діагнозом.",
+                        "Observación prospectiva en al menos 2 ciclos completos (método inspirado en C-PASS / DSM-5). No diagnóstica.",
+                        "Prospektive Beobachtung über mindestens 2 vollständige Zyklen (C-PASS / DSM-5 angelehnt). Nicht diagnostisch.",
+                    ),
+                    muted = true,
+                ),
+            )
+        }
+    }
     return ReportPart(
         ReportSection.SYMPTOMS_AND_MOODS,
         ReportText.symptomsTitle(),
-        listOf(
-            ReportBlock.Rows(rows),
-            ReportBlock.Paragraph(
-                tr(
-                    fr = "Entre parenthèses : nombre de cycles où l'élément a été noté, sur le nombre de cycles renseignés pour la phase.",
-                    en = "In brackets: number of cycles where the item was logged, out of the cycles logged for that phase.",
-                    pl = "W nawiasach: liczba cykli, w których dany element zapisano, w stosunku do liczby cykli z zapisami dla danej fazy.",
-                    uk = "У дужках: кількість циклів, у яких пункт було відмічено, з кількості циклів із записами для фази.",
-                    es = "Entre paréntesis: número de ciclos en los que se registró el elemento, sobre el número de ciclos con datos de esa fase.",
-                    de = "In Klammern: Anzahl der Zyklen, in denen der Punkt erfasst wurde, bezogen auf die Zyklen mit Einträgen für die Phase.",
-                ),
-                muted = true,
-            ),
-        ),
+        blocks,
     )
 }
 

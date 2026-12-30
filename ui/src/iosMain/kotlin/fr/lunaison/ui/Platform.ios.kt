@@ -329,8 +329,9 @@ actual suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String?,
+    ageGroup: fr.lunaison.core.model.AgeGroup,
 ) {
-    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName)
+    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName, ageGroup)
     val pdfData = HealthReportPdfIos.render(document)
     val path = NSTemporaryDirectory() + "bilan-lunaison.pdf"
     NSFileManager.defaultManager.createFileAtPath(path, contents = pdfData, attributes = null)
@@ -341,7 +342,7 @@ actual suspend fun shareHealthReportPdf(
 @Composable
 actual fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? = null
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?, ageGroup: fr.lunaison.core.model.AgeGroup) -> Unit)? = null
 
 actual val importAvailable: Boolean = true
 

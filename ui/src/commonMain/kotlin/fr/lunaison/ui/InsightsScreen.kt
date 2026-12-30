@@ -60,6 +60,7 @@ fun InsightsScreen(
         val recordedBleeding = state.recordedBleeding
         if (!state.settings.pausePredictions && !state.settings.pregnancyMode) {
             CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle)
+            ProspectivePremenstrualSection(state.logs, state.today, onArticle)
         }
         if (recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))

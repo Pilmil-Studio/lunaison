@@ -56,7 +56,7 @@ import kotlinx.datetime.LocalDate
  * Ne pose aucun diagnostic médical et reste sobre et non alarmiste.
  */
 @Composable
-internal fun CycleVariabilitySection(
+fun CycleVariabilitySection(
     logs: List<DayLog>,
     ageGroup: AgeGroup,
     today: LocalDate,
@@ -109,6 +109,7 @@ internal fun CycleVariabilitySection(
             Text(
                 tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
                 style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,6 +275,14 @@ internal fun CycleVariabilitySection(
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
+                    if (summary.hasStrawLateMarker) {
+                        VariabilityMetric(
+                            label = tr6("INTERVALLES ≥ 60 J", "GAPS ≥ 60 D", "PRZERWY ≥ 60 DN.", "ПЕРЕРВИ ≥ 60 ДН.", "PAUSAS ≥ 60 D", "PAUSEN ≥ 60 T"),
+                            value = summary.ongoingGapDays?.let { Format.days(it) } ?: summary.amenorrhea60PlusCount.toString(),
+                            valueStyle = monoValue,
+                            labelStyle = monoLabel,
+                        )
+                    }
                     VariabilityMetric(
                         label = tr6("VARIATION MOY.", "MEAN DIFF", "ŚR. ZMIANA", "СЕР. ЗМІНА", "DIFF MEDIA", "Ø ÄNDERUNG"),
                         value = ReportText.decimal(summary.meanAbsoluteDiff),
@@ -337,6 +346,21 @@ internal fun CycleVariabilitySection(
                 }
             }
 
+            if (summary.hasStrawLateMarker && !largeFont) {
+                Text(
+                    tr6(
+                        "Intervalle ≥ 60 j sans règles observé (${Format.days(summary.longestObservedInterval)} max).",
+                        "Gap of 60+ days without bleeding observed (${Format.days(summary.longestObservedInterval)} max).",
+                        "Odnotowano przerwę ≥ 60 dni bez krwawienia (maks. ${Format.days(summary.longestObservedInterval)}).",
+                        "Зафіксовано перерву ≥ 60 днів без кровотечі (макс. ${Format.days(summary.longestObservedInterval)}).",
+                        "Se observó una pausa ≥ 60 días sin sangrado (máx. ${Format.days(summary.longestObservedInterval)}).",
+                        "Abstand ≥ 60 Tage ohne Blutung beobachtet (max. ${Format.days(summary.longestObservedInterval)}).",
+                    ),
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = colors.onSurface,
+                )
+            }
+
             if (summary.vasomotorDaysCount > 0) {
                 Text(
                     tr6(
@@ -348,6 +372,7 @@ internal fun CycleVariabilitySection(
                         "Tage mit Hitzewallungen, Nachtschweiß, schlechtem Schlaf oder Konzentrationsproblemen: ${summary.vasomotorDaysCount}.",
                     ),
                     style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = colors.onSurface,
                 )
             }
 
@@ -359,6 +384,15 @@ internal fun CycleVariabilitySection(
                     "Описовий орієнтир (ACOG 2015: 21–45 дн. до 18 років). Коливання є частими в підлітковому віці. Це не медичний діагноз.",
                     "Referencia descriptiva (ACOG 2015: 21–45 d menores de 18). Las variaciones son habituales. No es un diagnóstico médico.",
                     "Beschreibender Richtwert (ACOG 2015: 21–45 T unter 18). Schwankungen sind in der Jugend häufig. Keine medizinische Diagnose.",
+                )
+            } else if (summary.hasStrawEarlyMarker || summary.hasStrawLateMarker) {
+                tr6(
+                    "Repère descriptif (FIGO 2018 · STRAW+10, Harlow et al., 2012) : variations ≥ 7 j ou intervalles ≥ 60 j observés. Ce n'est pas un diagnostic médical.",
+                    "Descriptive reference (FIGO 2018 · STRAW+10, Harlow et al., 2012): shifts ≥ 7 d or gaps ≥ 60 d observed. This is not a medical diagnosis.",
+                    "Wskaźnik opisowy (FIGO 2018 · STRAW+10, Harlow et al., 2012): odnotowano zmiany ≥ 7 dn. lub przerwy ≥ 60 dn. To nie jest diagnoza medyczna.",
+                    "Описовий орієнтир (FIGO 2018 · STRAW+10, Harlow et al., 2012): зафіксовано зсуви ≥ 7 дн. або перерви ≥ 60 дн. Це не медичний діагноз.",
+                    "Referencia descriptiva (FIGO 2018 · STRAW+10, Harlow et al., 2012): se observaron cambios ≥ 7 d o pausas ≥ 60 d. No es un diagnóstico médico.",
+                    "Beschreibender Richtwert (FIGO 2018 · STRAW+10, Harlow et al., 2012): Schwankungen ≥ 7 T oder Pausen ≥ 60 T beobachtet. Keine medizinische Diagnose.",
                 )
             } else {
                 tr6(

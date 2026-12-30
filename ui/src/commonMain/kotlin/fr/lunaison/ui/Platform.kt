@@ -102,6 +102,7 @@ expect suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String? = null,
+    ageGroup: fr.lunaison.core.model.AgeGroup = fr.lunaison.core.model.AgeGroup.ADULT,
 )
 
 /**
@@ -112,7 +113,7 @@ expect suspend fun shareHealthReportPdf(
 @Composable
 expect fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)?
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?, ageGroup: fr.lunaison.core.model.AgeGroup) -> Unit)?
 
 /** L'import depuis une autre appli de suivi est proposé (Android seulement). */
 expect val importAvailable: Boolean
