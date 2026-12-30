@@ -1,2 +1,3 @@
+"NSCameraUsageDescription" = "Використовується лише для сканування QR-коду спільного доступу.";
 "NSFaceIDUsageDescription" = "Розблоковуйте Lunaison за допомогою Face ID.";
 "NSHealthShareUsageDescription" = "Використовується лише для читання, коли ви імпортуєте історію з Apple Здоров'я.";

@@ -77,6 +77,7 @@ import fr.lunaison.core.model.plusHours
 import fr.lunaison.core.model.minusHours
 import fr.lunaison.core.model.ofEpochDay
 import fr.lunaison.core.model.toEpochDay
+import fr.lunaison.ui.backup.BackupComparisonButton
 import kotlinx.datetime.LocalDate
 
 private val ThemePalette.swatch: Brush
@@ -365,7 +366,19 @@ fun SettingsScreen(
                 // La copie automatique vit dans le même bloc : pas de section séparée à chercher.
                 if (autoBackupAvailable && !actions.isDecoy) {
                     AutoBackupSettings(fullBackupAllowed == true)
+                } else if (!autoBackupAvailable && !actions.isDecoy) {
+                    PlatformUnavailableNotice(
+                        tr6(
+                            "La sauvegarde automatique vers un dossier est disponible sur Android uniquement. Sur iOS, utilisez la sauvegarde manuelle .pilmil.",
+                            "Automatic backup to a folder is available on Android only. On iOS, use manual .pilmil backup.",
+                            "Automatyczna kopia do folderu jest dostępna tylko na Androidzie. Na iOS użyj ręcznej kopii .pilmil.",
+                            "Автоматична копія в теку доступна лише на Android. На iOS використовуйте ручну копію .pilmil.",
+                            "La copia automática en una carpeta solo está disponible en Android. En iOS usa la copia manual .pilmil.",
+                            "Die automatische Sicherung in einen Ordner ist nur auf Android verfügbar. Auf iOS die manuelle .pilmil-Sicherung nutzen.",
+                        ),
+                    )
                 }
+                BackupComparisonButton()
             }
             if (importAvailable) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -919,6 +932,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            PlatformParityButton()
             PilmilLegalBlock()
         }
     }
