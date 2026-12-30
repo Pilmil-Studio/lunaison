@@ -55,7 +55,7 @@ Lunaison n'est **ni un dispositif médical ni une méthode de contraception**.
     <td align="center"><img src="docs/captures/partage.png" width="220" alt="Partage partenaire par message ou QR Code hors-ligne"><br>Partage partenaire</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/captures/reglages.png" width="220" alt="Réglages : situation, rappels discrets, données et sauvegarde, apparence"><br>Réglages</td>
+    <td align="center"><img src="docs/captures/reglages.png" width="220" alt="Réglages en cinq sections repliables : profil, confidentialité, données, affichage et rappels, à propos"><br>Réglages</td>
     <td align="center"><img src="docs/captures/accueil_sombre.png" width="220" alt="Accueil en thème sombre chaud"><br>Thème sombre</td>
     <td align="center"><img src="docs/captures/bienvenue.png" width="220" alt="Écran de bienvenue sans création de compte"><br>Bienvenue</td>
   </tr>
