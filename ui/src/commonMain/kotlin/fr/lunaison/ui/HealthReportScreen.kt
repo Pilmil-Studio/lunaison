@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -357,7 +358,11 @@ fun HealthReportScreen(
         if (ReportSection.CYCLES_HISTORY in selectedSections && recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = report.recordedMarkers)
             if (variability != null && (variability.hasStrawEarlyMarker || variability.hasStrawLateMarker)) {
-                LunaCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     strawReportBlocks(variability).forEach { block ->
                         when (block) {
                             is ReportBlock.Rows -> block.rows.forEach { (k, v) -> Bullet(ReportText.labelValue(k, v)) }
@@ -369,6 +374,7 @@ fun HealthReportScreen(
                             else -> Unit
                         }
                     }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         } else if (ReportSection.CYCLES_HISTORY in selectedSections && overview != null) {

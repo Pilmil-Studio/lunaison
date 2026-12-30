@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.RecordedBleeding
+import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.designsystem.LunaisonTheme
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.model.DayLog
@@ -20,7 +23,9 @@ import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.Mood
 import fr.lunaison.core.model.Symptom
 import fr.lunaison.core.model.plusDays
+import fr.lunaison.ui.AppState
 import fr.lunaison.ui.CycleVariabilitySection
+import fr.lunaison.ui.InsightsScreen
 import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.PartnerNeedSection
 import fr.lunaison.ui.ProspectivePremenstrualSection
@@ -110,6 +115,27 @@ abstract class BaseResearchLocaleTest(private val localeTag: String) {
             paparazzi.snapshot("besoin_fr_sombre") {
                 ResearchThemeFrame(dark = true) {
                     PartnerNeedSection(partner = null, onSendText = {})
+                }
+            }
+            val irregularState = AppState(
+                today = ResearchSample.today,
+                logs = logs,
+                settings = AppSettings(irregularCyclesMode = true),
+                cycle = CycleState.Unknown,
+                alerts = emptyList(),
+                recordedBleeding = RecordedBleeding.summarize(logs, ResearchSample.today),
+            )
+            paparazzi.snapshot("tendances_irregulier_fr") {
+                CompositionLocalProvider(LocalReduceMotion provides true) {
+                    LunaisonTheme(dark = false) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background,
+                            contentColor = MaterialTheme.colorScheme.onBackground,
+                        ) {
+                            InsightsScreen(irregularState, onBack = {}, onArticle = {})
+                        }
+                    }
                 }
             }
         }

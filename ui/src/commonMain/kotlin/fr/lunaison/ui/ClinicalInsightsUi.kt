@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,7 @@ internal fun DisclosureSection(
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable(eyebrow, title) { mutableStateOf(initiallyExpanded) }
+    val saveableStateHolder = rememberSaveableStateHolder()
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val monoLabel = MaterialTheme.typography.labelSmall.copy(
@@ -103,7 +105,7 @@ internal fun DisclosureSection(
                 Text(eyebrow, style = monoLabel, color = colors.onSurfaceVariant)
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = colors.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -124,13 +126,13 @@ internal fun DisclosureSection(
         if (LocalReduceMotion.current) {
             if (expanded) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                    content()
+                    saveableStateHolder.SaveableStateProvider("contenu") { content() }
                 }
             }
         } else {
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                    content()
+                    saveableStateHolder.SaveableStateProvider("contenu") { content() }
                 }
             }
         }

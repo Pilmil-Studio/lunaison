@@ -275,8 +275,8 @@ fun CycleVariabilitySection(
                         labelStyle = monoLabel,
                     )
                     VariabilityMetric(
-                        label = tr6("ÉCARTS ≥ 7 J", "SHIFTS ≥ 7 D", "SKOKI ≥ 7 DN.", "ЗСУВИ ≥ 7 ДН.", "SALTOS ≥ 7 D", "SPRÜNGE ≥ 7 T"),
-                        value = summary.consecutiveShifts7Plus.toString(),
+                        label = tr6("ÉPISODES ≥ 7 J", "EPISODES ≥ 7 D", "EPIZODY ≥ 7 DN.", "ЕПІЗОДИ ≥ 7 ДН.", "EPISODIOS ≥ 7 D", "EPISODEN ≥ 7 T"),
+                        value = summary.distinctShift7Episodes.toString(),
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
@@ -336,8 +336,8 @@ fun CycleVariabilitySection(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     VariabilityMetric(
-                        label = tr6("ÉCARTS ≥ 7 J", "SHIFTS ≥ 7 D", "SKOKI ≥ 7 DN.", "ЗСУВИ ≥ 7 ДН.", "SALTOS ≥ 7 D", "SPRÜNGE ≥ 7 T"),
-                        value = summary.consecutiveShifts7Plus.toString(),
+                        label = tr6("ÉPISODES ≥ 7 J", "EPISODES ≥ 7 D", "EPIZODY ≥ 7 DN.", "ЕПІЗОДИ ≥ 7 ДН.", "EPISODIOS ≥ 7 D", "EPISODEN ≥ 7 T"),
+                        value = summary.distinctShift7Episodes.toString(),
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                         modifier = Modifier.weight(1f),

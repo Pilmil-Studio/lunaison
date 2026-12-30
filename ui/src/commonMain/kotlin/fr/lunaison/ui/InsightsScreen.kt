@@ -66,6 +66,44 @@ fun InsightsScreen(
         else null
     }
 
+    val trendsBlock: @Composable () -> Unit = {
+        if (state.logs.isNotEmpty()) PersonalTrends(state)
+    }
+    val variabilityBlock: @Composable () -> Unit = {
+        if (variabilitySummary != null) {
+            DisclosureSection(
+                eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
+                title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
+                summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
+                initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
+            ) {
+                CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
+            }
+        }
+    }
+    val prospectiveBlock: @Composable () -> Unit = {
+        if (prospectiveSummary != null && prospectiveSummary.evaluatedCycles >= ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN &&
+            (prospectiveSummary.meetsTwoCyclePattern || prospectiveSummary.recurringMoods.isNotEmpty() || prospectiveSummary.recurringSymptoms.isNotEmpty())
+        ) {
+            val summaryLine = tr6(
+                "${prospectiveSummary.evaluatedCycles} cycles comparés · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs début ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} cycles compared · late ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs early ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "Porównane cykle: ${prospectiveSummary.evaluatedCycles} · koniec ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs początek ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "Порівняні цикли: ${prospectiveSummary.evaluatedCycles} · кінець ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs початок ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} ciclos comparados · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs inicio ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} Zyklen verglichen · Ende ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs Beginn ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+            )
+            DisclosureSection(
+                eyebrow = tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
+                title = tr6("Comparaison fin et début de cycle", "Late vs early cycle comparison", "Porównanie końca i początku cyklu", "Порівняння кінця й початку циклу", "Comparación fin e inicio del ciclo", "Vergleich Zyklusende und Beginn"),
+                summary = summaryLine,
+                initiallyExpanded = false,
+            ) {
+                ProspectivePremenstrualSection(state.logs, state.today, onArticle, showHeader = false)
+            }
+        }
+    }
+
     Page {
         PageTitle(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onBack = onBack)
 
@@ -74,16 +112,9 @@ fun InsightsScreen(
         } else if (cycle == null || overview == null) {
             LunaCard { Text(InsightTexts.NOTHING_YET, style = MaterialTheme.typography.bodyMedium) }
             Muted(InsightTexts.HOW_IT_WORKS)
-            if (variabilitySummary != null) {
-                DisclosureSection(
-                    eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
-                    title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
-                    summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
-                    initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
-                ) {
-                    CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
-                }
-            }
+            trendsBlock()
+            variabilityBlock()
+            prospectiveBlock()
             return@Page
         }
 
@@ -104,16 +135,9 @@ fun InsightsScreen(
             style = LunaButtonStyle.Outlined,
         )
         if (recordedBleeding != null || cycle == null || overview == null) {
-            if (variabilitySummary != null) {
-                DisclosureSection(
-                    eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
-                    title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
-                    summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
-                    initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
-                ) {
-                    CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
-                }
-            }
+            trendsBlock()
+            variabilityBlock()
+            prospectiveBlock()
             return@Page
         }
 
@@ -148,40 +172,11 @@ fun InsightsScreen(
             }
         }
 
-        if (state.logs.isNotEmpty()) PersonalTrends(state)
+        trendsBlock()
 
         // Analyses approfondies repliées par défaut pour préserver le calme visuel à l'ouverture.
-        if (variabilitySummary != null) {
-            DisclosureSection(
-                eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
-                title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
-                summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
-                initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
-            ) {
-                CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
-            }
-        }
-
-        if (prospectiveSummary != null && prospectiveSummary.evaluatedCycles >= ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN &&
-            (prospectiveSummary.meetsTwoCyclePattern || prospectiveSummary.recurringMoods.isNotEmpty() || prospectiveSummary.recurringSymptoms.isNotEmpty())
-        ) {
-            val summaryLine = tr6(
-                "${prospectiveSummary.evaluatedCycles} cycles comparés · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs début ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-                "${prospectiveSummary.evaluatedCycles} cycles compared · late ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs early ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-                "Porównane cykle: ${prospectiveSummary.evaluatedCycles} · koniec ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs początek ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-                "Порівняні цикли: ${prospectiveSummary.evaluatedCycles} · кінець ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs початок ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-                "${prospectiveSummary.evaluatedCycles} ciclos comparados · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs inicio ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-                "${prospectiveSummary.evaluatedCycles} Zyklen verglichen · Ende ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs Beginn ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
-            )
-            DisclosureSection(
-                eyebrow = tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
-                title = tr6("Comparaison fin et début de cycle", "Late vs early cycle comparison", "Porównanie końca i początku cyklu", "Порівняння кінця й початку циклу", "Comparación fin e inicio del ciclo", "Vergleich Zyklusende und Beginn"),
-                summary = summaryLine,
-                initiallyExpanded = false,
-            ) {
-                ProspectivePremenstrualSection(state.logs, state.today, onArticle, showHeader = false)
-            }
-        }
+        variabilityBlock()
+        prospectiveBlock()
 
         val hasSymptoData = state.settings.trackOvulationSigns ||
             state.logs.any { it.basalTemperature != null || it.mucusFeeling != null || it.mucus != null }
