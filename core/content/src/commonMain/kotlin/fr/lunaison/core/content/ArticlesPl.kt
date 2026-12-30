@@ -83,6 +83,13 @@ internal object ArticlesPl {
                 ),
             ),
             Section(
+                "Tabletka a ból miesiączkowy",
+                listOf(
+                    "Dwuskładnikowa tabletka antykoncepcyjna umiarkowanie zmniejsza pierwotny ból miesiączkowy (przegląd Cochrane z 21 badań), ale nie usuwa go u każdej osoby i może wywoływać działania niepożądane, takie jak plamienia, bóle głowy lub nudności.",
+                    "Krwawienie w przerwie między blistrami to krwawienie z odstawienia, a nie cykl z owulacją. Utrzymujący się ból mimo antykoncepcji hormonalnej wymaga konsultacji lekarskiej, aby nie przeoczyć np. endometriozy.",
+                ),
+            ),
+            Section(
                 "Kiedy zgłosić się do lekarza",
                 listOf(
                     "Ból miesiączkowy jest częsty, ale ból, który uniemożliwia normalną naukę lub pracę, nie ustępuje po lekach przeciwzapalnych lub nasila się z wiekiem, nie jest czymś naturalnym. Może wskazywać na endometriozę lub inną przyczynę wymagającą leczenia.",
@@ -97,6 +104,7 @@ internal object ArticlesPl {
             Sources.GINGER_2015,
             Sources.ACOG_DYSMENORRHEA_2018,
             Sources.ESHRE_ENDOMETRIOSIS_2022,
+            ResearchSources.COCHRANE_COCP_2023,
         ),
     )
 
@@ -131,8 +139,14 @@ internal object ArticlesPl {
                     "Żaden produkt spożywczy nie likwiduje bólu miesiączkowego jak za dotknięciem czarodziejskiej różdżki, a restrykcyjne diety zmieniające jadłospis w każdej fazie cyklu nie mają potwierdzenia w rzetelnych badaniach. Urozmaicona dieta, nawodnienie i regularne posiłki to najlepsza podstawa.",
                 ),
             ),
+            Section(
+                "Sport a fazy cyklu",
+                listOf(
+                    "Metaanaliza wydolności sportowej w różnych fazach cyklu wykazuje jedynie bardzo niewielki średni efekt przy dużych różnicach indywidualnych. Dostosowanie wysiłku do realnego samopoczucia sprawdza się lepiej niż sztywny plan pod fazy.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015),
+        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
     )
 
     val pms = Article(
@@ -160,8 +174,15 @@ internal object ArticlesPl {
                     "Jeśli Twój nastrój drastycznie spada, a lęk lub złość niszczą relacje lub pracę, skonsultuj się z lekarzem. Ciężką postać, przedmiesiączkowe zaburzenie dysforyczne (PMDD), można skutecznie leczyć. W razie kryzysu psychicznego zadzwoń pod bezpłatny numer 116 123 (Kryzysowy Telefon Zaufania w Polsce) lub 112.",
                 ),
             ),
+            Section(
+                "Zapisywanie dzień po dniu przez dwa cykle",
+                listOf(
+                    "Z pamięci najlepiej pamięta się trudne dni i łatwo przypisać każde zmęczenie lub zdenerwowanie hormonom. Prowadzenie dziennika przez co najmniej dwa pełne cykle pozwala porównać końcówkę cyklu z jego początkiem.",
+                    "Taki obraz pomaga przygotować się do wizyty lekarskiej przy nasilonych objawach lub podejrzeniu PMDD. Dzień bez wpisu nie oznacza braku objawów.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019),
+        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
     )
 
     val consult = Article(
@@ -264,8 +285,14 @@ internal object ArticlesPl {
                     "Opóźnienie może wynikać ze stresu, podróży, infekcji, wahań wagi, intensywnego sportu, karmienia piersią lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest zwykle wiarygodny od dnia spodziewanej miesiączki.",
                 ),
             ),
+            Section(
+                "Zmienność i brakujące wpisy",
+                listOf(
+                    "Duże badania populacyjne pokazują wyraźną zmienność między osobami i kolejnymi cyklami. Pusty dzień w aplikacji nigdy nie oznacza braku objawów ani krwawienia.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
     )
 
     val partners = Article(
@@ -289,13 +316,20 @@ internal object ArticlesPl {
                 ),
             ),
             Section(
+                "Co może niechcący zranić",
+                listOf(
+                    "Badania par pokazują, że bagatelizowanie bólu („to nic takiego”), nieproszone rady i nadopiekuńczość bardziej izolują, niż pomagają.",
+                    "Równie obciążające są pretensje o zmianę planów i kontrolowanie aplikacji. Uznanie odczuć, pytanie o konkretną potrzebę i szacunek do granic udostępniania pomagają tego uniknąć.",
+                ),
+            ),
+            Section(
                 "Co otrzymujesz",
                 listOf(
                     "Jeśli otrzymujesz wiadomość z Lunaison, to dlatego, że dana osoba sama zdecydowała się ją wysłać w tym momencie. Nic nie jest udostępniane automatycznie. Uszanuj także dni, w których nic nie jest udostępniane: to jej pełne prawo.",
                 ),
             ),
         ),
-        sources = emptyList(),
+        sources = listOf(ResearchSources.ENDOPART_2017),
     )
 
     val symptothermie = Article(
@@ -332,8 +366,14 @@ internal object ArticlesPl {
                     "Oba sygnały pozwalają potwierdzić po fakcie, że owulacja wystąpiła, lub lepiej wyznaczyć dni płodne przy staraniach o ciążę. Sama obserwacja bez ustrukturyzowanej nauki nie jest jednak niezawodną metodą antykoncepcji.",
                 ),
             ),
+            Section(
+                "Termometr bazalny a zegarek lub pierścień",
+                listOf(
+                    "Zegarki i pierścienie mierzą nocną temperaturę skóry, która często oddaje dwufazowy trend, lecz mocniej zależy od temperatury pokoju i snu. Nie zastępuje porannej temperatury bazalnej w metodzie objawowo-termicznej.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
     )
 
     val transitions = Article(
@@ -360,8 +400,15 @@ internal object ArticlesPl {
                     "W czasie ciąży, karmienia piersią lub ciągłej antykoncepcji wybierz odpowiednią sytuację w Ustawienia > Moja sytuacja: prognozy zostaną wtedy wstrzymane. Gdy cykle wrócą nieregularnie, wybierz zamiast tego „Nieregularne cykle”.",
                 ),
             ),
+            Section(
+                "Perimenopauza",
+                listOf(
+                    "W okresie przejściowym przed menopauzą długość cykli staje się bardziej zmienna: różnice o 7 dni lub więcej między kolejnymi cyklami, a następnie przerwy 60-dniowe lub dłuższe, to kryteria opisane w międzynarodowym systemie STRAW+10, często wraz z uderzeniami gorąca, nocnymi potami czy zaburzeniami snu.",
+                    "Lunaison nie stawia diagnozy perimenopauzy. Jeśli cykle stają się bardzo zmienne, włączenie opcji „Nieregularne cykle” w ustawieniach ogranicza mylące prognozy i zachowuje czytelny zapis na wizytę.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
+        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
     )
 
     val pillCalm = Article(

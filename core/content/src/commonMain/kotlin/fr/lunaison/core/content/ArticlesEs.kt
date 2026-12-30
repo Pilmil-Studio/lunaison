@@ -83,6 +83,13 @@ internal object ArticlesEs {
                 ),
             ),
             Section(
+                "La píldora y el dolor menstrual",
+                listOf(
+                    "La píldora combinada reduce de media moderadamente el dolor menstrual primario (revisión Cochrane de 21 ensayos), pero no lo elimina en todas las personas y puede causar efectos adversos como sangrados irregulares, dolor de cabeza o náuseas.",
+                    "El sangrado en la pausa entre envases es por deprivación, no una menstruación ovulatoria. Si el dolor persiste con anticoncepción hormonal, conviene consultarlo para no pasar por alto una causa como la endometriosis.",
+                ),
+            ),
+            Section(
                 "Cuándo consultar",
                 listOf(
                     "El dolor menstrual es frecuente, pero un dolor que te impide ir a clase o trabajar, que no cede con antiinflamatorios o que empeora con los años no es normal. Puede indicar endometriosis u otra causa tratable.",
@@ -97,6 +104,7 @@ internal object ArticlesEs {
             Sources.GINGER_2015,
             Sources.ACOG_DYSMENORRHEA_2018,
             Sources.ESHRE_ENDOMETRIOSIS_2022,
+            ResearchSources.COCHRANE_COCP_2023,
         ),
     )
 
@@ -131,8 +139,14 @@ internal object ArticlesEs {
                     "Ningún alimento elimina por completo el dolor menstrual, y las dietas que cambian todo el menú según cada fase del ciclo no descansan en estudios sólidos. Una alimentación equilibrada, suficiente agua y horarios regulares son la mejor base.",
                 ),
             ),
+            Section(
+                "Deporte y fases del ciclo",
+                listOf(
+                    "Un metaanálisis sobre el rendimiento deportivo según la fase del ciclo muestra solo un efecto medio muy pequeño y grandes diferencias individuales. Ajustar el esfuerzo a la energía real del día resulta más útil que un plan rígido por fase.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015),
+        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
     )
 
     val pms = Article(
@@ -160,8 +174,15 @@ internal object ArticlesEs {
                     "Si tu estado de ánimo se desploma, o si la ansiedad o la irritabilidad dañan tus relaciones o tu trabajo, consulta a un profesional. Una forma grave, el trastorno disfórico premenstrual, tiene tratamiento. Y si surgen pensamientos oscuros, no esperes: llama al 024 en España, al 3114 en Francia, o al 112 en toda Europa.",
                 ),
             ),
+            Section(
+                "Registro día a día durante dos ciclos",
+                listOf(
+                    "De memoria se recuerdan sobre todo los días difíciles, y resulta fácil atribuir cualquier cansancio o enfado a las hormonas. Un diario anotado durante al menos dos ciclos completos permite comparar el final del ciclo con el principio.",
+                    "Este registro ayuda a preparar una consulta cuando los síntomas son intensos o se sospecha un trastorno disfórico premenstrual. Un día sin anotación no significa ausencia de síntomas.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019),
+        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
     )
 
     val consult = Article(
@@ -264,8 +285,14 @@ internal object ArticlesEs {
                     "Un retraso puede deberse a múltiples factores: estrés, viajes, enfermedad, cambio de peso, deporte intenso, lactancia o embarazo. Si un embarazo es posible, un test en orina suele ser fiable desde la fecha esperada de la regla, y más aún unos días después.",
                 ),
             ),
+            Section(
+                "Variabilidad y días sin registro",
+                listOf(
+                    "Las grandes cohortes muestran una amplia variabilidad entre personas y entre ciclos. Un día en blanco en la aplicación nunca equivale a ausencia de síntomas o de sangrado.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
     )
 
     val partners = Article(
@@ -289,13 +316,20 @@ internal object ArticlesEs {
                 ),
             ),
             Section(
+                "Lo que puede doler sin querer",
+                listOf(
+                    "Los estudios en parejas muestran que minimizar el dolor («no es para tanto»), dar consejos no pedidos e infantilizar con sobreprotección aíslan más de lo que ayudan.",
+                    "El resentimiento por los cambios de planes y vigilar el registro también pesan. Validar lo que se siente, preguntar qué ayuda en concreto y respetar el ritmo de uso evitan estos fallos.",
+                ),
+            ),
+            Section(
                 "Lo que recibes",
                 listOf(
                     "Si alguien te comparte información desde Lunaison, es porque ha decidido hacerlo en ese momento puntual. Nada se envía automáticamente. Respeta también el momento en que decida no compartir nada: es su derecho.",
                 ),
             ),
         ),
-        sources = emptyList(),
+        sources = listOf(ResearchSources.ENDOPART_2017),
     )
 
     val symptothermie = Article(
@@ -332,8 +366,14 @@ internal object ArticlesEs {
                     "Ambos indicadores ayudan a confirmar a posteriori que hubo ovulación o a orientar mejor la ventana fértil en un proyecto de embarazo. Sin embargo, la autoobservación sin formación estructurada no es un método anticonceptivo fiable.",
                 ),
             ),
+            Section(
+                "Termómetro basal o reloj inteligente",
+                listOf(
+                    "Los relojes y anillos miden la temperatura cutánea nocturna, que suele mostrar la tendencia bifásica pero fluctúa más según la temperatura ambiental o el sueño. No sustituye a la temperatura basal al despertar en un método sintotérmico.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
     )
 
     val transitions = Article(
@@ -360,8 +400,15 @@ internal object ArticlesEs {
                     "Durante el embarazo, la lactancia o una anticoncepción continua, elige la situación correspondiente en Ajustes > Mi situación: las previsiones quedan entonces en pausa. Cuando los ciclos vuelvan de forma irregular, elige en su lugar «Ciclos irregulares».",
                 ),
             ),
+            Section(
+                "Perimenopausia",
+                listOf(
+                    "Durante la transición hacia la menopausia, la duración de los ciclos suele volverse más variable: cambios de 7 días o más entre ciclos seguidos, y luego pausas de 60 días o más sin sangrado, son referencias descritas en los criterios internacionales STRAW+10, a menudo junto a sofocos, sudores nocturnos o sueño alterado.",
+                    "Lunaison no diagnostica la perimenopausia. Si tus ciclos cambian mucho, activar «Ciclos irregulares» en ajustes evita fechas previstas engañosas y mantiene un historial claro para consulta.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
+        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
     )
 
     val pillCalm = Article(

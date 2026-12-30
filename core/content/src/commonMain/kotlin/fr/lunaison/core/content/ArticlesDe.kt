@@ -83,6 +83,13 @@ internal object ArticlesDe {
                 ),
             ),
             Section(
+                "Die Pille und Regelschmerzen",
+                listOf(
+                    "Die Kombinationspille lindert primäre Regelschmerzen im Durchschnitt mäßig (Cochrane-Übersicht mit 21 Studien), beseitigt sie jedoch nicht bei allen und kann Nebenwirkungen wie Zwischenblutungen, Kopfschmerzen oder Übelkeit verursachen.",
+                    "Blutungen in der Einnahmepause sind Entzugsblutungen und kein Zyklus mit Eisprung. Anhaltende Schmerzen trotz hormoneller Verhütung sollten ärztlich abgeklärt werden, damit Ursachen wie Endometriose nicht übersehen werden.",
+                ),
+            ),
+            Section(
                 "Wann ärztlicher Rat wichtig ist",
                 listOf(
                     "Regelschmerzen kommen häufig vor. Schmerzen jedoch, die dich an Schule, Studium oder Arbeit hindern, auf Schmerzmittel nicht ansprechen oder über die Jahre zunehmen, sind nicht normal. Sie können auf Endometriose oder andere behandelbare Ursachen hinweisen.",
@@ -97,6 +104,7 @@ internal object ArticlesDe {
             Sources.GINGER_2015,
             Sources.ACOG_DYSMENORRHEA_2018,
             Sources.ESHRE_ENDOMETRIOSIS_2022,
+            ResearchSources.COCHRANE_COCP_2023,
         ),
     )
 
@@ -131,8 +139,14 @@ internal object ArticlesDe {
                     "Kein Lebensmittel lässt Schmerzen völlig verschwinden, und Ernährungspläne, die für jede Zyklusphase strikt alles umwerfen, entbehren solider wissenschaftlicher Grundlagen. Regelmäßige Mahlzeiten, ausreichend Wasser und Vielfalt bleiben die beste Basis.",
                 ),
             ),
+            Section(
+                "Sport und Zyklusphasen",
+                listOf(
+                    "Eine Metaanalyse zur sportlichen Leistung nach Zyklusphase zeigt im Mittel nur einen sehr geringen Effekt bei starken individuellen Unterschieden. Die Belastung an das tatsächliche Befinden anzupassen ist sinnvoller als ein starrer Phasenplan.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015),
+        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
     )
 
     val pms = Article(
@@ -160,8 +174,15 @@ internal object ArticlesDe {
                     "Wenn deine Stimmung vor der Blutung massiv einbricht oder Ängste und Wut deinen Alltag belasten, suche ärztlichen Rat. Eine schwere Form, die prämenstruelle dysphorische Störung (PMDS), lässt sich gezielt behandeln. Bei akuten Krisen oder suizidalen Gedanken wende dich sofort an die TelefonSeelsorge unter 116 123 (Deutschland) oder den Notruf 112.",
                 ),
             ),
+            Section(
+                "Tägliche Aufzeichnung über zwei Zyklen",
+                listOf(
+                    "In der Rückschau fallen belastende Tage besonders auf, und Erschöpfung oder Ärger werden schnell allein den Hormonen zugeschrieben. Ein Tagebuch über mindestens zwei vollständige Zyklen vergleicht das Zyklusende mit dem Zyklusbeginn.",
+                    "Das hilft bei der Vorbereitung auf ein Arztgespräch, wenn Beschwerden stark sind oder ein Verdacht auf PMDS besteht. Ein Tag ohne Eintrag bedeutet nicht, dass keine Beschwerden vorlagen.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019),
+        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
     )
 
     val consult = Article(
@@ -264,8 +285,14 @@ internal object ArticlesDe {
                     "Eine Verzögerung kann viele Ursachen haben: Stress, Reisen, Infekte, Gewichtsveränderungen, intensiver Sport, Stillzeit oder Schwangerschaft. Ist eine Schwangerschaft möglich, liefert ein Urintest ab dem Fälligkeitstag meist ein verlässliches Ergebnis.",
                 ),
             ),
+            Section(
+                "Schwankungen und fehlende Einträge",
+                listOf(
+                    "Große Studien zeigen deutliche Unterschiede zwischen Personen und zwischen einzelnen Zyklen. Ein leerer Tag in der App bedeutet niemals automatisch, dass keine Symptome oder Blutungen auftraten.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
     )
 
     val partners = Article(
@@ -289,13 +316,20 @@ internal object ArticlesDe {
                 ),
             ),
             Section(
+                "Was ungewollt verletzen kann",
+                listOf(
+                    "Studien mit Paaren zeigen, dass Herunterspielen („ist doch nicht so schlimm“), ungebetene Lösungsvorschläge und übermäßige Behütung eher isolieren als helfen.",
+                    "Auch Groll über geänderte Pläne oder das Kontrollieren der App belasten. Gefühle ernst nehmen, nach dem konkreten Bedarf fragen und Grenzen beim Teilen akzeptieren beugen dem vor.",
+                ),
+            ),
+            Section(
                 "Was geteilt wird",
                 listOf(
                     "Wenn dir jemand eine Nachricht aus Lunaison sendet, geschieht das immer ganz bewusst und manuell in diesem Moment. Es wird nichts automatisch übertragen. Respektiere auch Tage, an denen nichts geteilt wird: Das ist das gute Recht der Person.",
                 ),
             ),
         ),
-        sources = emptyList(),
+        sources = listOf(ResearchSources.ENDOPART_2017),
     )
 
     val symptothermie = Article(
@@ -332,8 +366,14 @@ internal object ArticlesDe {
                     "Beide Hinweise helfen, im Nachhinein zu bestätigen, ob ein Eisprung stattgefunden hat, oder bei Kinderwunsch das fruchtbare Fenster besser einzugrenzen. Ohne strukturierte Schulung ist die Selbstbeobachtung allein jedoch keine zuverlässige Verhütungsmethode.",
                 ),
             ),
+            Section(
+                "Basalthermometer oder Wearable",
+                listOf(
+                    "Uhren und Ringe messen die nächtliche Hauttemperatur, die oft einen zweiphasigen Verlauf zeigt, aber stärker von Raumtemperatur und Schlaf beeinflusst wird. Sie ersetzt nicht die Aufwachtemperatur für eine symptothermale Methode.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
     )
 
     val transitions = Article(
@@ -360,8 +400,15 @@ internal object ArticlesDe {
                     "Während Schwangerschaft, Stillzeit oder durchgehender Verhütung wählst du in Einstellungen > Meine Situation die passende Situation: Die Vorhersagen werden dann pausiert. Wenn die Zyklen unregelmäßig wieder einsetzen, wähle stattdessen „Unregelmäßige Zyklen“.",
                 ),
             ),
+            Section(
+                "Perimenopause",
+                listOf(
+                    "In der Übergangszeit vor der Menopause schwankt die Zykluslänge oft stärker: Sprünge von 7 Tagen oder mehr zwischen aufeinanderfolgenden Zyklen und später Abstände von 60 Tagen oder mehr ohne Blutung sind Anhaltspunkte der internationalen STRAW+10-Kriterien, häufig begleitet von Hitzewallungen, Nachtschweiß oder schlechterem Schlaf.",
+                    "Lunaison stellt keine Perimenopause-Diagnose. Wenn die Zyklen sehr wechselhaft werden, vermeidet der Modus „Unregelmäßige Zyklen“ irreführende Prognosen und erhält zugleich einen klaren Verlauf für die Beratung.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
+        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
     )
 
     val pillCalm = Article(
