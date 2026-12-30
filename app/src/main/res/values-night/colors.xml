@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="luna_cream">#FF1A1220</color>
-    <color name="luna_widget_text">#FFEBDDF0</color>
+    <color name="luna_cream">#FF111110</color>
+    <color name="luna_widget_bg">#FF111110</color>
+    <color name="luna_widget_border">#FF2E2D2A</color>
+    <color name="luna_widget_text">#FFF2F0EB</color>
+    <color name="luna_widget_muted">#FFB8B4AC</color>
+    <color name="luna_widget_accent">#FFE8C9DA</color>
+    <color name="luna_widget_on_accent">#FF111110</color>
 </resources>

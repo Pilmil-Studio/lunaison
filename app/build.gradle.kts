@@ -84,4 +84,5 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment)
+    testImplementation(libs.junit)
 }
