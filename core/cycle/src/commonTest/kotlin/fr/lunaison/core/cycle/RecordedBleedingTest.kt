@@ -18,7 +18,7 @@ class RecordedBleedingTest {
             listOf(
                 DayLog(LocalDate(2026, 6, 10), flow = Flow.LIGHT),
                 DayLog(LocalDate(2026, 10, 10), flow = Flow.HEAVY),
-                DayLog(LocalDate(2026, 10, 12), flow = Flow.MEDIUM, pain = Pain.MODERATE),
+                DayLog(LocalDate(2026, 10, 11), flow = Flow.MEDIUM, pain = Pain.MODERATE),
                 DayLog(LocalDate(2026, 10, 13), flow = Flow.SPOTTING),
                 DayLog(LocalDate(2026, 11, 12)),
                 DayLog(LocalDate(2026, 12, 6), flow = Flow.HEAVY, pain = Pain.SEVERE),

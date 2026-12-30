@@ -8,8 +8,8 @@ import fr.lunaison.core.model.AgeGroup
  */
 object CycleConfig {
 
-    /** Jusqu'à deux jours sans flux noté restent dans les mêmes règles (oubli de saisie, flux irrégulier). */
-    const val MAX_GAP_IN_PERIOD = 3
+    /** Un jour d'écart au plus entre deux jours de flux pour rester dans les mêmes règles. */
+    const val MAX_GAP_IN_PERIOD = 1
 
     /** En dessous, un « cycle » est plutôt un saignement intermédiaire ; au-delà, un oubli de saisie probable. */
     const val MIN_PLAUSIBLE_CYCLE = 15
@@ -72,7 +72,6 @@ object CycleConfig {
     /** Absence de règles à partir de laquelle un avis médical est conseillé (ACOG, 2015). */
     const val LONG_ABSENCE_DAYS = 90
 
-    /** Durée normale d'un cycle : 24 à 38 jours chez l'adulte (FIGO, 2018), 21 à 45 jours à l'adolescence (ACOG, 2015). */
     // ---- Statistiques personnelles (choix de conception, voir documentation/sources.md) ----
 
     /**
