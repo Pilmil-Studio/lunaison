@@ -58,6 +58,11 @@ class LunaisonWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
     }
 
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        clearUndoEpochDay(context.applicationContext)
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
         val pendingResult = goAsync()
@@ -118,8 +123,13 @@ class LunaisonWidget : AppWidgetProvider() {
                 return
             }
             val updated = (todayLog ?: DayLog(today)).copy(flow = Flow.MEDIUM)
-            repository.save(updated)
             saveUndoEpochDay(context, today.toEpochDay())
+            try {
+                repository.save(updated)
+            } catch (e: Exception) {
+                clearUndoEpochDay(context)
+                throw e
+            }
             updateAll(context, repository)
         }
 
@@ -146,17 +156,21 @@ class LunaisonWidget : AppWidgetProvider() {
             val logs = repository.logsOnce()
             val today = LocalDate.now()
             val todayEpochDay = today.toEpochDay()
+            val todayLog = logs.firstOrNull { it.date == today }
             val storedUndoDay = readUndoEpochDay(context)
-            if (storedUndoDay != NO_UNDO_DAY && storedUndoDay != todayEpochDay) {
+            val undoValid = storedUndoDay == todayEpochDay &&
+                todayLog?.flow == Flow.MEDIUM &&
+                settings.pinHash == null &&
+                !settings.discreetNotifications
+            if (storedUndoDay != NO_UNDO_DAY && !undoValid) {
                 clearUndoEpochDay(context)
             }
-            val todayLog = logs.firstOrNull { it.date == today }
             val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
             val presentation = computeWidgetPresentation(
                 settings = settings,
                 state = state,
                 todayLog = todayLog,
-                canUndoQuickPeriod = storedUndoDay == todayEpochDay,
+                canUndoQuickPeriod = undoValid,
             )
 
             val openAppIntent = PendingIntent.getActivity(

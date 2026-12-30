@@ -190,6 +190,17 @@ private fun SymptoOptionButton(
     }
 }
 
+/** Bornes verticales stables de la courbe de température (évite toute inversion ou division par zéro). */
+internal fun symptothermalTempBounds(temperatures: List<Float>): Pair<Float, Float> {
+    val finite = temperatures.filter { it.isFinite() }
+    if (finite.isEmpty()) return CycleConfig.TEMP_MIN to (CycleConfig.TEMP_MIN + 0.6f)
+    val rawMin = finite.min()
+    val rawMax = finite.max()
+    val minT = (rawMin - 0.15f).coerceIn(CycleConfig.TEMP_MIN, CycleConfig.TEMP_MAX - 0.6f)
+    val maxT = (rawMax + 0.15f).coerceIn(minT + 0.6f, CycleConfig.TEMP_MAX)
+    return minT to maxT
+}
+
 /**
  * Synthèse symptothermique du cycle en cours (courbe de température + ligne de couverture +
  * jour sommet de glaire). Affichée uniquement si le suivi est activé ou contient des observations.
@@ -276,11 +287,7 @@ internal fun SymptothermalSummarySection(
 
             val tempPoints = summary.points.filter { it.temperature != null }
             if (tempPoints.isNotEmpty()) {
-                val rawMin = tempPoints.minOf { it.temperature!! }
-                val rawMax = tempPoints.maxOf { it.temperature!! }
-                val minT = (rawMin - 0.15f).coerceAtLeast(CycleConfig.TEMP_MIN)
-                val maxT = (rawMax + 0.15f).coerceAtLeast(minT + 0.6f)
-                    .coerceAtMost(CycleConfig.TEMP_MAX)
+                val (minT, maxT) = symptothermalTempBounds(tempPoints.mapNotNull { it.temperature })
                 val totalSpanDays = run {
                     var count = 0
                     var cursor = cycleStart

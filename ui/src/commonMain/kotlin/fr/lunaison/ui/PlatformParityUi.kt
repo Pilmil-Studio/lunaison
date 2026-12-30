@@ -83,7 +83,7 @@ object PlatformParityMatrix {
             title = tr6("Code PIN et biométrie", "PIN lock and biometrics", "Kod PIN i biometria", "PIN-код і біометрія", "PIN y biometría", "PIN-Sperre und Biometrie"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Code PIN sur les deux plateformes. Biométrie (empreinte, Face ID ou Touch ID) en option.", "PIN lock on both platforms. Optional biometrics (fingerprint, Face ID or Touch ID).", "Kod PIN na obu platformach. Opcjonalna biometria (odcisk, Face ID lub Touch ID).", "PIN-код на обох платформах. Біометрія (відбиток, Face ID або Touch ID) за бажанням.", "PIN en ambas plataformas. Biometría opcional (huella, Face ID o Touch ID).", "PIN-Sperre auf beiden Plattformen. Biometrie (Fingerabdruck, Face ID oder Touch ID) optional."),
+            note = tr6("Code PIN sur les deux plateformes. Biométrie (empreinte, Face ID ou Touch ID) en option. Pas encore vérifié sur iPhone.", "PIN lock on both platforms. Optional biometrics (fingerprint, Face ID or Touch ID). Not yet verified on a physical iPhone.", "Kod PIN na obu platformach. Opcjonalna biometria (odcisk, Face ID lub Touch ID). Jeszcze niezweryfikowane na iPhonie.", "PIN-код на обох платформах. Біометрія (відбиток, Face ID або Touch ID) за бажанням. Ще не перевірено на iPhone.", "PIN en ambas plataformas. Biometría opcional (huella, Face ID o Touch ID). Aún no verificado en iPhone.", "PIN-Sperre auf beiden Plattformen. Biometrie (Fingerabdruck, Face ID oder Touch ID) optional. Auf dem iPhone noch nicht geprüft."),
         ),
         PlatformCapability(
             id = "reminders",
@@ -97,7 +97,7 @@ object PlatformParityMatrix {
             title = tr6("QR Code et partage local", "QR code and local sharing", "Kod QR i lokalne udostępnianie", "QR-код і локальний обмін", "Código QR y envío local", "QR-Code und lokales Teilen"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Création et lecture locale de QR Code partenaire, sans serveur.", "Local partner QR code creation and scanning, with no server.", "Lokalne tworzenie i skanowanie kodu QR partnera, bez serwera.", "Локальне створення та сканування QR-коду партнера, без сервера.", "Creación y lectura local del código QR de pareja, sin servidor.", "Lokale Erstellung und Scan des Partner-QR-Codes ohne Server."),
+            note = tr6("Création et lecture locale de QR Code partenaire, sans serveur. Pas encore vérifié sur iPhone.", "Local partner QR code creation and scanning, with no server. Not yet verified on a physical iPhone.", "Lokalne tworzenie i skanowanie kodu QR partnera, bez serwera. Jeszcze niezweryfikowane na iPhonie.", "Локальне створення та сканування QR-коду партнера, без сервера. Ще не перевірено на iPhone.", "Creación y lectura local del código QR de pareja, sin servidor. Aún no verificado en iPhone.", "Lokale Erstellung und Scan des Partner-QR-Codes ohne Server. Auf dem iPhone noch nicht geprüft."),
         ),
         PlatformCapability(
             id = "pdf_report",
@@ -118,7 +118,7 @@ object PlatformParityMatrix {
             title = tr6("Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Lecture seule à la demande depuis Health Connect (Android) ou HealthKit (iOS).", "Read-only on-demand import from Health Connect (Android) or HealthKit (iOS).", "Import tylko do odczytu z Health Connect (Android) lub HealthKit (iOS).", "Імпорт лише для читання з Health Connect (Android) або HealthKit (iOS).", "Importación de solo lectura desde Health Connect (Android) o HealthKit (iOS).", "Schreibgeschützter Import auf Abruf aus Health Connect (Android) oder HealthKit (iOS)."),
+            note = tr6("Lecture seule à la demande depuis Health Connect (Android) ou HealthKit (iOS). Pas encore vérifié sur iPhone.", "Read-only on-demand import from Health Connect (Android) or HealthKit (iOS). Not yet verified on a physical iPhone.", "Import tylko do odczytu z Health Connect (Android) lub HealthKit (iOS). Jeszcze niezweryfikowane na iPhonie.", "Імпорт лише для читання з Health Connect (Android) або HealthKit (iOS). Ще не перевірено на iPhone.", "Importación de solo lectura desde Health Connect (Android) o HealthKit (iOS). Aún no verificado en iPhone.", "Schreibgeschützter Import auf Abruf aus Health Connect (Android) oder HealthKit (iOS). Auf dem iPhone noch nicht geprüft."),
         ),
         PlatformCapability(
             id = "widget",

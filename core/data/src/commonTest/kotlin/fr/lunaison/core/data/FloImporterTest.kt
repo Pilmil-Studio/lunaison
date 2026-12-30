@@ -122,6 +122,7 @@ class FloImporterTest {
                 {"period_start": "2026-03-01", "period_end": "2026-03-03", "flow": "none"},
                 {"date": "2026-03-05", "type": "period", "value": "none"},
                 {"created_at": "2026-03-06T12:00:00Z", "note": "meta"},
+                {"timestamp": "2026-03-09", "flow": "heavy"},
                 {"date": "2026-03-07", "category": "categorie_inconnue"},
                 {"category": "symptom", "timestamp": "2026-03-08", "value": "cramps"}
               ]
@@ -132,6 +133,7 @@ class FloImporterTest {
         assertEquals(LocalDate(2026, 3, 8), result.dayLogs.single().date)
         assertEquals(setOf(Symptom.CRAMPS), result.dayLogs.single().symptoms)
         assertTrue(result.unknownValues >= 1)
+        assertTrue(result.skippedCount >= 1)
 
         val csvNone = """
             period_start,period_end,flow

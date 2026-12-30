@@ -44,6 +44,22 @@ object FloImporter {
     private val json = Json
     private val isoDate = Regex("""^\s*(\d{4})[-/](\d{2})[-/](\d{2})(?:$|[T ].*)""")
 
+    private val HEALTH_FIELD_KEYS = setOf(
+        "flow",
+        "bleeding",
+        "menstrual_flow",
+        "basal_temperature",
+        "temperature",
+        "bbt",
+        "discharge",
+        "mucus",
+        "cervical_mucus",
+        "symptoms",
+        "symptom",
+        "moods",
+        "mood",
+    )
+
     private val PERIOD_TYPES = setOf("period", "bleeding", "menstrual_flow", "menstruation", "period_range")
     private val KNOWN_EVENT_TYPES = PERIOD_TYPES + setOf(
         "spotting",
@@ -326,6 +342,10 @@ object FloImporter {
             val date = ownDate ?: inheritedDate
             if (date != null) {
                 readDayFields(obj, date, typeText)
+            } else if ((obj["timestamp"] is JsonPrimitive || obj["created_at"] is JsonPrimitive) &&
+                HEALTH_FIELD_KEYS.any { key -> obj[key]?.let { it !is JsonNull } == true }
+            ) {
+                skipped++
             }
 
             for ((key, value) in obj) {

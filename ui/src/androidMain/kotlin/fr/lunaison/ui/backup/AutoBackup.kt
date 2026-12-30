@@ -223,9 +223,11 @@ object AutoBackup {
         Unit
     }
 
-    /** « Tout effacer » : la copie interne ne doit pas garder ce que la personne vient d'effacer. */
+    /** « Tout effacer » : la copie interne et le repère temporaire du widget ne doivent rien conserver. */
     fun onAllDataErased(context: Context) {
-        runCatching { privateCopy(context.applicationContext).delete() }
+        val app = context.applicationContext
+        runCatching { privateCopy(app).delete() }
+        runCatching { app.getSharedPreferences("lunaison_widget_undo", Context.MODE_PRIVATE).edit().clear().apply() }
     }
 
     /**
