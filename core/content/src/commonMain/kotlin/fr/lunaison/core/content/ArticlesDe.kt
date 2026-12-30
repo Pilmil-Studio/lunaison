@@ -318,8 +318,8 @@ internal object ArticlesDe {
             Section(
                 "Was ungewollt verletzen kann",
                 listOf(
-                    "Studien mit Paaren zeigen, dass Herunterspielen („ist doch nicht so schlimm“), ungebetene Lösungsvorschläge und übermäßige Behütung eher isolieren als helfen.",
-                    "Auch Groll über geänderte Pläne oder das Kontrollieren der App belasten. Gefühle ernst nehmen, nach dem konkreten Bedarf fragen und Grenzen beim Teilen akzeptieren beugen dem vor.",
+                    "Die qualitative ENDOPART-Studie beschreibt bei Partnern häufig Hilflosigkeit, Sorge und fehlende Informationen. Forschung zu Schmerz in Partnerschaften zeigt zudem, dass Validierung Nähe fördert, während Herunterspielen oder fehlende Anerkennung eher isolieren.",
+                    "Im Alltag helfen konkrete Nachfragen, Verständnis bei geänderten Plänen ohne Vorwürfe, der Verzicht auf ungebetene medizinische Ratschläge und Respekt davor, dass das Teilen in der App nie überwacht oder eingefordert wird.",
                 ),
             ),
             Section(
@@ -329,7 +329,7 @@ internal object ArticlesDe {
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -403,7 +403,7 @@ internal object ArticlesDe {
             Section(
                 "Perimenopause",
                 listOf(
-                    "In der Übergangszeit vor der Menopause schwankt die Zykluslänge oft stärker: Sprünge von 7 Tagen oder mehr zwischen aufeinanderfolgenden Zyklen und später Abstände von 60 Tagen oder mehr ohne Blutung sind Anhaltspunkte der internationalen STRAW+10-Kriterien, häufig begleitet von Hitzewallungen, Nachtschweiß oder schlechterem Schlaf.",
+                    "In der Übergangszeit vor der Menopause schwankt die Zykluslänge oft stärker: anhaltende Sprünge von 7 Tagen oder mehr zwischen aufeinanderfolgenden Zyklen und später Abstände von 60 Tagen oder mehr ohne Blutung sind Anhaltspunkte der internationalen STRAW+10-Kriterien, häufig begleitet von Hitzewallungen, Nachtschweiß oder schlechterem Schlaf.",
                     "Lunaison stellt keine Perimenopause-Diagnose. Wenn die Zyklen sehr wechselhaft werden, vermeidet der Modus „Unregelmäßige Zyklen“ irreführende Prognosen und erhält zugleich einen klaren Verlauf für die Beratung.",
                 ),
             ),

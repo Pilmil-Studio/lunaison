@@ -115,13 +115,35 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                     Composer(state, partner, onEdit = { editing = true }, onRemove = { actions.updateSettings { it.copy(partner = null) } })
                 }
 
-                PartnerNeedSection(
-                    partner = partner,
-                    onSendText = { msg ->
-                        if (partner != null) ShareLauncher.send(context, partner, msg)
-                        else ShareLauncher.shareAny(context, msg)
-                    },
-                )
+                DisclosureSection(
+                    eyebrow = tr6("BESOIN DU JOUR", "TODAY'S NEED", "POTRZEBA DNIA", "ПОТРЕБА ДНЯ", "NECESIDAD DE HOY", "BEDARF HEUTE"),
+                    title = tr6(
+                        "Ce qui m'aide aujourd'hui",
+                        "What helps me today",
+                        "Co mi dziś pomoże",
+                        "Що мені сьогодні допоможе",
+                        "Qué me ayuda hoy",
+                        "Was mir heute hilft",
+                    ),
+                    summary = tr6(
+                        "Préparer un message de besoin concret sans données de cycle.",
+                        "Prepare a concrete need message with no cycle data.",
+                        "Przygotuj wiadomość o potrzebie bez danych o cyklu.",
+                        "Підготувати повідомлення про потребу без даних циклу.",
+                        "Preparar un mensaje de necesidad sin datos del ciclo.",
+                        "Eine Bedarfsnachricht ohne Zyklusdaten vorbereiten.",
+                    ),
+                    initiallyExpanded = false,
+                ) {
+                    PartnerNeedSection(
+                        partner = partner,
+                        showHeader = false,
+                        onSendText = { msg ->
+                            if (partner != null) ShareLauncher.send(context, partner, msg)
+                            else ShareLauncher.shareAny(context, msg)
+                        },
+                    )
+                }
 
                 val knownCycle = state.predictedKnown
                 if (knownCycle != null) {

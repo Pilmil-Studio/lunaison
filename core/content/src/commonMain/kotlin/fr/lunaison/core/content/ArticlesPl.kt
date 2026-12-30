@@ -318,8 +318,8 @@ internal object ArticlesPl {
             Section(
                 "Co może niechcący zranić",
                 listOf(
-                    "Badania par pokazują, że bagatelizowanie bólu („to nic takiego”), nieproszone rady i nadopiekuńczość bardziej izolują, niż pomagają.",
-                    "Równie obciążające są pretensje o zmianę planów i kontrolowanie aplikacji. Uznanie odczuć, pytanie o konkretną potrzebę i szacunek do granic udostępniania pomagają tego uniknąć.",
+                    "Jakościowe badanie ENDOPART opisuje u partnerów poczucie bezradności, niepokój i brak rzetelnych informacji. Prace nad bólem w relacjach pokazują też, że uznanie cierpienia buduje bliskość, a bagatelizowanie izoluje.",
+                    "W praktyce zaufanie chroni pytanie o konkretną potrzebę, akceptacja zmian planów bez pretensji, unikanie nieproszonych rad medycznych oraz niekontrolowanie udostępniania w aplikacji.",
                 ),
             ),
             Section(
@@ -329,7 +329,7 @@ internal object ArticlesPl {
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -403,7 +403,7 @@ internal object ArticlesPl {
             Section(
                 "Perimenopauza",
                 listOf(
-                    "W okresie przejściowym przed menopauzą długość cykli staje się bardziej zmienna: różnice o 7 dni lub więcej między kolejnymi cyklami, a następnie przerwy 60-dniowe lub dłuższe, to kryteria opisane w międzynarodowym systemie STRAW+10, często wraz z uderzeniami gorąca, nocnymi potami czy zaburzeniami snu.",
+                    "W okresie przejściowym przed menopauzą długość cykli staje się bardziej zmienna: utrzymujące się różnice o 7 dni lub więcej między kolejnymi cyklami, a następnie przerwy 60-dniowe lub dłuższe, to kryteria opisane w międzynarodowym systemie STRAW+10, często wraz z uderzeniami gorąca, nocnymi potami czy zaburzeniami snu.",
                     "Lunaison nie stawia diagnozy perimenopauzy. Jeśli cykle stają się bardzo zmienne, włączenie opcji „Nieregularne cykle” w ustawieniach ogranicza mylące prognozy i zachowuje czytelny zapis na wizytę.",
                 ),
             ),

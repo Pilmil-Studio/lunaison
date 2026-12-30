@@ -346,8 +346,8 @@ internal object ArticlesFr {
             Section(
                 "Ce qui peut blesser sans le vouloir",
                 listOf(
-                    "Les études sur le vécu des couples montrent que la minimisation (« ce n'est rien »), le réflexe réparateur (conseils médicaux non demandés) et la surprotection infantilisante isolent davantage qu'ils n'aident.",
-                    "Le ressentiment face aux imprévus et la surveillance du suivi pèsent aussi sur le quotidien. Valider ce qui est ressenti, demander le besoin concret et accepter le rythme de partage évitent ces écueils.",
+                    "L'étude qualitative ENDOPART rapporte souvent un sentiment d'impuissance, d'inquiétude et un manque de repères chez les partenaires. Les travaux sur la douleur en couple montrent aussi que la validation soutient l'intimité, tandis que l'invalidation ou la minimisation isolent davantage.",
+                    "En pratique, demander le besoin concret, accepter un changement de plan sans reproche, éviter les conseils médicaux non demandés et ne pas réclamer ni surveiller le partage dans l'application aident à préserver la confiance.",
                 ),
             ),
             Section(
@@ -357,7 +357,7 @@ internal object ArticlesFr {
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -431,7 +431,7 @@ internal object ArticlesFr {
             Section(
                 "Périménopause",
                 listOf(
-                    "Pendant la transition vers la ménopause, la durée des cycles devient souvent plus changeante : des écarts de 7 jours ou plus entre cycles consécutifs, puis des intervalles de 60 jours ou plus sans règles, font partie des repères décrits par les critères internationaux STRAW+10, souvent associés à des bouffées de chaleur, des sueurs nocturnes ou un sommeil perturbé.",
+                    "Pendant la transition vers la ménopause, la durée des cycles devient souvent plus changeante : des écarts persistants de 7 jours ou plus entre cycles consécutifs, puis des intervalles de 60 jours ou plus sans règles, font partie des repères décrits par les critères internationaux STRAW+10, souvent associés à des bouffées de chaleur, des sueurs nocturnes ou un sommeil perturbé.",
                     "Lunaison ne pose pas de diagnostic de périménopause. Si vos cycles deviennent très variables, activer « Cycles irréguliers » dans les réglages évite des dates prévues trompeuses tout en conservant un historique clair pour la consultation.",
                 ),
             ),

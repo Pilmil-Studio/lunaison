@@ -318,8 +318,8 @@ internal object ArticlesEs {
             Section(
                 "Lo que puede doler sin querer",
                 listOf(
-                    "Los estudios en parejas muestran que minimizar el dolor («no es para tanto»), dar consejos no pedidos e infantilizar con sobreprotección aíslan más de lo que ayudan.",
-                    "El resentimiento por los cambios de planes y vigilar el registro también pesan. Validar lo que se siente, preguntar qué ayuda en concreto y respetar el ritmo de uso evitan estos fallos.",
+                    "El estudio cualitativo ENDOPART describe con frecuencia impotencia, preocupación y falta de información en las parejas. La literatura sobre el dolor en pareja señala también que validar fortalece la cercanía, mientras que invalidar o minimizar aísla.",
+                    "En la práctica, preguntar qué ayuda en concreto, aceptar cambios de planes sin reproches, evitar consejos médicos no pedidos y no vigilar ni exigir el uso compartido en la aplicación protegen la confianza.",
                 ),
             ),
             Section(
@@ -329,7 +329,7 @@ internal object ArticlesEs {
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -403,7 +403,7 @@ internal object ArticlesEs {
             Section(
                 "Perimenopausia",
                 listOf(
-                    "Durante la transición hacia la menopausia, la duración de los ciclos suele volverse más variable: cambios de 7 días o más entre ciclos seguidos, y luego pausas de 60 días o más sin sangrado, son referencias descritas en los criterios internacionales STRAW+10, a menudo junto a sofocos, sudores nocturnos o sueño alterado.",
+                    "Durante la transición hacia la menopausia, la duración de los ciclos suele volverse más variable: cambios persistentes de 7 días o más entre ciclos seguidos, y luego pausas de 60 días o más sin sangrado, son referencias descritas en los criterios internacionales STRAW+10, a menudo junto a sofocos, sudores nocturnos o sueño alterado.",
                     "Lunaison no diagnostica la perimenopausia. Si tus ciclos cambian mucho, activar «Ciclos irregulares» en ajustes evita fechas previstas engañosas y mantiene un historial claro para consulta.",
                 ),
             ),

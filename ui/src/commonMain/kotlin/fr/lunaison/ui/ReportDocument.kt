@@ -16,6 +16,7 @@ import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Pain
+import fr.lunaison.core.model.PainDetailGroup
 import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.DayTag
 import fr.lunaison.core.model.Symptom
@@ -126,7 +127,7 @@ fun buildReportDocument(
     val journalLogs = logs.filter { it.date in start..report.generatedOn }
     val period = ReportText.lastDays(journalDays)
     val completeness = ClinicalReportAnalyzer.completeness(logs, report.generatedOn, journalDays)
-    val variability = if (ageGroup == AgeGroup.ADULT && !report.predictionsPaused && pregnancyStatus == null && recordedBleeding == null) {
+    val variability = if (ageGroup == AgeGroup.ADULT && !report.predictionsPaused && pregnancyStatus == null) {
         CycleVariabilityAnalyzer.analyze(logs, ageGroup, report.generatedOn, CycleVariabilityAnalyzer.EXTENDED_WINDOW)
     } else {
         null
@@ -210,6 +211,7 @@ fun buildReportDocument(
         when (section) {
             ReportSection.OVERVIEW -> overviewPart(overview, completeness)
             ReportSection.CYCLES_HISTORY -> recordedBleeding?.let { history ->
+                val strawBlocks = strawReportBlocks(variability)
                 ReportPart(
                     section,
                     RecordedBleedingText.title(),
@@ -222,7 +224,7 @@ fun buildReportDocument(
                             ReportBlock.Paragraph(IrregularCycleText.markersTitle()),
                             ReportBlock.Bullets(IrregularCycleText.markerBlock(markers)),
                         )
-                    }.orEmpty(),
+                    }.orEmpty() + strawBlocks,
                 )
             } ?: cyclesHistoryPart(overview, variability)
             ReportSection.PAIN_AND_ENDOMETRIOSIS -> painPart(journalLogs, period, journalDays, painImpact)
@@ -485,83 +487,83 @@ private fun cyclesHistoryPart(
         ReportText.periodLength(),
         ReportText.painBothersomeOrSevere(),
     )
-    val strawRows = if (variability != null && (variability.hasStrawEarlyMarker || variability.hasStrawLateMarker)) {
-        buildList {
-            if (variability.consecutiveShifts7Plus > 0) {
-                add(
-                    tr6(
-                        "Écarts consécutifs ≥ 7 jours",
-                        "Consecutive shifts ≥ 7 days",
-                        "Kolejne zmiany ≥ 7 dni",
-                        "Послідовні зсуви ≥ 7 днів",
-                        "Cambios consecutivos ≥ 7 días",
-                        "Aufeinanderfolgende Sprünge ≥ 7 Tage",
-                    ) to variability.consecutiveShifts7Plus.toString(),
-                )
-            }
-            if (variability.amenorrhea60PlusCount > 0) {
-                add(
-                    tr6(
-                        "Intervalles passés ≥ 60 jours",
-                        "Past gaps ≥ 60 days",
-                        "Wcześniejsze przerwy ≥ 60 dni",
-                        "Минулі перерви ≥ 60 днів",
-                        "Pausas previas ≥ 60 días",
-                        "Frühere Pausen ≥ 60 Tage",
-                    ) to variability.amenorrhea60PlusCount.toString(),
-                )
-            }
-            variability.ongoingGapDays?.let { gap ->
-                add(
-                    tr6(
-                        "Intervalle en cours depuis les dernières règles",
-                        "Current gap since last period",
-                        "Obecna przerwa od ostatniej miesiączki",
-                        "Поточна перерва від останньої менструації",
-                        "Pausa actual desde la última regla",
-                        "Aktuelle Pause seit letzter Periode",
-                    ) to Format.days(gap),
-                )
-            }
-            if (variability.vasomotorDaysCount > 0) {
-                add(
-                    tr6(
-                        "Jours avec symptômes vasomoteurs ou sommeil",
-                        "Days with vasomotor or sleep symptoms",
-                        "Dni z objawami naczynioruchowymi lub snu",
-                        "Дні з вазомоторними або сновими симптомами",
-                        "Días con síntomas vasomotores o de sueño",
-                        "Tage mit vasomotorischen oder Schlafsymptomen",
-                    ) to Format.days(variability.vasomotorDaysCount),
-                )
-            }
-        }
-    } else {
-        emptyList()
-    }
     val blocks = buildList {
         add(ReportBlock.CycleTable(headers, rows, summary))
-        if (strawRows.isNotEmpty()) {
-            add(ReportBlock.Rows(strawRows))
-            add(
-                ReportBlock.Paragraph(
-                    tr6(
-                        "Repères descriptifs de variabilité (STRAW+10, Harlow et al., 2012). Ce n'est pas un diagnostic médical.",
-                        "Descriptive variability markers (STRAW+10, Harlow et al., 2012). Not a medical diagnosis.",
-                        "Opisowe wskaźniki zmienności (STRAW+10, Harlow et al., 2012). Nie jest to diagnoza medyczna.",
-                        "Описові орієнтири варіативності (STRAW+10, Harlow et al., 2012). Це не медичний діагноз.",
-                        "Marcadores descriptivos de variabilidad (STRAW+10, Harlow et al., 2012). No es un diagnóstico médico.",
-                        "Beschreibende Schwankungsmerkmale (STRAW+10, Harlow et al., 2012). Keine medizinische Diagnose.",
-                    ),
-                    muted = true,
-                ),
-            )
-        }
+        addAll(strawReportBlocks(variability))
     }
     return ReportPart(
         ReportSection.CYCLES_HISTORY,
         ReportText.cyclesHistoryTitle(),
         blocks,
+    )
+}
+
+internal fun strawReportBlocks(variability: CycleVariabilitySummary?): List<ReportBlock> {
+    if (variability == null || (!variability.hasStrawEarlyMarker && !variability.hasStrawLateMarker)) return emptyList()
+    val strawRows = buildList {
+        if (variability.distinctShift7Episodes > 0) {
+            add(
+                tr6(
+                    "Épisodes d'écart ≥ 7 jours",
+                    "Shift episodes ≥ 7 days",
+                    "Epizody zmian ≥ 7 dni",
+                    "Епізоди зсувів ≥ 7 днів",
+                    "Episodios de cambio ≥ 7 días",
+                    "Episoden mit Sprung ≥ 7 Tage",
+                ) to variability.distinctShift7Episodes.toString(),
+            )
+        }
+        if (variability.amenorrhea60PlusCount > 0) {
+            add(
+                tr6(
+                    "Intervalles passés ≥ 60 j sans règles notées",
+                    "Past 60+ day gaps without logged bleeding",
+                    "Wcześniejsze przerwy ≥ 60 dni bez krwawienia",
+                    "Минулі перерви ≥ 60 днів без кровотечі",
+                    "Pausas previas ≥ 60 días sin sangrado",
+                    "Frühere Pausen ≥ 60 Tage ohne Blutung",
+                ) to variability.amenorrhea60PlusCount.toString(),
+            )
+        }
+        variability.ongoingGapDays?.let { gap ->
+            add(
+                tr6(
+                    "Intervalle en cours sans règles notées",
+                    "Ongoing gap without logged bleeding",
+                    "Obecna przerwa bez zapisanego krwawienia",
+                    "Поточна перерва без записаної кровотечі",
+                    "Pausa actual sin sangrado registrado",
+                    "Aktuelle Pause ohne erfasste Blutung",
+                ) to Format.days(gap),
+            )
+        }
+        if (variability.vasomotorDaysCount > 0) {
+            add(
+                tr6(
+                    "Jours avec symptômes vasomoteurs ou sommeil",
+                    "Days with vasomotor or sleep symptoms",
+                    "Dni z objawami naczynioruchowymi lub snu",
+                    "Дні з вазомоторними або сновими симптомами",
+                    "Días con síntomas vasomotores o de sueño",
+                    "Tage mit vasomotorischen oder Schlafsymptomen",
+                ) to Format.days(variability.vasomotorDaysCount),
+            )
+        }
+    }
+    if (strawRows.isEmpty()) return emptyList()
+    return listOf(
+        ReportBlock.Rows(strawRows),
+        ReportBlock.Paragraph(
+            tr6(
+                "Repères descriptifs de variabilité (STRAW+10, Harlow et al., 2012). Un intervalle ≥ 60 j sans règles notées peut aussi refléter une pause de saisie ou une grossesse. Ce n'est pas un diagnostic médical.",
+                "Descriptive variability markers (STRAW+10, Harlow et al., 2012). A 60+ day gap without logged bleeding may also reflect a tracking break or pregnancy. Not a medical diagnosis.",
+                "Opisowe wskaźniki zmienności (STRAW+10, Harlow et al., 2012). Przerwa ≥ 60 dni bez krwawienia może też wynikać z przerwy w zapisach lub ciąży. Nie jest to diagnoza medyczna.",
+                "Описові орієнтири варіативності (STRAW+10, Harlow et al., 2012). Перерва ≥ 60 днів без кровотечі може також означати паузу в записах або вагітність. Це не медичний діагноз.",
+                "Marcadores descriptivos de variabilidad (STRAW+10, Harlow et al., 2012). Una pausa ≥ 60 días sin sangrado también puede reflejar falta de registro o embarazo. No es un diagnóstico médico.",
+                "Beschreibende Schwankungsmerkmale (STRAW+10, Harlow et al., 2012). Eine Pause ≥ 60 Tage ohne Blutung kann auch auf eine Eintragspause oder Schwangerschaft hinweisen. Keine medizinische Diagnose.",
+            ),
+            muted = true,
+        ),
     )
 }
 
@@ -579,8 +581,8 @@ private fun painPart(
     val urinary = logs.count { Symptom.URINARY_PAIN in it.symptoms }
     val radiating = logs.count { Symptom.RADIATING_PAIN in it.symptoms }
     val cramps = logs.count { Symptom.CRAMPS in it.symptoms }
-    val details = painDetailCounts(logs)
-    val hasPainData = details.isNotEmpty() || severe > 0 || moderate > 0 || pelvic > 0 || dyspareunia > 0 ||
+    val details = painDetailCounts(logs).filter { it.first.painGroup != PainDetailGroup.IMPACT }
+    val hasPainData = details.isNotEmpty() || painImpact.hasImpact || severe > 0 || moderate > 0 || pelvic > 0 || dyspareunia > 0 ||
         digestive > 0 || urinary > 0 || radiating > 0 || cramps > 0
     if (!hasPainData) return null
 
@@ -730,12 +732,12 @@ private fun symptomsPart(
             add(
                 ReportBlock.Paragraph(
                     tr6(
-                        "Observation prospective sur au moins 2 cycles complets (méthode inspirée de C-PASS / DSM-5). Non diagnostique.",
-                        "Prospective observation across at least 2 complete cycles (C-PASS / DSM-5 inspired method). Not diagnostic.",
-                        "Obserwacja prospektywna z co najmniej 2 pełnych cykli (metoda inspirowana C-PASS / DSM-5). Bez diagnozy.",
-                        "Проспективне спостереження щонайменше за 2 повні цикли (підхід C-PASS / DSM-5). Не є діагнозом.",
-                        "Observación prospectiva en al menos 2 ciclos completos (método inspirado en C-PASS / DSM-5). No diagnóstica.",
-                        "Prospektive Beobachtung über mindestens 2 vollständige Zyklen (C-PASS / DSM-5 angelehnt). Nicht diagnostisch.",
+                        "Observation prospective sur au moins 2 cycles complets avec signe affectif (non diagnostique).",
+                        "Prospective observation across at least 2 complete cycles with affective sign (not diagnostic).",
+                        "Obserwacja prospektywna z co najmniej 2 pełnych cykli z objawem nastroju (bez diagnozy).",
+                        "Проспективне спостереження щонайменше за 2 повні цикли з емоційною ознакою (не діагноз).",
+                        "Observación prospectiva en al menos 2 ciclos completos con signo afectivo (no diagnóstica).",
+                        "Prospektive Beobachtung über mindestens 2 vollständige Zyklen mit Stimmungsmerkmal (nicht diagnostisch).",
                     ),
                     muted = true,
                 ),

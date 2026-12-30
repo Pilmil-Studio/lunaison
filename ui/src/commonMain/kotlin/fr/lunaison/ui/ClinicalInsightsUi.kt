@@ -1,6 +1,8 @@
 package fr.lunaison.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,20 +10,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,6 +49,95 @@ import fr.lunaison.core.model.DayLog
 import kotlinx.datetime.LocalDate
 
 /**
+ * Section plate à dévoilement progressif (Carnet de terrain × Objet-Outil).
+ * Affiche un résumé sobre d'une ligne quand elle est repliée et respecte la réduction des animations.
+ */
+@Composable
+internal fun DisclosureSection(
+    eyebrow: String,
+    title: String,
+    summary: String,
+    initiallyExpanded: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable(eyebrow, title) { mutableStateOf(initiallyExpanded) }
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val monoLabel = MaterialTheme.typography.labelSmall.copy(
+        fontFamily = FontFamily.Monospace,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.08.em,
+        fontWeight = FontWeight.Medium,
+    )
+    val stateText = if (expanded) {
+        tr6("Déplié", "Expanded", "Rozwinięte", "Розгорнуто", "Desplegado", "Aufgeklappt")
+    } else {
+        tr6("Replié", "Collapsed", "Zwinięte", "Згорнуто", "Plegado", "Zugeklappt")
+    }
+    val actionText = if (expanded) {
+        tr6("Replier", "Collapse", "Zwiń", "Згорнути", "Plegar", "Zuklappen")
+    } else {
+        tr6("Déplier", "Expand", "Rozwiń", "Розгорнути", "Desplegar", "Aufklappen")
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = actionText,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        expanded = !expanded
+                    },
+                )
+                .semantics(mergeDescendants = true) { stateDescription = stateText }
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(eyebrow, style = monoLabel, color = colors.onSurfaceVariant)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (!expanded && summary.isNotBlank()) {
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
+        }
+        if (LocalReduceMotion.current) {
+            if (expanded) {
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                    content()
+                }
+            }
+        } else {
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+/**
  * Comparaison prospective fin de cycle (J-7..J-1) vs début de cycle (J+4..J+10) sur >= 2 cycles complets.
  * Strictement descriptive : ne pose jamais de diagnostic de SPM ou de TDPM.
  */
@@ -41,6 +146,7 @@ fun ProspectivePremenstrualSection(
     logs: List<DayLog>,
     today: LocalDate,
     onArticle: ((String) -> Unit)?,
+    showHeader: Boolean = true,
 ) {
     val summary = remember(logs, today) {
         ClinicalReportAnalyzer.prospectivePremenstrual(logs, today)
@@ -76,38 +182,50 @@ fun ProspectivePremenstrualSection(
     )
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+        if (showHeader) {
+            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = if (showHeader) 16.dp else 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
-                style = monoLabel,
-                color = colors.onSurfaceVariant,
-            )
-            Text(
-                tr6(
-                    "Comparaison fin et début de cycle",
-                    "Late vs early cycle comparison",
-                    "Porównanie końca i początku cyklu",
-                    "Порівняння кінця й початку циклу",
-                    "Comparación fin e inicio del ciclo",
-                    "Vergleich Zyklusende und Beginn",
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
+            if (showHeader) {
+                Text(
+                    tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
+                    style = monoLabel,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    tr6(
+                        "Comparaison fin et début de cycle",
+                        "Late vs early cycle comparison",
+                        "Porównanie końca i początku cyklu",
+                        "Порівняння кінця й початку циклу",
+                        "Comparación fin e inicio del ciclo",
+                        "Vergleich Zyklusende und Beginn",
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
 
+            val largeFont = LocalDensity.current.fontScale >= 1.3f
             // Instrument Canvas plat : barre pleine (fin de cycle) vs barre contourée (début de cycle) pour ne jamais dépendre de la couleur seule.
             Column(
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = chartDescription },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(preLabel, style = monoLabel, color = colors.onSurfaceVariant)
-                    Text("${summary.totalPremenstrualAffectedDays}/${summary.totalPremenstrualLoggedDays} ($prePercent %)", style = monoValue, color = colors.onSurface)
+                if (largeFont) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(preLabel, style = monoLabel, color = colors.onSurfaceVariant)
+                        Text("${summary.totalPremenstrualAffectedDays}/${summary.totalPremenstrualLoggedDays} ($prePercent %)", style = monoValue, color = colors.onSurface)
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(preLabel, style = monoLabel, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text("${summary.totalPremenstrualAffectedDays}/${summary.totalPremenstrualLoggedDays} ($prePercent %)", style = monoValue, color = colors.onSurface)
+                    }
                 }
                 Canvas(modifier = Modifier.fillMaxWidth().height(16.dp)) {
                     val fraction = (prePercent / 100f).coerceIn(0f, 1f)
@@ -116,9 +234,16 @@ fun ProspectivePremenstrualSection(
                         drawRect(color = colors.primary, size = Size(size.width * fraction, size.height))
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(follLabel, style = monoLabel, color = colors.onSurfaceVariant)
-                    Text("${summary.totalFollicularAffectedDays}/${summary.totalFollicularLoggedDays} ($follPercent %)", style = monoValue, color = colors.onSurface)
+                if (largeFont) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(follLabel, style = monoLabel, color = colors.onSurfaceVariant)
+                        Text("${summary.totalFollicularAffectedDays}/${summary.totalFollicularLoggedDays} ($follPercent %)", style = monoValue, color = colors.onSurface)
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(follLabel, style = monoLabel, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text("${summary.totalFollicularAffectedDays}/${summary.totalFollicularLoggedDays} ($follPercent %)", style = monoValue, color = colors.onSurface)
+                    }
                 }
                 Canvas(modifier = Modifier.fillMaxWidth().height(16.dp)) {
                     val fraction = (follPercent / 100f).coerceIn(0f, 1f)

@@ -253,7 +253,7 @@ object ShareMessages {
         )
         val extra = if (noUnsolicitedAdvice && PartnerNeed.LISTEN_NO_FIX !in needs) {
             " " + tr(
-                fr = "Je préfère juste être écoutée, sans conseils pour le moment.",
+                fr = "Je préfère juste de l'écoute, sans conseils pour le moment.",
                 en = "I just prefer to be listened to, without advice for now.",
                 pl = "Wolę teraz samo wysłuchanie, bez rad.",
                 uk = "Зараз мені краще просто бути почутою, без порад.",

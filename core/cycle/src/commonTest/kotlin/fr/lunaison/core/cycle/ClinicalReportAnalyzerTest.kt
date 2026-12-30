@@ -100,6 +100,42 @@ class ClinicalReportAnalyzerTest {
     }
 
     @Test
+    fun `flux seul en phase folliculaire ne compte pas comme jour sans symptome`() {
+        val c1 = LocalDate(2026, 1, 1)
+        val c2 = c1.plusDays(28)
+        val logs = listOf(
+            DayLog(c1, flow = Flow.MEDIUM),
+            DayLog(c1.plusDays(4), flow = Flow.LIGHT),
+            DayLog(c1.plusDays(5), flow = Flow.LIGHT),
+            DayLog(c1.plusDays(24), moods = setOf(Mood.SAD)),
+            DayLog(c1.plusDays(25), moods = setOf(Mood.SAD)),
+            DayLog(c2, flow = Flow.MEDIUM),
+        )
+        val summary = ClinicalReportAnalyzer.prospectivePremenstrual(logs, c2.plusDays(2))
+        assertEquals(0, summary.evaluatedCycles)
+        assertFalse(summary.meetsTwoCyclePattern)
+    }
+
+    @Test
+    fun `symptomes somatiques seuls sans humeur affective ne declenchent pas de contraste`() {
+        val c1 = LocalDate(2026, 1, 1)
+        val c2 = c1.plusDays(28)
+        val c3 = c2.plusDays(28)
+        val logs = buildList {
+            listOf(c1, c2).forEach { start ->
+                add(DayLog(start, flow = Flow.MEDIUM))
+                for (d in 4..6) add(DayLog(start.plusDays(d), moods = setOf(Mood.CALM)))
+                for (d in 24..26) add(DayLog(start.plusDays(d), symptoms = setOf(Symptom.BLOATING, Symptom.HEADACHE)))
+            }
+            add(DayLog(c3, flow = Flow.MEDIUM))
+        }
+        val summary = ClinicalReportAnalyzer.prospectivePremenstrual(logs, c3.plusDays(2))
+        assertEquals(2, summary.evaluatedCycles)
+        assertEquals(0, summary.cyclesWithLutealContrast)
+        assertFalse(summary.meetsTwoCyclePattern)
+    }
+
+    @Test
     fun `retentissement fonctionnel exclut IMPACT_NONE et evite le double compte`() {
         val logs = listOf(
             DayLog(LocalDate(2026, 3, 1), pain = Pain.SEVERE, tags = setOf(DayTag.IMPACT_WORK, DayTag.IMPACT_SLEEP)),

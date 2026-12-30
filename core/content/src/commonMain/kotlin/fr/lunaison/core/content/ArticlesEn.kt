@@ -318,8 +318,8 @@ internal object ArticlesEn {
             Section(
                 "What can hurt unintentionally",
                 listOf(
-                    "Studies of couples show that minimizing pain (\"it is nothing\"), rushing to fix things with unsolicited advice, and overprotecting tend to isolate rather than support.",
-                    "Resentment over disrupted plans and monitoring the tracking app also add strain. Validating feelings, asking what helps concretely, and respecting sharing boundaries avoid these pitfalls.",
+                    "The ENDOPART qualitative study highlights feelings of helplessness, worry and limited information among partners. Research on pain in couples also indicates that validation builds closeness, whereas invalidation or minimizing pain tends to isolate.",
+                    "In practice, asking what helps concretely, accepting changed plans without resentment, avoiding unsolicited medical advice and never monitoring or requesting app sharing help protect trust.",
                 ),
             ),
             Section(
@@ -329,7 +329,7 @@ internal object ArticlesEn {
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -403,7 +403,7 @@ internal object ArticlesEn {
             Section(
                 "Perimenopause",
                 listOf(
-                    "During the transition to menopause, cycle length often becomes more variable: shifts of 7 days or more between consecutive cycles, then gaps of 60 days or more without bleeding, are markers described in the STRAW+10 international criteria, often alongside hot flashes, night sweats or disrupted sleep.",
+                    "During the transition to menopause, cycle length often becomes more variable: persistent shifts of 7 days or more between consecutive cycles, then gaps of 60 days or more without bleeding, are markers described in the STRAW+10 international criteria, often alongside hot flashes, night sweats or disrupted sleep.",
                     "Lunaison does not diagnose perimenopause. If your cycles become very changeable, turning on \"Irregular cycles\" in settings avoids misleading forecasts while keeping a clear record for medical visits.",
                 ),
             ),

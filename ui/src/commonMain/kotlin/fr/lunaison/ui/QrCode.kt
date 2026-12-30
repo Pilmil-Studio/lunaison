@@ -347,7 +347,7 @@ fun PartnerSnapshotCard(
                 )
                 if (onArticle != null) {
                     TextButton(onClick = { onArticle("entourage") }) {
-                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
                     }
                 }
             }
@@ -373,7 +373,7 @@ fun PartnerSnapshotCard(
                 }
                 if (onArticle != null) {
                     TextButton(onClick = { onArticle("entourage") }) {
-                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
                     }
                 }
             }
@@ -425,7 +425,7 @@ fun PartnerSnapshotCard(
                 }
                 if (onArticle != null) {
                     TextButton(onClick = { onArticle("entourage") }) {
-                        Text(tr("Lire la fiche : accompagner un ou une proche", "Read the guide: supporting a partner", pl = "Przeczytaj poradnik: wspieranie partnerki", uk = "Прочитати довідку: як підтримати партнерку", es = "Leer la guía: acompañar a tu pareja", de = "Ratgeber lesen: Partnerin unterstützen"))
+                        Text(tr6("Fiche entourage", "Partner guide", "Dla bliskich", "Для близьких", "Guía entorno", "Ratgeber lesen"))
                     }
                 }
             }

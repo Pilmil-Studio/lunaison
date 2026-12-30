@@ -24,9 +24,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.InsightTexts
+import fr.lunaison.core.cycle.ClinicalReportAnalyzer
 import fr.lunaison.core.cycle.CycleInsights
 import fr.lunaison.core.cycle.CycleOverview
 import fr.lunaison.core.cycle.CycleState
+import fr.lunaison.core.cycle.CycleVariabilityAnalyzer
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.cycle.PhasePatterns
 import fr.lunaison.core.cycle.PredictionExplanation
@@ -53,48 +55,66 @@ fun InsightsScreen(
     val phasePatterns = remember(state.logs, cycle) { cycle?.let { CycleInsights.allPhasePatterns(state.logs, it) }.orEmpty() }
     val context = rememberPlatformContext()
 
+    val recordedBleeding = state.recordedBleeding
+    val showDeepAnalysis = !state.settings.pausePredictions && !state.settings.pregnancyMode
+    val variabilitySummary = remember(state.logs, ageGroup, state.today, showDeepAnalysis) {
+        if (showDeepAnalysis) CycleVariabilityAnalyzer.analyze(state.logs, ageGroup, state.today, CycleVariabilityAnalyzer.DEFAULT_WINDOW)
+        else null
+    }
+    val prospectiveSummary = remember(state.logs, state.today, showDeepAnalysis) {
+        if (showDeepAnalysis) ClinicalReportAnalyzer.prospectivePremenstrual(state.logs, state.today)
+        else null
+    }
+
     Page {
         PageTitle(tr("Mes cycles", "My cycles", pl = "Moje cykle", uk = "Мої цикли", es = "Mis ciclos", de = "Meine Zyklen"), onBack = onBack)
-        if (state.logs.isNotEmpty()) PersonalTrends(state)
 
-        val recordedBleeding = state.recordedBleeding
-        if (!state.settings.pausePredictions && !state.settings.pregnancyMode) {
-            CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle)
-            ProspectivePremenstrualSection(state.logs, state.today, onArticle)
-        }
         if (recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))
         } else if (cycle == null || overview == null) {
             LunaCard { Text(InsightTexts.NOTHING_YET, style = MaterialTheme.typography.bodyMedium) }
             Muted(InsightTexts.HOW_IT_WORKS)
+            if (variabilitySummary != null) {
+                DisclosureSection(
+                    eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
+                    title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
+                    summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
+                    initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
+                ) {
+                    CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
+                }
+            }
             return@Page
         }
 
+        if (recordedBleeding == null && overview != null) {
+            SectionTitle(tr("Durée de vos cycles", "Length of your cycles", pl = "Długość Twoich cykli", uk = "Тривалість ваших циклів", es = "Duración de tus ciclos", de = "Länge deiner Zyklen"))
+            LunaCard {
+                InsightTexts.overviewLines(overview).forEach { Bullet(it) }
+                CycleBars(overview)
+                if (!overview.withinReferences && onArticle != null) {
+                    TextButton(onClick = { onArticle("consulter") }) { Text(tr("Quand consulter", "When to see a doctor", pl = "Kiedy udać się do lekarza", uk = "Коли звертатися до лікаря", es = "Cuándo consultar", de = "Wann zum Arzt?")) }
+                }
+            }
+        }
+
         if (cycle != null && onHealthReport != null) LunaButton(
-            tr("Bilan de santé pour un soignant", "Health report for a clinician", pl = "Raport medyczny dla personelu medycznego", uk = "Медичний звіт для медичного працівника", es = "Informe médico para el profesional sanitario", de = "Arztbericht für medizinisches Fachpersonal"),
+            tr6("Bilan médical", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
             onClick = onHealthReport,
             style = LunaButtonStyle.Outlined,
         )
-        if (recordedBleeding != null || cycle == null || overview == null) return@Page
-
-        val hasSymptoData = state.settings.trackOvulationSigns ||
-            state.logs.any { it.basalTemperature != null || it.mucusFeeling != null || it.mucus != null }
-        if (hasSymptoData) {
-            SymptothermalSummarySection(
-                logs = state.logs,
-                cycleStart = cycle.lastStart,
-                cycleEndExclusive = state.today.plusDays(1),
-                onArticle = onArticle,
-            )
-        }
-
-        SectionTitle(tr("Durée de vos cycles", "Length of your cycles", pl = "Długość Twoich cykli", uk = "Тривалість ваших циклів", es = "Duración de tus ciclos", de = "Länge deiner Zyklen"))
-        LunaCard {
-            InsightTexts.overviewLines(overview).forEach { Bullet(it) }
-            CycleBars(overview)
-            if (!overview.withinReferences && onArticle != null) {
-                TextButton(onClick = { onArticle("consulter") }) { Text(tr("Quand consulter", "When to see a doctor", pl = "Kiedy udać się do lekarza", uk = "Коли звертатися до лікаря", es = "Cuándo consultar", de = "Wann zum Arzt?")) }
+        if (recordedBleeding != null || cycle == null || overview == null) {
+            if (variabilitySummary != null) {
+                DisclosureSection(
+                    eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
+                    title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
+                    summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
+                    initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
+                ) {
+                    CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
+                }
             }
+            return@Page
         }
 
         SectionTitle(tr("Vos prévisions", "Your forecasts", pl = "Twoje prognozy", uk = "Ваші прогнози", es = "Tus previsiones", de = "Deine Vorhersagen"))
@@ -118,26 +138,6 @@ fun InsightsScreen(
             }
         }
 
-        if (phasePatterns.isNotEmpty()) {
-            SectionTitle(tr("Votre cycle, phase par phase", "Your cycle, phase by phase", pl = "Twój cykl, faza po fazie", uk = "Ваш цикл, фаза за фазою", es = "Tu ciclo, fase por fase", de = "Dein Zyklus, Phase für Phase"))
-            phasePatterns.forEach { pattern ->
-                LunaCard {
-                    Text(Format.phaseTitle(pattern.phase), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        tr("Revenu lors de vos derniers cycles pendant cette phase :", "Observed across your recent cycles during this phase:", pl = "Pojawiało się w ostatnich cyklach w tej fazie:", uk = "Траплялося в останніх циклах під час цієї фази:", es = "Se ha repetido en tus últimos ciclos durante esta fase:", de = "In deinen letzten Zyklen in dieser Phase aufgetreten:"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    pattern.symptoms.forEach { (s, n) ->
-                        Bullet(tr("${s.label} (${Format.cyclesFr(n)} sur ${pattern.cycles})", "${s.label} ($n of ${pattern.cycles} cycles)", pl = "${s.label} (cykle: $n z ${pattern.cycles})", uk = "${s.label} (цикли: $n з ${pattern.cycles})", es = "${s.label} ($n de ${pattern.cycles} ciclos)", de = "${s.label} ($n von ${pattern.cycles} Zyklen)"))
-                    }
-                    pattern.moods.forEach { (m, n) ->
-                        Bullet(tr("Humeur : ${m.label.lowercase()} (${Format.cyclesFr(n)} sur ${pattern.cycles})", "Mood: ${m.label.lowercase()} ($n of ${pattern.cycles} cycles)", pl = "Nastrój: ${m.label.lowercase()} (cykle: $n z ${pattern.cycles})", uk = "Настрій: ${m.label.lowercase()} (цикли: $n з ${pattern.cycles})", es = "Estado de ánimo: ${m.label.lowercase()} ($n de ${pattern.cycles} ciclos)", de = "Stimmung: ${m.label.lowercase()} ($n von ${pattern.cycles} Zyklen)"))
-                    }
-                }
-            }
-        }
-
         val painful = overview.records.filter { it.periodLength != null }
         if (painful.any { it.painDays > 0 }) {
             SectionTitle(tr("Douleurs pendant les règles", "Pain during your period", pl = "Ból podczas miesiączki", uk = "Біль під час менструації", es = "Dolor durante la regla", de = "Schmerzen während der Periode"))
@@ -145,6 +145,87 @@ fun InsightsScreen(
                 Text(tr("Jours de douleur gênante ou forte, des règles les plus anciennes aux plus récentes :", "Days of bothersome or severe pain, from the oldest period to the most recent:", pl = "Dni z bólem dokuczliwym lub silnym, od najstarszej do najnowszej miesiączki:", uk = "Дні з помірним або сильним болем, від найдавніших менструацій до найновіших:", es = "Días de dolor molesto o fuerte, de la regla más antigua a la más reciente:", de = "Tage mit mäßigen oder starken Schmerzen, von der ältesten bis zur neuesten Periode:"), style = MaterialTheme.typography.bodyMedium)
                 Text(painful.joinToString("  ·  ") { tr("${Format.dayMonth(it.start)} : ${it.painDays}", "${Format.dayMonth(it.start)}: ${it.painDays}", pl = "${Format.dayMonth(it.start)}: ${it.painDays}", uk = "${Format.dayMonth(it.start)}: ${it.painDays}", es = "${Format.dayMonth(it.start)}: ${it.painDays}", de = "${Format.dayMonth(it.start)}: ${it.painDays}") }, style = MaterialTheme.typography.bodyMedium)
                 if (onArticle != null) TextButton(onClick = { onArticle("douleurs") }) { Text(tr("Soulager les douleurs", "Relieving pain", pl = "Łagodzenie bólu miesiączkowego", uk = "Полегшення менструального болю", es = "Aliviar el dolor menstrual", de = "Regelschmerzen lindern")) }
+            }
+        }
+
+        if (state.logs.isNotEmpty()) PersonalTrends(state)
+
+        // Analyses approfondies repliées par défaut pour préserver le calme visuel à l'ouverture.
+        if (variabilitySummary != null) {
+            DisclosureSection(
+                eyebrow = tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
+                title = tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
+                summary = "${variabilitySummary.minLength}–${variabilitySummary.maxLength} · ${tr6("médiane", "median", "mediana", "медіана", "mediana", "Median")} ${Format.days(variabilitySummary.medianLength)}",
+                initiallyExpanded = state.settings.irregularCyclesMode || variabilitySummary.hasStrawEarlyMarker || variabilitySummary.hasStrawLateMarker,
+            ) {
+                CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle, showHeader = false)
+            }
+        }
+
+        if (prospectiveSummary != null && prospectiveSummary.evaluatedCycles >= ClinicalReportAnalyzer.MIN_CYCLES_FOR_PATTERN &&
+            (prospectiveSummary.meetsTwoCyclePattern || prospectiveSummary.recurringMoods.isNotEmpty() || prospectiveSummary.recurringSymptoms.isNotEmpty())
+        ) {
+            val summaryLine = tr6(
+                "${prospectiveSummary.evaluatedCycles} cycles comparés · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs début ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} cycles compared · late ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs early ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "Porównane cykle: ${prospectiveSummary.evaluatedCycles} · koniec ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs początek ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "Порівняні цикли: ${prospectiveSummary.evaluatedCycles} · кінець ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs початок ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} ciclos comparados · fin ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs inicio ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+                "${prospectiveSummary.evaluatedCycles} Zyklen verglichen · Ende ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs Beginn ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
+            )
+            DisclosureSection(
+                eyebrow = tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
+                title = tr6("Comparaison fin et début de cycle", "Late vs early cycle comparison", "Porównanie końca i początku cyklu", "Порівняння кінця й початку циклу", "Comparación fin e inicio del ciclo", "Vergleich Zyklusende und Beginn"),
+                summary = summaryLine,
+                initiallyExpanded = false,
+            ) {
+                ProspectivePremenstrualSection(state.logs, state.today, onArticle, showHeader = false)
+            }
+        }
+
+        val hasSymptoData = state.settings.trackOvulationSigns ||
+            state.logs.any { it.basalTemperature != null || it.mucusFeeling != null || it.mucus != null }
+        if (hasSymptoData) {
+            SymptothermalSummarySection(
+                logs = state.logs,
+                cycleStart = cycle.lastStart,
+                cycleEndExclusive = state.today.plusDays(1),
+                onArticle = onArticle,
+            )
+        }
+
+        if (phasePatterns.isNotEmpty()) {
+            DisclosureSection(
+                eyebrow = tr6("DÉTAIL PAR PHASE", "PHASE DETAIL", "SZCZEGÓŁY FAZ", "ДЕТАЛІ ЗА ФАЗАМИ", "DETALLE POR FASE", "PHASENDETAILS"),
+                title = tr("Votre cycle, phase par phase", "Your cycle, phase by phase", pl = "Twój cykl, faza po fazie", uk = "Ваш цикл, фаза за фазою", es = "Tu ciclo, fase por fase", de = "Dein Zyklus, Phase für Phase"),
+                summary = tr6(
+                    "${phasePatterns.size} phase(s) renseignée(s)",
+                    "${phasePatterns.size} phase(s) logged",
+                    "Zapisane fazy: ${phasePatterns.size}",
+                    "Записані фази: ${phasePatterns.size}",
+                    "${phasePatterns.size} fase(s) registrada(s)",
+                    "Erfasste Phasen: ${phasePatterns.size}",
+                ),
+                initiallyExpanded = false,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    phasePatterns.forEach { pattern ->
+                        LunaCard {
+                            Text(Format.phaseTitle(pattern.phase), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                tr("Revenu lors de vos derniers cycles pendant cette phase :", "Observed across your recent cycles during this phase:", pl = "Pojawiało się w ostatnich cyklach w tej fazie:", uk = "Траплялося в останніх циклах під час цієї фази:", es = "Se ha repetido en tus últimos ciclos durante esta fase:", de = "In deinen letzten Zyklen in dieser Phase aufgetreten:"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            pattern.symptoms.forEach { (s, n) ->
+                                Bullet(tr("${s.label} (${Format.cyclesFr(n)} sur ${pattern.cycles})", "${s.label} ($n of ${pattern.cycles} cycles)", pl = "${s.label} (cykle: $n z ${pattern.cycles})", uk = "${s.label} (цикли: $n з ${pattern.cycles})", es = "${s.label} ($n de ${pattern.cycles} ciclos)", de = "${s.label} ($n von ${pattern.cycles} Zyklen)"))
+                            }
+                            pattern.moods.forEach { (m, n) ->
+                                Bullet(tr("Humeur : ${m.label.lowercase()} (${Format.cyclesFr(n)} sur ${pattern.cycles})", "Mood: ${m.label.lowercase()} ($n of ${pattern.cycles} cycles)", pl = "Nastrój: ${m.label.lowercase()} (cykle: $n z ${pattern.cycles})", uk = "Настрій: ${m.label.lowercase()} (цикли: $n з ${pattern.cycles})", es = "Estado de ánimo: ${m.label.lowercase()} ($n de ${pattern.cycles} ciclos)", de = "Stimmung: ${m.label.lowercase()} ($n von ${pattern.cycles} Zyklen)"))
+                            }
+                        }
+                    }
+                }
             }
         }
 

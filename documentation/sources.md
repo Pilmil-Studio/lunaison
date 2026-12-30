@@ -53,12 +53,15 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Référence | Utilisée pour |
 |---|---|
 | Harlow SD et al. *Executive summary of the Stages of Reproductive Aging Workshop + 10 (STRAW + 10).* J Clin Endocrinol Metab, 2012. [doi:10.1210/jc.2011-3362](https://doi.org/10.1210/jc.2011-3362) | Repères descriptifs de transition ménopausique : écarts >= 7 j entre cycles (stade -2) et intervalles >= 60 j sans règles (stade -1) |
-| Culley L, Law C, Hudson N et al. *A qualitative study of the impact of endometriosis on male partners (ENDOPART).* Human Reproduction, 2017;32(8):1667-1673. [doi:10.1093/humrep/dex221](https://doi.org/10.1093/humrep/dex221) | Soutien partenaire, validation, charge quotidienne et limites de la minimisation ou des conseils non sollicités |
+| Culley L, Law C, Hudson N et al. *A qualitative study of the impact of endometriosis on male partners (ENDOPART).* Human Reproduction, 2017;32(8):1667-1673. [doi:10.1093/humrep/dex221](https://doi.org/10.1093/humrep/dex221) | Impact émotionnel, sentiment d'impuissance, inquiétude et manque d'information des partenaires |
+| Cano A, Williams AC. *Social interaction in pain: reinforcing pain behaviors or building intimacy?* Pain, 2010;149(1):9-11. [doi:10.1016/j.pain.2009.10.010](https://doi.org/10.1016/j.pain.2009.10.010) | Effet de la validation vs invalidation/minimisation dans la communication autour de la douleur en couple |
 | McNulty KL et al. *The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women.* Sports Medicine, 2020;50(10):1813-1827. [doi:10.1007/s40279-020-01319-3](https://doi.org/10.1007/s40279-020-01319-3) | Effet moyen trivial de la phase du cycle sur la performance sportive : nuance sur les programmes rigides par phase |
 | Eisenlohr-Moul TA et al. *Toward the Reliable Diagnosis of DSM-5 Premenstrual Dysphoric Disorder: The Carolina Premenstrual Assessment Scoring System (C-PASS).* Am J Psychiatry, 2017;174(1):51-59. [doi:10.1176/appi.ajp.2016.15121510](https://doi.org/10.1176/appi.ajp.2016.15121510) | Intérêt du suivi prospectif au jour le jour sur au moins deux cycles complets face au biais rétrospectif |
 | Shilaih M, Goodale BM et al. *Modern fertility awareness methods: wrist wearables capture the changes in temperature associated with the menstrual cycle.* Bioscience Reports, 2018. [doi:10.1042/BSR20171279](https://doi.org/10.1042/BSR20171279) | Distinction entre température cutanée nocturne (capteur portable) et température basale au réveil |
-| Li K, Urteaga I, Elhadad N et al. *Characterizing physiological and symptomatic variation in menstrual cycles using self-tracked mobile-health data.* npj Digital Medicine, 2020. [doi:10.1038/s41746-020-0269-8](https://doi.org/10.1038/s41746-020-0269-8) | Variabilité symptomatique et gestion du biais de données manquantes |
+| Li K, Urteaga I, Elhadad N et al. *Characterizing physiological and symptomatic variation in menstrual cycles using self-tracked mobile-health data.* npj Digital Medicine, 2020. [doi:10.1038/s41746-020-0269-8](https://doi.org/10.1038/s41746-020-0269-8) | Distinction entre vraie variabilité physiologique et artefacts liés à l'adhérence ou aux périodes non enregistrées |
 | Grieger JA, Norman RJ. *Menstrual Cycle Length and Patterns in a Global Cohort of Women Using a Mobile Phone App.* JMIR, 2020;22(6):e17109. [doi:10.2196/17109](https://doi.org/10.2196/17109) | Variabilité interindividuelle de la durée du cycle sur grande cohorte |
+| Worsfold L, Marriott L, Johnson S, Harper JC. *Period tracker applications: What menstrual cycle information are they giving women?* Women's Health, 2021. [doi:10.1177/17455065211049905](https://doi.org/10.1177/17455065211049905) | Limites et erreurs de prévision des applications commerciales sur profils variables ou irréguliers |
+| Epstein DA et al. *Examining Menstrual Tracking to Inform the Design of Personal Informatics Tools.* ACM CHI, 2017. [doi:10.1145/3025453.3025635](https://doi.org/10.1145/3025453.3025635) | Motivations du suivi menstruel et préparation des échanges médicaux |
 | Homewood S, Karlsson A, Vallgårda A. *Removal as a Method: A Fourth Wave HCI Approach to Understanding the Experience of Self-Tracking.* ACM DIS, 2020. [doi:10.1145/3357236.3395425](https://doi.org/10.1145/3357236.3395425) | Droit à la pause et réduction des injonctions dans le suivi de soi |
 | Felsberger S (Minderoo Centre for Technology and Democracy, University of Cambridge). *The High Stakes of Tracking Menstruation*, 2025. [doi:10.17863/CAM.118325](https://doi.org/10.17863/CAM.118325) | Risques liés aux données menstruelles hébergées et justification du stockage strictement local |
 
@@ -137,6 +140,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 ### Pour l'entourage {#fiche-entourage}
 
 - [Culley L, Law C, Hudson N et al. (ENDOPART), 2017](https://doi.org/10.1093/humrep/dex221)
+- [Cano A et Williams AC, 2010](https://doi.org/10.1016/j.pain.2009.10.010)
 
 ### Observer sa glaire et sa température {#fiche-symptothermie}
 

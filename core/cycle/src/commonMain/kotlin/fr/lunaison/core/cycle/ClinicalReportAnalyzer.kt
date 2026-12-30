@@ -157,10 +157,11 @@ object ClinicalReportAnalyzer {
             if (preLogs.size < MIN_LOGGED_DAYS_PER_WINDOW || follLogs.size < MIN_LOGGED_DAYS_PER_WINDOW) continue
 
             val preAffected = preLogs.count(::isPremenstruallyAffected)
+            val preAffectiveMoodDays = preLogs.count { log -> log.moods.any { it in affectiveMoods } }
             val follAffected = follLogs.count(::isPremenstruallyAffected)
             val preRate = preAffected.toDouble() / preLogs.size
             val follRate = follAffected.toDouble() / follLogs.size
-            val hasContrast = preRate >= MIN_PREMENSTRUAL_RATE && (
+            val hasContrast = preAffectiveMoodDays >= 1 && preRate >= MIN_PREMENSTRUAL_RATE && (
                 (follRate == 0.0 && preAffected >= 2) ||
                     (preRate >= follRate * MIN_RELATIVE_RATIO && preRate - follRate >= MIN_RATE_DIFFERENCE)
                 )
@@ -221,7 +222,7 @@ object ClinicalReportAnalyzer {
     }
 
     private fun hasObservation(log: DayLog): Boolean =
-        log.moods.isNotEmpty() || log.symptoms.isNotEmpty() || log.pain != null || log.flow != null || log.note.isNotBlank()
+        log.moods.isNotEmpty() || log.symptoms.isNotEmpty()
 
     private fun isPremenstruallyAffected(log: DayLog): Boolean =
         log.moods.any { it in affectiveMoods } || log.symptoms.any { it in premenstrualSymptoms }

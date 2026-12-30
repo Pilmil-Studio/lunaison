@@ -20,6 +20,10 @@ object ResearchSources {
         "Culley L, Law C, Hudson N et al., A qualitative study of the impact of endometriosis on male partners (ENDOPART), Human Reproduction, 2017",
         "https://doi.org/10.1093/humrep/dex221",
     )
+    val CANO_WILLIAMS_PAIN_2010 = Source(
+        "Cano A, Williams AC, Social interaction in pain: reinforcing pain behaviors or building intimacy?, Pain, 2010",
+        "https://doi.org/10.1016/j.pain.2009.10.010",
+    )
     val MCNULTY_EXERCISE_2020 = Source(
         "McNulty KL et al., The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women, Sports Medicine, 2020",
         "https://doi.org/10.1007/s40279-020-01319-3",
@@ -53,6 +57,7 @@ object ResearchSources {
         COCHRANE_COCP_2023,
         STRAW10_2012,
         ENDOPART_2017,
+        CANO_WILLIAMS_PAIN_2010,
         MCNULTY_EXERCISE_2020,
         CPASS_PMDD_2017,
         SHILAIH_WEARABLE_2018,

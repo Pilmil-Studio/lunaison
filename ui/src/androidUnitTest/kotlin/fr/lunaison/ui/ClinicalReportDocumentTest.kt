@@ -99,17 +99,29 @@ class ClinicalReportDocumentTest {
 
         val historyText = doc.parts.single { it.section == ReportSection.CYCLES_HISTORY }.blocks.toString()
         assertTrue("STRAW+10" in historyText)
-        assertTrue("60 jours" in historyText)
+        assertTrue("pause de saisie ou une grossesse" in historyText)
 
         val painPart = doc.parts.single { it.section == ReportSection.PAIN_AND_ENDOMETRIOSIS }
-        assertTrue(painPart.blocks.first() is ReportBlock.Bars)
-        assertTrue("retentissement fonctionnel" in painPart.blocks.toString().lowercase())
+        val bars = painPart.blocks.first() as ReportBlock.Bars
+        assertTrue(bars.bars.none { it.label == DayTag.IMPACT_WORK.label || it.label == DayTag.IMPACT_SLEEP.label || it.label == DayTag.IMPACT_NONE.label })
+        assertTrue("retentissement fonctionnel" in painPart.blocks.filterIsInstance<ReportBlock.Rows>().single().rows.toString().lowercase())
 
         val symPart = doc.parts.single { it.section == ReportSection.SYMPTOMS_AND_MOODS }
-        assertTrue("C-PASS" in symPart.blocks.toString())
+        assertTrue("prospective" in symPart.blocks.toString().lowercase())
 
         assertTrue(ResearchSources.STRAW10_2012.label in doc.references)
         assertTrue(ResearchSources.CPASS_PMDD_2017.label in doc.references)
+    }
+
+    @Test
+    fun `les reperes STRAW plus 10 apparaissent aussi en mode cycles irreguliers adulte`() {
+        val (today, logs) = cycleLogsWithStrawAndProspective()
+        val recorded = fr.lunaison.core.cycle.RecordedBleeding.summarize(logs, today)
+        val report = HealthReport(today, LocalDate(2026, 7, 10), 6, null, emptyList(), emptyList(), emptyList(), 0, 0, recordedBleeding = recorded, journalDays = 90)
+        val doc = buildReportDocument(report, "", logs, setOf(ReportSection.CYCLES_HISTORY))
+        val historyText = doc.parts.single { it.section == ReportSection.CYCLES_HISTORY }.blocks.toString()
+        assertTrue("STRAW+10" in historyText)
+        assertTrue(ResearchSources.STRAW10_2012.label in doc.references)
     }
 
     @Test

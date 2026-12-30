@@ -61,6 +61,7 @@ fun CycleVariabilitySection(
     ageGroup: AgeGroup,
     today: LocalDate,
     onArticle: ((String) -> Unit)?,
+    showHeader: Boolean = true,
 ) {
     var window by rememberSaveable { mutableIntStateOf(CycleVariabilityAnalyzer.DEFAULT_WINDOW) }
     val summary = remember(logs, ageGroup, today, window) {
@@ -96,22 +97,26 @@ fun CycleVariabilitySection(
     )
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+        if (showHeader) {
+            HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = if (showHeader) 16.dp else 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
-                style = monoLabel,
-                color = colors.onSurfaceVariant,
-            )
-            Text(
-                tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
+            if (showHeader) {
+                Text(
+                    tr6("VARIABILITÉ", "VARIABILITY", "ZMIENNOŚĆ", "ВАРІАТИВНІСТЬ", "VARIABILIDAD", "SCHWANKUNG"),
+                    style = monoLabel,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(
+                    tr6("Évolution sur 6 à 12 cycles", "6 to 12 cycle overview", "Obraz 6–12 cykli", "Огляд 6–12 циклів", "Vista de 6 a 12 ciclos", "Verlauf über 6–12 Zyklen"),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(6, 12).forEach { option ->
                     val selected = window == option
@@ -275,10 +280,18 @@ fun CycleVariabilitySection(
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
-                    if (summary.hasStrawLateMarker) {
+                    if (summary.ageGroup == AgeGroup.ADULT && summary.amenorrhea60PlusCount > 0) {
                         VariabilityMetric(
                             label = tr6("INTERVALLES ≥ 60 J", "GAPS ≥ 60 D", "PRZERWY ≥ 60 DN.", "ПЕРЕРВИ ≥ 60 ДН.", "PAUSAS ≥ 60 D", "PAUSEN ≥ 60 T"),
-                            value = summary.ongoingGapDays?.let { Format.days(it) } ?: summary.amenorrhea60PlusCount.toString(),
+                            value = summary.amenorrhea60PlusCount.toString(),
+                            valueStyle = monoValue,
+                            labelStyle = monoLabel,
+                        )
+                    }
+                    summary.ongoingGapDays?.takeIf { summary.ageGroup == AgeGroup.ADULT }?.let { ongoingGap ->
+                        VariabilityMetric(
+                            label = tr6("EN COURS (≥ 60 J)", "ONGOING (≥ 60 D)", "TRWA (≥ 60 DN.)", "ТРИВАЄ (≥ 60 ДН.)", "ACTUAL (≥ 60 D)", "AKTUELL (≥ 60 T)"),
+                            value = Format.days(ongoingGap),
                             valueStyle = monoValue,
                             labelStyle = monoLabel,
                         )
@@ -346,15 +359,41 @@ fun CycleVariabilitySection(
                 }
             }
 
-            if (summary.hasStrawLateMarker && !largeFont) {
+            if (summary.hasStrawLateMarker) {
+                val gapParts = buildList {
+                    if (summary.amenorrhea60PlusCount > 0) {
+                        add(
+                            tr6(
+                                "intervalles passés ≥ 60 j : ${summary.amenorrhea60PlusCount}",
+                                "past 60+ day gaps: ${summary.amenorrhea60PlusCount}",
+                                "wcześniejsze przerwy ≥ 60 dni: ${summary.amenorrhea60PlusCount}",
+                                "минулі перерви ≥ 60 днів: ${summary.amenorrhea60PlusCount}",
+                                "pausas previas ≥ 60 días: ${summary.amenorrhea60PlusCount}",
+                                "frühere Pausen ≥ 60 Tage: ${summary.amenorrhea60PlusCount}",
+                            ),
+                        )
+                    }
+                    summary.ongoingGapDays?.let { gap ->
+                        add(
+                            tr6(
+                                "en cours : ${Format.days(gap)}",
+                                "ongoing: ${Format.days(gap)}",
+                                "trwa: ${Format.days(gap)}",
+                                "триває: ${Format.days(gap)}",
+                                "actual: ${Format.days(gap)}",
+                                "aktuell: ${Format.days(gap)}",
+                            ),
+                        )
+                    }
+                }.joinToString(" · ")
                 Text(
                     tr6(
-                        "Intervalle ≥ 60 j sans règles observé (${Format.days(summary.longestObservedInterval)} max).",
-                        "Gap of 60+ days without bleeding observed (${Format.days(summary.longestObservedInterval)} max).",
-                        "Odnotowano przerwę ≥ 60 dni bez krwawienia (maks. ${Format.days(summary.longestObservedInterval)}).",
-                        "Зафіксовано перерву ≥ 60 днів без кровотечі (макс. ${Format.days(summary.longestObservedInterval)}).",
-                        "Se observó una pausa ≥ 60 días sin sangrado (máx. ${Format.days(summary.longestObservedInterval)}).",
-                        "Abstand ≥ 60 Tage ohne Blutung beobachtet (max. ${Format.days(summary.longestObservedInterval)}).",
+                        "Sans règles notées ($gapParts ; pause de saisie ou grossesse possible).",
+                        "No bleeding logged ($gapParts; tracking gap or pregnancy possible).",
+                        "Bez zapisanego krwawienia ($gapParts; możliwa przerwa w zapisach lub ciąża).",
+                        "Без записаної кровотечі ($gapParts; можлива перерва в записах або вагітність).",
+                        "Sin sangrado registrado ($gapParts; posible pausa de registro o embarazo).",
+                        "Ohne erfasste Blutung ($gapParts; Eintragspause oder Schwangerschaft möglich).",
                     ),
                     style = MaterialTheme.typography.bodySmall.tabular(),
                     color = colors.onSurface,
