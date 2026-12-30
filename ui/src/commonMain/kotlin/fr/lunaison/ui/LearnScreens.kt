@@ -81,9 +81,9 @@ private enum class LearnCategory {
     val label: String
         get() = when (this) {
             ALL -> tr("Tout", "All", pl = "Wszystko", uk = "Усе", es = "Todo", de = "Alle")
-            CYCLE -> tr("Cycle & hormones", "Cycle & hormones", pl = "Cykl i hormony", uk = "Цикл і гормони", es = "Ciclo y hormonas", de = "Zyklus & Hormone")
-            WELLBEING -> tr("Douleurs & bien-être", "Pain & well-being", pl = "Ból i ulga", uk = "Біль і полегшення", es = "Dolor y bienestar", de = "Schmerz & Wohl")
-            LIFE -> tr("Santé & quotidien", "Health & daily life", pl = "Zdrowie i codzienność", uk = "Здоров'я та побут", es = "Salud y vida diaria", de = "Gesundheit & Alltag")
+            CYCLE -> tr("Le cycle et les hormones", "The cycle and hormones", pl = "Cykl i hormony", uk = "Цикл і гормони", es = "El ciclo y las hormonas", de = "Der Zyklus und die Hormone")
+            WELLBEING -> tr("Soulagement et bien-être", "Relief and well-being", pl = "Ulga i dobre samopoczucie", uk = "Полегшення та самопочуття", es = "Alivio y bienestar", de = "Linderung und Wohlbefinden")
+            LIFE -> tr("Santé, quotidien et entourage", "Health, daily life and loved ones", pl = "Zdrowie, codzienność i otoczenie", uk = "Здоров'я, повсякденне життя та оточення", es = "Salud, día a día y entorno", de = "Gesundheit, Alltag und Umfeld")
         }
 }
 
@@ -244,12 +244,12 @@ fun LearnScreen(
             Text(tr6("Exercice de respiration", "Breathing exercise", "Ćwiczenie oddechowe", "Дихальна вправа", "Ejercicio de respiración", "Atemübung"), style = MaterialTheme.typography.titleMedium)
             Text(
                 tr6(
-                    "Quelques minutes de respiration guidée pour apaiser la douleur, le stress ou l'envie de scroller.",
-                    "A few minutes of guided breathing to ease pain, stress or the urge to scroll.",
-                    "Kilka minut oddychania z przewodnikiem, by złagodzić ból, stres lub chęć przewijania.",
-                    "Кілька хвилин дихання з підказками, щоб полегшити біль, стрес або бажання гортати стрічку.",
-                    "Unos minutos de respiración guiada para calmar el dolor, el estrés o las ganas de hacer scroll.",
-                    "Ein paar Minuten geführtes Atmen, um Schmerz, Stress oder den Drang zum Scrollen zu lindern.",
+                    "Quelques minutes de respiration guidée pour apaiser la douleur ou le stress.",
+                    "A few minutes of guided breathing to ease pain or stress.",
+                    "Kilka minut oddychania z przewodnikiem, by złagodzić ból lub stres.",
+                    "Кілька хвилин дихання з підказками, щоб полегшити біль або стрес.",
+                    "Unos minutos de respiración guiada para calmar el dolor o el estrés.",
+                    "Ein paar Minuten geführtes Atmen, um Schmerz oder Stress zu lindern.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -465,7 +465,7 @@ fun ArticleScreen(id: String, onBack: () -> Unit) {
         if (article.sources.isNotEmpty()) {
             TextButton(onClick = { openLink(context, Links.sourcesOf(article.id)) }) {
                 Text(
-                    tr("Sources de cette fiche, sur le site", "Sources for this guide, on the website (in French)", pl = "Źródła tego artykułu na stronie", uk = "Джерела цієї статті на сайті", es = "Fuentes de esta ficha, en el sitio web", de = "Quellen zu diesem Artikel auf der Website"),
+                    tr("Sources de cette fiche, sur le site", "Sources for this guide, on the website (in French)", pl = "Źródła tego artykułu na stronie (po francusku)", uk = "Джерела цієї статті на сайті (французькою)", es = "Fuentes de esta ficha, en el sitio web (en francés)", de = "Quellen zu diesem Artikel auf der Website (auf Französisch)"),
                     style = MaterialTheme.typography.bodySmall,
                     textDecoration = TextDecoration.Underline,
                 )

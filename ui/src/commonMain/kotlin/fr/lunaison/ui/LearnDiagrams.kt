@@ -99,7 +99,7 @@ internal fun CycleVisualGuide() {
         SectionTitle(tr("Schéma des 4 temps du cycle", "The 4 cycle phases diagram", pl = "Schemat 4 etapów cyklu", uk = "Схема 4 етапів циклу", es = "Esquema de los 4 tiempos del ciclo", de = "Schema der 4 Zyklusphasen"))
         LunaCard {
             Text(
-                tr("Le cycle menstruel en 4 étapes clés :", "The menstrual cycle in 4 key stages:", pl = "Cykl miesiączkowy w 4 kluczowych etapach:", uk = "Менструальний цикл у 4 ключових етапи:", es = "El ciclo menstrual en 4 etapas clave:", de = "Der Menstruationszyklus in 4 Schlüsselphasen:"),
+                tr("Le cycle menstruel en 4 étapes clés (exemple sur 28 jours) :", "The menstrual cycle in 4 key stages (28-day example):", pl = "Cykl miesiączkowy w 4 kluczowych etapach (przykład 28-dniowy):", uk = "Менструальний цикл у 4 ключових етапи (приклад на 28 днів):", es = "El ciclo menstrual en 4 etapas clave (ejemplo de 28 días):", de = "Der Menstruationszyklus in 4 Schlüsselphasen (28-Tage-Beispiel):"),
                 style = MaterialTheme.typography.titleSmall,
             )
 
@@ -127,14 +127,14 @@ internal fun CycleVisualGuide() {
                 // Ovulation J14
                 Box(
                     modifier = Modifier
-                        .weight(2f)
+                        .weight(1f)
                         .fillMaxHeight()
                         .background(ovulationColor),
                 )
                 // Lutéale J15-J28
                 Box(
                     modifier = Modifier
-                        .weight(13f)
+                        .weight(14f)
                         .fillMaxHeight()
                         .background(lutealColor),
                 )
@@ -176,7 +176,7 @@ internal fun CycleVisualGuide() {
             )
             AnatomyItemRow(
                 title = tr("La vulve (externe)", "The vulva (external)", pl = "Srom (zewnętrzny)", uk = "Вульва (зовнішня)", es = "La vulva (externa)", de = "Die Vulva (außen)"),
-                description = tr("Tous les organes visibles à l'extérieur : lèvres, clitoris, méat urinaire et entrée du vagin. Souvent confondue avec le vagin !", "All visible external parts: labia, clitoris, urethra and vaginal opening. Often confused with the vagina!", pl = "Wszystkie narządy widoczne na zewnątrz: wargi, łechtaczka, ujście cewki moczowej i wejście do pochwy. Często mylony z pochwą!", uk = "Усі органи, видимі ззовні: губи, клітор, отвір сечівника та вхід до піхви. Її часто плутають із піхвою!", es = "Todos los órganos visibles por fuera: labios, clítoris, meato urinario y entrada de la vagina. ¡A menudo se confunde con la vagina!", de = "Alle außen sichtbaren Organe: Schamlippen, Klitoris, Harnröhrenöffnung und Scheideneingang. Wird oft mit der Vagina verwechselt!"),
+                description = tr("Tous les organes visibles à l'extérieur : lèvres, clitoris, méat urinaire et entrée du vagin. Souvent confondue avec le vagin.", "All visible external parts: labia, clitoris, urethra and vaginal opening. Often confused with the vagina.", pl = "Wszystkie narządy widoczne na zewnątrz: wargi, łechtaczka, ujście cewki moczowej i wejście do pochwy. Często mylony z pochwą.", uk = "Усі органи, видимі ззовні: губи, клітор, отвір сечівника та вхід до піхви. Її часто плутають із піхвою.", es = "Todos los órganos visibles por fuera: labios, clítoris, meato urinario y entrada de la vagina. A menudo se confunde con la vagina.", de = "Alle außen sichtbaren Organe: Schamlippen, Klitoris, Harnröhrenöffnung und Scheideneingang. Wird oft mit der Vagina verwechselt."),
             )
             AnatomyItemRow(
                 title = tr("Le vagin (interne)", "The vagina (internal)", pl = "Pochwa (wewnętrzna)", uk = "Піхва (внутрішня)", es = "La vagina (interna)", de = "Die Vagina (innen)"),
@@ -618,7 +618,7 @@ fun InteractiveUterusDiagram(
         else -> colors.primary
     }
 
-    SectionTitle(tr("Voyage interactif dans votre cycle", "Interactive journey inside your cycle", pl = "Interaktywna podróż przez Twój cykl", uk = "Інтерактивна подорож вашим циклом", es = "Viaje interactivo por tu ciclo", de = "Interaktive Reise durch deinen Zyklus"))
+    SectionTitle(tr("Le cycle jour par jour", "The cycle day by day", pl = "Cykl dzień po dniu", uk = "Цикл день за днем", es = "El ciclo día a día", de = "Der Zyklus Tag für Tag"))
     LunaCard {
         val reduceMotion = LocalReduceMotion.current
         // 1. Schéma : le jour affiché glisse vers celui du curseur, sans saut ; voir UterusIllustration.
