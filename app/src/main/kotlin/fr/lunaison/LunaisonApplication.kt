@@ -36,6 +36,16 @@ class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileMa
         super.onCreate()
         // Avant tout écran, donc avant tout import : la copie d'un import interrompu ne doit pas rester.
         deleteImportLeftovers(cacheDir)
+        // Nettoyage des bases secondaires orphelines après une restauration multiprofil interrompue.
+        scope.launch {
+            try {
+                profiles.cleanupOrphanedStores()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LunaisonApplication", "Nettoyage bases orphelines impossible", e)
+            }
+        }
         // La sauvegarde automatique, si la personne l'a activée : la tâche quotidienne doit exister (hors du fil principal, le Keystore est lu).
         scope.launch {
             try {

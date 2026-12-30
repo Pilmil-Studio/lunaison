@@ -9,16 +9,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.data.create
 import fr.lunaison.core.designsystem.LunaisonTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import platform.UIKit.UIViewController
 
 private var requestedLink by mutableStateOf<String?>(null)
 
 /** Point d'entrée appelé par la coque SwiftUI (`iosApp`) : toute l'appli est dans `:ui`. */
 fun MainViewController(appVersion: String = "1.5.0"): UIViewController {
-    val profiles = ProfileManager.create(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val profiles = ProfileManager.create(scope)
+    scope.launch {
+        try {
+            profiles.cleanupOrphanedStores()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Reprise non bloquante : la prochaine restauration complète relancera le nettoyage.
+        }
+    }
     val biometric = IosBiometricUnlock()
     return ComposeUIViewController {
         // Code PIN et thème sont des réglages globaux : toujours lus dans la base du profil principal.

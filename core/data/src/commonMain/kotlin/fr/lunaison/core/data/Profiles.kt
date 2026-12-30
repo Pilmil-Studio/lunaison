@@ -382,6 +382,16 @@ class ProfileManager(
         LunaisonBackup.encode(main.backupContent().copy(profiles = others))
     }
 
+    /** Supprime les bases secondaires laissées hors du registre (restauration ou création interrompue). */
+    suspend fun cleanupOrphanedStores() {
+        lock.withLock {
+            val registered = registry.profilesOnce().map { it.id }.toSet()
+            val activeSecondary = _active.value.id.takeIf { it != Profile.MAIN_ID }
+            val retained = registered + open.keys + setOfNotNull(activeSecondary)
+            factory.deleteAllExcept(retained)
+        }
+    }
+
     /**
      * Restaure une sauvegarde. Le document est vérifié en entier avant tout changement.
      * Une sauvegarde au format sans profils (anciennes versions) remplace seulement le profil principal et laisse
@@ -394,6 +404,9 @@ class ProfileManager(
         return lock.withLock {
             check(!hasProfilePinLocked())
             val previousIds = registry.profilesOnce().map { it.id }
+            val activeSecondary = _active.value.id.takeIf { it != Profile.MAIN_ID }
+            val initialRetained = previousIds.toSet() + open.keys + setOfNotNull(activeSecondary)
+            runCatching { factory.deleteAllExcept(initialRetained) }
             val reservedIds = (previousIds + profiles.map { it.id }).toMutableSet()
             val staged = mutableListOf<ProfileEntity>()
             var committed = false

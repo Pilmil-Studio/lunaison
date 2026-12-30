@@ -33,6 +33,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:designsystem"))
             api(project(":core:data"))
+            implementation("fr.pilmil.core:core-platform:0.1.0")
             implementation(libs.jb.navigation.compose)
             implementation(libs.jb.lifecycle.runtime.compose)
             implementation(libs.kotlinx.coroutines.core)
@@ -41,7 +42,6 @@ kotlin {
             implementation(kotlin("test"))
         }
         androidMain.dependencies {
-            implementation("fr.pilmil.core:core-platform:0.1.0")
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
@@ -57,7 +57,6 @@ kotlin {
             implementation(libs.zxing.core)
         }
         iosMain.dependencies {
-            implementation("fr.pilmil.core:core-platform:0.1.0")
         }
     }
 }
