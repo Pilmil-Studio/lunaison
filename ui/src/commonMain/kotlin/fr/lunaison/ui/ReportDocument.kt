@@ -574,7 +574,7 @@ private fun weightPart(logs: List<DayLog>, period: String, journalDays: Int): Re
 }
 
 private fun ovulationPart(logs: List<DayLog>, period: String): ReportPart? {
-    val mucusDays = logs.count { it.mucus != null }
+    val mucusDays = logs.count { it.mucus != null || it.mucusFeeling != null }
     val unusualDays = logs.count { it.mucus == CervicalMucus.UNUSUAL }
     val temps = logs.mapNotNull { it.basalTemperature?.toDouble() }
     if (mucusDays == 0 && temps.isEmpty()) return null

@@ -63,11 +63,19 @@ class CycleVariabilityAnalyzerTest {
 
     @Test
     fun `sous six cycles signale echantillon limite et adapte les reperes avant 18 ans`() {
-        val logs = periodStarts(22, 40, 29)
-        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.UNDER_18, LocalDate(2025, 6, 1), windowSize = 6)!!
+        val logs = periodStarts(22, 40, 29, 30)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.UNDER_18, LocalDate(2025, 7, 1), windowSize = 6)!!
         assertTrue(summary.underReferenceSample)
         assertEquals(21..45, summary.usualRange)
         assertEquals(0, summary.shortCycleCount)
         assertEquals(0, summary.longCycleCount)
+        assertEquals(CycleTrendDirection.INSUFFICIENT_DATA, summary.trendDirection)
+    }
+
+    @Test
+    fun `un seul cycle atypique ne donne pas un allongement progressif`() {
+        val logs = periodStarts(28, 28, 28, 28, 28, 45)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 10, 1), windowSize = 6)!!
+        assertEquals(CycleTrendDirection.VARIABLE, summary.trendDirection)
     }
 }

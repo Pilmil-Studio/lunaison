@@ -246,24 +246,25 @@ internal fun CycleVariabilitySection(
                 color = colors.onSurfaceVariant,
             )
 
+            val dayUnit = tr6("j", "d", "dn.", "дн.", "d", "T")
             val largeFont = LocalDensity.current.fontScale >= 1.3f
             if (largeFont) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     VariabilityMetric(
                         label = tr6("PLAGE", "RANGE", "ZAKRES", "МЕЖІ", "RANGO", "SPANNE"),
-                        value = "${summary.minLength}–${summary.maxLength} j",
+                        value = "${summary.minLength}–${summary.maxLength} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
                     VariabilityMetric(
                         label = tr6("MÉDIANE", "MEDIAN", "MEDIANA", "МЕДІАНА", "MEDIANA", "MEDIAN"),
-                        value = "${summary.medianLength} j",
+                        value = "${summary.medianLength} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
                     VariabilityMetric(
                         label = tr6("ÉCART", "SPAN", "ROZSTĘP", "РІЗНИЦЯ", "AMPLITUD", "ABSTAND"),
-                        value = "${summary.span} j",
+                        value = "${summary.span} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                     )
@@ -290,21 +291,21 @@ internal fun CycleVariabilitySection(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     VariabilityMetric(
                         label = tr6("PLAGE", "RANGE", "ZAKRES", "МЕЖІ", "RANGO", "SPANNE"),
-                        value = "${summary.minLength}–${summary.maxLength} j",
+                        value = "${summary.minLength}–${summary.maxLength} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                         modifier = Modifier.weight(1f),
                     )
                     VariabilityMetric(
                         label = tr6("MÉDIANE", "MEDIAN", "MEDIANA", "МЕДІАНА", "MEDIANA", "MEDIAN"),
-                        value = "${summary.medianLength} j",
+                        value = "${summary.medianLength} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                         modifier = Modifier.weight(1f),
                     )
                     VariabilityMetric(
                         label = tr6("ÉCART", "SPAN", "ROZSTĘP", "РІЗНИЦЯ", "AMPLITUD", "ABSTAND"),
-                        value = "${summary.span} j",
+                        value = "${summary.span} $dayUnit",
                         valueStyle = monoValue,
                         labelStyle = monoLabel,
                         modifier = Modifier.weight(1f),
@@ -376,7 +377,7 @@ internal fun CycleVariabilitySection(
                     onClick = { onArticle("consulter") },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(tr6("Consulter", "When to consult", "Kiedy do lekarza", "Коли звернутися", "Consultar", "Arztbesuch"))
+                    Text(tr6("Consulter", "Consult", "Konsultacja", "До лікаря", "Consultar", "Arztbesuch"))
                 }
             }
         }

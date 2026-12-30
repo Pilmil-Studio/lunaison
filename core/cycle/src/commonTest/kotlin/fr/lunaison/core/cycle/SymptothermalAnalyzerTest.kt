@@ -72,4 +72,32 @@ class SymptothermalAnalyzerTest {
         assertFalse(summary.peakConfirmed)
         assertFalse(summary.doubleCheckObserved)
     }
+
+    @Test
+    fun `retour de glaire fertile apres premier sommet confirme invalide la confirmation`() {
+        val start = LocalDate(2026, 5, 1)
+        val logs = buildList {
+            for (d in 7..12) {
+                add(
+                    DayLog(
+                        date = start.plusDays(d),
+                        basalTemperature = 36.3f,
+                        mucus = if (d == 12) CervicalMucus.EGG_WHITE else CervicalMucus.DRY,
+                        mucusFeeling = if (d == 12) MucusFeeling.SLIPPERY else MucusFeeling.DRY,
+                    ),
+                )
+            }
+            add(DayLog(start.plusDays(13), basalTemperature = 36.5f, mucus = CervicalMucus.DRY))
+            add(DayLog(start.plusDays(14), basalTemperature = 36.6f, mucus = CervicalMucus.DRY))
+            add(DayLog(start.plusDays(15), basalTemperature = 36.7f, mucus = CervicalMucus.DRY))
+            // Nouvel épisode sommet tardif suivi d'un seul jour sec
+            add(DayLog(start.plusDays(18), mucus = CervicalMucus.EGG_WHITE, mucusFeeling = MucusFeeling.SLIPPERY))
+            add(DayLog(start.plusDays(19), mucus = CervicalMucus.DRY))
+        }
+
+        val summary = SymptothermalAnalyzer.analyzeCycle(logs, start, start.plusDays(28))
+        assertEquals(start.plusDays(18), summary.mucusPeakDay)
+        assertFalse(summary.peakConfirmed)
+        assertFalse(summary.doubleCheckObserved)
+    }
 }

@@ -3,6 +3,7 @@ package fr.lunaison.widget
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.Format
 
@@ -10,6 +11,7 @@ internal enum class WidgetActionKind {
     OPEN_APP,
     LOG_DAY,
     QUICK_PERIOD,
+    UNDO_QUICK_PERIOD,
 }
 
 internal data class WidgetPresentation(
@@ -21,17 +23,18 @@ internal data class WidgetPresentation(
 )
 
 /**
- * Calcule le rendu du widget d'écran d'accueil en garantissant qu'aucune donnée intime
- * ni aucune écriture directe ne soit exposée lorsque le verrouillage PIN, le mode discret
- * ou le verrouillage système de l'appareil est actif.
+ * Calcule le rendu du widget d'écran d'accueil (`home_screen` uniquement) en garantissant
+ * qu'aucune donnée intime ni écriture directe ne soit exposée lorsque le verrouillage PIN
+ * ou le mode discret est actif. Le verrouillage système (keyguard) est vérifié au moment
+ * de l'écriture et de l'annulation, afin que le widget ne reste pas figé neutre après déverrouillage.
  */
 internal fun computeWidgetPresentation(
     settings: AppSettings,
     state: CycleState,
     todayLog: DayLog?,
-    isDeviceLocked: Boolean,
+    canUndoQuickPeriod: Boolean = false,
 ): WidgetPresentation {
-    if (settings.pinHash != null || settings.discreetNotifications || isDeviceLocked) {
+    if (settings.pinHash != null || settings.discreetNotifications) {
         return WidgetPresentation(
             title = "Lunaison",
             subtitle = tr("Ouvrir", "Open", pl = "Otwórz", uk = "Відкрити", es = "Abrir", de = "Öffnen"),
@@ -51,26 +54,32 @@ internal fun computeWidgetPresentation(
         )
     }
 
-    val alreadyBleeding = todayLog?.flow?.isBleeding == true
+    val currentFlow = todayLog?.flow
     val (title, subtitle) = when (state) {
         is CycleState.Known -> cycleSummary(state)
         else -> "Lunaison" to tr("Noter mes règles", "Log my period", pl = "Zanotuj miesiączkę", uk = "Записати місячні", es = "Anotar mi regla", de = "Periode eintragen")
     }
-    return if (alreadyBleeding) {
-        WidgetPresentation(
-            title = title,
-            subtitle = subtitle,
-            actionLabel = tr("Noter", "Log", pl = "Zapisz", uk = "Запис", es = "Anotar", de = "Notieren"),
-            actionKind = WidgetActionKind.LOG_DAY,
-            canDirectWrite = false,
-        )
-    } else {
-        WidgetPresentation(
+    return when {
+        currentFlow == null -> WidgetPresentation(
             title = title,
             subtitle = subtitle,
             actionLabel = tr("Règles", "Period", pl = "Okres", uk = "Місячні", es = "Regla", de = "Periode"),
             actionKind = WidgetActionKind.QUICK_PERIOD,
             canDirectWrite = true,
+        )
+        canUndoQuickPeriod && currentFlow == Flow.MEDIUM -> WidgetPresentation(
+            title = title,
+            subtitle = subtitle,
+            actionLabel = tr("Annuler", "Undo", pl = "Cofnij", uk = "Скасувати", es = "Deshacer", de = "Rückgängig"),
+            actionKind = WidgetActionKind.UNDO_QUICK_PERIOD,
+            canDirectWrite = false,
+        )
+        else -> WidgetPresentation(
+            title = title,
+            subtitle = subtitle,
+            actionLabel = tr("Noter", "Log", pl = "Zapisz", uk = "Запис", es = "Anotar", de = "Notieren"),
+            actionKind = WidgetActionKind.LOG_DAY,
+            canDirectWrite = false,
         )
     }
 }
@@ -82,7 +91,18 @@ internal fun canApplyQuickPeriodWrite(
 ): Boolean {
     if (settings.pinHash != null || settings.discreetNotifications || isDeviceLocked) return false
     if (settings.pausePredictions || settings.pregnancyMode) return false
-    return todayLog?.flow?.isBleeding != true
+    return todayLog?.flow == null
+}
+
+internal fun canApplyUndoQuickPeriod(
+    settings: AppSettings,
+    todayLog: DayLog?,
+    isDeviceLocked: Boolean,
+    undoMatchesToday: Boolean,
+): Boolean {
+    if (settings.pinHash != null || settings.discreetNotifications || isDeviceLocked) return false
+    if (settings.pausePredictions || settings.pregnancyMode) return false
+    return undoMatchesToday && todayLog?.flow == Flow.MEDIUM
 }
 
 private fun cycleSummary(state: CycleState.Known): Pair<String, String> {

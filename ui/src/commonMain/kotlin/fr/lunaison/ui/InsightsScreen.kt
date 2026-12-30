@@ -58,7 +58,9 @@ fun InsightsScreen(
         if (state.logs.isNotEmpty()) PersonalTrends(state)
 
         val recordedBleeding = state.recordedBleeding
-        CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle)
+        if (!state.settings.pausePredictions && !state.settings.pregnancyMode) {
+            CycleVariabilitySection(state.logs, ageGroup, state.today, onArticle)
+        }
         if (recordedBleeding != null) {
             RecordedBleedingCard(recordedBleeding, markers = recordedBleeding.markers(state.settings.baseline.ageGroup))
         } else if (cycle == null || overview == null) {

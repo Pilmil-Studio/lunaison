@@ -476,7 +476,7 @@ fun HealthReportScreen(
         }
 
         if (ReportSection.OVULATION_SIGNS in selectedSections) {
-            val mucusDays = journalLogs.filter { it.mucus != null }
+            val mucusDays = journalLogs.filter { it.mucus != null || it.mucusFeeling != null }
             val tempDays = journalLogs.filter { it.basalTemperature != null }
             if (mucusDays.isNotEmpty() || tempDays.isNotEmpty()) {
                 SectionTitle(

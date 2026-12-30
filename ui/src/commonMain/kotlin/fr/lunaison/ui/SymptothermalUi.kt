@@ -2,7 +2,7 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -178,11 +176,11 @@ private fun SymptoOptionButton(
         ),
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .semantics {
-                role = Role.Checkbox
-                this.selected = selected
-            },
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
     ) {
         Text(
             text = text,
@@ -278,10 +276,11 @@ internal fun SymptothermalSummarySection(
 
             val tempPoints = summary.points.filter { it.temperature != null }
             if (tempPoints.isNotEmpty()) {
-                val minT = (tempPoints.minOf { it.temperature!! } - 0.15f).coerceAtMost(CycleConfig.TEMP_MIN)
-                    .coerceAtLeast(35.0f)
-                val maxT = (tempPoints.maxOf { it.temperature!! } + 0.15f).coerceAtLeast(minT + 0.6f)
-                    .coerceAtMost(38.0f)
+                val rawMin = tempPoints.minOf { it.temperature!! }
+                val rawMax = tempPoints.maxOf { it.temperature!! }
+                val minT = (rawMin - 0.15f).coerceAtLeast(CycleConfig.TEMP_MIN)
+                val maxT = (rawMax + 0.15f).coerceAtLeast(minT + 0.6f)
+                    .coerceAtMost(CycleConfig.TEMP_MAX)
                 val totalSpanDays = run {
                     var count = 0
                     var cursor = cycleStart
@@ -290,6 +289,21 @@ internal fun SymptothermalSummarySection(
                         cursor = cursor.plusDays(1)
                     }
                     maxOf(1, count)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "${ReportText.decimal(minT.toDouble())} °C",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace).tabular(),
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        "${ReportText.decimal(maxT.toDouble())} °C",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace).tabular(),
+                        color = colors.onSurfaceVariant,
+                    )
                 }
                 Canvas(
                     modifier = Modifier

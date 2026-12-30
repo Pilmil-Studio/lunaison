@@ -141,13 +141,11 @@ object SymptothermalAnalyzer {
         val candidates = if (peakCandidates.isNotEmpty()) peakCandidates else fertilityEntries.filter { it.second == MucusQuality.HIGH }
         if (candidates.isEmpty()) return null to false
 
-        for ((date, quality) in candidates.asReversed()) {
-            val confirmed = (1..PEAK_CONFIRMATION_DAYS).all { offset ->
-                val next = byDate[date.plusDays(offset)]
-                next != null && next.rank < quality.rank
-            }
-            if (confirmed) return date to true
+        val (lastDate, lastQuality) = candidates.last()
+        val confirmed = (1..PEAK_CONFIRMATION_DAYS).all { offset ->
+            val next = byDate[lastDate.plusDays(offset)]
+            next != null && next.rank < lastQuality.rank
         }
-        return candidates.last().first to false
+        return lastDate to confirmed
     }
 }

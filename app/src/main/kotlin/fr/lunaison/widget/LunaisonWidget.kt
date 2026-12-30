@@ -17,6 +17,7 @@ import fr.lunaison.core.data.LunaisonRepositoryProvider
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.now
+import fr.lunaison.core.model.toEpochDay
 import fr.lunaison.reminders.ReminderWorker
 import fr.lunaison.ui.LINK_LOG
 import kotlinx.coroutines.CancellationException
@@ -26,23 +27,28 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Widget d'accueil sobre et discret : affiche le jour du cycle avec une action rapide en 1 appui,
- * ou reste strictement neutre (sans donnée intime ni écriture directe) dès que le code PIN,
- * les notifications discrètes ou le verrouillage système sont actifs.
+ * Widget d'accueil sobre et discret : affiche le jour du cycle avec une action rapide en 1 appui
+ * (et possibilité d'annuler immédiatement), ou reste strictement neutre dès que le code PIN ou
+ * les notifications discrètes sont actifs. Le verrouillage système est vérifié avant toute écriture.
  */
 class LunaisonWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_WIDGET_QUICK_PERIOD) {
+        if (intent.action == ACTION_WIDGET_QUICK_PERIOD || intent.action == ACTION_WIDGET_UNDO_PERIOD) {
             val provider = context.applicationContext as? LunaisonRepositoryProvider ?: return
+            val isUndo = intent.action == ACTION_WIDGET_UNDO_PERIOD
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    handleQuickPeriod(context.applicationContext, provider.repository)
+                    if (isUndo) {
+                        handleUndoPeriod(context.applicationContext, provider.repository)
+                    } else {
+                        handleQuickPeriod(context.applicationContext, provider.repository)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    android.util.Log.w("LunaisonWidget", "Échec saisie rapide widget", e)
+                    android.util.Log.w("LunaisonWidget", "Échec action rapide widget", e)
                 } finally {
                     pendingResult.finish()
                 }
@@ -70,6 +76,10 @@ class LunaisonWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_WIDGET_QUICK_PERIOD = "fr.lunaison.widget.QUICK_PERIOD"
+        const val ACTION_WIDGET_UNDO_PERIOD = "fr.lunaison.widget.UNDO_PERIOD"
+        private const val PREFS_UNDO = "lunaison_widget_undo"
+        private const val KEY_UNDO_EPOCH_DAY = "quick_period_epoch_day"
+        private const val NO_UNDO_DAY = Long.MIN_VALUE
 
         suspend fun updateAll(context: Context, repository: LunaisonRepository) {
             val manager = AppWidgetManager.getInstance(context)
@@ -84,21 +94,45 @@ class LunaisonWidget : AppWidgetProvider() {
             return keyguard.isKeyguardLocked
         }
 
+        private fun undoPrefs(context: Context) =
+            context.getSharedPreferences(PREFS_UNDO, Context.MODE_PRIVATE)
+
+        private fun readUndoEpochDay(context: Context): Long =
+            undoPrefs(context).getLong(KEY_UNDO_EPOCH_DAY, NO_UNDO_DAY)
+
+        private fun saveUndoEpochDay(context: Context, epochDay: Long) {
+            undoPrefs(context).edit().putLong(KEY_UNDO_EPOCH_DAY, epochDay).apply()
+        }
+
+        private fun clearUndoEpochDay(context: Context) {
+            undoPrefs(context).edit().remove(KEY_UNDO_EPOCH_DAY).apply()
+        }
+
         private suspend fun handleQuickPeriod(context: Context, repository: LunaisonRepository) {
             val settings = repository.settingsOnce()
             val today = LocalDate.now()
             val todayLog = repository.logsOnce().firstOrNull { it.date == today }
             val locked = isDeviceLocked(context)
             if (!canApplyQuickPeriodWrite(settings, todayLog, locked)) {
-                val launchIntent = Intent(context, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                context.startActivity(launchIntent)
                 updateAll(context, repository)
                 return
             }
             val updated = (todayLog ?: DayLog(today)).copy(flow = Flow.MEDIUM)
             repository.save(updated)
+            saveUndoEpochDay(context, today.toEpochDay())
+            updateAll(context, repository)
+        }
+
+        private suspend fun handleUndoPeriod(context: Context, repository: LunaisonRepository) {
+            val settings = repository.settingsOnce()
+            val today = LocalDate.now()
+            val todayLog = repository.logsOnce().firstOrNull { it.date == today }
+            val locked = isDeviceLocked(context)
+            val undoMatchesToday = readUndoEpochDay(context) == today.toEpochDay()
+            if (canApplyUndoQuickPeriod(settings, todayLog, locked, undoMatchesToday)) {
+                repository.save(todayLog!!.copy(flow = null))
+                clearUndoEpochDay(context)
+            }
             updateAll(context, repository)
         }
 
@@ -111,13 +145,18 @@ class LunaisonWidget : AppWidgetProvider() {
             val settings = repository.settingsOnce()
             val logs = repository.logsOnce()
             val today = LocalDate.now()
+            val todayEpochDay = today.toEpochDay()
+            val storedUndoDay = readUndoEpochDay(context)
+            if (storedUndoDay != NO_UNDO_DAY && storedUndoDay != todayEpochDay) {
+                clearUndoEpochDay(context)
+            }
             val todayLog = logs.firstOrNull { it.date == today }
             val state = CycleAnalyzer.analyze(logs, settings.baseline, today, settings.irregularCyclesMode)
             val presentation = computeWidgetPresentation(
                 settings = settings,
                 state = state,
                 todayLog = todayLog,
-                isDeviceLocked = isDeviceLocked(context),
+                canUndoQuickPeriod = storedUndoDay == todayEpochDay,
             )
 
             val openAppIntent = PendingIntent.getActivity(
@@ -140,6 +179,12 @@ class LunaisonWidget : AppWidgetProvider() {
                 Intent(context, LunaisonWidget::class.java).setAction(ACTION_WIDGET_QUICK_PERIOD),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+            val undoPeriodIntent = PendingIntent.getBroadcast(
+                context,
+                3,
+                Intent(context, LunaisonWidget::class.java).setAction(ACTION_WIDGET_UNDO_PERIOD),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
             for (id in ids) {
                 val views = RemoteViews(context.packageName, R.layout.widget_lunaison).apply {
@@ -154,6 +199,7 @@ class LunaisonWidget : AppWidgetProvider() {
                         setTextViewText(R.id.widget_action, label)
                         val actionIntent = when (presentation.actionKind) {
                             WidgetActionKind.QUICK_PERIOD -> quickPeriodIntent
+                            WidgetActionKind.UNDO_QUICK_PERIOD -> undoPeriodIntent
                             WidgetActionKind.LOG_DAY -> logDayIntent
                             WidgetActionKind.OPEN_APP -> openAppIntent
                         }

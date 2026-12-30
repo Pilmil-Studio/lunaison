@@ -105,18 +105,28 @@ object CycleVariabilityAnalyzer {
     }
 
     private fun computeTrend(lengths: List<Int>, shifts7: Int): CycleTrendDirection {
-        if (lengths.size < MIN_CYCLES_TO_SHOW) return CycleTrendDirection.INSUFFICIENT_DATA
+        if (lengths.size < RECOMMENDED_MIN_WINDOW) return CycleTrendDirection.INSUFFICIENT_DATA
         val span = lengths.max() - lengths.min()
         val half = lengths.size / 2
-        val firstAvg = lengths.take(half).average()
-        val secondAvg = lengths.takeLast(half).average()
-        val delta = secondAvg - firstAvg
+        val firstMedian = medianDouble(lengths.take(half))
+        val secondMedian = medianDouble(lengths.takeLast(half))
+        val delta = secondMedian - firstMedian
         return when {
             shifts7 >= 2 && abs(delta) < 4.0 -> CycleTrendDirection.VARIABLE
             delta >= 4.0 -> CycleTrendDirection.LENGTHENING
             delta <= -4.0 -> CycleTrendDirection.SHORTENING
             span > CycleConfig.MAX_NORMAL_VARIATION -> CycleTrendDirection.VARIABLE
             else -> CycleTrendDirection.STABLE
+        }
+    }
+
+    private fun medianDouble(values: List<Int>): Double {
+        val sorted = values.sorted()
+        val mid = sorted.size / 2
+        return if (sorted.size % 2 == 1) {
+            sorted[mid].toDouble()
+        } else {
+            (sorted[mid - 1] + sorted[mid]) / 2.0
         }
     }
 }

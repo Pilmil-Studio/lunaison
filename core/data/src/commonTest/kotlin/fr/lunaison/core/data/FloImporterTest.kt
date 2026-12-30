@@ -88,4 +88,57 @@ class FloImporterTest {
         assertFailsWith<UnreadableImportException> { FloImporter.toPreviewJson("{invalide") }
         assertFailsWith<NothingToImportException> { FloImporter.toPreviewJson("""{"flo_version": "9"}""") }
     }
+
+    @Test
+    fun `previewAuto preserve les anciens CSV Lunaison a 6 14 et 15 colonnes`() {
+        val csv6 = "date;flow;pain;symptoms;moods;medication\n2026-01-01;HEAVY;STRONG;CRAMPS;CALM;true"
+        val csv14 = "date;flow;pain;symptoms;moods;medication;mucus;temperature;pill;medications;weight;intimacy;libido;note\n" +
+            "2026-01-02;MEDIUM;MODERATE;FATIGUE;TIRED;true;CREAMY;36.5;true;ibuprofene;62.4;true;LOW;note"
+        val csv15 = LunaisonRepository.CSV_HEADER + "\n" +
+            "2026-01-03;LIGHT;MILD;HEADACHE;ANXIOUS;false;DRY;36.3;false;;62.0;false;MEDIUM;essai;"
+
+        listOf(csv6, csv14, csv15).forEach { content ->
+            assertFalse(FloImporter.isFloCsv(content))
+            val preview = previewCsv(content)
+            assertEquals(ImportSource.LUNAISON_CSV, preview.source)
+        }
+        val day14 = previewCsv(csv14).dayLogs.single()
+        assertEquals(62.4f, day14.weight)
+        assertTrue(day14.medicationTaken)
+        assertTrue(day14.pain != null)
+        assertTrue(day14.libido != null)
+
+        assertFalse(FloImporter.isFloCsv("\"date\",\"flow\",\"pain\",\"symptoms\",\"moods\",\"note\"\n\"2026-01-01\",\"HEAVY\",\"MILD\",\"\",\"\",\"\""))
+    }
+
+    @Test
+    fun `n invente pas de regles pour objets non typiques flow none ou metadonnees`() {
+        val json = """
+            {
+              "flo_version": "9.2",
+              "operational_data": [
+                {"type": "pregnancy", "start": "2026-01-01", "end": "2026-01-20"},
+                {"type": "subscription", "start_date": "2026-02-01", "end_date": "2026-02-15"},
+                {"period_start": "2026-03-01", "period_end": "2026-03-03", "flow": "none"},
+                {"date": "2026-03-05", "type": "period", "value": "none"},
+                {"created_at": "2026-03-06T12:00:00Z", "note": "meta"},
+                {"date": "2026-03-07", "category": "categorie_inconnue"},
+                {"category": "symptom", "timestamp": "2026-03-08", "value": "cramps"}
+              ]
+            }
+        """.trimIndent()
+        val result = FloImporter.parseJson(json)
+        assertEquals(1, result.dayLogs.size)
+        assertEquals(LocalDate(2026, 3, 8), result.dayLogs.single().date)
+        assertEquals(setOf(Symptom.CRAMPS), result.dayLogs.single().symptoms)
+        assertTrue(result.unknownValues >= 1)
+
+        val csvNone = """
+            period_start,period_end,flow
+            2026-04-01,2026-04-04,none
+        """.trimIndent()
+        val csvResult = FloImporter.parseCsv(csvNone)
+        assertTrue(csvResult.dayLogs.isEmpty())
+        assertEquals(1, csvResult.skippedCount)
+    }
 }

@@ -44,6 +44,25 @@ object FloImporter {
     private val json = Json
     private val isoDate = Regex("""^\s*(\d{4})[-/](\d{2})[-/](\d{2})(?:$|[T ].*)""")
 
+    private val PERIOD_TYPES = setOf("period", "bleeding", "menstrual_flow", "menstruation", "period_range")
+    private val KNOWN_EVENT_TYPES = PERIOD_TYPES + setOf(
+        "spotting",
+        "period_start",
+        "temperature",
+        "basal_temperature",
+        "bbt",
+        "discharge",
+        "mucus",
+        "cervical_mucus",
+        "symptom",
+        "symptoms",
+        "pain",
+        "mood",
+        "moods",
+        "note",
+        "notes",
+    )
+
     private val jsonMarkers = setOf(
         "operational_data",
         "point_events_manual_v2",
@@ -82,6 +101,8 @@ object FloImporter {
         if (cleaned.trim() == LunaisonRepository.CSV_HEADER) return false
         val delimiter = detectDelimiter(cleaned)
         val headers = parseCsvRow(cleaned, delimiter).map { normalizeHeader(it) }.toSet()
+        val lunaisonSignature = setOf("date", "flow", "pain", "symptoms", "moods")
+        if (lunaisonSignature.all { it in headers }) return false
         if ("date" !in headers && "day" !in headers && "period start" !in headers && "period_start" !in headers && "start date" !in headers && "start_date" !in headers) {
             return false
         }
@@ -154,16 +175,30 @@ object FloImporter {
             fun col(vararg names: String): String =
                 names.firstNotNullOfOrNull { name -> indexByCol[name]?.let { cols.getOrNull(it)?.trim() }?.takeIf { it.isNotEmpty() } }.orEmpty()
 
-            val rangeStart = col("period_start", "period start", "start_date", "start date").takeIf { it.isNotEmpty() }
-            val rangeEnd = col("period_end", "period end", "end_date", "end date").takeIf { it.isNotEmpty() }
-            if (rangeStart != null && rangeEnd != null) {
-                val start = readDate(rangeStart)
-                val end = readDate(rangeEnd)
+            val explicitPeriodStart = col("period_start", "period start").takeIf { it.isNotEmpty() }
+            val explicitPeriodEnd = col("period_end", "period end").takeIf { it.isNotEmpty() }
+            val genericStart = col("start_date", "start date").takeIf { it.isNotEmpty() }
+            val genericEnd = col("end_date", "end date").takeIf { it.isNotEmpty() }
+            val rawFlow = col("flow", "bleeding", "period", "menstrual_flow", "menstrual flow")
+            val isExplicitPeriodRange = explicitPeriodStart != null && explicitPeriodEnd != null
+            val isTypedGenericRange = genericStart != null && genericEnd != null && rawFlow.isNotEmpty()
+            if (isExplicitPeriodRange || isTypedGenericRange) {
+                val start = readDate(explicitPeriodStart ?: genericStart!!)
+                val end = readDate(explicitPeriodEnd ?: genericEnd!!)
                 if (start == null || end == null || end < start) {
                     collector.skipped++
                     continue
                 }
-                val flow = parseFlow(col("flow", "bleeding", "period", "menstrual_flow", "menstrual flow")) ?: Flow.MEDIUM
+                val flow = if (rawFlow.isNotEmpty()) {
+                    val parsed = parseFlow(rawFlow, collector)
+                    if (parsed == null) {
+                        collector.skipped++
+                        continue
+                    }
+                    parsed
+                } else {
+                    Flow.MEDIUM
+                }
                 val count = minOf(start.daysTo(end) + 1, MAX_RANGE_DAYS)
                 repeat(count) { collector.add(DayLog(start.plusDays(it), flow = flow)) }
                 continue
@@ -176,7 +211,6 @@ object FloImporter {
                 continue
             }
 
-            val rawFlow = col("flow", "bleeding", "period", "menstrual_flow", "menstrual flow")
             val flow = if (rawFlow.isEmpty()) null else parseFlow(rawFlow, collector)
             val rawTemp = col("basal_temperature", "basal temperature", "temperature", "bbt")
             val temp = if (rawTemp.isEmpty()) null else parseTemperature(rawTemp, collector)
@@ -256,16 +290,31 @@ object FloImporter {
         }
 
         private fun walkObject(obj: JsonObject, inheritedDate: LocalDate?, depth: Int) {
-            val startRaw = obj["period_start"] ?: obj["start_date"] ?: obj["start"]
-            val endRaw = obj["period_end"] ?: obj["end_date"] ?: obj["end"]
-            if (startRaw is JsonPrimitive && endRaw is JsonPrimitive) {
-                val start = readDate(startRaw)
-                val end = readDate(endRaw)
+            val typeText = extractTypeText(obj)
+            val flowEl = obj["flow"] ?: obj["intensity"] ?: obj["bleeding"]
+            val hasExplicitFlow = flowEl != null && flowEl !is JsonNull
+            val explicitPeriodRange = obj["period_start"] is JsonPrimitive && obj["period_end"] is JsonPrimitive
+            val genericStart = obj["start_date"] ?: obj["start"]
+            val genericEnd = obj["end_date"] ?: obj["end"]
+            val typedGenericRange = genericStart is JsonPrimitive && genericEnd is JsonPrimitive &&
+                (typeText in PERIOD_TYPES || hasExplicitFlow)
+            if (explicitPeriodRange || typedGenericRange) {
+                val start = readDate((if (explicitPeriodRange) obj["period_start"] else genericStart) as JsonPrimitive)
+                val end = readDate((if (explicitPeriodRange) obj["period_end"] else genericEnd) as JsonPrimitive)
                 if (start != null && end != null) {
                     if (end < start) {
                         skipped++
                     } else {
-                        val flow = readFlowElement(obj["flow"] ?: obj["intensity"] ?: obj["bleeding"]) ?: Flow.MEDIUM
+                        val flow = if (hasExplicitFlow) {
+                            val parsed = readFlowElement(flowEl)
+                            if (parsed == null) {
+                                skipped++
+                                return
+                            }
+                            parsed
+                        } else {
+                            Flow.MEDIUM
+                        }
                         val length = minOf(start.daysTo(end) + 1, MAX_RANGE_DAYS)
                         repeat(length) { add(DayLog(start.plusDays(it), flow = flow)) }
                     }
@@ -273,10 +322,10 @@ object FloImporter {
                 }
             }
 
-            val ownDate = readOwnDate(obj)
+            val ownDate = readOwnDate(obj, typeText)
             val date = ownDate ?: inheritedDate
             if (date != null) {
-                readDayFields(obj, date)
+                readDayFields(obj, date, typeText)
             }
 
             for ((key, value) in obj) {
@@ -286,8 +335,19 @@ object FloImporter {
             }
         }
 
-        private fun readOwnDate(obj: JsonObject): LocalDate? {
-            val dateKeys = listOf("date", "day", "datetime", "timestamp", "created_at", "event_date", "period_start")
+        private fun extractTypeText(obj: JsonObject): String =
+            (obj["type"] ?: obj["category"] ?: obj["subcategory"] ?: obj["event_type"])
+                ?.let { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                ?.lowercase()
+                .orEmpty()
+
+        private fun readOwnDate(obj: JsonObject, typeText: String): LocalDate? {
+            val primaryKeys = listOf("date", "day", "datetime", "event_date", "period_start")
+            val dateKeys = if (typeText in KNOWN_EVENT_TYPES) {
+                primaryKeys + listOf("timestamp", "created_at")
+            } else {
+                primaryKeys
+            }
             for (key in dateKeys) {
                 val primitive = obj[key] as? JsonPrimitive ?: continue
                 val parsed = readDate(primitive)
@@ -297,20 +357,21 @@ object FloImporter {
             return null
         }
 
-        private fun readDayFields(obj: JsonObject, date: LocalDate) {
-            val typeText = (obj["type"] ?: obj["category"] ?: obj["subcategory"] ?: obj["event_type"])
-                ?.let { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-                ?.lowercase()
-                .orEmpty()
+        private fun readDayFields(obj: JsonObject, date: LocalDate, typeText: String) {
             val valueEl = obj["value"] ?: obj["values"]
+            val explicitFlowEl = obj["flow"] ?: obj["bleeding"] ?: obj["menstrual_flow"] ?: obj["period"]
 
-            val flow = readFlowElement(obj["flow"] ?: obj["bleeding"] ?: obj["menstrual_flow"])
-                ?: readFlowElement(obj["period"])
-                ?: if (typeText in setOf("period", "bleeding", "menstrual_flow", "spotting", "period_start")) {
-                    if (typeText == "spotting") Flow.SPOTTING else readFlowElement(valueEl) ?: Flow.MEDIUM
-                } else {
-                    null
+            val flow = if (explicitFlowEl != null && explicitFlowEl !is JsonNull) {
+                readFlowElement(explicitFlowEl)
+            } else if (typeText in PERIOD_TYPES || typeText == "spotting" || typeText == "period_start") {
+                when {
+                    typeText == "spotting" -> Flow.SPOTTING
+                    valueEl == null || valueEl is JsonNull -> Flow.MEDIUM
+                    else -> readFlowElement(valueEl)
                 }
+            } else {
+                null
+            }
 
             val tempEl = obj["basal_temperature"] ?: obj["temperature"] ?: obj["bbt"]
                 ?: valueEl.takeIf { typeText in setOf("temperature", "basal_temperature", "bbt") }
@@ -346,7 +407,11 @@ object FloImporter {
                 basalTemperature = temp,
                 note = note,
             )
-            if (!log.isEmpty) add(log)
+            if (log.isEmpty) {
+                if (typeText.isNotEmpty() && typeText !in KNOWN_EVENT_TYPES) unknown++
+            } else {
+                add(log)
+            }
         }
 
         private fun readFlowElement(el: JsonElement?): Flow? {

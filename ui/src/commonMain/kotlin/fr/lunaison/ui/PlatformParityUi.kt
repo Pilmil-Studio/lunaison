@@ -69,7 +69,7 @@ object PlatformParityMatrix {
             title = tr6("Sauvegarde chiffrée .pilmil", "Encrypted .pilmil backup", "Zaszyfrowana kopia .pilmil", "Зашифрована копія .pilmil", "Copia cifrada .pilmil", "Verschlüsselte .pilmil-Sicherung"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.AVAILABLE,
-            note = tr6("Format v1 AES-256-GCM. Tests physiques iPhone à confirmer.", "v1 AES-256-GCM format. Physical iPhone checks pending.", "Format v1 AES-256-GCM. Testy na iPhonie w toku.", "Формат v1 AES-256-GCM. Перевірка на фізичному iPhone попереду.", "Formato v1 AES-256-GCM. Pruebas en iPhone físico pendientes.", "Format v1 AES-256-GCM. Echter iPhone-Test ausstehend."),
+            note = tr6("Export et restauration manuels chiffrés AES-256-GCM (format v1).", "Manual encrypted export and restore with AES-256-GCM (v1 format).", "Ręczny eksport i odtwarzanie szyfrowane AES-256-GCM (format v1).", "Ручний експорт і відновлення з шифруванням AES-256-GCM (формат v1).", "Exportación y restauración manuales cifradas con AES-256-GCM (v1).", "Manueller Export und Wiederherstellung mit AES-256-GCM (Format v1)."),
         ),
         PlatformCapability(
             id = "auto_backup_folder",
@@ -83,7 +83,7 @@ object PlatformParityMatrix {
             title = tr6("Code PIN et biométrie", "PIN lock and biometrics", "Kod PIN i biometria", "PIN-код і біометрія", "PIN y biometría", "PIN-Sperre und Biometrie"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Face ID et Touch ID intégrés sur iOS, à valider sur appareil réel.", "Face ID and Touch ID wired on iOS, pending device check.", "Face ID i Touch ID na iOS do sprawdzenia na urządzeniu.", "Face ID і Touch ID на iOS очікують перевірки на пристрої.", "Face ID y Touch ID en iOS pendientes de prueba física.", "Face ID und Touch ID auf iOS auf echtem Gerät zu prüfen."),
+            note = tr6("Code PIN sur les deux plateformes. Biométrie (empreinte, Face ID ou Touch ID) en option.", "PIN lock on both platforms. Optional biometrics (fingerprint, Face ID or Touch ID).", "Kod PIN na obu platformach. Opcjonalna biometria (odcisk, Face ID lub Touch ID).", "PIN-код на обох платформах. Біометрія (відбиток, Face ID або Touch ID) за бажанням.", "PIN en ambas plataformas. Biometría opcional (huella, Face ID o Touch ID).", "PIN-Sperre auf beiden Plattformen. Biometrie (Fingerabdruck, Face ID oder Touch ID) optional."),
         ),
         PlatformCapability(
             id = "reminders",
@@ -97,7 +97,7 @@ object PlatformParityMatrix {
             title = tr6("QR Code et partage local", "QR code and local sharing", "Kod QR i lokalne udostępnianie", "QR-код і локальний обмін", "Código QR y envío local", "QR-Code und lokales Teilen"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Encodage et lecture caméra intégrés. Essai caméra iPhone requis.", "Encoding and camera scan wired. Real iPhone camera test required.", "Kodowanie i skan wbudowane. Wymagany test aparatu iPhone.", "Кодування й сканування підключено. Потрібен тест камери iPhone.", "Codificación y escáner integrados. Falta prueba en iPhone real.", "Kodierung und Scan integriert. Echter iPhone-Kameratest nötig."),
+            note = tr6("Création et lecture locale de QR Code partenaire, sans serveur.", "Local partner QR code creation and scanning, with no server.", "Lokalne tworzenie i skanowanie kodu QR partnera, bez serwera.", "Локальне створення та сканування QR-коду партнера, без сервера.", "Creación y lectura local del código QR de pareja, sin servidor.", "Lokale Erstellung und Scan des Partner-QR-Codes ohne Server."),
         ),
         PlatformCapability(
             id = "pdf_report",
@@ -118,7 +118,7 @@ object PlatformParityMatrix {
             title = tr6("Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
-            note = tr6("Lecture seule à la demande. HealthKit intégré, à valider sur iPhone réel.", "Read-only on demand. HealthKit wired, pending physical iPhone check.", "Tylko odczyt na żądanie. HealthKit do sprawdzenia na iPhonie.", "Лише читання за запитом. HealthKit очікує перевірки на iPhone.", "Solo lectura bajo demanda. HealthKit pendiente en iPhone real.", "Nur Lesen auf Abruf. HealthKit auf echtem iPhone zu prüfen."),
+            note = tr6("Lecture seule à la demande depuis Health Connect (Android) ou HealthKit (iOS).", "Read-only on-demand import from Health Connect (Android) or HealthKit (iOS).", "Import tylko do odczytu z Health Connect (Android) lub HealthKit (iOS).", "Імпорт лише для читання з Health Connect (Android) або HealthKit (iOS).", "Importación de solo lectura desde Health Connect (Android) o HealthKit (iOS).", "Schreibgeschützter Import auf Abruf aus Health Connect (Android) oder HealthKit (iOS)."),
         ),
         PlatformCapability(
             id = "widget",

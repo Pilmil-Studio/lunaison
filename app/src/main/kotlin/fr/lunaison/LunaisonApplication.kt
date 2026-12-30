@@ -2,6 +2,7 @@ package fr.lunaison
 
 import android.app.Application
 import android.util.Log
+import fr.lunaison.core.data.DatabaseRecovery
 import fr.lunaison.core.data.LunaisonRepository
 import fr.lunaison.core.data.LunaisonRepositoryProvider
 import fr.lunaison.core.data.ProfileManager
@@ -39,7 +40,9 @@ class LunaisonApplication : Application(), LunaisonRepositoryProvider, ProfileMa
         // Nettoyage des bases secondaires orphelines après une restauration multiprofil interrompue.
         scope.launch {
             try {
-                profiles.cleanupOrphanedStores()
+                if (!DatabaseRecovery.keyLostNoticePending(this@LunaisonApplication)) {
+                    profiles.cleanupOrphanedStores()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
