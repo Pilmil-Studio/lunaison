@@ -55,13 +55,13 @@ class PeriodDetectorTest {
     }
 
     @Test
-    fun `l ecart exact de trois jours reste dans le meme episode et quatre jours en ouvre un second`() {
-        val same = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(3), flow = Flow.MEDIUM)))
+    fun `l ecart exact d un jour reste dans le meme episode et deux jours en ouvrent un second`() {
+        val same = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(1), flow = Flow.MEDIUM)))
         assertEquals(1, same.periods.size)
-        assertEquals(4, same.periods.single().length)
+        assertEquals(2, same.periods.single().length)
 
-        val split = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(4), flow = Flow.MEDIUM)))
-        assertEquals(listOf(D0, D0.plusDays(4)), split.periods.map { it.start })
+        val split = PeriodDetector.detect(listOf(DayLog(D0, flow = Flow.MEDIUM), DayLog(D0.plusDays(2), flow = Flow.MEDIUM)))
+        assertEquals(listOf(D0, D0.plusDays(2)), split.periods.map { it.start })
     }
 
     @Test
