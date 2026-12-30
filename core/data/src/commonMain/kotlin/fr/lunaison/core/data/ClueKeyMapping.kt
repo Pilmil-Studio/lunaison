@@ -58,24 +58,27 @@ internal object ClueKeyMapping {
     fun intensityOf(text: String): Flow? {
         val w = words(text)
         return when {
-            w.any { it in setOf("spotting", "spot", "spots") } -> Flow.SPOTTING
-            w.any { it in setOf("heavy", "strong", "abundant", "profuse", "high") } -> Flow.HEAVY
+            w.any { it in setOf("spotting", "spot", "spots", "trace", "traces") } -> Flow.SPOTTING
+            w.any { it in setOf("heavy", "superheavy", "veryheavy", "extraheavy", "mediumheavy", "strong", "abundant", "profuse", "high") } -> Flow.HEAVY
             w.any { it in setOf("medium", "moderate", "normal", "mid") } -> Flow.MEDIUM
-            w.any { it in setOf("light", "low", "small", "scant", "scanty") } -> Flow.LIGHT
+            w.any { it in setOf("light", "verylight", "superlight", "low", "small", "scant", "scanty") } -> Flow.LIGHT
             else -> null
         }
     }
 
-    /** 1 à 3 : léger, moyen, abondant. Toute autre valeur numérique n'est pas une intensité (durées, compteurs...). */
-    fun intensityOfNumber(value: Double): Flow? = when (value) {
-        1.0 -> Flow.LIGHT
-        2.0 -> Flow.MEDIUM
-        3.0 -> Flow.HEAVY
-        else -> null
+    /** 1 à 3 : léger, moyen, abondant. Toute autre valeur numérique (dont NaN/Infinity) est ignorée. */
+    fun intensityOfNumber(value: Double): Flow? {
+        if (!value.isFinite()) return null
+        return when (value) {
+            1.0 -> Flow.LIGHT
+            2.0 -> Flow.MEDIUM
+            3.0 -> Flow.HEAVY
+            else -> null
+        }
     }
 
     /** Mots qui signifient « oui, il y a eu des règles ce jour-là » sans préciser l'intensité. */
-    fun isAffirmative(text: String): Boolean = text.lowercase() in setOf("true", "yes", "1", "period", "bleeding", "menstruation", "menses")
+    fun isAffirmative(text: String): Boolean = text.lowercase() in setOf("true", "yes", "1", "period", "bleeding", "menstruation", "menses", "spotting")
 
     private val isoDate = Regex("""^\s*(\d{4})[-/](\d{2})[-/](\d{2})(?:$|[T ].*)""")
 

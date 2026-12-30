@@ -1,2 +1,3 @@
+"NSCameraUsageDescription" = "Wird nur verwendet, um den QR-Code zum Teilen mit Partnern zu scannen.";
 "NSFaceIDUsageDescription" = "Lunaison mit Face ID entsperren.";
 "NSHealthShareUsageDescription" = "Wird nur schreibgeschützt verwendet, wenn du deinen Verlauf aus Apple Health importierst.";

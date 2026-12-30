@@ -142,6 +142,32 @@ enum class CervicalMucus(
     val allLabels: List<String> get() = listOf(fr, en, pl, uk, es, de)
 }
 
+/**
+ * Sensation vulvaire facultative (2e critère de la méthode symptothermique, en complément de [CervicalMucus]).
+ * [SLIPPERY] correspond à une sensation lubrifiée ou glissante ; [MOIST] à une sensation humide.
+ */
+enum class MucusFeeling(
+    private val fr: String,
+    private val en: String,
+    private val pl: String,
+    private val uk: String,
+    private val es: String,
+    private val de: String,
+) {
+    DRY("Sèche", "Dry", "Sucho", "Сухо", "Seca", "Trocken"),
+    NOTHING("Rien de particulier", "Nothing", "Brak odczucia", "Нічого", "Nada", "Nichts"),
+    MOIST("Humide", "Moist", "Wilgotno", "Волого", "Húmeda", "Feucht"),
+    SLIPPERY("Glissante / lubrifiée", "Slippery / lubricated", "Ślisko", "Слизько", "Resbaladiza / lubricada", "Rutschig / schlüpfrig"),
+    ;
+
+    val isPeakFeeling: Boolean get() = this == SLIPPERY
+    val isFertileFeeling: Boolean get() = this == MOIST || this == SLIPPERY
+
+    val label: String get() = tr(fr, en, pl, uk, es, de)
+
+    val allLabels: List<String> get() = listOf(fr, en, pl, uk, es, de)
+}
+
 /** Humeurs du jour, plusieurs possibles, notées à part des symptômes physiques. Libellés non genrés. */
 enum class Mood(
     private val fr: String,
@@ -394,6 +420,8 @@ data class DayLog(
     val libido: Libido? = null,
     /** Aspect de la glaire cervicale, si le suivi des signes d'ovulation est activé. */
     val mucus: CervicalMucus? = null,
+    /** Sensation vulvaire (2e critère symptothermique, facultatif). */
+    val mucusFeeling: MucusFeeling? = null,
     /** Température basale au réveil en °C (ex. 36.6f), si le suivi des signes d'ovulation est activé. */
     val basalTemperature: Float? = null,
     /** Contexte du jour (maladie, nuit courte...), noté librement. */
@@ -403,8 +431,8 @@ data class DayLog(
     val isEmpty: Boolean
         get() = flow == null && pain == null && symptoms.isEmpty() && moods.isEmpty() &&
             note.isBlank() && !medicationTaken && pillStatus == null && medications.isEmpty() &&
-            weight == null && intimacy.isEmpty() && libido == null && mucus == null && basalTemperature == null &&
-            tags.isEmpty() && wellbeing.isEmpty()
+            weight == null && intimacy.isEmpty() && libido == null && mucus == null && mucusFeeling == null &&
+            basalTemperature == null && tags.isEmpty() && wellbeing.isEmpty()
 }
 
 /** Palette de couleurs de l'interface, toutes conformes au contraste WCAG AA. */

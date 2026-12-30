@@ -17,6 +17,8 @@ actual fun previewAuto(bytes: ByteArray, password: String?): ImportPreview {
     }
     val text = bytes.decodeToString().trimStart('\uFEFF').trim()
     if (text.startsWith("<") || AppleHealthImporter.isAppleHealthXml(text)) return AppleHealthImporter.toPreview(text)
-    if (text.startsWith("{") || text.startsWith("[")) return ClueImporter.toPreview(listOf(text))
+    if (text.startsWith("{") || text.startsWith("[")) {
+        return if (FloImporter.isFloJson(text)) FloImporter.toPreviewJson(text) else ClueImporter.toPreview(listOf(text))
+    }
     return previewCsv(text)
 }

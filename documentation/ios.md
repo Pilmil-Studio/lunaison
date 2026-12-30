@@ -11,14 +11,25 @@ La CI prévoit une compilation sur simulateur iOS. La publication sur l’App St
 | Rappels locaux | Disponible (mode persistant anti-oubli inclus) | Disponible (relances programmées environ 9 jours à l’avance, 6 par jour au plus, renouvelées à l’ouverture ; aucune notification épinglée ; à vérifier sur appareil) |
 | QR Code encoder/lecteur | Disponible | Disponible |
 | Rapport PDF | Disponible | Disponible |
-| Import de fichiers | Disponible (Calendrier, Clue, CSV, Apple Santé XML/ZIP) | Disponible (Apple Santé XML, Clue JSON, CSV ; 64 Mo au plus, ZIP à décompresser) |
+| Import de fichiers | Disponible (Calendrier, Clue, Flo JSON/CSV, CSV, Apple Santé XML/ZIP) | Disponible (Apple Santé XML, Clue JSON, Flo JSON/CSV, CSV ; 64 Mo au plus, ZIP à décompresser) |
 | Import santé système | Health Connect (lecture seule) | HealthKit (lecture seule, intégré, à vérifier sur appareil ; capacité `com.apple.developer.healthkit` déclarée dans `iosApp/project.yml` ; vérifier qu’elle est activée sur l’identifiant d’application Apple avant la signature) |
 | Sauvegarde `.pilmil` chiffrée | Disponible | Intégré, à vérifier sur appareil |
 | Restauration `.pilmil` | Disponible | Intégrée, à vérifier sur appareil |
 | Sauvegarde automatique vers un dossier | Disponible | Hors périmètre initial |
 | Déverrouillage biométrique | Disponible | Face ID et Touch ID intégrés, à vérifier sur appareil |
+| Widget d'écran d'accueil | Disponible (discret, saisie rapide 1 appui) | Non disponible dans cette version |
 | Sélecteur de contacts | Disponible | Disponible |
 | Distribution | Versions Android publiées | App Store à préparer |
+
+## Audit de configuration iOS
+
+- `Info.plist` : orientations portrait et paysage activées (`UISupportedInterfaceOrientations`), chiffrement exempté (`ITSAppUsesNonExemptEncryption = false`), descriptions de permissions présentes.
+- `InfoPlist.strings` (6 langues : `fr`, `en`, `de`, `es`, `pl`, `uk`) : `NSCameraUsageDescription`, `NSFaceIDUsageDescription` et `NSHealthShareUsageDescription` alignées dans les 6 langues.
+- `PrivacyInfo.xcprivacy` : `NSPrivacyTracking = false`, aucun domaine ni type de donnée collecté, raisons API requises déclarées (`CA92.1` pour `UserDefaults`, `35F9.1` pour `systemUptime`, `C617.1` pour `attributesOfItemAtPath`).
+- `project.yml` : `DEVELOPMENT_LANGUAGE: fr` défini explicitement ; capacité `com.apple.developer.healthkit` déclarée (à activer sur l'identifiant Apple Developer avant signature réelle).
+- Matrice de parité exposée directement dans l'application (« Réglages > À propos > Parité ») et indisponibilité de la sauvegarde automatique vers un dossier signalée explicitement dans « Mes données ».
+
+> Ce qui reste à prouver sur iPhone physique : Face ID / Touch ID, HealthKit réel, caméra QR, rappels locaux et relances, sélecteur Fichiers / `.pilmil` aller-retour, VoiceOver, texte dynamique et exclusion iCloud.
 
 ## Sauvegarde chiffrée iOS
 
