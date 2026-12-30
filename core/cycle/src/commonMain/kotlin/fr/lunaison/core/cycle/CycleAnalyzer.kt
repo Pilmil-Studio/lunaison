@@ -178,6 +178,8 @@ sealed interface CycleState {
             val targetPhase = when {
                 inLikelyPeriod -> Phase.MENSTRUAL
                 daysLate > 0 -> Phase.LATE
+                !today.isBefore(next.start) && !inPeriod ->
+                    if (targetDate.isAfter(next.latest)) Phase.LATE else Phase.LUTEAL
                 !targetDate.isBefore(next.start) ->
                     CycleAnalyzer.phaseAround(targetDate, next.start.plusDays((stats.cycleLength - lutealDays).toLong()))
                 else -> phaseAt(targetDate)

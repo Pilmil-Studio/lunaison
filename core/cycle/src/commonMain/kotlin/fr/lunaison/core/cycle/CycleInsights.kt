@@ -150,7 +150,11 @@ object CycleInsights {
         if (state.stats.confidence == Confidence.PROVISIONAL || state.phase == Phase.LATE) return null
         for (offset in 1..CycleConfig.ANTICIPATION_DAYS) {
             val date = state.today.plusDays(offset.toLong())
-            val phase = if (!date.isBefore(state.next.start)) Phase.MENSTRUAL else state.phaseAt(date)
+            val phase = if (state.today.isBefore(state.next.start) && !date.isBefore(state.next.start)) {
+                Phase.MENSTRUAL
+            } else {
+                state.phaseAt(date)
+            }
             if (phase != state.phase) {
                 if (state.inPeriod && phase != Phase.MENSTRUAL) return null
                 val pattern = PhasePatterns.compute(logs, state, phase)
