@@ -360,7 +360,7 @@ fun HomeScreen(
             if (followedCycle != null) {
                 val guide = remember(followedCycle.phase) { ShareMessages.partnerGuide(followedCycle.phase) }
                 SectionTitle(tr("Comprendre sa phase actuelle", "Understand their current phase", pl = "Zrozum jej obecną fazę", uk = "Зрозуміти поточну фазу партнерки", es = "Entender su fase actual", de = "Die aktuelle Phase verstehen"))
-                LunaCard(featured = true) {
+                LunaCard {
                     Text(guide.phaseTitle, style = MaterialTheme.typography.titleMedium)
                     Text(guide.whatPartnerShouldKnow, style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -448,7 +448,7 @@ fun HomeScreen(
                         onEnd = { showPregnancyEnd = true },
                         onEditDate = { showPregnancyDate = true },
                     )
-                    paused -> LunaCard(featured = true) {
+                    paused -> LunaCard {
                         EmptyCycleRing(
                             tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),
                             Modifier.align(Alignment.CenterHorizontally),
@@ -499,7 +499,7 @@ fun HomeScreen(
                         adult = state.settings.isAdult,
                         onHistory = onInsights,
                     )
-                    cycle is CycleState.Unknown -> LunaCard(featured = true) {
+                    cycle is CycleState.Unknown -> LunaCard {
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
@@ -712,7 +712,7 @@ private fun DifficultDayCard(
 /** Carte « Retard prolongé » : un retard a plusieurs causes, dont une grossesse ; test, pause des prévisions, article. */
 @Composable
 private fun PossiblePregnancyCard(onPause: () -> Unit, onLearnMore: () -> Unit) {
-    LunaCard(featured = true) {
+    LunaCard {
         Text(tr("Retard prolongé : à savoir", "Extended delay: good to know", pl = "Dłuższe opóźnienie: warto wiedzieć", uk = "Тривала затримка: варто знати", es = "Retraso prolongado: conviene saberlo", de = "Längere Verspätung: gut zu wissen"), style = MaterialTheme.typography.titleMedium)
         Text(
             tr("Un retard peut venir du stress, d'un changement de rythme, d'une maladie ou d'une grossesse. Si une grossesse est possible, un test urinaire est fiable dès le premier jour de retard présumé, ou 3 semaines après le rapport.", "A delay can be caused by stress, a change in routine, illness, or pregnancy. If pregnancy is possible, a home urine test is reliable from the first day of a missed period (or 3 weeks after intercourse).", pl = "Opóźnienie może wynikać ze stresu, zmiany rytmu dnia, choroby lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest wiarygodny od pierwszego dnia spodziewanej miesiączki (lub 3 tygodnie po stosunku).", uk = "Затримка може бути спричинена стресом, зміною режиму, хворобою або вагітністю. Якщо вагітність можлива, тест на сечу надійний з першого дня очікуваних місячних (або через 3 тижні після статевого акту).", es = "Un retraso puede deberse al estrés, a un cambio de rutina, a una enfermedad o a un embarazo. Si es posible un embarazo, un test de orina es fiable desde el primer día de retraso (o 3 semanas después de la relación).", de = "Eine Verspätung kann durch Stress, einen veränderten Alltag, Krankheit oder eine Schwangerschaft entstehen. Ist eine Schwangerschaft möglich, ist ein Urintest ab dem ersten Tag der ausgebliebenen Periode zuverlässig (oder 3 Wochen nach dem Geschlechtsverkehr)."),
@@ -839,7 +839,7 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
 
 @Composable
 private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -> Unit) {
-    LunaCard(featured = true) {
+    LunaCard {
         Text(tr("Votre cycle qui vient de finir", "Your cycle that just ended", pl = "Cykl, który właśnie się skończył", uk = "Цикл, що щойно завершився", es = "Tu ciclo que acaba de terminar", de = "Dein gerade beendeter Zyklus"), style = MaterialTheme.typography.titleMedium)
         InsightTexts.recapLines(recap).forEach { Bullet(it) }
         HomeActions {
@@ -895,10 +895,20 @@ private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             ) {
                 Text(
-                    tr("Détails et fiabilité", "Details and reliability", pl = "Szczegóły i wiarygodność", uk = "Деталі та надійність", es = "Detalles y fiabilidad", de = "Details und Zuverlässigkeit"),
+                    tr("Détails", "Details", pl = "Szczegóły", uk = "Деталі", es = "Detalles", de = "Details"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+            // Restaure l'affichage textuel des dates fertiles ou de la raison du masquage.
+            if (showWindow) {
+                Format.fertileWindow(cycle)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            } else if (showFertility) {
+                Format.fertilityNote(cycle, irregular)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
             }
             // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
             if (showFertility) {
@@ -932,7 +942,7 @@ private fun PhaseHormonesCard(phase: Phase, onArticle: (String) -> Unit = {}) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     SectionTitle(tr("Hormones & dynamique du corps", "Hormones & body dynamics", pl = "Hormony i dynamika ciała", uk = "Гормони та динаміка тіла", es = "Hormonas y dinámica del cuerpo", de = "Hormone & Körperdynamik"))
-    LunaCard(featured = true) {
+    LunaCard {
         Text(profile.title, style = MaterialTheme.typography.titleMedium)
         Text(profile.hormones.summary, style = MaterialTheme.typography.bodyMedium)
         FlowRow(
@@ -1007,7 +1017,7 @@ private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (Stri
     SectionTitle(tr("Ce qui se passe en ce moment", "What is happening right now", pl = "Co się teraz dzieje", uk = "Що відбувається зараз", es = "Lo que está pasando ahora", de = "Was gerade passiert"))
     // Ce qui est propre à la personne passe avant les conseils généraux.
     if (!pattern.isEmpty) {
-        LunaCard(featured = true) {
+        LunaCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 Text(tr("Ce qui revient chez vous", "What comes back for you", pl = "Co u Ciebie powraca", uk = "Що у вас повторюється", es = "Lo que se repite en ti", de = "Was bei dir wiederkehrt"), style = MaterialTheme.typography.titleMedium)
@@ -1020,7 +1030,7 @@ private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (Stri
             pattern.moods.forEach { (mood, count) -> Bullet(tr("${mood.label} (${Format.cyclesFr(count)} sur ${pattern.cycles})", "${mood.label} (${count} of ${pattern.cycles} cycles)", pl = "${mood.label} (${count} z ${pattern.cycles} cykli)", uk = "${mood.label} (${count} з ${pattern.cycles} циклів)", es = "${mood.label} (${count} de ${pattern.cycles} ciclos)", de = "${mood.label} (${count} von ${pattern.cycles} Zyklen)")) }
         }
     }
-    LunaCard(featured = true) {
+    LunaCard {
         Text(guide.name, style = MaterialTheme.typography.titleMedium)
         Text(guide.whatHappens, style = MaterialTheme.typography.bodyMedium)
         if (tip != null) {

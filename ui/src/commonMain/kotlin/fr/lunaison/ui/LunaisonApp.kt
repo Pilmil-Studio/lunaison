@@ -772,7 +772,7 @@ private fun MainScaffold(
                         .semantics { contentDescription = navLabel }
                         .then(if (largeText) Modifier.heightIn(min = 96.dp) else Modifier),
                 ) {
-                    val showLabels = true
+                    val showLabels = !largeText
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,

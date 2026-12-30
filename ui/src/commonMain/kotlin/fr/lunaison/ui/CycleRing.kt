@@ -364,7 +364,7 @@ private fun DrawScope.drawPhaseArcs(
 ) {
     // Un petit vide entre deux arcs, en tenant compte du bout arrondi du trait.
     val gap = 2.5f + (stroke / 2f / radius) * 180f / PI.toFloat()
-    val dashEffect = if (irregular) PathEffect.dashPathEffect(floatArrayOf(stroke * 1.4f, stroke * 0.9f), 0f) else null
+    val dashEffect = if (irregular) PathEffect.dashPathEffect(floatArrayOf(stroke * 1.6f, stroke * 1.2f), 0f) else null
     geometry.arcs.forEach { arc ->
         val from = arc.start * 360f
         val to = min(arc.end, progress) * 360f
@@ -384,7 +384,7 @@ private fun DrawScope.drawPhaseArcs(
             size = arcSize,
             style = Stroke(
                 width = if (arc.phase == current) stroke * 1.3f else stroke,
-                cap = StrokeCap.Round,
+                cap = if (irregular) StrokeCap.Butt else StrokeCap.Round,
                 pathEffect = dashEffect,
             ),
         )

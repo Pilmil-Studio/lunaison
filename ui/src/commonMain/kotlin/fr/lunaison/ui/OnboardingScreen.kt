@@ -397,6 +397,7 @@ fun OnboardingScreen(
                     },
                 )
                 var showDatePicker by remember { mutableStateOf(false) }
+                var dateBeforeOpen by remember { mutableStateOf<Long?>(null) }
                 val selected = pickerState.selectedDateMillis?.let { localDateFromUtcMillis(it) }
                 LunaButton(
                     if (selected != null) {
@@ -404,19 +405,26 @@ fun OnboardingScreen(
                     } else {
                         tr("Choisir une date", "Choose a date", pl = "Wybierz datę", uk = "Обрати дату", es = "Elegir una fecha", de = "Datum wählen")
                     },
-                    onClick = { showDatePicker = true },
+                    onClick = {
+                        dateBeforeOpen = pickerState.selectedDateMillis
+                        showDatePicker = true
+                    },
                     style = LunaButtonStyle.Outlined,
                 )
                 if (showDatePicker) {
+                    val cancelPicker = {
+                        pickerState.selectedDateMillis = dateBeforeOpen
+                        showDatePicker = false
+                    }
                     DatePickerDialog(
-                        onDismissRequest = { showDatePicker = false },
+                        onDismissRequest = cancelPicker,
                         confirmButton = {
                             TextButton(onClick = { showDatePicker = false }) {
                                 Text("OK")
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showDatePicker = false }) {
+                            TextButton(onClick = cancelPicker) {
                                 Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
                             }
                         },
