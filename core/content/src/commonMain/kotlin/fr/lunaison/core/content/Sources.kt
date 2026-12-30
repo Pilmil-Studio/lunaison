@@ -101,6 +101,14 @@ object Sources {
         "Frank-Herrmann P et al., The effectiveness of a fertility awareness based method to avoid pregnancy in relation to a couple's sexual behaviour during the fertile time: a prospective longitudinal study, Human Reproduction, 2007",
         "https://doi.org/10.1093/humrep/dem003",
     )
+    val TEEDE_PCOS_2023 = Source(
+        "Teede HJ et al., Recommendations from the 2023 International Evidence-based Guideline for the Assessment and Management of Polycystic Ovary Syndrome, J Clin Endocrinol Metab, 2023",
+        "https://doi.org/10.1210/clinem/dgad463",
+    )
+    val NICE_MENOPAUSE_2024 = Source(
+        "NICE, Menopause: identification and management (NG23), mise à jour 2024",
+        "https://www.nice.org.uk/guidance/ng23",
+    )
 
     val all: List<Source> = listOf(
         FIGO_2018, FIGO_2023, BULL_2019, ACOG_ADOLESCENTS_2015, ACOG_DYSMENORRHEA_2018,
@@ -109,5 +117,6 @@ object Sources {
         COCHRANE_NSAIDS_2015, COCHRANE_EXERCISE_2019, HEAT_2018, GINGER_2015,
         OMEGA3_2022, EFSA_IRON_2015, CALCIUM_PMS_1998, ENDOMETRIOSIS_2024,
         MSD_PARAMETERS, NHS_HEAVY_PERIODS, ANSES_TSS_2025, TRUSSELL_2011, AMELI_CONTRACEPTION, FRANK_HERRMANN_2007,
+        TEEDE_PCOS_2023, NICE_MENOPAUSE_2024,
     )
 }

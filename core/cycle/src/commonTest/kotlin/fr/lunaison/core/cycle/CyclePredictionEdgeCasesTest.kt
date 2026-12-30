@@ -103,4 +103,23 @@ class CyclePredictionEdgeCasesTest {
         assertEquals(0.0, standardDeviation(listOf(28)))
         assertTrue(standardDeviation(listOf(26, 30)) > 2.8)
     }
+
+    @Test
+    fun `upcomingDayForecasts aux bornes next start et next latest sans regles ne projette pas folliculaire`() {
+        val d0 = LocalDate(2025, 10, 1)
+        val logs = (0..2).flatMap { i ->
+            val start = d0.plusDays((i * 28).toLong())
+            (0..3).map { d -> DayLog(start.plusDays(d.toLong()), flow = Flow.MEDIUM) }
+        }
+        val lastStart = d0.plusDays(56)
+        val atStart = CycleAnalyzer.analyze(logs, null, lastStart.plusDays(28)) as CycleState.Known
+        assertEquals(atStart.next.start, atStart.today)
+        val forecastsFromStart = atStart.upcomingDayForecasts(7)
+        assertTrue(forecastsFromStart.none { it.phase == Phase.FOLLICULAR })
+        assertTrue(forecastsFromStart.any { it.date > atStart.next.latest && it.phase == Phase.LATE })
+
+        val atLatest = CycleAnalyzer.analyze(logs, null, atStart.next.latest) as CycleState.Known
+        val forecastsFromLatest = atLatest.upcomingDayForecasts(3)
+        assertTrue(forecastsFromLatest.all { !it.inLikelyPeriod && it.phase == Phase.LATE })
+    }
 }

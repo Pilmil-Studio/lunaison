@@ -124,7 +124,7 @@ data class IrregularCycleGuide(
             } else {
                 null
             }
-            val signs = warningSigns(past, periods, recentStarts)
+            val signs = warningSigns(past, periods, recentStarts, since)
             val recent = if (inPeriod) {
                 emptyList()
             } else {
@@ -145,25 +145,32 @@ data class IrregularCycleGuide(
          * Un signe est retenu s'il précède au moins la moitié des débuts de règles observés (et au moins deux), et s'il
          * y est au moins deux fois plus fréquent que le reste du temps : un symptôme présent tous les jours n'annonce rien.
          */
-        private fun warningSigns(logs: List<DayLog>, periods: List<Period>, starts: List<LocalDate>): List<Symptom> {
+        private fun warningSigns(
+            logs: List<DayLog>,
+            periods: List<Period>,
+            starts: List<LocalDate>,
+            since: LocalDate,
+        ): List<Symptom> {
             val byDate = logs.associateBy { it.date }
             val windows = starts.map { start -> (1..SIGN_WINDOW_DAYS).mapNotNull { byDate[start.minusDays(it.toLong())] } }
                 .filter { window -> window.any { it.isTracked } }
             if (windows.size < MIN_INTERVALS) return emptyList()
+            val windowDays = windows.flatten().filter { it.isTracked }
             val windowDates = starts.flatMap { start -> (1..SIGN_WINDOW_DAYS).map { start.minusDays(it.toLong()) } }.toSet()
             val baseline = logs.filter { log ->
-                log.isTracked && log.date !in windowDates && periods.none { log.date in it }
+                log.isTracked && log.date >= since && log.date !in windowDates && periods.none { log.date in it }
             }
             return Symptom.entries
                 .map { symptom -> symptom to windows.count { window -> window.any { symptom in it.symptoms } } }
                 .filter { (symptom, count) ->
                     val windowRate = count.toDouble() / windows.size
+                    val windowDayRate = windowDays.count { symptom in it.symptoms }.toDouble() / windowDays.size
                     val baselineRate = if (baseline.size >= MIN_BASELINE_DAYS) {
                         baseline.count { symptom in it.symptoms }.toDouble() / baseline.size
                     } else {
                         0.0
                     }
-                    count >= MIN_INTERVALS && windowRate >= 0.5 && windowRate >= CycleConfig.PATTERN_ENRICHMENT * baselineRate
+                    count >= MIN_INTERVALS && windowRate >= 0.5 && windowDayRate >= CycleConfig.PATTERN_ENRICHMENT * baselineRate
                 }
                 .sortedByDescending { it.second }
                 .take(MAX_SIGNS)
