@@ -92,14 +92,10 @@ object AdaptiveCyclePredictor {
         val mad = medianDouble(plausible.map { abs(it - med) }) * 1.4826
         val robustScale = max(mad, MIN_ROBUST_SCALE)
 
-        val sustainedShift = detectSustainedShift(plausible)
-        val activeSeries = if (sustainedShift) {
-            val tail = plausible.takeLast(SHIFT_TAIL_CYCLES)
-            val tailMed = medianDouble(tail)
-            val headMed = medianDouble(plausible.dropLast(SHIFT_TAIL_CYCLES))
-            // Conserver les derniers cycles plus proches du nouveau régime que de l'ancien, jamais moins que ceux de la détection.
-            val recent = plausible.takeLastWhile { abs(it - tailMed) < abs(it - headMed) }.size
-            plausible.takeLast(max(recent, SHIFT_TAIL_CYCLES))
+        val shiftSplit = findSustainedShiftSplit(plausible)
+        val sustainedShift = shiftSplit != null
+        val activeSeries = if (shiftSplit != null) {
+            plausible.drop(shiftSplit)
         } else {
             plausible
         }
@@ -118,7 +114,7 @@ object AdaptiveCyclePredictor {
             }
         }
 
-        val effectivePriorWeight = if (sustainedShift) SHIFT_PRIOR_WEIGHT else PRIOR_WEIGHT
+        val effectivePriorWeight = if (sustainedShift || plausible.size >= SHIFT_MIN_CYCLES) SHIFT_PRIOR_WEIGHT else PRIOR_WEIGHT
         val totalDataWeight = weights.sum()
         val weightedSum = activeSeries.indices.sumOf { activeSeries[it] * weights[it] }
         val posteriorMean = (effectivePriorWeight * priorMean + weightedSum) / (effectivePriorWeight + totalDataWeight)
@@ -179,17 +175,22 @@ object AdaptiveCyclePredictor {
      * Distingue un changement durable de rythme (au moins 3 cycles consécutifs cohérents décalés dans le même sens)
      * d'un cycle atypique isolé ou d'un oubli de saisie.
      */
-    private fun detectSustainedShift(plausible: List<Double>): Boolean {
-        if (plausible.size < SHIFT_MIN_CYCLES) return false
-        val tail = plausible.takeLast(SHIFT_TAIL_CYCLES)
-        val head = plausible.dropLast(SHIFT_TAIL_CYCLES)
-        val tailSpan = tail.max() - tail.min()
-        if (tailSpan > SHIFT_TAIL_MAX_SPAN) return false
-        val headMed = medianDouble(head)
-        val headMad = max(medianDouble(head.map { abs(it - headMed) }) * 1.4826, MIN_ROBUST_SCALE)
-        if (headMad > SHIFT_MAX_HEAD_MAD) return false
-        val threshold = max(SHIFT_MIN_DELTA, 1.5 * headMad)
-        return tail.all { it - headMed >= threshold } || tail.all { headMed - it >= threshold }
+    private fun findSustainedShiftSplit(plausible: List<Double>): Int? {
+        if (plausible.size < SHIFT_MIN_CYCLES) return null
+        for (split in SHIFT_TAIL_CYCLES..(plausible.size - SHIFT_TAIL_CYCLES)) {
+            val head = plausible.subList(0, split)
+            val tail = plausible.subList(split, plausible.size)
+            val tailSpan = tail.max() - tail.min()
+            if (tailSpan > SHIFT_TAIL_MAX_SPAN) continue
+            val headMed = medianDouble(head)
+            val headMad = max(medianDouble(head.map { abs(it - headMed) }) * 1.4826, MIN_ROBUST_SCALE)
+            if (headMad > SHIFT_MAX_HEAD_MAD) continue
+            val threshold = max(SHIFT_MIN_DELTA, 1.5 * headMad)
+            if (tail.all { it - headMed >= threshold } || tail.all { headMed - it >= threshold }) {
+                return split
+            }
+        }
+        return null
     }
 
     private fun validAnchor(lastStart: LocalDate, ovulation: LocalDate?, lutealDays: Int): LocalDate? {

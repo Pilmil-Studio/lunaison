@@ -309,8 +309,14 @@ object CycleAlerts {
 
         if (state.dayOfCycle - 1 > CycleConfig.LONG_ABSENCE_DAYS) alerts += AlertKind.NO_PERIOD
 
-        // Traces isolées depuis le début de l'avant-dernier cycle.
-        val since = state.periods.takeLast(3).firstOrNull()?.start
+        // Traces isolées depuis le début de l'avant-dernier cycle, sans remonter au-delà d'une coupure non plausible.
+        val lastGapEnd = state.cycles.lastOrNull { !it.isPlausible }?.nextStart
+        val spottingPeriods = if (lastGapEnd != null) {
+            state.periods.filter { !it.start.isBefore(lastGapEnd) }
+        } else {
+            state.periods
+        }
+        val since = spottingPeriods.takeLast(3).firstOrNull()?.start
         if (since != null && state.spotting.count { !it.isBefore(since) } >= 2) alerts += AlertKind.SPOTTING
 
         if (hasCyclicDistress(state, logs)) alerts += AlertKind.CYCLIC_DISTRESS
@@ -328,7 +334,7 @@ object CycleAlerts {
      * 2 jours concernés avant les règles et au plus la moitié de ce nombre en dehors.
      */
     internal fun hasCyclicDistress(state: CycleState.Known, logs: List<DayLog>): Boolean {
-        val cycles = state.cycles.filter { it.isPlausible }.takeLast(DISTRESS_CYCLES)
+        val cycles = state.cycles.takeLastWhile { it.isPlausible }.takeLast(DISTRESS_CYCLES)
         if (cycles.size < DISTRESS_CYCLES) return false
         val negativeDays = logs
             .filter { !it.date.isAfter(state.today) && it.moods.any { mood -> mood in negativeMoods } }
@@ -348,7 +354,7 @@ object CycleAlerts {
      * Une poussée isolée dans un seul cycle n'est pas un signal.
      */
     internal fun hasRecurringAcne(state: CycleState.Known, logs: List<DayLog>): Boolean {
-        val recent = state.cycles.takeLast(ACNE_CYCLES)
+        val recent = state.cycles.takeLastWhile { it.isPlausible }.takeLast(ACNE_CYCLES)
         if (recent.isEmpty()) return false
         val starts = recent.map { it.start } + recent.last().nextStart
         val acneDays = logs

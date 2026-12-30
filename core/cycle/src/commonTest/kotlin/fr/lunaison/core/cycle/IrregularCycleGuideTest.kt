@@ -101,4 +101,26 @@ class IrregularCycleGuideTest {
         val markers = assertNotNull(RecordedBleeding.summarize(bleeding(s), s.last().plusDays(5)).markers(AgeGroup.ADULT))
         assertFalse(markers.outsideUsualMarkers)
     }
+
+    @Test
+    fun uniformSymptomOneInThreeDaysIsNotAWarningSign() {
+        val s = starts(listOf(30, 33, 30))
+        val first = s.first()
+        val last = s.last().plusDays(10)
+        val logs = mutableListOf<DayLog>()
+        var d = first
+        var idx = 0
+        while (d <= last) {
+            val isBleed = s.any { d >= it && d < it.plusDays(4) }
+            logs += DayLog(
+                date = d,
+                flow = if (isBleed) Flow.MEDIUM else null,
+                symptoms = if (idx % 3 == 0) setOf(Symptom.HEADACHE) else emptySet(),
+            )
+            d = d.plusDays(1)
+            idx++
+        }
+        val guide = IrregularCycleGuide.build(logs, last)
+        assertFalse(Symptom.HEADACHE in guide.warningSigns)
+    }
 }
