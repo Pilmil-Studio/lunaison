@@ -56,7 +56,6 @@ import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.chosenLogSections
 import fr.lunaison.core.data.logSectionsByUsage
 import fr.lunaison.core.data.visibleLogSections
-import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
@@ -317,13 +316,11 @@ fun LogScreen(
                     }
                 }
 
-                LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null) {
-                    Muted(tr("Le liquide qui sort du vagin. Son aspect change au fil du cycle.", "The fluid that comes out of the vagina. How it looks changes through the cycle.", pl = "Płyn, który wypływa z pochwy. Jego wygląd zmienia się w trakcie cyklu.", uk = "Рідина, що виділяється з піхви. Її вигляд змінюється впродовж циклу.", es = "El líquido que sale de la vagina. Su aspecto cambia a lo largo del ciclo.", de = "Die Flüssigkeit, die aus der Scheide kommt. Ihr Aussehen verändert sich im Lauf des Zyklus."))
-                    ChoiceChips(
-                        options = CervicalMucus.entries,
-                        label = { it.label },
-                        isSelected = { draft.mucus == it },
-                        onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
+                LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null || draft.mucusFeeling != null) {
+                    CervicalMucusSection(
+                        draft = draft,
+                        showFeelingByDefault = state.settings.trackOvulationSigns,
+                        onDraft = { draft = it },
                     )
                 }
 
@@ -649,6 +646,7 @@ internal fun copyFromYesterday(draft: DayLog, yesterdayLog: DayLog): DayLog = dr
     intimacy = yesterdayLog.intimacy,
     libido = yesterdayLog.libido,
     mucus = yesterdayLog.mucus,
+    mucusFeeling = yesterdayLog.mucusFeeling,
     basalTemperature = yesterdayLog.basalTemperature,
 )
 

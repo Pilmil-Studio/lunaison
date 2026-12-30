@@ -11,6 +11,7 @@ import fr.lunaison.core.model.Libido
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.MedicationKind
 import fr.lunaison.core.model.Mood
+import fr.lunaison.core.model.MucusFeeling
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
 import fr.lunaison.core.model.Symptom
@@ -39,6 +40,7 @@ internal fun dayLogSaver(keep: (DayLog) -> Boolean): Saver<DayLog, Any> = listSa
             log.basalTemperature?.toString().orEmpty(),
             log.tags.joinToString(",") { it.name },
             log.wellbeing.entries.joinToString(",") { (metric, score) -> "${metric.name}=$score" },
+            log.mucusFeeling?.name.orEmpty(),
         )
     },
     restore = { saved ->
@@ -56,6 +58,7 @@ internal fun dayLogSaver(keep: (DayLog) -> Boolean): Saver<DayLog, Any> = listSa
             intimacy = enumSet<IntimacyKind>(saved[10]),
             libido = enumOrNull<Libido>(saved[11]),
             mucus = enumOrNull<CervicalMucus>(saved[12]),
+            mucusFeeling = saved.getOrNull(16)?.let { enumOrNull<MucusFeeling>(it) },
             basalTemperature = saved[13].toFloatOrNull(),
             tags = enumSet<DayTag>(saved[14]),
             wellbeing = saved.getOrNull(15).orEmpty().split(",").mapNotNull { token ->
