@@ -35,8 +35,15 @@ data class CycleVariabilitySummary(
     val trendDirection: CycleTrendDirection,
     val vasomotorDaysCount: Int,
     val underReferenceSample: Boolean,
+    val amenorrhea60PlusCount: Int = 0,
+    val ongoingGapDays: Int? = null,
+    val longestObservedInterval: Int = maxLength,
 ) {
     val cycleCount: Int get() = lengths.size
+    /** Repère descriptif STRAW+10 stade -2 : variation >= 7 jours entre cycles consécutifs. */
+    val hasStrawEarlyMarker: Boolean get() = consecutiveShifts7Plus >= 2
+    /** Repère descriptif STRAW+10 stade -1 : intervalle >= 60 jours sans règles (jamais un diagnostic). */
+    val hasStrawLateMarker: Boolean get() = amenorrhea60PlusCount >= 1 || (ongoingGapDays != null && ongoingGapDays >= 60)
 }
 
 object CycleVariabilityAnalyzer {
@@ -44,6 +51,8 @@ object CycleVariabilityAnalyzer {
     const val RECOMMENDED_MIN_WINDOW = 6
     const val DEFAULT_WINDOW = 6
     const val EXTENDED_WINDOW = 12
+    const val STRAW_LATE_GAP_DAYS = 60
+    private const val MAX_OBSERVED_GAP_DAYS = 365
 
     private val vasomotorSymptoms = setOf(
         Symptom.HOT_FLASHES,
@@ -60,6 +69,9 @@ object CycleVariabilityAnalyzer {
     ): CycleVariabilitySummary? {
         val past = logs.filter { it.date <= today }
         val periods = PeriodDetector.detect(past).periods
+        val rawIntervals = periods.zipWithNext { current, next ->
+            daysBetween(current.start, next.start)
+        }.filter { it in CycleConfig.MIN_PLAUSIBLE_CYCLE..MAX_OBSERVED_GAP_DAYS }
         val cycles = periods.zipWithNext { current, next ->
             val len = daysBetween(current.start, next.start)
             current.start to len
@@ -79,6 +91,17 @@ object CycleVariabilityAnalyzer {
         val diffs = lengths.zipWithNext { a, b -> abs(b - a) }
         val mad = if (diffs.isEmpty()) 0.0 else diffs.average()
         val shifts7 = diffs.count { it >= 7 }
+
+        val recentRawIntervals = rawIntervals.takeLast(clampedWindow)
+        val amenorrhea60 = recentRawIntervals.count { it >= STRAW_LATE_GAP_DAYS }
+        val ongoingGap = periods.lastOrNull()
+            ?.let { daysBetween(it.start, today) }
+            ?.takeIf { it in STRAW_LATE_GAP_DAYS..MAX_OBSERVED_GAP_DAYS }
+        val longestObserved = maxOf(
+            maxLen,
+            recentRawIntervals.maxOrNull() ?: 0,
+            ongoingGap ?: 0,
+        )
 
         val firstStart = starts.first()
         val vasomotorDays = past.count { log ->
@@ -101,6 +124,9 @@ object CycleVariabilityAnalyzer {
             trendDirection = computeTrend(lengths, shifts7),
             vasomotorDaysCount = vasomotorDays,
             underReferenceSample = lengths.size < RECOMMENDED_MIN_WINDOW,
+            amenorrhea60PlusCount = amenorrhea60,
+            ongoingGapDays = ongoingGap,
+            longestObservedInterval = longestObserved,
         )
     }
 

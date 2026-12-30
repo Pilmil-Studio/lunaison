@@ -78,4 +78,28 @@ class CycleVariabilityAnalyzerTest {
         val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 10, 1), windowSize = 6)!!
         assertEquals(CycleTrendDirection.VARIABLE, summary.trendDirection)
     }
+
+    @Test
+    fun `detecte un intervalle passe de 60 jours ou plus comme repere STRAW stade moins 1`() {
+        val logs = periodStarts(28, 36, 26, 72, 29)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, LocalDate(2025, 8, 1), windowSize = 6)!!
+        assertEquals(1, summary.amenorrhea60PlusCount)
+        assertTrue(summary.hasStrawLateMarker)
+        assertTrue(summary.hasStrawEarlyMarker)
+        assertEquals(72, summary.longestObservedInterval)
+        assertNull(summary.ongoingGapDays)
+    }
+
+    @Test
+    fun `detecte une absence de regles en cours de 60 jours ou plus`() {
+        val logs = periodStarts(28, 29, 28, 29)
+        val lastStart = LocalDate(2025, 1, 1).plusDays(28 + 29 + 28 + 29)
+        val today = lastStart.plusDays(68)
+        val summary = CycleVariabilityAnalyzer.analyze(logs, AgeGroup.ADULT, today, windowSize = 6)!!
+        assertEquals(0, summary.amenorrhea60PlusCount)
+        assertEquals(68, summary.ongoingGapDays)
+        assertTrue(summary.hasStrawLateMarker)
+        assertFalse(summary.hasStrawEarlyMarker)
+        assertEquals(68, summary.longestObservedInterval)
+    }
 }
