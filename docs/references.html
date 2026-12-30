@@ -36,7 +36,7 @@
     <article class="prose prose-wide">
       <h1>Sources et choix de conception</h1>
       <p>L'appli reste au strict nécessaire : ce document explique ce qu'elle ne dit pas elle-même, à savoir d'où viennent ses repères et pourquoi elle est faite ainsi.</p>
-      <p>Chaque affirmation de santé de l'appli renvoie à l'une de ces références. Elles sont aussi déclarées dans <a href="https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/../core/content/src/main/kotlin/fr/lunaison/core/content/Sources.kt"><code>Sources.kt</code></a>, et un test vérifie que chaque fiche en cite au moins une.</p>
+      <p>Chaque affirmation de santé de l'appli renvoie à l'une de ces références. Elles sont aussi déclarées dans <a href="https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/../core/content/src/commonMain/kotlin/fr/lunaison/core/content/Sources.kt"><code>Sources.kt</code></a> et <a href="https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/../core/content/src/commonMain/kotlin/fr/lunaison/core/content/ResearchSources.kt"><code>ResearchSources.kt</code></a>, et un test vérifie que chaque fiche en cite au moins une.</p>
       <h2>Le cycle et ses repères</h2>
       <div class="table-scroll"><table>
       <thead><tr><th>Référence</th><th>Utilisée pour</th></tr></thead>
@@ -63,6 +63,7 @@
       <tr><td>DGGG / OEGGG / SGGG (AWMF). <em>S2k-Leitlinie Diagnostik und Therapie der Endometriose (015-045)</em>, 2020. <a href="https://register.awmf.org/de/leitlinien/detail/015-045">Lien</a></td><td>Recommandations germano-autrichiennes-suisses sur le repérage et le suivi des douleurs menstruelles invalidantes</td></tr>
       <tr><td>Ministerio de Sanidad (Espagne), avec la SEGO. <em>Guía de atención a las mujeres con endometriosis en el Sistema Nacional de Salud</em>, 2013. <a href="https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/pdf/equidad/ENDOMETRIOSIS.pdf">PDF</a></td><td>Guide espagnol : dysménorrhée secondaire, signes qui doivent faire consulter</td></tr>
       <tr><td>МОЗ України (ministère de la Santé d'Ukraine). Arrêté n° 319 du 06.04.2016, protocole clinique unifié <em>Тактика ведення пацієнток з генітальним ендометріозом</em>. <a href="https://www.dec.gov.ua/cat_mtd/galuzevi-standarti-ta-klinichni-nastanovi/">Registre DEC</a></td><td>Protocole ukrainien sur l'endométriose (adapté des recommandations ESHRE)</td></tr>
+      <tr><td>Schroll JB, Black AY, Farquhar C, Chen I. <em>Combined oral contraceptive pill for primary dysmenorrhoea.</em> Cochrane, 2023. <a href="https://doi.org/10.1002/14651858.CD002120.pub4">doi:10.1002/14651858.CD002120.pub4</a></td><td>Pilule combinée et dysménorrhée primaire : réduction modérée en moyenne (21 essais), effets indésirables possibles, douleur persistante à réévaluer</td></tr>
       </tbody></table></div>
       <h2>Alimentation et syndrome prémenstruel</h2>
       <div class="table-scroll"><table>
@@ -80,6 +81,20 @@
       <tr><td>Trussell J. <em>Contraceptive failure in the United States.</em> Contraception, 2011;83(5):397-404. <a href="https://doi.org/10.1016/j.contraception.2011.01.021">doi:10.1016/j.contraception.2011.01.021</a></td><td>Méthodes fondées sur le calendrier (environ une grossesse sur quatre en un an d'usage courant) et écart entre usage parfait et usage courant de la pilule</td></tr>
       <tr><td>Assurance Maladie. <em>Contraception hormonale : pilule, patch, anneau vaginal, implant, injection intramusculaire</em>, consulté en décembre 2026. <a href="https://www.ameli.fr/assure/sante/themes/contraception/methodes-contraception-hormonale">ameli.fr</a></td><td>Délai de rattrapage en cas d'oubli de pilule : moins de 12 h pour les estroprogestatives et le désogestrel, moins de 3 h pour le lévonorgestrel</td></tr>
       </tbody></table></div>
+      <h2>Entourage, biais cognitifs et conception centrée utilisatrice</h2>
+      <div class="table-scroll"><table>
+      <thead><tr><th>Référence</th><th>Utilisée pour</th></tr></thead>
+      <tbody>
+      <tr><td>Harlow SD et al. <em>Executive summary of the Stages of Reproductive Aging Workshop + 10 (STRAW + 10).</em> J Clin Endocrinol Metab, 2012. <a href="https://doi.org/10.1210/jc.2011-3362">doi:10.1210/jc.2011-3362</a></td><td>Repères descriptifs de transition ménopausique : écarts &gt;= 7 j entre cycles (stade -2) et intervalles &gt;= 60 j sans règles (stade -1)</td></tr>
+      <tr><td>Culley L, Law C, Hudson N et al. <em>A qualitative study of the impact of endometriosis on male partners (ENDOPART).</em> Human Reproduction, 2017;32(8):1667-1673. <a href="https://doi.org/10.1093/humrep/dex221">doi:10.1093/humrep/dex221</a></td><td>Soutien partenaire, validation, charge quotidienne et limites de la minimisation ou des conseils non sollicités</td></tr>
+      <tr><td>McNulty KL et al. <em>The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women.</em> Sports Medicine, 2020;50(10):1813-1827. <a href="https://doi.org/10.1007/s40279-020-01319-3">doi:10.1007/s40279-020-01319-3</a></td><td>Effet moyen trivial de la phase du cycle sur la performance sportive : nuance sur les programmes rigides par phase</td></tr>
+      <tr><td>Eisenlohr-Moul TA et al. <em>Toward the Reliable Diagnosis of DSM-5 Premenstrual Dysphoric Disorder: The Carolina Premenstrual Assessment Scoring System (C-PASS).</em> Am J Psychiatry, 2017;174(1):51-59. <a href="https://doi.org/10.1176/appi.ajp.2016.15121510">doi:10.1176/appi.ajp.2016.15121510</a></td><td>Intérêt du suivi prospectif au jour le jour sur au moins deux cycles complets face au biais rétrospectif</td></tr>
+      <tr><td>Shilaih M, Goodale BM et al. <em>Modern fertility awareness methods: wrist wearables capture the changes in temperature associated with the menstrual cycle.</em> Bioscience Reports, 2018. <a href="https://doi.org/10.1042/BSR20171279">doi:10.1042/BSR20171279</a></td><td>Distinction entre température cutanée nocturne (capteur portable) et température basale au réveil</td></tr>
+      <tr><td>Li K, Urteaga I, Elhadad N et al. <em>Characterizing physiological and symptomatic variation in menstrual cycles using self-tracked mobile-health data.</em> npj Digital Medicine, 2020. <a href="https://doi.org/10.1038/s41746-020-0269-8">doi:10.1038/s41746-020-0269-8</a></td><td>Variabilité symptomatique et gestion du biais de données manquantes</td></tr>
+      <tr><td>Grieger JA, Norman RJ. <em>Menstrual Cycle Length and Patterns in a Global Cohort of Women Using a Mobile Phone App.</em> JMIR, 2020;22(6):e17109. <a href="https://doi.org/10.2196/17109">doi:10.2196/17109</a></td><td>Variabilité interindividuelle de la durée du cycle sur grande cohorte</td></tr>
+      <tr><td>Homewood S, Karlsson A, Vallgårda A. <em>Removal as a Method: A Fourth Wave HCI Approach to Understanding the Experience of Self-Tracking.</em> ACM DIS, 2020. <a href="https://doi.org/10.1145/3357236.3395425">doi:10.1145/3357236.3395425</a></td><td>Droit à la pause et réduction des injonctions dans le suivi de soi</td></tr>
+      <tr><td>Felsberger S (Minderoo Centre for Technology and Democracy, University of Cambridge). <em>The High Stakes of Tracking Menstruation</em>, 2025. <a href="https://doi.org/10.17863/CAM.118325">doi:10.17863/CAM.118325</a></td><td>Risques liés aux données menstruelles hébergées et justification du stockage strictement local</td></tr>
+      </tbody></table></div>
       <h2>Grossesse</h2>
       <ul>
       <li>Date prévue à 41 SA en France : « En France, la DPA est fixée par convention à 41 semaines d'aménorrhée », et l'échographie de datation du premier trimestre devient la référence (<a href="https://www.sante.fr/node/1068443">sante.fr</a>). Dans les autres langues, 40 semaines (règle de Naegele).</li>
@@ -89,8 +104,7 @@
       </ul>
       <h2>Ce qui n'est pas tiré d'une étude</h2>
       <ul>
-      <li>La fiche « Pour l'entourage » donne des conseils de bon sens, sans référence.</li>
-      <li>Quelques conseils du jour relèvent du bon sens ou de l'usage de l'appli : prévoir une protection en fin de cycle, alléger les jours chargés, parler à un médecin si le moral s'effondre avant les règles, noter son humeur, ajouter des règles oubliées, faire un test de grossesse en cas de retard. Ils sont marqués <code>withoutStudy</code> dans <a href="https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/../core/content/src/main/kotlin/fr/lunaison/core/content/PhaseGuides.kt"><code>PhaseGuides.kt</code></a> ; un test vérifie que tous les autres citent une source.</li>
+      <li>Quelques conseils du jour relèvent du bon sens ou de l'usage de l'appli : prévoir une protection en fin de cycle, alléger les jours chargés, parler à un médecin si le moral s'effondre avant les règles, noter son humeur, ajouter des règles oubliées, faire un test de grossesse en cas de retard. Ils sont marqués <code>withoutStudy</code> dans <a href="https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/../core/content/src/commonMain/kotlin/fr/lunaison/core/content/PhaseGuides.kt"><code>PhaseGuides.kt</code></a> ; un test vérifie que tous les autres citent une source.</li>
       <li>Les seuils des signaux (deux règles sur les trois dernières avec des douleurs fortes, trois jours abondants ou plus) sont des choix prudents de l'appli, pas des critères cliniques. Ils servent à suggérer un avis, jamais à poser un diagnostic.</li>
       </ul>
       <h2>Sources par fiche</h2>
@@ -109,6 +123,7 @@
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/26177393/">Daily JW et al., 2015</a></li>
       <li><a href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2018/12/dysmenorrhea-and-endometriosis-in-the-adolescent">ACOG n° 760, 2018</a></li>
       <li><a href="https://doi.org/10.1093/hropen/hoac009">Becker CM et al. (ESHRE), 2022</a></li>
+      <li><a href="https://doi.org/10.1002/14651858.CD002120.pub4">Schroll JB et al. (Cochrane), 2023</a></li>
       </ul>
       <h3 id="fiche-alimentation">Alimentation et règles</h3>
       <ul>
@@ -116,11 +131,14 @@
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/35059756/">Mohammadi MM et al., 2022</a></li>
       <li><a href="https://doi.org/10.1016/S0002-9378(98)70377-1">Thys-Jacobs S et al., 1998</a></li>
       <li><a href="https://pubmed.ncbi.nlm.nih.gov/26177393/">Daily JW et al., 2015</a></li>
+      <li><a href="https://doi.org/10.1007/s40279-020-01319-3">McNulty KL et al., 2020</a></li>
       </ul>
       <h3 id="fiche-spm">Le syndrome prémenstruel</h3>
       <ul>
       <li><a href="https://doi.org/10.1016/S0002-9378(98)70377-1">Thys-Jacobs S et al., 1998</a></li>
       <li><a href="https://doi.org/10.1002/14651858.CD004142.pub4">Armour M et al., 2019</a></li>
+      <li><a href="https://doi.org/10.1176/appi.ajp.2016.15121510">Eisenlohr-Moul TA et al. (C-PASS), 2017</a></li>
+      <li><a href="https://doi.org/10.1038/s41746-020-0269-8">Li K et al., 2020</a></li>
       </ul>
       <h3 id="fiche-consulter">Quand consulter</h3>
       <ul>
@@ -144,18 +162,26 @@
       <ul>
       <li><a href="https://doi.org/10.1038/s41746-019-0152-7">Bull JR et al., 2019</a></li>
       <li><a href="https://doi.org/10.1016/j.contraception.2011.01.021">Trussell J, 2011</a></li>
+      <li><a href="https://doi.org/10.2196/17109">Grieger JA et Norman RJ, 2020</a></li>
+      <li><a href="https://doi.org/10.1038/s41746-020-0269-8">Li K et al., 2020</a></li>
+      </ul>
+      <h3 id="fiche-entourage">Pour l'entourage</h3>
+      <ul>
+      <li><a href="https://doi.org/10.1093/humrep/dex221">Culley L, Law C, Hudson N et al. (ENDOPART), 2017</a></li>
       </ul>
       <h3 id="fiche-symptothermie">Observer sa glaire et sa température</h3>
       <ul>
       <li><a href="https://doi.org/10.1038/s41746-019-0152-7">Bull JR et al., 2019</a></li>
       <li><a href="https://doi.org/10.1016/j.contraception.2011.01.021">Trussell J, 2011</a></li>
       <li><a href="https://doi.org/10.1093/humrep/dem003">Frank-Herrmann P et al., 2007</a></li>
+      <li><a href="https://doi.org/10.1042/BSR20171279">Shilaih M et al., 2018</a></li>
       </ul>
       <h3 id="fiche-transitions">Premières règles, arrêt de pilule et post-partum</h3>
       <ul>
       <li><a href="https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign">ACOG, Committee Opinion n° 651, 2015</a></li>
       <li><a href="https://doi.org/10.1002/ijgo.12666">Munro MG et al. (FIGO), 2018</a></li>
       <li><a href="https://doi.org/10.1038/s41746-019-0152-7">Bull JR et al., 2019</a></li>
+      <li><a href="https://doi.org/10.1210/jc.2011-3362">Harlow SD et al. (STRAW+10), 2012</a></li>
       </ul>
       <h3 id="fiche-pilule-serenite">Pilule : alléger la charge mentale</h3>
       <ul>
