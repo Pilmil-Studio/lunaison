@@ -120,6 +120,16 @@ fun SettingsScreen(
     var showLogSectionsChoice by rememberSaveable { mutableStateOf(false) }
     var importResultMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Hors des sections : le nom suit les réglages (restauration comprise), section repliée ou non.
+    var medLabel by rememberSaveable { mutableStateOf(reminders.medicationLabel) }
+    var lastSentMedLabel by rememberSaveable { mutableStateOf(reminders.medicationLabel) }
+    LaunchedEffect(reminders.medicationLabel) {
+        if (reminders.medicationLabel != lastSentMedLabel) {
+            medLabel = reminders.medicationLabel
+            lastSentMedLabel = reminders.medicationLabel
+        }
+    }
+
     val notifications = rememberNotificationAccess()
     val exactAlarms = rememberExactAlarmAccess()
     fun ensureNotifications() {
@@ -639,14 +649,6 @@ fun SettingsScreen(
                             onPlus = { actions.updateSettings { it.copy(reminders = it.reminders.copy(medicationReminderTime = medTime.shiftMinutes(REMINDER_STEP_MINUTES))) } },
                             what = tr("l'heure du rappel du traitement", "the medication reminder time", pl = "godzinę przypomnienia o leku", uk = "час нагадування про ліки", es = "la hora del recordatorio del tratamiento", de = "die Erinnerungszeit für die Einnahme"),
                         )
-                        var medLabel by rememberSaveable { mutableStateOf(reminders.medicationLabel) }
-                        var lastSentMedLabel by remember { mutableStateOf(reminders.medicationLabel) }
-                        LaunchedEffect(reminders.medicationLabel) {
-                            if (reminders.medicationLabel != lastSentMedLabel) {
-                                medLabel = reminders.medicationLabel
-                                lastSentMedLabel = reminders.medicationLabel
-                            }
-                        }
                         OutlinedTextField(
                             value = medLabel,
                             onValueChange = { text ->
@@ -1296,7 +1298,7 @@ private fun SettingsGroup(
     initiallyExpanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    DisclosureSection(eyebrow = "", title = title, summary = summary, initiallyExpanded = initiallyExpanded) {
+    DisclosureSection(eyebrow = "", title = title, summary = summary, initiallyExpanded = initiallyExpanded, keepContent = true) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }

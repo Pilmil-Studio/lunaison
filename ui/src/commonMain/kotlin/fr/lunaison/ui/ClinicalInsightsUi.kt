@@ -59,6 +59,8 @@ internal fun DisclosureSection(
     title: String,
     summary: String,
     initiallyExpanded: Boolean = false,
+    /** Une fois ouverte, la section garde son contenu composé quand on la replie (voir [KeptContent]). */
+    keepContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable(eyebrow, title) { mutableStateOf(initiallyExpanded) }
@@ -123,7 +125,15 @@ internal fun DisclosureSection(
                 tint = colors.onSurfaceVariant,
             )
         }
-        if (LocalReduceMotion.current) {
+        if (keepContent) {
+            var opened by rememberSaveable(eyebrow, title) { mutableStateOf(initiallyExpanded) }
+            if (expanded) opened = true
+            if (opened) {
+                KeptContent(visible = expanded, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) { content() }
+                }
+            }
+        } else if (LocalReduceMotion.current) {
             if (expanded) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                     saveableStateHolder.SaveableStateProvider("contenu") { content() }
