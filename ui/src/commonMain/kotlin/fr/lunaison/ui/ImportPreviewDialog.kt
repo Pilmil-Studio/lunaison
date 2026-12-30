@@ -27,6 +27,7 @@ internal fun importSourceName(source: ImportSource): String = when (source) {
     ImportSource.HEALTH_CONNECT -> "Health Connect"
     ImportSource.APPLE_HEALTH -> tr("Apple Santé", "Apple Health", pl = "Apple Zdrowie", uk = "Apple Здоров'я", es = "Salud de Apple", de = "Apple Health")
     ImportSource.CLUE -> "Clue"
+    ImportSource.FLO -> "Flo"
     ImportSource.PERIOD_CALENDAR -> tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender")
     ImportSource.DRIP_CSV -> "drip. (CSV)"
     ImportSource.LUNAISON_CSV -> "Lunaison (CSV)"
@@ -100,7 +101,7 @@ internal fun importPlanLines(plan: ImportPlan): List<String> {
         )
     }
     val skipped = preview.skippedCount
-    if (skipped > 0 && (preview.source == ImportSource.LUNAISON_CSV || preview.source == ImportSource.DRIP_CSV)) {
+    if (skipped > 0 && (preview.source == ImportSource.LUNAISON_CSV || preview.source == ImportSource.DRIP_CSV || preview.source == ImportSource.FLO)) {
         lines += tr(
             "Lignes ignorées (illisibles ou vides) : $skipped",
             "Skipped lines (unreadable or empty): $skipped",
@@ -201,9 +202,16 @@ internal fun ImportPlanDialog(plan: ImportPlan, onConfirm: () -> Unit, onDismiss
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (plan.preview.source == ImportSource.CLUE) {
+                if (plan.preview.source == ImportSource.CLUE || plan.preview.source == ImportSource.FLO) {
                     Text(
-                        tr(
+                        if (plan.preview.source == ImportSource.FLO) tr(
+                            fr = "Le format d'export de Flo pouvant évoluer, vérifiez le résultat dans le calendrier.",
+                            en = "Flo's export format may change; check the result in the calendar.",
+                            pl = "Format eksportu Flo może się zmieniać; sprawdź wynik w kalendarzu.",
+                            uk = "Формат експорту Flo може змінюватися; перевірте результат у календарі.",
+                            es = "El formato de exportación de Flo puede cambiar; revisa el resultado en el calendario.",
+                            de = "Das Exportformat von Flo kann sich ändern; prüfe das Ergebnis im Kalender.",
+                        ) else tr(
                             fr = "Le format d'export de Clue pouvant évoluer, vérifiez le résultat dans le calendrier.",
                             en = "Clue's export format may change; check the result in the calendar.",
                             pl = "Format eksportu Clue może się zmieniać; sprawdź wynik w kalendarzu.",

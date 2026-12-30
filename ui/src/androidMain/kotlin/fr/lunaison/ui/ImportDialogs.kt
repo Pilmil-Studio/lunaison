@@ -6,16 +6,20 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -223,146 +227,95 @@ actual fun ImportDialogs(
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Card(
+                    ImportSourceOption(
+                        title = tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender"),
+                        description = tr(
+                            fr = "Archive .zip (chiffrée par mot de passe) ou export .json de l'application.",
+                            en = ".zip archive (password-protected) or .json export from the app.",
+                            pl = "Archiwum .zip (zabezpieczone hasłem) lub eksport .json z aplikacji.",
+                            uk = "Архів .zip (захищений паролем) або експорт .json із застосунку.",
+                            es = "Archivo .zip (cifrado con contraseña) o exportación .json de la aplicación.",
+                            de = "Archiv .zip (passwortgeschützt) oder .json-Export der App.",
+                        ),
                         onClick = {
                             onDismiss()
                             importer.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                tr("Calendrier des règles", "Period Calendar", pl = "Kalendarz miesiączek", uk = "Календар менструацій", es = "Calendario menstrual", de = "Periodenkalender"),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                tr(
-                                    fr = "Archive .zip (chiffrée par mot de passe) ou export .json de l'application.",
-                                    en = ".zip archive (password-protected) or .json export from the app.",
-                                    pl = "Archiwum .zip (zabezpieczone hasłem) lub eksport .json z aplikacji.",
-                                    uk = "Архів .zip (захищений паролем) або експорт .json із застосунку.",
-                                    es = "Archivo .zip (cifrado con contraseña) o exportación .json de la aplicación.",
-                                    de = "Archiv .zip (passwortgeschützt) oder .json-Export der App.",
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                    Card(
+                    )
+                    ImportSourceOption(
+                        title = "Health Connect",
+                        description = tr(
+                            fr = "Lit, en lecture seule, les règles enregistrées par d'autres applis dans Health Connect. Rien ne se lance sans votre demande.",
+                            en = "Reads, read-only, the periods other apps saved in Health Connect. Nothing runs unless you ask.",
+                            pl = "Odczytuje (tylko do odczytu) miesiączki zapisane przez inne aplikacje w Health Connect. Nic nie działa bez Twojej prośby.",
+                            uk = "Лише читає менструації, які інші застосунки зберегли в Health Connect. Нічого не запускається без вашого запиту.",
+                            es = "Lee, solo en lectura, la menstruación que otras aplicaciones guardaron en Health Connect. No se ejecuta nada sin que lo pidas.",
+                            de = "Liest schreibgeschützt die Perioden, die andere Apps in Health Connect gespeichert haben. Ohne deine Aufforderung läuft nichts.",
+                        ),
                         onClick = {
                             onDismiss()
                             startHealthImport()
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Health Connect", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                tr(
-                                    fr = "Lit, en lecture seule, les règles enregistrées par d'autres applis dans Health Connect. Rien ne se lance sans votre demande.",
-                                    en = "Reads, read-only, the periods other apps saved in Health Connect. Nothing runs unless you ask.",
-                                    pl = "Odczytuje (tylko do odczytu) miesiączki zapisane przez inne aplikacje w Health Connect. Nic nie działa bez Twojej prośby.",
-                                    uk = "Лише читає менструації, які інші застосунки зберегли в Health Connect. Нічого не запускається без вашого запиту.",
-                                    es = "Lee, solo en lectura, la menstruación que otras aplicaciones guardaron en Health Connect. No se ejecuta nada sin que lo pidas.",
-                                    de = "Liest schreibgeschützt die Perioden, die andere Apps in Health Connect gespeichert haben. Ohne deine Aufforderung läuft nichts.",
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                    Card(
+                    )
+                    ImportSourceOption(
+                        title = importSourceName(ImportSource.CLUE),
+                        description = tr(
+                            fr = "Archive .zip protégée par mot de passe (ZipCrypto), fichier .json ou ancienne sauvegarde .cluedata. Format non documenté : vérifiez le résultat.",
+                            en = "Password-protected .zip archive (ZipCrypto), .json file or old .cluedata backup. Undocumented format: check the result.",
+                            pl = "Archiwum .zip chronione hasłem (ZipCrypto), plik .json lub stara kopia .cluedata. Format nieudokumentowany: sprawdź wynik.",
+                            uk = "Архів .zip із паролем (ZipCrypto), файл .json або стара копія .cluedata. Формат не задокументований: перевірте результат.",
+                            es = "Archivo .zip protegido con contraseña (ZipCrypto), archivo .json o copia antigua .cluedata. Formato no documentado: revisa el resultado.",
+                            de = "Passwortgeschütztes .zip-Archiv (ZipCrypto), .json-Datei oder alte .cluedata-Sicherung. Nicht dokumentiertes Format: Ergebnis prüfen.",
+                        ),
                         onClick = {
                             onDismiss()
                             clueImporter.launchBypassingPin(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(importSourceName(ImportSource.CLUE), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                tr(
-                                    fr = "Archive .zip protégée par mot de passe (ZipCrypto), fichier .json ou ancienne sauvegarde .cluedata. Format non documenté : vérifiez le résultat.",
-                                    en = "Password-protected .zip archive (ZipCrypto), .json file or old .cluedata backup. Undocumented format: check the result.",
-                                    pl = "Archiwum .zip chronione hasłem (ZipCrypto), plik .json lub stara kopia .cluedata. Format nieudokumentowany: sprawdź wynik.",
-                                    uk = "Архів .zip із паролем (ZipCrypto), файл .json або стара копія .cluedata. Формат не задокументований: перевірте результат.",
-                                    es = "Archivo .zip protegido con contraseña (ZipCrypto), archivo .json o copia antigua .cluedata. Formato no documentado: revisa el resultado.",
-                                    de = "Passwortgeschütztes .zip-Archiv (ZipCrypto), .json-Datei oder alte .cluedata-Sicherung. Nicht dokumentiertes Format: Ergebnis prüfen.",
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                    Card(
+                    )
+                    ImportSourceOption(
+                        title = "Flo (JSON / CSV)",
+                        description = tr(
+                            fr = "Export .json, .csv ou archive .zip de Flo. Format évolutif : vérifiez le résultat dans le calendrier.",
+                            en = "Flo .json, .csv or .zip export. Evolving format: check the result in the calendar.",
+                            pl = "Eksport Flo .json, .csv lub .zip. Format zmienny: sprawdź wynik w kalendarzu.",
+                            uk = "Експорт Flo .json, .csv або .zip. Формат змінюється: перевірте результат у календарі.",
+                            es = "Exportación Flo .json, .csv o .zip. Formato cambiante: revisa el resultado en el calendario.",
+                            de = "Flo-Export .json, .csv oder .zip. Veränderliches Format: Ergebnis im Kalender prüfen.",
+                        ),
+                        onClick = {
+                            onDismiss()
+                            importer.launchBypassingPin(arrayOf("application/json", "text/csv", "application/zip", "text/*", "*/*"))
+                        },
+                    )
+                    ImportSourceOption(
+                        title = tr("Apple Santé (export.xml / .zip)", "Apple Health (export.xml / .zip)", pl = "Apple Zdrowie (export.xml / .zip)", uk = "Apple Здоров'я (export.xml / .zip)", es = "Salud de Apple (export.xml / .zip)", de = "Apple Health (export.xml / .zip)"),
+                        description = tr(
+                            fr = "Flux menstruel, traces, température basale et glaire depuis l'archive exportée d'iOS.",
+                            en = "Menstrual flow, spotting, basal temperature and mucus from the iOS export archive.",
+                            pl = "Krwawienie, plamienie, temperatura podstawowa i śluz z archiwum iOS.",
+                            uk = "Виділення, мазання, базальна температура та слиз із архіву iOS.",
+                            es = "Flujo menstrual, manchado, temperatura basal y flujo cervical del archivo de iOS.",
+                            de = "Blutung, Schmierblutung, Basaltemperatur und Zervixschleim aus dem iOS-Export.",
+                        ),
                         onClick = {
                             onDismiss()
                             importer.launchBypassingPin(arrayOf("application/zip", "text/xml", "application/xml", "*/*"))
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                tr("Apple Santé (export.xml / .zip)", "Apple Health (export.xml / .zip)", pl = "Apple Zdrowie (export.xml / .zip)", uk = "Apple Здоров'я (export.xml / .zip)", es = "Salud de Apple (export.xml / .zip)", de = "Apple Health (export.xml / .zip)"),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                tr(
-                                    fr = "Flux menstruel, traces, température basale et glaire depuis l'archive exportée d'iOS.",
-                                    en = "Menstrual flow, spotting, basal temperature and mucus from the iOS export archive.",
-                                    pl = "Krwawienie, plamienie, temperatura podstawowa i śluz z archiwum iOS.",
-                                    uk = "Виділення, мазання, базальна температура та слиз із архіву iOS.",
-                                    es = "Flujo menstrual, manchado, temperatura basal y flujo cervical del archivo de iOS.",
-                                    de = "Blutung, Schmierblutung, Basaltemperatur und Zervixschleim aus dem iOS-Export.",
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                    Card(
+                    )
+                    ImportSourceOption(
+                        title = "Lunaison / drip. (CSV)",
+                        description = tr(
+                            fr = "Fichier .csv exporté depuis Lunaison ou drip.",
+                            en = "A .csv file exported from Lunaison or drip.",
+                            pl = "Plik .csv wyeksportowany z Lunaison lub drip.",
+                            uk = "Файл .csv, експортований із Lunaison або drip.",
+                            es = "Archivo .csv exportado desde Lunaison o drip.",
+                            de = "Aus Lunaison oder drip. exportierte .csv-Datei.",
+                        ),
                         onClick = {
                             onDismiss()
                             importer.launchBypassingPin(arrayOf("text/*", "text/comma-separated-values", "application/csv", "*/*"))
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                "Lunaison / drip. (CSV)",
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                tr(
-                                    fr = "Fichier .csv exporté depuis Lunaison ou drip.",
-                                    en = "A .csv file exported from Lunaison or drip.",
-                                    pl = "Plik .csv wyeksportowany z Lunaison lub drip.",
-                                    uk = "Файл .csv, експортований із Lunaison або drip.",
-                                    es = "Archivo .csv exportado desde Lunaison o drip.",
-                                    de = "Aus Lunaison oder drip. exportierte .csv-Datei.",
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                    Text(
-                        tr(
-                            fr = "D'autres applications (Flo…) seront ajoutées dans les prochaines mises à jour.",
-                            en = "Other applications (Flo…) will be added in upcoming updates.",
-                            pl = "Kolejne aplikacje (Flo…) zostaną dodane w następnych aktualizacjach.",
-                            uk = "Інші застосунки (Flo…) буде додано в наступних оновленнях.",
-                            es = "Se añadirán otras aplicaciones (Flo…) en próximas actualizaciones.",
-                            de = "Weitere Apps (Flo…) werden in kommenden Updates hinzugefügt.",
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },
@@ -481,6 +434,31 @@ actual fun ImportDialogs(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun ImportSourceOption(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { role = Role.Button },
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

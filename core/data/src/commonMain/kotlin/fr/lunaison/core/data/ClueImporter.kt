@@ -43,6 +43,7 @@ data class ClueParseResult(
 object ClueImporter {
     private const val MAX_DEPTH = 40
     private const val MAX_RANGE_DAYS = 31
+    private const val MAX_DAYS = 20_000
 
     private val json = Json
 
@@ -72,7 +73,7 @@ object ClueImporter {
     }
 
     private fun parseElement(raw: String): JsonElement? {
-        val text = raw.removePrefix("﻿").trim()
+        val text = raw.removePrefix("\uFEFF").filter { it >= ' ' || it == '\n' || it == '\r' || it == '\t' }.trim()
         if (text.isEmpty()) return null
         return try {
             json.parseToJsonElement(text)
@@ -101,7 +102,15 @@ object ClueImporter {
         fun record(date: LocalDate, flow: Flow?) {
             val value = flow ?: Flow.MEDIUM
             val known = days[date]
-            if (known == null || value.ordinal > known.ordinal) days[date] = value
+            if (known == null) {
+                if (days.size >= MAX_DAYS) {
+                    skipped++
+                    return
+                }
+                days[date] = value
+            } else if (value.ordinal > known.ordinal) {
+                days[date] = value
+            }
         }
 
         fun walk(element: JsonElement, ctx: Context, depth: Int) {
@@ -250,8 +259,11 @@ object ClueImporter {
         private fun firstDate(obj: JsonObject, keys: List<String>): LocalDate? {
             for (key in keys) {
                 val value = obj[key] as? JsonPrimitive ?: continue
-                if (!value.isString) continue
-                val read = ClueKeyMapping.readDate(value.content)
+                val read = if (value.isString) {
+                    ClueKeyMapping.readDate(value.content)
+                } else {
+                    value.longOrNull?.let { ClueKeyMapping.readEpoch(it) } ?: continue
+                }
                 if (read.date != null) return read.date
                 if (read.invalid) skipped++
             }

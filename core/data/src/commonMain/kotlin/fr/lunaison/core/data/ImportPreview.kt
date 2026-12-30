@@ -13,6 +13,7 @@ enum class ImportSource {
     HEALTH_CONNECT,
     APPLE_HEALTH,
     CLUE,
+    FLO,
     PERIOD_CALENDAR,
     LUNAISON_CSV,
     DRIP_CSV,
