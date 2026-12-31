@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +59,6 @@ import fr.lunaison.core.data.AppSettings
 import fr.lunaison.core.data.chosenLogSections
 import fr.lunaison.core.data.logSectionsByUsage
 import fr.lunaison.core.data.visibleLogSections
-import fr.lunaison.core.model.CervicalMucus
 import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Flow
@@ -165,7 +167,10 @@ fun LogScreen(
                     Format.relativeDay(date, state.today),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 IconButton(onClick = { leave { dateIso = date.plusDays(1).toString() } }, enabled = date.isBefore(state.today)) {
                     Icon(
@@ -177,6 +182,7 @@ fun LogScreen(
         }
 
         if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
+            GroupTitle(tr("Symptômes fréquents", "Quick symptoms", pl = "Szybkie objawy", uk = "Швидкі симптоми", es = "Síntomas frecuentes", de = "Häufige Symptome"))
             ChoiceChips(
                 options = state.settings.quickSymptoms,
                 label = { it.label },
@@ -317,13 +323,11 @@ fun LogScreen(
                     }
                 }
 
-                LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null) {
-                    Muted(tr("Le liquide qui sort du vagin. Son aspect change au fil du cycle.", "The fluid that comes out of the vagina. How it looks changes through the cycle.", pl = "Płyn, który wypływa z pochwy. Jego wygląd zmienia się w trakcie cyklu.", uk = "Рідина, що виділяється з піхви. Її вигляд змінюється впродовж циклу.", es = "El líquido que sale de la vagina. Su aspecto cambia a lo largo del ciclo.", de = "Die Flüssigkeit, die aus der Scheide kommt. Ihr Aussehen verändert sich im Lauf des Zyklus."))
-                    ChoiceChips(
-                        options = CervicalMucus.entries,
-                        label = { it.label },
-                        isSelected = { draft.mucus == it },
-                        onToggle = { draft = draft.copy(mucus = if (draft.mucus == it) null else it) },
+                LogSection.MUCUS -> Section("mucus", section.title, mucusSummary(draft), draft.mucus != null || draft.mucusFeeling != null) {
+                    CervicalMucusSection(
+                        draft = draft,
+                        showFeelingByDefault = state.settings.trackOvulationSigns,
+                        onDraft = { draft = it },
                     )
                 }
 
@@ -440,8 +444,9 @@ fun LogScreen(
         }
     }
     }
+    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     // Bouton fixe : enregistrer sans avoir à descendre en bas d'un long formulaire.
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 2.dp) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         LunaButton(
             tr("Enregistrer", "Save", pl = "Zapisz", uk = "Зберегти", es = "Guardar", de = "Speichern"),
             onClick = {
@@ -649,6 +654,7 @@ internal fun copyFromYesterday(draft: DayLog, yesterdayLog: DayLog): DayLog = dr
     intimacy = yesterdayLog.intimacy,
     libido = yesterdayLog.libido,
     mucus = yesterdayLog.mucus,
+    mucusFeeling = yesterdayLog.mucusFeeling,
     basalTemperature = yesterdayLog.basalTemperature,
 )
 

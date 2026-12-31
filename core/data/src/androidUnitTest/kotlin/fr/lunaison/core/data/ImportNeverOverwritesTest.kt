@@ -39,6 +39,21 @@ class ImportNeverOverwritesTest {
 
     private val clueJson = """{"2025-01-06": {"period": "heavy"}, "2025-01-07": {"period": "light"}, "2025-01-10": {"period": "medium"}}"""
 
+    private val floJson = """
+        {
+          "flo_version": "9.0",
+          "operational_data": [
+            {"period_start": "2025-01-06", "period_end": "2025-01-08", "flow": "medium"},
+            {"date": "2025-01-11", "symptoms": ["cramps"]}
+          ]
+        }
+    """.trimIndent()
+
+    private val floCsv = "Date,Cycle day,Flow,Symptoms,Notes\n" +
+        "2025-01-06,1,heavy,cramps,Note Flo\n" +
+        "2025-01-07,2,light,,\n" +
+        "2025-01-12,7,spotting,,\n"
+
     private val appleHealthXml = """
         <HealthData>
           <Record type="HKCategoryTypeIdentifierMenstrualFlow" startDate="2025-01-06 08:00:00 +0100" value="HKCategoryValueMenstrualFlowHeavy" />
@@ -73,6 +88,8 @@ class ImportNeverOverwritesTest {
         "CSV Lunaison direct" to previewLunaisonCsv(csv),
         "drip." to previewAuto("date,bleeding.value,bleeding.exclude\n2025-01-03,2,false\n2025-01-04,1,false".encodeToByteArray()),
         "Clue" to previewClueFile(clueJson.toByteArray()),
+        "Flo JSON" to previewAuto(floJson.toByteArray()),
+        "Flo CSV" to previewAuto(floCsv.toByteArray()),
         "Health Connect" to HealthRecordsMapper.toPreview(healthData),
         "Apple Santé XML" to previewAuto(appleHealthXml.toByteArray()),
         "Apple Santé ZIP" to previewAuto(PeriodCalendarImporterTest().zipEntries(listOf("apple_health_export/export.xml" to appleHealthXml), null)),

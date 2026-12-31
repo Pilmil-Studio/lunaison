@@ -29,7 +29,7 @@ internal fun tagsSummary(log: DayLog) = joinSummary(DayTag.entries.filter { it.p
 
 internal fun moodsSummary(log: DayLog) = joinSummary(Mood.entries.filter { it in log.moods }.map { it.label })
 
-internal fun mucusSummary(log: DayLog) = joinSummary(listOfNotNull(log.mucus?.label))
+internal fun mucusSummary(log: DayLog) = joinSummary(listOfNotNull(log.mucusFeeling?.label, log.mucus?.label))
 
 internal fun pillSummary(log: DayLog) = joinSummary(listOfNotNull(log.pillStatus?.label))
 

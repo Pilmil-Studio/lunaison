@@ -2,6 +2,7 @@ package fr.lunaison.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.assertEquals
 import kotlin.test.Test
@@ -67,6 +68,8 @@ class ThemeContrastTest {
         "secondary/surface (contour des traces)" to (c.secondary to c.surface),
         // Bords en pointillés des jours prévus, dessinés sur leur teinte de fond (alpha 0,10 dans CalendarScreen).
         "secondary/fond prévu teinté (pointillés)" to (c.secondary to blend(c.secondary, 0.10f, c.background)),
+        "phaseColor(FOLLICULAR)/surface" to (lerp(c.primary, c.primaryContainer, 0.35f) to c.surface),
+        "phaseColor(FOLLICULAR)/background" to (lerp(c.primary, c.primaryContainer, 0.35f) to c.background),
     )
 
     /** Mélange [fg] translucide (opacité [alpha]) sur [bg] opaque : couleur réellement perçue. */
@@ -117,7 +120,7 @@ class ThemeContrastTest {
     @Test
     fun skyAndWarmPageStayReadable() {
         AllColorSchemes.forEach { (name, dark, c) ->
-            nightSky(c).take(2).forEach { assertTrue(contrast(Color(0xFFFFF7EC), it) >= 4.5, "$name $dark : texte du ciel") }
+            nightSky(c).forEach { assertTrue(contrast(Color(0xFFFFF7EC), it) >= 4.5, "$name $dark : texte du ciel") }
             assertTrue(contrast(c.onSurfaceVariant, pageColor(c)) >= 4.5, "$name $dark : texte secondaire sur la page")
             assertTrue(contrast(c.onBackground, pageColor(c)) >= 4.5, "$name $dark : texte sur la page")
         }

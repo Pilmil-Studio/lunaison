@@ -2,7 +2,7 @@
 
 > Mise à jour : décembre 2026. Cette feuille de route distingue les fonctions déjà présentes, les travaux en cours et les pistes à valider. Les priorités produit ci-dessous sont des orientations à confirmer par des tests utilisateurs ; elles ne supposent pas de collecte de données de santé.
 >
-> Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md).
+> Détails techniques iOS : [documentation/ios.md](documentation/ios.md). Pistes d'import : [documentation/pistes.md](documentation/pistes.md). Analyse concurrentielle : [documentation/analyse-concurrents.md](documentation/analyse-concurrents.md). État de l'art scientifique : [documentation/etat-de-l-art.md](documentation/etat-de-l-art.md).
 
 ## Backlog de consolidation
 
@@ -44,7 +44,7 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 ## 3. Priorité produit : continuité Android / iOS
 
 - **État à confirmer avant publication** : le dépôt annonce un socle et une interface Kotlin Multiplatform, mais les capacités natives et la publication iOS ne sont pas encore nécessairement au même niveau qu'Android.
-- Établir une matrice de parité à jour pour les rappels, QR Code, PDF, imports, sélection de contacts, biométrie, sauvegardes et accessibilité ; signaler clairement dans l'interface ce qui est indisponible sur une plateforme.
+- **Implémenté (code et tests)** : matrice de parité interactive dans l'application (« Réglages > À propos > Parité ») signalant les écarts Android/iOS et avis explicite lorsque la sauvegarde automatique vers un dossier est indisponible (iOS). Audit de configuration effectué sur `Info.plist` (orientations portrait et paysage), `PrivacyInfo.xcprivacy` (ajout des raisons `35F9.1` et `C617.1`), `project.yml` (`DEVELOPMENT_LANGUAGE: fr`) et `InfoPlist.strings` (ajout de `NSCameraUsageDescription` dans les 6 langues). **À valider sur iPhone réel** : biométrie, HealthKit, caméra QR, rappels locaux et VoiceOver.
 - Vérifier sur appareil les rappels locaux, les QR codes, l’export PDF et l’import de fichiers déjà raccordés sur iOS.
 - Raccorder en priorité l’export et la restauration manuels de fichiers chiffrés `.pilmil` sur iOS. Vérifier les échanges dans les deux sens avec Android et les échecs sans écriture avant d’exposer les boutons. Suivre la matrice et les essais décrits dans [la préparation iOS](documentation/ios.md).
 - Traiter ensuite le déverrouillage Face ID et Touch ID. Étudier séparément la sauvegarde automatique vers un dossier.
@@ -56,11 +56,10 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 - Tout nouvel import doit produire un `ImportPreview` et passer par `applyImport` : aperçu, confirmation, fusion non destructive et aucune journée déjà saisie écrasée. Ajouter un test garde-fou pour chaque nouveau format.
 - Valider l'import Clue (expérimental) sur des exports réels et ajuster `ClueKeyMapping` sans envoyer de fichier à un serveur.
-- **Implémenté** : import Apple Santé XML (`export.xml` / archive `.zip` sur Android, XML sur iOS) via `AppleHealthImporter` (`ImportPreview` et `applyImport` sans écrasement) et raccordement HealthKit en lecture seule sur iOS (`IosHealthKitSource`, `NSHealthShareUsageDescription` dans les six langues). À valider sur iPhone réel. Flo reste en attente d'un échantillon anonymisé exploitable.
+- **Implémenté** : import Apple Santé XML (`export.xml` / archive `.zip` sur Android, XML sur iOS) via `AppleHealthImporter`, import **Flo (JSON et CSV)** via `FloImporter`, et durcissement de **drip. (CSV)** (2 critères de glaire, séparateur `;`, °F, dates hors borne, fusion doublons) et **Clue (JSON)** (synonymes, intervalles epoch, gardes NaN/taille), tous via `ImportPreview` et `applyImport` sans écrasement (`ImportNeverOverwritesTest`). Raccordement HealthKit en lecture seule sur iOS (`IosHealthKitSource`, `NSHealthShareUsageDescription` dans les six langues). **À valider sur appareil physique** : HealthKit réel et exports réels anonymisés Flo/Clue.
 - Étudier l'import de température basale et des autres données de santé avec consentement explicite et permissions minimales ; ne lire aucune donnée sans action de la personne.
 - Intégrer `pilmil-core` (`BackupVault`, format `.pilmil` AES-256-GCM) si cela réduit la duplication sans fragiliser la compatibilité des sauvegardes existantes.
-- Maintenir des tests de migration entre versions, de sauvegardes anciennes et nouvelles, et de restauration interrompue ; expliquer clairement les différences entre sauvegarde chiffrée, CSV et sauvegarde système.
-- La restauration multiprofil prépare les bases secondaires avant de remplacer les données actives. Les tests injectent un échec et une annulation pendant la préparation. Les interruptions du processus et les échanges `.pilmil` entre appareils Android et iOS restent à vérifier (#64).
+- **Implémenté (code et tests)** : vecteurs d'interopérabilité `.pilmil` v1 en `commonTest` (`PilmilInteropVectorsTest`, exécutés sur Android et simulateur iOS en CI), nettoyage automatique des bases secondaires orphelines au démarrage et avant restauration complète (`cleanupOrphanedStores`, testé dans `ProfileRestoreRecoveryTest`), et comparatif clair dans l'application (`.pilmil` chiffré vs CSV en clair vs sauvegarde système, « Réglages > Mes données > Comparer »). **À vérifier sur appareils physiques** : échanges `.pilmil` réels entre un téléphone Android et un iPhone et coupure brutale du processus en cours d'écriture.
 
 ## 5. Priorité produit : faire connaître Lunaison sans compromettre la confiance
 
@@ -75,14 +74,22 @@ La PR #63 de relecture du site a été fusionnée le 4 décembre 2026. Les issue
 
 - **Réalisé selon le dépôt** : température basale prise en compte par le moteur, prédiction adaptative, rappel de changement de protection facultatif, parcours grossesse et post-partum, partage avec options explicites, imports avec aperçu et confirmation. Vérifier les versions publiées et la documentation associée avant de replanifier ces éléments.
 - Importer de nouveaux formats uniquement si les demandes le justifient et si un export d'exemple peut être testé de façon sûre.
-- Glaire cervicale en deux critères (sensation et aspect) : à envisager seulement si des personnes suivant une méthode symptothermique le demandent.
+- **Implémenté (opt-in, hors ligne, sans culpabilisation)** :
+  - Symptothermie en deux critères (aspect + sensation vulvaire, stockage rétrocompatible sans changement de schéma Room) et synthèse croisée avec la montée thermique (`SymptothermalAnalyzer`, `SymptothermalUi`).
+  - Vue descriptive de la variabilité sur 6 à 12 cycles (`CycleVariabilityAnalyzer`, `CycleVariabilityUi`) incluant les repères descriptifs STRAW+10 (écarts ≥ 7 j et intervalles ≥ 60 j sans règles), utile en périménopause ou avec des cycles irréguliers, sans diagnostic médical ni alarme.
+  - Synthèse PGHD pour la consultation (`ClinicalReportAnalyzer`, `ClinicalInsightsUi`, `ReportDocument`, `HealthReportScreen`) : taux de complétude explicite contre le biais de données manquantes, retentissement fonctionnel structuré de la douleur et comparaison prospective prémenstruelle sur ≥ 2 cycles (inspirée de C-PASS / DSM-5, non diagnostique).
+  - Soutien du partenaire fondé sur ENDOPART (Culley et al., 2017) et le *dyadic coping* : compositeur « Ce qui m'aide aujourd'hui » (`PartnerNeedSection`) sans divulgation de date de cycle ni donnée intime, repères « À éviter » dans `ShareMessages.partnerGuide` et `PartnerSnapshotCard`, et fiche `entourage` désormais sourcée.
+  - Déconstruction sourcée dans les 6 langues : pilule et douleurs (Cochrane Schroll 2023), sport et phases du cycle (McNulty 2020), suivi prospectif TDPM (C-PASS 2017), capteur portable vs température basale (Shilaih 2018), périménopause STRAW+10 (Harlow 2012), variabilité et données manquantes (Grieger 2020, Li 2020).
+  - Widget d'écran d'accueil Android discret avec saisie rapide en 1 appui respectant strictement le mode discret, le code PIN et le verrouillage système (`WidgetState`, `LunaisonWidgetLogicTest`).
+- **Hors périmètre actuel** : position/fermeté du col, widget iOS, relecture médicale qualifiée des contenus et textes symptothermiques/périménopause.
 - Ne pas ajouter de suivi ou de notification par défaut au seul motif qu'il est techniquement possible ; chaque nouvelle collecte doit avoir un bénéfice expliqué et une option de désactivation claire.
 
 ## 7. Qualité, sécurité et accessibilité
 
 - **Implémenté** : tests sécurité dédiés (`PinSecurityTest` : sel aléatoire PBKDF2-HMAC-SHA256, compatibilité anciens hash SHA-256, priorité `WIPE`/`DECOY`/`PRIMARY`, escalade `PinThrottle`), migration Room v17 → v18 testée (`DatabaseMigrationTest`), et déplacement des suites portables vers `commonTest` (`core:cycle` et `ui`, exécutées aussi sur simulateur iOS en CI).
 - Vérifier sur appareils réels les conversions de base existantes, les restaurations, les rappels (dont le mode persistant) et les parcours de discrétion ; une compilation CI ne remplace pas ces essais.
-- Maintenir `detekt` et `lintDebug` en CI ; ajouter `ktlint` si son coût d'adoption reste raisonnable.
+- Maintenir `detekt` et `lintDebug` en CI. Évaluation `ktlint` : non activé dans ce lot afin d'éviter un reformatage massif entrant en conflit avec les PR ouvertes (#104 à #108) et l'absence du plugin en cache local ; à réévaluer après fusion de ces PR.
+- **Implémenté** : tests automatisés WCAG 2.2 AA (`PilmilAccessibilityAuditTest`), audit statique UI Pilmil et configuration iOS (`AccessibilityStaticAuditTest`), et captures Paparazzi des nouveaux écrans dans les 6 langues + sombre + `fontScale = 2.0` (`RoadmapFeaturesScreensTest`). **Reste à faire sur appareils physiques** : recette complète TalkBack/VoiceOver, grandes polices et réduction des animations.
 - Le [plan moteur V2](documentation/cycle-engine-v2.md) trace les mesures synthétiques actualisées (détection de changement durable, calibration, rejeu des suspensions et ancrages thermiques, `PredictionExplanation` dans `Mes cycles`). Restent la revue scientifique humaine et les essais sur appareils physiques.
 - Pour les branches historiques de #70, les guides, pages de droits, canonique, sitemap et tests d’import Period Calendar sont déjà présents sur `main`. La suppression des branches distantes reste à valider avec le mainteneur.
 - Compléter l'audit accessibilité sur appareil réel : TalkBack et VoiceOver, grandes polices, contrastes AA/AAA, cibles tactiles et réglage système de réduction des animations.

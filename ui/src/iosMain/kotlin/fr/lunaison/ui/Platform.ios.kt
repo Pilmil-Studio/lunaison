@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.HealthAvailability
 import fr.lunaison.core.data.HealthReadResult
@@ -325,8 +329,9 @@ actual suspend fun shareHealthReportPdf(
     logs: List<DayLog>,
     sections: Set<ReportSection>,
     profileName: String?,
+    ageGroup: fr.lunaison.core.model.AgeGroup,
 ) {
-    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName)
+    val document = buildReportDocument(report, medicationLabel, logs, sections, profileName, ageGroup)
     val pdfData = HealthReportPdfIos.render(document)
     val path = NSTemporaryDirectory() + "bilan-lunaison.pdf"
     NSFileManager.defaultManager.createFileAtPath(path, contents = pdfData, attributes = null)
@@ -337,7 +342,7 @@ actual suspend fun shareHealthReportPdf(
 @Composable
 actual fun rememberHealthReportPdfSaver(
     onDone: (success: Boolean) -> Unit,
-): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?) -> Unit)? = null
+): ((report: HealthReport, medicationLabel: String, logs: List<DayLog>, sections: Set<ReportSection>, profileName: String?, ageGroup: fr.lunaison.core.model.AgeGroup) -> Unit)? = null
 
 actual val importAvailable: Boolean = true
 
@@ -529,14 +534,17 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Card(
+                    Surface(
                         onClick = {
                             onDismiss()
                             startHealthKitImport()
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
@@ -553,33 +561,38 @@ actual fun ImportDialogs(showSource: Boolean, onDismiss: () -> Unit, actions: Ac
                                     de = "Nur Lesen von Blutung, Schmierblutung und Basaltemperatur. Nichts wird geschrieben oder gesendet.",
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    Card(
+                    Surface(
                         onClick = {
                             onDismiss()
                             openFilePicker()
                         },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                tr("Fichier (Apple Santé, Clue, CSV)", "File (Apple Health, Clue, CSV)", pl = "Plik (Apple Zdrowie, Clue, CSV)", uk = "Файл (Apple Здоров'я, Clue, CSV)", es = "Archivo (Salud de Apple, Clue, CSV)", de = "Datei (Apple Health, Clue, CSV)"),
+                                tr("Fichier (Apple Santé, Clue, Flo, CSV)", "File (Apple Health, Clue, Flo, CSV)", pl = "Plik (Apple Zdrowie, Clue, Flo, CSV)", uk = "Файл (Apple Здоров'я, Clue, Flo, CSV)", es = "Archivo (Salud de Apple, Clue, Flo, CSV)", de = "Datei (Apple Health, Clue, Flo, CSV)"),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
                                 tr(
-                                    "Export XML Apple Santé, JSON Clue ou CSV Lunaison / drip.",
-                                    "Apple Health XML export, Clue JSON or Lunaison / drip. CSV.",
-                                    pl = "Eksport XML Apple Zdrowie, JSON Clue lub CSV Lunaison / drip.",
-                                    uk = "Експорт XML Apple Здоров'я, JSON Clue або CSV Lunaison / drip.",
-                                    es = "Exportación XML de Salud de Apple, JSON de Clue o CSV de Lunaison / drip.",
-                                    de = "Apple-Health-XML-Export, Clue-JSON oder Lunaison-/drip.-CSV.",
+                                    "Export XML Apple Santé, JSON Clue, JSON ou CSV Flo, ou CSV Lunaison / drip.",
+                                    "Apple Health XML export, Clue JSON, Flo JSON or CSV, or Lunaison / drip. CSV.",
+                                    pl = "Eksport XML Apple Zdrowie, JSON Clue, JSON lub CSV Flo albo CSV Lunaison / drip.",
+                                    uk = "Експорт XML Apple Здоров'я, JSON Clue, JSON або CSV Flo чи CSV Lunaison / drip.",
+                                    es = "Exportación XML de Salud de Apple, JSON de Clue, JSON o CSV de Flo, o CSV de Lunaison / drip.",
+                                    de = "Apple-Health-XML-Export, Clue-JSON, Flo-JSON oder -CSV oder Lunaison-/drip.-CSV.",
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

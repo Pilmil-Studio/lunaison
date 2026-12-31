@@ -11,7 +11,12 @@ package fr.lunaison.core.data
 expect fun previewAuto(bytes: ByteArray, password: String? = null): ImportPreview
 
 internal fun previewCsv(content: String): ImportPreview {
-    if (!DripCsvImporter.isDripCsv(content)) return previewLunaisonCsv(content)
-    val (logs, skipped) = DripCsvImporter.parse(content)
-    return ImportPreview.of(ImportSource.DRIP_CSV, logs, skippedCount = skipped)
+    if (DripCsvImporter.isDripCsv(content)) {
+        val (logs, skipped) = DripCsvImporter.parse(content)
+        return ImportPreview.of(ImportSource.DRIP_CSV, logs, skippedCount = skipped)
+    }
+    if (FloImporter.isFloCsv(content)) {
+        return FloImporter.toPreviewCsv(content)
+    }
+    return previewLunaisonCsv(content)
 }

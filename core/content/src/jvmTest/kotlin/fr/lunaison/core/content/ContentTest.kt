@@ -58,9 +58,11 @@ class ContentTest {
             PhaseGuides.all.flatMap { listOf(it.name, it.whatHappens) + it.tips.map { tip -> tip.text } } +
             AlertKind.entries.flatMap { listOf(it.title, it.message) } +
             ShareKind.entries.flatMap { listOf(it.label, ShareMessages.text(it, CycleState.Unknown)) } +
+            PartnerNeed.entries.flatMap { listOf(it.label, it.phrase) } +
+            listOf(ShareMessages.composeNeedsMessage(setOf(PartnerNeed.QUIET_REST, PartnerNeed.WARMTH), noUnsolicitedAdvice = true)) +
             Phase.entries.flatMap {
                 val g = ShareMessages.partnerGuide(it)
-                listOf(g.phaseTitle, g.whatPartnerShouldKnow) + g.supportTips
+                listOf(g.phaseTitle, g.whatPartnerShouldKnow) + g.supportTips + g.avoidTips
             } +
             Flow.entries.map { it.label } + Symptom.entries.map { it.label } + Mood.entries.map { it.label } +
             Pain.entries.flatMap { listOf(it.label, it.description) } +
@@ -91,7 +93,7 @@ class ContentTest {
 
     @Test
     fun `chaque fiche de sante cite au moins une source`() = eachLanguage {
-        val unsourced = Articles.all.filter { it.sources.isEmpty() && it.id != "entourage" }
+        val unsourced = Articles.all.filter { it.sources.isEmpty() }
         assertTrue(unsourced.isEmpty(), "Fiches sans source : ${unsourced.map { it.id }}")
     }
 
@@ -125,9 +127,10 @@ class ContentTest {
 
     @Test
     fun `toutes les sources sont des liens https`() = eachLanguage {
-        Sources.all.forEach { assertTrue(it.url.startsWith("https://"), it.label) }
+        val allSources = Sources.all + ResearchSources.all
+        allSources.forEach { assertTrue(it.url.startsWith("https://"), it.label) }
         val cited = (Articles.all.flatMap { it.sources } + PhaseGuides.all.flatMap { g -> g.tips.flatMap { it.sources } }).toSet()
-        assertTrue(Sources.all.toSet().containsAll(cited), "Une source citée manque à la liste générale")
+        assertTrue(allSources.toSet().containsAll(cited), "Une source citée manque à la liste générale")
     }
 
     @Test

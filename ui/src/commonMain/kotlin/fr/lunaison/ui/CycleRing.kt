@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -230,7 +233,6 @@ fun CycleRing(
         cycle.daysLate > 0 -> 0.6f
         else -> 1f
     }
-    val arcAlpha = if (irregular) 0.75f else 1f
     val haloColor = phaseHaloColor(cycle.phase, colors)
     RingBox(modifier, description) {
         Canvas(Modifier.fillMaxSize()) {
@@ -260,24 +262,45 @@ fun CycleRing(
                 drawBand(geometry, band, 0.12f * a, stroke * 2.6f, topLeft, arcSize)
                 drawBand(geometry, band, 0.18f * a, stroke * 1.9f, topLeft, arcSize)
             }
-            drawPhaseArcs(geometry, colors, cycle.phase, arcAlpha, progress, stroke, radius, topLeft, arcSize)
+            drawPhaseArcs(geometry, colors, cycle.phase, irregular, progress, stroke, radius, topLeft, arcSize)
             if (bandAlpha > 0f) drawBand(geometry, colors.secondary, 0.38f * progress * bandAlpha, stroke, topLeft, arcSize)
             drawTodayMarker(geometry.today, progress, content, container, stroke, radius)
         }
-        Column(
-            Modifier.padding(horizontal = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"),
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Text("${cycle.dayOfCycle}", style = MaterialTheme.typography.numberLarge)
-            Text(
-                Format.phaseShort(cycle.phase),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
+            val density = LocalDensity.current
+            val innerWidth = (maxWidth - RING_STROKE * 4).coerceAtLeast(80.dp)
+            val maxNumberSp = with(density) { (innerWidth * 0.34f).toSp() }
+            val maxLabelSp = with(density) { (innerWidth * 0.11f).toSp() }
+            val maxPhaseSp = with(density) { (innerWidth * 0.14f).toSp() }
+            val labelStyle = MaterialTheme.typography.labelMedium.let {
+                if (it.fontSize.value > maxLabelSp.value) it.copy(fontSize = maxLabelSp) else it
+            }
+            val numberStyle = MaterialTheme.typography.numberLarge.let {
+                if (it.fontSize.value > maxNumberSp.value) it.copy(fontSize = maxNumberSp) else it
+            }
+            val phaseStyle = MaterialTheme.typography.titleMedium.let {
+                if (it.fontSize.value > maxPhaseSp.value) it.copy(fontSize = maxPhaseSp) else it
+            }
+            Column(
+                Modifier.widthIn(max = innerWidth).padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"),
+                    style = labelStyle,
+                    maxLines = 1,
+                )
+                Text("${cycle.dayOfCycle}", style = numberStyle, maxLines = 1)
+                Text(
+                    Format.phaseShort(cycle.phase),
+                    style = phaseStyle,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
         }
     }
 }
@@ -332,7 +355,7 @@ private fun DrawScope.drawPhaseArcs(
     geometry: RingGeometry,
     colors: ColorScheme,
     current: Phase,
-    alpha: Float,
+    irregular: Boolean,
     progress: Float,
     stroke: Float,
     radius: Float,
@@ -341,6 +364,7 @@ private fun DrawScope.drawPhaseArcs(
 ) {
     // Un petit vide entre deux arcs, en tenant compte du bout arrondi du trait.
     val gap = 2.5f + (stroke / 2f / radius) * 180f / PI.toFloat()
+    val dashEffect = if (irregular) PathEffect.dashPathEffect(floatArrayOf(stroke * 1.6f, stroke * 1.2f), 0f) else null
     geometry.arcs.forEach { arc ->
         val from = arc.start * 360f
         val to = min(arc.end, progress) * 360f
@@ -352,13 +376,17 @@ private fun DrawScope.drawPhaseArcs(
             end = start + 0.01f
         }
         drawArc(
-            color = phaseColor(arc.phase, colors).copy(alpha = alpha),
+            color = phaseColor(arc.phase, colors),
             startAngle = -90f + start,
             sweepAngle = end - start,
             useCenter = false,
             topLeft = topLeft,
             size = arcSize,
-            style = Stroke(if (arc.phase == current) stroke * 1.3f else stroke, cap = StrokeCap.Round),
+            style = Stroke(
+                width = if (arc.phase == current) stroke * 1.3f else stroke,
+                cap = if (irregular) StrokeCap.Butt else StrokeCap.Round,
+                pathEffect = dashEffect,
+            ),
         )
     }
 }

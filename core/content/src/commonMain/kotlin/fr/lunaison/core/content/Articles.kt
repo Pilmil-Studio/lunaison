@@ -111,6 +111,13 @@ internal object ArticlesFr {
                 ),
             ),
             Section(
+                "La pilule et les douleurs",
+                listOf(
+                    "La pilule combinée réduit en moyenne modérément les douleurs de règles primaires (revue Cochrane de 21 essais), mais ne les supprime pas chez tout le monde et peut entraîner des effets indésirables (saignements irréguliers, maux de tête, nausées).",
+                    "Les saignements pendant la pause entre deux plaquettes sont des saignements de privation, pas un cycle ovulatoire. Si la douleur persiste sous contraception hormonale, elle mérite un avis médical pour ne pas masquer une cause comme l'endométriose.",
+                ),
+            ),
+            Section(
                 "Quand consulter",
                 listOf(
                     "Des règles douloureuses sont fréquentes, mais une douleur qui vous empêche d'aller en cours ou au travail, qui résiste aux anti-inflammatoires ou qui s'aggrave avec les années n'est pas normale. Elle peut révéler une endométriose ou une autre cause qui se soigne.",
@@ -125,6 +132,7 @@ internal object ArticlesFr {
             Sources.GINGER_2015,
             Sources.ACOG_DYSMENORRHEA_2018,
             Sources.ESHRE_ENDOMETRIOSIS_2022,
+            ResearchSources.COCHRANE_COCP_2023,
         ),
     )
 
@@ -159,8 +167,14 @@ internal object ArticlesFr {
                     "Aucun aliment ne fait disparaître les règles douloureuses, et les régimes qui adaptent tout son menu à chaque phase du cycle ne reposent pas sur des études solides. Une alimentation variée, assez d'eau et des repas réguliers restent la meilleure base.",
                 ),
             ),
+            Section(
+                "Sport et phases du cycle",
+                listOf(
+                    "Une méta-analyse portant sur la performance sportive selon la phase du cycle ne montre qu'un effet moyen très faible, avec de fortes variations individuelles. Adapter l'effort à son énergie réelle du jour est plus utile qu'un programme rigide par phase.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015),
+        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
     )
 
     val pms = Article(
@@ -188,8 +202,15 @@ internal object ArticlesFr {
                     "Si ces jours-là votre moral s'effondre, si l'anxiété ou la colère abîment vos relations ou votre travail, parlez-en à un médecin. Une forme sévère, le trouble dysphorique prémenstruel, se soigne. Et si des idées noires apparaissent, n'attendez pas : appelez le 3114 (en France), le 0800 32 123 (en Belgique), le 143 (en Suisse), ou le 112 en Europe.",
                 ),
             ),
+            Section(
+                "Suivi au jour le jour sur deux cycles",
+                listOf(
+                    "De mémoire, on retient surtout les jours difficiles, et il est facile d'attribuer à tort toute fatigue ou contrariété aux hormones. Un journal rempli au fil de l'eau sur au moins deux cycles complets permet de comparer la fin de cycle au début du cycle.",
+                    "Ce repère aide à préparer une consultation en cas de symptômes marqués ou de suspicion de trouble dysphorique prémenstruel. Un jour sans saisie ne signifie pas absence de symptôme.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019),
+        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
     )
 
     val consult = Article(
@@ -292,8 +313,14 @@ internal object ArticlesFr {
                     "Un retard peut avoir de nombreuses causes : stress, voyage, maladie, changement de poids, sport intense, allaitement, grossesse. Si une grossesse est possible, un test urinaire est en général fiable à partir du jour où les règles étaient attendues, et encore plus quelques jours après.",
                 ),
             ),
+            Section(
+                "Variabilité et données manquantes",
+                listOf(
+                    "Les grandes cohortes montrent une variabilité importante d'une personne à l'autre et d'un cycle à l'autre. Un jour sans saisie dans l'appli ne signifie jamais absence de symptôme ou de saignement.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
     )
 
     val partners = Article(
@@ -317,13 +344,20 @@ internal object ArticlesFr {
                 ),
             ),
             Section(
+                "Ce qui peut blesser sans le vouloir",
+                listOf(
+                    "L'étude qualitative ENDOPART rapporte souvent un sentiment d'impuissance, d'inquiétude et un manque de repères chez les partenaires. Les travaux sur la douleur en couple montrent aussi que la validation soutient l'intimité, tandis que l'invalidation ou la minimisation isolent davantage.",
+                    "En pratique, demander le besoin concret, accepter un changement de plan sans reproche, éviter les conseils médicaux non demandés et ne pas réclamer ni surveiller le partage dans l'application aident à préserver la confiance.",
+                ),
+            ),
+            Section(
                 "Ce que vous recevez",
                 listOf(
                     "Si une personne vous envoie un message depuis Lunaison, c'est qu'elle a choisi de le faire, à ce moment-là. Rien n'est partagé automatiquement. Respectez aussi le jour où elle ne partage plus rien : c'est son droit.",
                 ),
             ),
         ),
-        sources = emptyList(),
+        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
     )
 
     val symptothermie = Article(
@@ -360,8 +394,14 @@ internal object ArticlesFr {
                     "Ces deux repères permettent de confirmer a posteriori que l'ovulation a bien eu lieu, ou de mieux cibler la période fertile dans un projet de grossesse. En revanche, l'observation seule sans apprentissage structuré ne constitue pas une méthode contraceptive fiable.",
                 ),
             ),
+            Section(
+                "Thermomètre basal ou montre connectée",
+                listOf(
+                    "Les montres et bagues mesurent la température cutanée nocturne, qui reflète souvent la tendance biphasique mais varie davantage avec la température ambiante ou le sommeil. Elle ne remplace pas la température basale prise au réveil pour appliquer une méthode symptothermique.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007),
+        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
     )
 
     val transitions = Article(
@@ -388,8 +428,15 @@ internal object ArticlesFr {
                     "Pendant une grossesse, l'allaitement ou une contraception en continu, choisissez la situation correspondante dans Réglages > Ma situation : les prévisions sont alors mises en pause. Lorsque les cycles reprennent de façon irrégulière, choisissez plutôt « Cycles irréguliers ».",
                 ),
             ),
+            Section(
+                "Périménopause",
+                listOf(
+                    "Pendant la transition vers la ménopause, la durée des cycles devient souvent plus changeante : des écarts persistants de 7 jours ou plus entre cycles consécutifs, puis des intervalles de 60 jours ou plus sans règles, font partie des repères décrits par les critères internationaux STRAW+10, souvent associés à des bouffées de chaleur, des sueurs nocturnes ou un sommeil perturbé.",
+                    "Lunaison ne pose pas de diagnostic de périménopause. Si vos cycles deviennent très variables, activer « Cycles irréguliers » dans les réglages évite des dates prévues trompeuses tout en conservant un historique clair pour la consultation.",
+                ),
+            ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019),
+        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
     )
 
     val pillCalm = Article(

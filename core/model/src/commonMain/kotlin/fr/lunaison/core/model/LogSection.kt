@@ -28,7 +28,7 @@ enum class LogSection(val id: String) {
     fun hasData(log: DayLog): Boolean = when (this) {
         SYMPTOMS -> log.symptoms.isNotEmpty()
         MOOD -> log.moods.isNotEmpty()
-        MUCUS -> log.mucus != null
+        MUCUS -> log.mucus != null || log.mucusFeeling != null
         PILL -> log.pillStatus != null
         INTIMACY -> log.intimacy.isNotEmpty() || log.libido != null
         MEDICATIONS -> log.medications.isNotEmpty()

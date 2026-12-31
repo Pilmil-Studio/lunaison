@@ -6,20 +6,29 @@ import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.IntimacyKind
 import fr.lunaison.core.model.Libido
 import fr.lunaison.core.model.Mood
+import fr.lunaison.core.model.MucusFeeling
 import fr.lunaison.core.model.Symptom
 import kotlinx.datetime.LocalDate
+import kotlin.math.roundToInt
 
 /**
  * Importe les fichiers CSV exportés par l'application libre « drip. ».
- * Le format drip. utilise la virgule comme séparateur et des noms de colonnes pointés
- * (`date,temperature.value,...,bleeding.value,...,mood.note`).
+ * Le format drip. utilise la virgule comme séparateur (ou le point-virgule selon la locale du tableur)
+ * et des noms de colonnes pointés (`date,temperature.value,...,bleeding.value,...,mood.note`).
  */
 object DripCsvImporter {
+    private const val MAX_NOTE_LENGTH = 500
+    private val PLAUSIBLE_YEARS = 1990..2100
+
+    private fun detectDelimiter(firstLine: String): Char =
+        if (firstLine.count { it == ';' } > firstLine.count { it == ',' }) ';' else ','
 
     /** Indique si le contenu CSV correspond à un export drip. d'après son en-tête. */
     fun isDripCsv(content: String): Boolean {
         val firstLine = content.lineSequence().firstOrNull { it.isNotBlank() } ?: return false
-        val headers = parseCsvRow(firstLine.trimStart('\uFEFF')).map { it.trim() }.toSet()
+        val cleaned = firstLine.trimStart('\uFEFF')
+        val delimiter = detectDelimiter(cleaned)
+        val headers = parseCsvRow(cleaned, delimiter).map { it.trim() }.toSet()
         return "date" in headers && "bleeding.value" in headers &&
             ("bleeding.exclude" in headers || "temperature.value" in headers)
     }
@@ -28,7 +37,9 @@ object DripCsvImporter {
     fun parse(content: String): Pair<List<DayLog>, Int> {
         val rows = splitCsvRecords(content).dropWhile { it.isBlank() }
         if (rows.isEmpty()) return emptyList<DayLog>() to 0
-        val headers = parseCsvRow(rows.first().trimStart('\uFEFF')).map { it.trim() }
+        val headerLine = rows.first().trimStart('\uFEFF')
+        val delimiter = detectDelimiter(headerLine)
+        val headers = parseCsvRow(headerLine, delimiter).map { it.trim() }
         val indexByCol = headers.withIndex().associate { (i, name) -> name to i }
 
         val logs = linkedMapOf<LocalDate, DayLog>()
@@ -36,21 +47,25 @@ object DripCsvImporter {
 
         for (row in rows.drop(1)) {
             if (row.isBlank()) continue
-            val cols = parseCsvRow(row)
+            val cols = parseCsvRow(row, delimiter)
             fun col(name: String): String = indexByCol[name]?.let { cols.getOrNull(it) }?.trim().orEmpty()
             fun isTrue(name: String): Boolean = col(name).equals("true", ignoreCase = true) || col(name) == "1"
 
             val date = col("date").let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?.takeIf { it.year in PLAUSIBLE_YEARS }
             if (date == null) {
                 skipped += 1
                 continue
             }
 
             val flow = parseBleeding(col("bleeding.value")).takeUnless { isTrue("bleeding.exclude") }
-            val temperature = col("temperature.value").replace(',', '.').toFloatOrNull()
-                ?.takeIf { it in 34.0f..42.0f && !isTrue("temperature.exclude") }
+            val temperature = parseTemperature(col("temperature.value"))
+                .takeUnless { isTrue("temperature.exclude") }
+            val mucusExcluded = isTrue("mucus.exclude")
             val mucus = parseMucus(col("mucus.texture"), col("mucus.feeling"))
-                .takeUnless { isTrue("mucus.exclude") }
+                .takeUnless { mucusExcluded }
+            val mucusFeeling = parseMucusFeeling(col("mucus.feeling"))
+                .takeUnless { mucusExcluded }
             val libido = parseDesire(col("desire.value"))
 
             val intimacy = buildSet {
@@ -90,8 +105,9 @@ object DripCsvImporter {
                 col("pain.note"),
                 col("mood.note"),
                 col("sex.note"),
-            ).filter { it.isNotEmpty() }.distinct()
-            val note = noteParts.joinToString(" · ").take(500)
+            ).map { it.filter { c -> c >= ' ' || c == '\n' || c == '\t' }.trim() }
+                .filter { it.isNotEmpty() }.distinct()
+            val note = noteParts.joinToString(" · ").take(MAX_NOTE_LENGTH)
 
             val log = DayLog(
                 date = date,
@@ -102,15 +118,47 @@ object DripCsvImporter {
                 intimacy = intimacy,
                 libido = libido,
                 mucus = mucus,
+                mucusFeeling = mucusFeeling,
                 basalTemperature = temperature,
             )
             if (!log.isEmpty) {
-                logs[date] = log
+                val previous = logs[date]
+                logs[date] = if (previous == null) log else mergeLogs(previous, log)
             } else {
                 skipped += 1
             }
         }
         return logs.values.toList() to skipped
+    }
+
+    private fun mergeLogs(existing: DayLog, incoming: DayLog): DayLog {
+        val mergedFlow = listOfNotNull(existing.flow, incoming.flow).maxByOrNull { it.ordinal }
+        val mergedNote = listOf(existing.note, incoming.note)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" · ")
+            .take(MAX_NOTE_LENGTH)
+        return existing.copy(
+            flow = mergedFlow,
+            symptoms = existing.symptoms + incoming.symptoms,
+            moods = existing.moods + incoming.moods,
+            note = mergedNote,
+            intimacy = existing.intimacy + incoming.intimacy,
+            libido = existing.libido ?: incoming.libido,
+            mucus = existing.mucus ?: incoming.mucus,
+            mucusFeeling = existing.mucusFeeling ?: incoming.mucusFeeling,
+            basalTemperature = existing.basalTemperature ?: incoming.basalTemperature,
+        )
+    }
+
+    private fun parseTemperature(raw: String): Float? {
+        val value = raw.replace(',', '.').toFloatOrNull() ?: return null
+        if (value.isNaN() || value.isInfinite()) return null
+        return when {
+            value in 34.0f..42.0f -> value
+            value in 93.0f..108.0f -> (((value - 32.0f) * 5.0f / 9.0f) * 10f).roundToInt() / 10f
+            else -> null
+        }
     }
 
     private fun parseBleeding(raw: String): Flow? = when (raw.lowercase()) {
@@ -126,6 +174,14 @@ object DripCsvImporter {
         "1" -> CervicalMucus.CREAMY
         "0" -> CervicalMucus.DRY
         else -> CervicalMucus.DRY.takeIf { feeling == "0" || feeling == "1" }
+    }
+
+    private fun parseMucusFeeling(raw: String): MucusFeeling? = when (raw.trim().lowercase()) {
+        "0", "dry" -> MucusFeeling.DRY
+        "1", "nothing" -> MucusFeeling.NOTHING
+        "2", "moist", "wet" -> MucusFeeling.MOIST
+        "3", "slippery", "lubricated" -> MucusFeeling.SLIPPERY
+        else -> null
     }
 
     private fun parseDesire(raw: String): Libido? = when (raw.lowercase()) {
@@ -163,7 +219,7 @@ object DripCsvImporter {
         return records
     }
 
-    private fun parseCsvRow(line: String): List<String> {
+    private fun parseCsvRow(line: String, delimiter: Char): List<String> {
         val cells = mutableListOf<String>()
         val current = StringBuilder()
         var inQuotes = false
@@ -188,7 +244,7 @@ object DripCsvImporter {
                         inQuotes = false
                     }
                 }
-                c == ',' && !inQuotes -> {
+                c == delimiter && !inQuotes -> {
                     cells.add(current.toString())
                     current.clear()
                 }
