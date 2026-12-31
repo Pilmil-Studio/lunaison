@@ -53,6 +53,11 @@ import fr.lunaison.ui.backup.SkipReason
 import fr.lunaison.ui.backup.backupProblemMessage
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.runtime.LaunchedEffect
+import fr.lunaison.ui.backup.ManualBackup
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private enum class BackupDialog { SETUP, CHANGE_PHRASE, DISABLE }
@@ -93,6 +98,8 @@ private fun describe(result: RunResult, justConfigured: Boolean): String = when 
     is RunResult.Failed -> backupProblemMessage(result.problem)
 }
 
+private val manualBackup = ManualBackup(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
 @Composable
 actual fun AutoBackupSettings(allowChanges: Boolean) {
     val context = LocalContext.current
@@ -100,7 +107,9 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
     var refresh by remember { mutableIntStateOf(0) }
     val status by produceState<AutoBackupStatus>(AutoBackupStatus.Unavailable, refresh) { value = AutoBackup.status(context) }
     var dialog by remember { mutableStateOf<BackupDialog?>(null) }
-    var working by remember { mutableStateOf(false) }
+    var configuring by remember { mutableStateOf(false) }
+    val pending = manualBackup.pending
+    val working = configuring || pending != null
     var message by remember { mutableStateOf<String?>(null) }
     var pendingFolder by remember { mutableStateOf<Uri?>(null) }
     var pendingFolderName by remember { mutableStateOf<String?>(null) }
@@ -110,9 +119,16 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
     var understood by remember { mutableStateOf(false) }
 
     fun finish(result: RunResult, justConfigured: Boolean = false) {
-        working = false
+        configuring = false
         message = describe(result, justConfigured)
         refresh++
+    }
+
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            finish(pending.await())
+            manualBackup.acknowledge(pending)
+        }
     }
 
     fun closeDialog() {
@@ -132,7 +148,7 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
                     pendingFolderName = runCatching { SafFolder(context, uri).displayName() }.getOrNull()
                 }
                 FolderPurpose.CHANGE -> {
-                    working = true
+                    configuring = true
                     message = null
                     scope.launch { finish(AutoBackup.changeFolder(context, uri)) }
                 }
@@ -217,9 +233,9 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
             if (allowChanges) LunaButton(
                 tr("Sauvegarder maintenant", "Back up now", pl = "Zapisz kopię teraz", uk = "Зберегти копію зараз", es = "Copiar ahora", de = "Jetzt sichern"),
                 onClick = {
-                    working = true
                     message = null
-                    scope.launch { finish(AutoBackup.execute(context, force = true)) }
+                    val app = context.applicationContext
+                    manualBackup.start { AutoBackup.execute(app, force = true) }
                 },
                 style = LunaButtonStyle.Outlined,
                 enabled = !working,
@@ -393,7 +409,7 @@ actual fun AutoBackupSettings(allowChanges: Boolean) {
                         onClick = {
                             val secret = phrase.toCharArray()
                             val folder = pendingFolder
-                            working = true
+                            configuring = true
                             message = null
                             scope.launch {
                                 val result = try {
