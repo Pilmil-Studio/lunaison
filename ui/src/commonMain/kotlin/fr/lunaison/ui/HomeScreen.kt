@@ -452,7 +452,7 @@ fun HomeScreen(
                         onEnd = { showPregnancyEnd = true },
                         onEditDate = { showPregnancyDate = true },
                     )
-                    paused -> LunaCard(featured = true) {
+                    paused -> LunaCard {
                         EmptyCycleRing(
                             tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),
                             Modifier.align(Alignment.CenterHorizontally),
@@ -503,7 +503,7 @@ fun HomeScreen(
                         adult = state.settings.isAdult,
                         onHistory = onInsights,
                     )
-                    cycle is CycleState.Unknown -> LunaCard(featured = true) {
+                    cycle is CycleState.Unknown -> LunaCard {
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
@@ -916,41 +916,38 @@ private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregu
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CycleRingLegend(cycle.phase, showWindow)
-        if (!cycle.inPeriod && cycle.stats.completedCycles < 2) {
-            InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
-        }
-        if (irregular) {
-            InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
-        }
-        if (predicting) {
-            val count = cycle.stats.completedCycles
-            Muted(tr(
-                "Cycles complets enregistrés : $count",
-                "Completed cycles recorded: $count",
-                "Zapisane pełne cykle: $count",
-                "Записано повних циклів: $count",
-                "Ciclos completos registrados: $count",
-                "Erfasste vollständige Zyklen: $count",
-            ))
-            // Lien discret : texte secondaire, marges réduites, cible tactile d'au moins 48 dp.
-            TextButton(
-                onClick = { onArticle("previsions") },
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-            ) {
-                Text(
-                    tr("Pourquoi cette plage ?", "Why this range?", pl = "Skąd ten przedział?", uk = "Чому такий діапазон?", es = "¿Por qué este intervalo?", de = "Warum dieser Zeitraum?"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (showWindow) {
-                Format.fertileWindow(cycle)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
+        when {
+            irregular -> InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
+            !cycle.inPeriod && cycle.stats.completedCycles < 2 -> InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
+            predicting -> {
+                val count = cycle.stats.completedCycles
+                Muted(tr(
+                    "Cycles complets enregistrés : $count",
+                    "Completed cycles recorded: $count",
+                    "Zapisane pełne cykle: $count",
+                    "Записано повних циклів: $count",
+                    "Ciclos completos registrados: $count",
+                    "Erfasste vollständige Zyklen: $count",
+                ))
             }
         }
-        if (showFertility && !cycle.inPeriod) {
+        TextButton(
+            onClick = { onArticle("previsions") },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        ) {
+            Text(
+                tr("Détails", "Details", pl = "Szczegóły", uk = "Деталі", es = "Detalles", de = "Details"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        // Restaure l'affichage textuel des dates fertiles ou de la raison du masquage.
+        if (showWindow) {
+            Format.fertileWindow(cycle)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+        } else if (showFertility) {
             Format.fertilityNote(cycle, irregular)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
