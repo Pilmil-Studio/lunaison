@@ -133,7 +133,6 @@ fun OnboardingScreen(
         when (step) {
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
-                Text(tr("Un journal pour suivre vos règles, vos symptômes et ce que vous souhaitez garder en mémoire.", "A diary for your periods, symptoms, and anything you want to remember.", pl = "Dziennik miesiączek, objawów i tego, co chcesz zapamiętać.", uk = "Щоденник для місячних, симптомів і всього, що ви хочете запам’ятати.", es = "Un diario para tus reglas, tus síntomas y lo que quieras recordar.", de = "Ein Tagebuch für deine Periode, deine Symptome und alles, was du festhalten möchtest."), style = MaterialTheme.typography.bodyLarge)
                 // Une phrase, puis le détail à la demande : les trois puces d'avant se déplient sous « En savoir plus ».
                 Text(
                     tr6(
@@ -193,7 +192,6 @@ fun OnboardingScreen(
                     )
                 }
 
-                SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
                 if (onQuickStart != null && !hasHistory && restoreOffer == null) {
                     LunaButton(

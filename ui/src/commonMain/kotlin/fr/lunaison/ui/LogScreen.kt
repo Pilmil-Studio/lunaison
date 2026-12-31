@@ -1,5 +1,11 @@
 package fr.lunaison.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
-import fr.lunaison.core.designsystem.CollapsibleSection
 import fr.lunaison.core.designsystem.SegmentedChoice
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.data.AppSettings
@@ -181,15 +186,6 @@ fun LogScreen(
             }
         }
 
-        if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
-            GroupTitle(tr("Symptômes fréquents", "Quick symptoms", pl = "Szybkie objawy", uk = "Швидкі симптоми", es = "Síntomas frecuentes", de = "Häufige Symptome"))
-            ChoiceChips(
-                options = state.settings.quickSymptoms,
-                label = { it.label },
-                isSelected = { it in draft.symptoms },
-                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
-            )
-        }
         val yesterdayLog = remember(date, state.logs) { state.logFor(date.minusDays(1)) }
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
             LunaButton(
@@ -213,7 +209,32 @@ fun LogScreen(
             content: @Composable ColumnScope.() -> Unit,
         ) {
             var expanded by rememberSaveable(dayKey, id, copyCount) { mutableStateOf(alwaysOpen || hasData) }
-            CollapsibleSection(title, summary, expanded, { expanded = it }, content = content)
+            val sectionState = if (expanded) tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+            else tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        haptics.selection()
+                        expanded = !expanded
+                    }
+                    .semantics(mergeDescendants = true) {
+                        heading()
+                        stateDescription = sectionState
+                    }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    GroupTitle(title)
+                    if (!expanded && summary.isNotBlank()) Muted(summary)
+                }
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            }
+            if (expanded) Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
         }
 
         Section("flow", tr("Règles", "Period", pl = "Miesiączka", uk = "Місячні", es = "Regla", de = "Periode"), flowSummary(draft), draft.flow != null, alwaysOpen = true) {
@@ -273,17 +294,22 @@ fun LogScreen(
             Symptom.URINARY_PAIN,
             Symptom.RADIATING_PAIN,
         )
-        val visibleSymptoms = if (state.settings.irregularCyclesMode || showAllSymptoms || painOpensMoreSymptoms(draft.pain) || draft.symptoms.any { it in extraSymptoms }) {
+        val otherSymptoms = if (state.settings.irregularCyclesMode || showAllSymptoms || painOpensMoreSymptoms(draft.pain) || draft.symptoms.any { it in extraSymptoms }) {
             Symptom.entries
         } else {
             Symptom.entries.filterNot { it in extraSymptoms }
         }
 
+        val visibleSymptoms = (state.settings.quickSymptoms + otherSymptoms).distinct()
+
         // Sections activables : celles que la personne a choisies, plus toute section qui a une valeur pour ce jour,
         // dans l'ordre de ce qu'elle note le plus. Température et poids forment un seul bloc « Mesures ».
         for (section in shownSections) {
             when (section) {
-                LogSection.SYMPTOMS -> Section("symptoms", section.title, symptomsSummary(draft), draft.symptoms.isNotEmpty()) {
+                LogSection.SYMPTOMS -> Section(
+                    "symptoms", section.title, symptomsSummary(draft), draft.symptoms.isNotEmpty(),
+                    alwaysOpen = state.settings.quickSymptoms.isNotEmpty(),
+                ) {
                     IconChoiceChips(
                         options = visibleSymptoms,
                         label = { it.label },

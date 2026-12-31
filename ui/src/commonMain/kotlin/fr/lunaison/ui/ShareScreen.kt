@@ -214,7 +214,6 @@ fun ShareScreen(state: AppState, actions: Actions, onBack: () -> Unit, onArticle
                             Bullet(tr("Le message reste dans l'historique de votre messagerie, comme tout autre message.", "The message stays in your messaging history, like any other message.", pl = "Wiadomość pozostaje w historii Twojego komunikatora, jak każda inna wiadomość.", uk = "Повідомлення залишається в історії вашого месенджера, як і будь-яке інше.", es = "El mensaje queda en el historial de tu mensajería, como cualquier otro mensaje.", de = "Die Nachricht bleibt im Verlauf deines Messengers erhalten, wie jede andere Nachricht."))
                         } else {
                             Bullet(tr("Seulement ce que vous choisissez ci-dessus, quand vous montrez ou envoyez le code.", "Only what you choose above, when you show or send the code.", pl = "Tylko to, co wybierzesz powyżej, gdy pokażesz lub wyślesz kod.", uk = "Лише те, що ви вибрали вище, коли показуєте або надсилаєте код.", es = "Solo lo que eliges arriba, cuando muestras o envías el código.", de = "Nur das, was du oben auswählst, wenn du den Code zeigst oder sendest."))
-                            Bullet(tr("Rien ne passe par Internet : le code va de votre téléphone à celui de votre partenaire. Vos notes ne sont jamais incluses.", "Nothing goes through the Internet: the code goes from your phone to your partner's. Your notes are never included.", pl = "Nic nie przechodzi przez internet: kod trafia z Twojego telefonu do telefonu partnera lub partnerki. Twoje notatki nigdy nie są dołączane.", uk = "Ніщо не проходить через інтернет: код переходить з вашого телефона на телефон партнера чи партнерки. Ваші нотатки ніколи не передаються.", es = "Nada pasa por Internet: el código va de tu teléfono al de tu pareja. Tus notas nunca se incluyen.", de = "Nichts läuft über das Internet: Der Code geht von deinem Telefon zu dem deines Partners oder deiner Partnerin. Deine Notizen werden nie übertragen."))
                             Bullet(tr6("Votre vie intime, vos symptômes détaillés et vos notes personnelles ne sont jamais inclus dans le code.", "Your intimacy log, detailed symptoms and personal notes are never included in the code.", "Twoje życie intymne, szczegółowe objawy i notatki osobiste nigdy nie są dołączane do kodu.", "Ваше інтимне життя, детальні симптоми та особисті нотатки ніколи не включаються в код.", "Tu vida íntima, tus síntomas detallados y tus notas personales nunca se incluyen en el código.", "Deine Intimität, detaillierte Symptome und persönliche Notizen sind nie im Code enthalten."))
                             Bullet(tr("Votre partenaire voit la date du code.", "Your partner sees the date of the code.", pl = "Partner lub partnerka widzi datę kodu.", uk = "Партнер чи партнерка бачить дату коду.", es = "Tu pareja ve la fecha del código.", de = "Dein Partner oder deine Partnerin sieht das Datum des Codes."))
                             Bullet(tr("Un code donné ne peut pas être repris : il cesse simplement d'être à jour.", "A code you gave cannot be taken back: it simply stops being up to date.", pl = "Przekazanego kodu nie można cofnąć: po prostu przestaje być aktualny.", uk = "Переданий код не можна забрати назад: він просто перестає бути актуальним.", es = "Un código entregado no se puede retirar: simplemente deja de estar al día.", de = "Ein weitergegebener Code lässt sich nicht zurücknehmen: Er ist einfach nicht mehr aktuell."))
@@ -299,19 +298,27 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
     val outgoing = if (includePain && painSentence != null) text.trimEnd() + "\n\n" + painSentence else text
 
     SectionTitle(tr("Message pour ${partner.name}", "Message for ${partner.name}", pl = "Wiadomość dla ${partner.name}", uk = "Повідомлення для ${partner.name}", es = "Mensaje para ${partner.name}", de = "Nachricht an ${partner.name}"))
-    ChoiceChips(
-        options = suggestions,
-        label = { it.label },
-        isSelected = { it == kind },
-        onToggle = {
-            kind = it
-            includePain = false
-        },
-    )
+    var showModels by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { showModels = !showModels }) {
+        Text(if (showModels) tr("Masquer les modèles", "Hide templates", pl = "Ukryj szablony", uk = "Сховати шаблони", es = "Ocultar plantillas", de = "Vorlagen ausblenden")
+        else tr("Autres modèles", "Other templates", pl = "Inne szablony", uk = "Інші шаблони", es = "Otras plantillas", de = "Weitere Vorlagen"))
+    }
+    if (showModels) {
+        ChoiceChips(
+            options = suggestions,
+            label = { it.label },
+            isSelected = { it == kind },
+            onToggle = {
+                showModels = false
+                kind = it
+                includePain = false
+            },
+        )
+    }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it.take(500) },
-        label = { Text(tr("Vous pouvez modifier le texte", "You can edit the text", pl = "Możesz zmienić tekst", uk = "Ви можете змінити текст", es = "Puedes editar el texto", de = "Du kannst den Text bearbeiten")) },
+        label = { Text(tr("Message", "Message", pl = "Wiadomość", uk = "Повідомлення", es = "Mensaje", de = "Nachricht")) },
         modifier = Modifier.fillMaxWidth(),
         minLines = 3,
     )
@@ -331,7 +338,7 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
             Checkbox(checked = includePain, onCheckedChange = null)
             Text(painLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
         }
-        Muted(painSentence)
+        if (includePain) Text(painSentence, style = MaterialTheme.typography.bodyMedium)
     }
     LunaButton(
         tr(
