@@ -7,6 +7,7 @@ ce script pour que la page du site dise exactement la même chose.
     python3 scripts/site-sources.py
 """
 import html
+from urllib.parse import urlsplit, urlunsplit
 import re
 from pathlib import Path
 
@@ -21,7 +22,14 @@ def inline(text: str) -> str:
     def link(m):
         label, url = m.group(1), m.group(2)
         if not url.startswith("http"):
-            url = "https://github.com/Pilmil-Studio/lunaison/blob/HEAD/documentation/" + url
+            parts = urlsplit(url)
+            path = (SRC.parent / parts.path).resolve().relative_to(ROOT)
+            # Les anciens renvois Kotlin précèdent le passage au code partagé.
+            if not (ROOT / path).is_file() and "/src/main/kotlin/" in path.as_posix():
+                shared = path.as_posix().replace("/src/main/kotlin/", "/src/commonMain/kotlin/")
+                if (ROOT / shared).is_file():
+                    path = Path(shared)
+            url = urlunsplit(("https", "github.com", f"/Pilmil-Studio/lunaison/blob/main/{path.as_posix()}", parts.query, parts.fragment))
         return f'<a href="{html.escape(url)}">{label}</a>'
     # Une adresse peut contenir des parenthèses, comme certains DOI : un niveau est accepté.
     text = re.sub(r"\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)", link, text)
