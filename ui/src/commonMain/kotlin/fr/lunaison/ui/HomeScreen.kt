@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
@@ -74,7 +75,6 @@ import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.LunaCard
-import fr.lunaison.core.designsystem.paperColor
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
@@ -187,8 +187,12 @@ fun HomeScreen(
 
     val effectiveGreetingHour = greetingHour ?: if (state.today == LocalDate.now()) LocalDateTime.now().hour else DEFAULT_GREETING_HOUR
 
+    val mainCycle = (cycle as? CycleState.Known)?.takeIf {
+        !paused && pregnancyStatus == null && !pregnancyEnded && recordedBleeding == null && effectivePartnerIndex == null
+    }
+    val showFertility = state.settings.showFertility && state.settings.isAdult
     Page {
-        NightSkyHeader(greetingForHour(effectiveGreetingHour), Format.weekday(state.today), moonLit(cycle))
+        if (mainCycle == null) NightSkyHeader(greetingForHour(effectiveGreetingHour), Format.weekday(state.today), moonLit(cycle))
         ProfileSwitcher(state, actions)
         // Le jour du cycle est celui du profil actif : on ne l'affiche pas quand une personne suivie est montrée en grand.
         if (paused || effectivePartnerIndex == null) ActiveProfileDay(state)
@@ -508,20 +512,16 @@ fun HomeScreen(
                         Text(tr("Vous pouvez ajouter une date passée ou commencer avec la prochaine saisie.", "You can add a past date or start with your next entry.", pl = "Możesz dodać wcześniejszą datę albo zacząć od kolejnego wpisu.", uk = "Можна додати минулу дату або почати з наступного запису.", es = "Puedes añadir una fecha pasada o empezar con la próxima anotación.", de = "Du kannst ein früheres Datum hinzufügen oder mit dem nächsten Eintrag beginnen."), style = MaterialTheme.typography.bodyMedium)
                         LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
-                    cycle is CycleState.Known -> CycleCard(
-                        cycle,
-                        // Fenêtre fertile estimée : adultes seulement, et seulement si la personne l'a activée.
-                        showFertility = state.settings.showFertility && state.settings.isAdult,
-                        irregular = state.settings.irregularCyclesMode,
-                        onArticle = onArticle,
+                    mainCycle != null -> CycleOverview(
+                        mainCycle, showFertility, state.settings.irregularCyclesMode,
+                        onLog = { onLog(state.today, false) },
+                        editing = !todayLog.isEmpty,
                     )
                 }
 
-                // Une seule action principale selon le moment : les règles dans la plage probable ou en retard, sinon la journée.
                 val known = cycle as? CycleState.Known
                 val inPeriod = known?.inPeriod == true
                 val canStartPeriod = !paused && !inPeriod && todayLog.flow?.isBleeding != true
-                val periodIsMain = recordedBleeding == null && canStartPeriod && known != null && (known.daysLate > 0 || known.next.contains(state.today))
                 val haptics = rememberHaptics()
                 val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
                 val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
@@ -530,16 +530,14 @@ fun HomeScreen(
                     actions.startPeriod(todayLog)
                     onLog(state.today, true)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (periodIsMain) {
-                        LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Accent, icon = Icons.Filled.Add)
-                        LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Edit)
-                    } else {
-                        LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
-                        if (canStartPeriod) {
-                            LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
-                        }
-                    }
+                if (mainCycle == null) {
+                    LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
+                }
+                if (canStartPeriod) {
+                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                }
+                if (mainCycle != null) {
+                    CycleDetails(mainCycle, showFertility, state.settings.irregularCyclesMode, onArticle)
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
@@ -849,79 +847,114 @@ private fun RecapCard(recap: CycleRecap, onInsights: () -> Unit, onDismiss: () -
     }
 }
 
+private fun cycleSummary(cycle: CycleState.Known): String {
+    if (cycle.inPeriod || cycle.daysLate > 0) return Format.nextPeriod(cycle)
+    if (cycle.next.earliest == cycle.next.latest) return "${rangeSentence(cycle)}."
+    val from = Format.dayMonth(cycle.next.earliest)
+    val to = Format.dayMonth(cycle.next.latest)
+    return tr(
+        "Règles probables du $from au $to.",
+        "Period likely from $from to $to.",
+        pl = "Przewidywana miesiączka od $from do $to.",
+        uk = "Ймовірна менструація з $from до $to.",
+        es = "Regla probable del $from al $to.",
+        de = "Periode voraussichtlich $from – $to.",
+    )
+}
+
 @Composable
-private fun CycleCard(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
-    val predicting = !cycle.inPeriod && cycle.daysLate == 0
-    // La fenêtre n'est montrée que si l'estimation est disponible ; sinon une ligne explique pourquoi.
-    val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
-    LunaCard(featured = true) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CycleRing(
-                cycle,
-                showFertility = showWindow,
-                irregular = irregular,
-                modifier = Modifier.widthIn(max = 264.dp),
-                container = paperColor(),
-            )
-            CycleRingLegend(cycle.phase, showWindow)
-            // Une seule phrase : la plage probable, jamais une date unique.
+private fun CycleOverview(
+    cycle: CycleState.Known,
+    showFertility: Boolean,
+    irregular: Boolean,
+    onLog: () -> Unit,
+    editing: Boolean,
+) {
+    // Une hauteur minimale laisse la place au texte agrandi dans la page défilante.
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 480.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        CycleRing(
+            cycle,
+            showFertility = Format.showsFertileWindow(cycle, showFertility, irregular),
+            irregular = irregular,
+            modifier = Modifier.widthIn(max = 264.dp),
+            container = MaterialTheme.colorScheme.background,
+        )
+        Text(
+            cycleSummary(cycle),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+        // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
+        if (showFertility) {
             Text(
-                if (predicting) "${rangeSentence(cycle)}." else Format.nextPeriod(cycle),
-                style = MaterialTheme.typography.titleMedium,
+                tr("Repère de calendrier : ne remplace pas une contraception.", "Calendar estimate: does not replace contraception.", pl = "Szacunek kalendarzowy: nie zastępuje antykoncepcji.", uk = "Календарна оцінка: не замінює контрацепцію.", es = "Estimación de calendario: no sustituye a un anticonceptivo.", de = "Kalenderschätzung: ersetzt keine Verhütung."),
+                style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
-            when {
-                irregular -> InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
-                !cycle.inPeriod && cycle.stats.completedCycles < 2 -> InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
-                predicting -> {
-                    val count = cycle.stats.completedCycles
-                    Muted(tr(
-                        "Cycles complets enregistrés : $count",
-                        "Completed cycles recorded: $count",
-                        "Zapisane pełne cykle: $count",
-                        "Записано повних циклів: $count",
-                        "Ciclos completos registrados: $count",
-                        "Erfasste vollständige Zyklen: $count",
-                    ))
-                }
+        }
+        LunaButton(
+            if (editing) tr("Modifier", "Edit", pl = "Edytuj", uk = "Змінити", es = "Editar", de = "Bearbeiten")
+            else tr("Noter", "Log", pl = "Zapisz", uk = "Записати", es = "Anotar", de = "Eintragen"),
+            onClick = onLog,
+            style = LunaButtonStyle.Accent,
+            icon = Icons.Filled.Edit,
+        )
+    }
+}
+
+@Composable
+private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
+    val predicting = !cycle.inPeriod && cycle.daysLate == 0
+    val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CycleRingLegend(cycle.phase, showWindow)
+        when {
+            irregular -> InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
+            !cycle.inPeriod && cycle.stats.completedCycles < 2 -> InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
+            predicting -> {
+                val count = cycle.stats.completedCycles
+                Muted(tr(
+                    "Cycles complets enregistrés : $count",
+                    "Completed cycles recorded: $count",
+                    "Zapisane pełne cykle: $count",
+                    "Записано повних циклів: $count",
+                    "Ciclos completos registrados: $count",
+                    "Erfasste vollständige Zyklen: $count",
+                ))
             }
-            TextButton(
-                onClick = { onArticle("previsions") },
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-            ) {
-                Text(
-                    tr("Détails", "Details", pl = "Szczegóły", uk = "Деталі", es = "Detalles", de = "Details"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            // Restaure l'affichage textuel des dates fertiles ou de la raison du masquage.
-            if (showWindow) {
-                Format.fertileWindow(cycle)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
-            } else if (showFertility) {
-                Format.fertilityNote(cycle, irregular)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
-            }
-            // Affichée en permanence dès que la fenêtre fertile est visible, quel que soit le nombre de cycles.
-            if (showFertility) {
-                Text(
-                    tr("Repère de calendrier : ne remplace pas une contraception.", "Calendar estimate: does not replace contraception.", pl = "Szacunek kalendarzowy: nie zastępuje antykoncepcji.", uk = "Календарна оцінка: не замінює контрацепцію.", es = "Estimación de calendario: no sustituye a un anticonceptivo.", de = "Kalenderschätzung: ersetzt keine Verhütung."),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            Format.forecastBasis(cycle)?.let {
+        }
+        TextButton(
+            onClick = { onArticle("previsions") },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        ) {
+            Text(
+                tr("Détails", "Details", pl = "Szczegóły", uk = "Деталі", es = "Detalles", de = "Details"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        // Restaure l'affichage textuel des dates fertiles ou de la raison du masquage.
+        if (showWindow) {
+            Format.fertileWindow(cycle)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
+        } else if (showFertility) {
+            Format.fertilityNote(cycle, irregular)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+        }
+        Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Format.forecastBasis(cycle)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
     }
 }

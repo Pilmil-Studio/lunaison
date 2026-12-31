@@ -446,7 +446,7 @@ fun LogScreen(
     }
     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     // Bouton fixe : enregistrer sans avoir à descendre en bas d'un long formulaire.
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp, tonalElevation = 0.dp) {
         LunaButton(
             tr("Enregistrer", "Save", pl = "Zapisz", uk = "Зберегти", es = "Guardar", de = "Speichern"),
             onClick = {
