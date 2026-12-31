@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -395,8 +396,42 @@ fun OnboardingScreen(
                         }
                     },
                 )
-                DatePicker(state = pickerState, title = null, headline = null, showModeToggle = false)
+                var showDatePicker by remember { mutableStateOf(false) }
+                var dateBeforeOpen by remember { mutableStateOf<Long?>(null) }
                 val selected = pickerState.selectedDateMillis?.let { localDateFromUtcMillis(it) }
+                LunaButton(
+                    if (selected != null) {
+                        tr("Modifier la date", "Change date", pl = "Zmień datę", uk = "Змінити дату", es = "Cambiar fecha", de = "Datum ändern")
+                    } else {
+                        tr("Choisir une date", "Choose a date", pl = "Wybierz datę", uk = "Обрати дату", es = "Elegir una fecha", de = "Datum wählen")
+                    },
+                    onClick = {
+                        dateBeforeOpen = pickerState.selectedDateMillis
+                        showDatePicker = true
+                    },
+                    style = LunaButtonStyle.Outlined,
+                )
+                if (showDatePicker) {
+                    val cancelPicker = {
+                        pickerState.selectedDateMillis = dateBeforeOpen
+                        showDatePicker = false
+                    }
+                    DatePickerDialog(
+                        onDismissRequest = cancelPicker,
+                        confirmButton = {
+                            TextButton(onClick = { showDatePicker = false }) {
+                                Text("OK")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = cancelPicker) {
+                                Text(tr("Annuler", "Cancel", pl = "Anuluj", uk = "Скасувати", es = "Cancelar", de = "Abbrechen"))
+                            }
+                        },
+                    ) {
+                        DatePicker(state = pickerState, showModeToggle = true)
+                    }
+                }
                 if (selected != null) {
                     Text(tr("Le ${Format.dayMonth(selected)}", "${Format.dayMonth(selected)}", pl = "${Format.dayMonth(selected)}", uk = "${Format.dayMonth(selected)}", es = "El ${Format.dayMonth(selected)}", de = "Am ${Format.dayMonth(selected)}"), style = MaterialTheme.typography.titleMedium)
                     LunaButton(tr("Je ne sais plus", "I don't remember", pl = "Nie pamiętam", uk = "Не пам’ятаю", es = "No me acuerdo", de = "Weiß ich nicht mehr"), onClick = { pickerState.selectedDateMillis = null }, style = LunaButtonStyle.Quiet)

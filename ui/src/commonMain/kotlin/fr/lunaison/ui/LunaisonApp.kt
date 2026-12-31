@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -764,20 +765,21 @@ private fun MainScaffold(
                     es = "Navegación principal",
                     de = "Hauptnavigation",
                 )
+                val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.semantics { contentDescription = navLabel },
+                    modifier = Modifier
+                        .semantics { contentDescription = navLabel }
+                        .then(if (largeText) Modifier.heightIn(min = 96.dp) else Modifier),
                 ) {
-                    // La barre garde une hauteur fixe : à très grande police, deux lignes sous chaque icône seraient
-                    // coupées. Seul l'onglet actif garde alors son libellé ; les autres gardent un nom pour les lecteurs d'écran.
-                    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+                    val showLabels = !largeText
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = { navController.openTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = if (largeText) tab.label else null) },
+                            icon = { Icon(tab.icon, contentDescription = if (!showLabels) tab.label else null) },
                             label = { TabLabel(tab.label) },
-                            alwaysShowLabel = !largeText,
+                            alwaysShowLabel = showLabels,
                         )
                     }
                 }

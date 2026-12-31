@@ -371,7 +371,7 @@ private val NightBase = Color(0xFF1C1230)
 fun nightSky(colors: ColorScheme): List<Color> = listOf(
     lerp(NightBase, colors.primary, 0.18f),
     lerp(NightBase, colors.primary, 0.34f),
-    lerp(NightBase, colors.secondary, 0.65f),
+    lerp(NightBase, colors.secondary, 0.38f),
 )
 
 /** Fond de page : le fond de la palette, réchauffé d'un soupçon de terre cuite. */
