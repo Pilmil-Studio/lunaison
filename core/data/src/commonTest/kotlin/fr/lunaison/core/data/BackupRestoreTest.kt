@@ -63,7 +63,7 @@ class BackupRestoreTest {
     }
 
     @Test
-    fun `le code leurre et l'empreinte restent sur le telephone, les notifications discretes voyagent`() = runBlocking {
+    fun `le code leurre et l'empreinte restent sur le telephone les notifications discretes voyagent`() = runBlocking {
         val source = filledRepo()
         source.updateSettings {
             it.copy(decoyPinHash = AppSettings.hashPin("1234"), biometricUnlock = true, discreetNotifications = true)

@@ -50,7 +50,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `ajout d'un profil avec ses reperes de depart, sans toucher au principal`() = runBlocking {
+    fun `ajout d'un profil avec ses reperes de depart sans toucher au principal`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val id = env.manager.addProfile("  Léa  ", AgeGroup.UNDER_18, day)
         assertEquals("lea00001", id)
@@ -137,7 +137,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `renommer le principal change myShareName, renommer un autre change le registre`() = runBlocking {
+    fun `renommer le principal change myShareName et renommer un autre change le registre`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val id = env.manager.addProfile("Lea", AgeGroup.ADULT)!!
         env.manager.renameProfile(id, "Léa")
@@ -150,7 +150,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `supprimer un profil efface sa base et son entree, jamais le principal`() = runBlocking {
+    fun `supprimer un profil efface sa base et son entree jamais le principal`() = runBlocking {
         val env = Env(this, listOf("lea00001", "zoe00002"))
         val lea = env.manager.addProfile("Léa", AgeGroup.ADULT)!!
         val zoe = env.manager.addProfile("Zoé", AgeGroup.ADULT)!!
@@ -260,7 +260,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `les codes leurre et effacement sont globaux, le mode grossesse reste propre au profil`() = runBlocking {
+    fun `les codes leurre et effacement sont globaux mais le mode grossesse reste propre au profil`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val decoy = AppSettings.hashPin("1111")
         val wipe = AppSettings.hashPin("2222")
