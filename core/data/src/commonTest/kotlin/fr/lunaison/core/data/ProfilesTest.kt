@@ -7,8 +7,6 @@ import fr.lunaison.core.model.ThemePalette
 import fr.lunaison.core.model.of
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow as CoroutineFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -19,56 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-
-internal class InMemoryProfileDao : ProfileDao {
-    private val rows = MutableStateFlow<List<ProfileEntity>>(emptyList())
-
-    override fun profiles(): CoroutineFlow<List<ProfileEntity>> =
-        kotlinx.coroutines.flow.flow { rows.collect { emit(it.sortedWith(compareBy({ p -> p.position }, { p -> p.id }))) } }
-
-    override suspend fun profilesOnce(): List<ProfileEntity> = rows.value.sortedWith(compareBy({ it.position }, { it.id }))
-
-    override suspend fun upsertProfile(profile: ProfileEntity) {
-        rows.value = rows.value.filterNot { it.id == profile.id } + profile
-    }
-
-    override suspend fun deleteProfile(id: String) {
-        rows.value = rows.value.filterNot { it.id == id }
-    }
-
-    override suspend fun deleteProfiles() {
-        rows.value = emptyList()
-    }
-}
-
-/** Les « fichiers » des bases secondaires, gardés en mémoire : un profil rouvert retrouve ses données. */
-internal class FakeStoreFactory : SecondaryStoreFactory {
-    val files = mutableMapOf<String, InMemoryLunaisonDao>()
-    val opened = mutableListOf<String>()
-    val closed = mutableListOf<String>()
-    var beforeOpen: (String) -> Unit = {}
-
-    override fun open(id: String): SecondaryStore {
-        require(Profile.isValidSecondaryId(id)) { "Identifiant invalide : $id" }
-        beforeOpen(id)
-        opened += id
-        val dao = files.getOrPut(id) { InMemoryLunaisonDao() }
-        return object : SecondaryStore {
-            override val dao: LunaisonDao = dao
-            override fun close() {
-                closed += id
-            }
-        }
-    }
-
-    override fun delete(id: String) {
-        files.remove(id)
-    }
-
-    override fun deleteAllExcept(retainedIds: Set<String>) {
-        files.keys.retainAll(retainedIds)
-    }
-}
 
 class ProfilesTest {
 
@@ -102,7 +50,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `ajout d'un profil avec ses reperes de depart, sans toucher au principal`() = runBlocking {
+    fun `ajout d'un profil avec ses reperes de depart sans toucher au principal`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val id = env.manager.addProfile("  Léa  ", AgeGroup.UNDER_18, day)
         assertEquals("lea00001", id)
@@ -189,7 +137,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `renommer le principal change myShareName, renommer un autre change le registre`() = runBlocking {
+    fun `renommer le principal change myShareName et renommer un autre change le registre`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val id = env.manager.addProfile("Lea", AgeGroup.ADULT)!!
         env.manager.renameProfile(id, "Léa")
@@ -202,7 +150,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `supprimer un profil efface sa base et son entree, jamais le principal`() = runBlocking {
+    fun `supprimer un profil efface sa base et son entree jamais le principal`() = runBlocking {
         val env = Env(this, listOf("lea00001", "zoe00002"))
         val lea = env.manager.addProfile("Léa", AgeGroup.ADULT)!!
         val zoe = env.manager.addProfile("Zoé", AgeGroup.ADULT)!!
@@ -312,7 +260,7 @@ class ProfilesTest {
     }
 
     @Test
-    fun `les codes leurre et effacement sont globaux, le mode grossesse reste propre au profil`() = runBlocking {
+    fun `les codes leurre et effacement sont globaux mais le mode grossesse reste propre au profil`() = runBlocking {
         val env = Env(this, listOf("lea00001"))
         val decoy = AppSettings.hashPin("1111")
         val wipe = AppSettings.hashPin("2222")
@@ -402,6 +350,64 @@ class ProfilesTest {
         assertFailsWith<IllegalStateException> { env.manager.exportIndividual(active) }
         assertFailsWith<IllegalStateException> { env.manager.restoreIndividual(json, active, false) }
         env.manager.settle()
+    }
+
+    @Test
+    fun `individualBackupAsNewNeCopieNiCodeNiReglagesGlobauxEtRespecteLaLimite`() = runBlocking {
+        val source = Env(this, listOf("lea00001"))
+        source.manager.main.updateSettings {
+            it.copy(
+                onboarded = true,
+                pinHash = AppSettings.hashPin("1234"),
+                decoyPinHash = AppSettings.hashPin("5678"),
+                themePalette = ThemePalette.SAGE,
+            )
+        }
+        val lea = source.manager.addProfile("Léa", AgeGroup.UNDER_18, day)!!
+        source.manager.switchTo(lea)
+        source.manager.setProfilePin(source.manager.active.value, AppSettings.hashPin("4321"))
+        source.manager.active.value.repository.save(DayLog(day, note = "Léa", flow = Flow.HEAVY))
+        val json = source.manager.exportIndividual(source.manager.active.value)
+
+        val target = Env(this, listOf("lea00001", "nouveau1"))
+        target.manager.main.updateSettings {
+            it.copy(
+                onboarded = true,
+                pinHash = AppSettings.hashPin("9999"),
+                themePalette = ThemePalette.OCEAN,
+                reminders = it.reminders.copy(periodReminder = false),
+            )
+        }
+        val sameId = target.manager.addProfile("Léa", AgeGroup.ADULT)!!
+        target.manager.switchTo(sameId)
+        target.manager.active.value.repository.save(DayLog(day, note = "Ancienne Léa"))
+
+        target.manager.restoreIndividual(json, target.manager.active.value, asNew = true)
+
+        val restored = target.manager.profilesOnce().last()
+        assertEquals("nouveau1", restored.id)
+        assertEquals("Léa", restored.name)
+        // L'ancien profil homonyme garde ses données.
+        assertEquals(listOf("Ancienne Léa"), LunaisonRepository(target.factory.files.getValue("lea00001")).logsOnce().map { it.note })
+        val own = LunaisonRepository(target.factory.files.getValue("nouveau1")).settingsOnce()
+        assertNull(own.pinHash)
+        assertNull(own.decoyPinHash)
+        assertNull(own.wipePinHash)
+        assertEquals(ThemePalette.PLUM, own.themePalette)
+        assertTrue(own.reminders.periodReminder)
+        assertEquals(AgeGroup.UNDER_18, own.baseline.ageGroup)
+        assertTrue(target.manager.main.logsOnce().isEmpty())
+
+        // Au complet, une restauration en nouveau profil est refusée sans rien modifier.
+        val full = Env(this, (1..10).map { "profil0$it" })
+        repeat(Profile.MAX_PROFILES - 1) { assertNotNull(full.manager.addProfile("P$it", AgeGroup.ADULT)) }
+        val profilesBefore = full.manager.profilesOnce()
+        val filesBefore = full.factory.files.keys.toSet()
+        assertFailsWith<IllegalStateException> {
+            full.manager.restoreIndividual(json, full.manager.active.value, asNew = true)
+        }
+        assertEquals(profilesBefore, full.manager.profilesOnce())
+        assertEquals(filesBefore, full.factory.files.keys)
     }
 
     @Test

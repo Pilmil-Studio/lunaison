@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -62,7 +63,7 @@ class BackupRestoreTest {
     }
 
     @Test
-    fun `le code leurre et l'empreinte restent sur le telephone, les notifications discretes voyagent`() = runBlocking {
+    fun `le code leurre et l'empreinte restent sur le telephone les notifications discretes voyagent`() = runBlocking {
         val source = filledRepo()
         source.updateSettings {
             it.copy(decoyPinHash = AppSettings.hashPin("1234"), biometricUnlock = true, discreetNotifications = true)
@@ -92,6 +93,48 @@ class BackupRestoreTest {
         val pin = target.settingsOnce().pinHash
         assertNotNull(pin)
         assertTrue(AppSettings.verifyPin("1111", pin))
+    }
+
+    @Test
+    fun `une sauvegarde avec journees mais sans reglages remplace les journees et garde les reglages du telephone`() = runBlocking {
+        val source = LunaisonRepository(InMemoryLunaisonDao())
+        source.save(DayLog(LocalDate.of(2026, 4, 3), flow = Flow.LIGHT, note = "Importée"))
+        val json = source.exportBackupJson()
+        assertTrue(json.contains("\"settings\":[]"))
+
+        val target = filledRepo()
+        val before = target.settingsOnce()
+        val summary = target.restoreBackupJson(json)
+
+        assertEquals(listOf("Importée"), target.logsOnce().map { it.note })
+        assertEquals(before, target.settingsOnce())
+        assertEquals(false, summary.settingsRestored)
+    }
+
+    @Test
+    fun `des codes PIN injectes dans le JSON de sauvegarde ne remplacent jamais ceux du telephone`() = runBlocking {
+        val source = filledRepo()
+        val injected = AppSettings.hashPin("6666")
+        val json = source.exportBackupJson().replace(
+            "\"themePalette\":\"",
+            "\"pinHash\":\"$injected\",\"decoyPinHash\":\"$injected\",\"wipePinHash\":\"$injected\",\"themePalette\":\"",
+        )
+        assertTrue(json.contains("\"pinHash\""))
+
+        val target = LunaisonRepository(InMemoryLunaisonDao())
+        val localPin = AppSettings.hashPin("1111")
+        val localDecoy = AppSettings.hashPin("2222")
+        val localWipe = AppSettings.hashPin("3333")
+        target.updateSettings { it.copy(pinHash = localPin, decoyPinHash = localDecoy, wipePinHash = localWipe) }
+
+        target.restoreBackupJson(json)
+
+        val restored = target.settingsOnce()
+        assertEquals(localPin, restored.pinHash)
+        assertEquals(localDecoy, restored.decoyPinHash)
+        assertEquals(localWipe, restored.wipePinHash)
+        assertFalse(AppSettings.verifyPin("6666", restored.pinHash!!))
+        assertTrue(AppSettings.verifyPin("1111", restored.pinHash!!))
     }
 
     @Test

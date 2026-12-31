@@ -68,6 +68,30 @@ class PinSecurityTest {
     }
 
     @Test
+    fun `matchPin sans aucun code ou avec un seul code leurre ou effacement`() {
+        assertEquals(AppSettings.PinMatchResult.INVALID, AppSettings.matchPin("1234", AppSettings()))
+
+        val decoy = AppSettings(decoyPinHash = AppSettings.hashPin("2222"))
+        assertEquals(AppSettings.PinMatchResult.INVALID, AppSettings.matchPin("1111", decoy))
+        assertEquals(AppSettings.PinMatchResult.DECOY, AppSettings.matchPin("2222", decoy))
+
+        val wipe = AppSettings(wipePinHash = AppSettings.hashPin("3333"))
+        assertEquals(AppSettings.PinMatchResult.INVALID, AppSettings.matchPin("1111", wipe))
+        assertEquals(AppSettings.PinMatchResult.WIPE, AppSettings.matchPin("3333", wipe))
+    }
+
+    @Test
+    fun `verifyPin lit un hash PBKDF2 de longueur derivee differente et refuse un autre code`() {
+        val salt = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
+        val hex = { bytes: ByteArray -> bytes.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') } }
+        val derived = pbkdf2HmacSha256("7410", salt, iterations = 100_000, keyLengthBytes = 16)
+        val stored = "pbkdf2\$" + hex(salt) + "\$" + hex(derived)
+
+        assertTrue(AppSettings.verifyPin("7410", stored))
+        assertFalse(AppSettings.verifyPin("0147", stored))
+    }
+
+    @Test
     fun `PinThrottle escalade les delais puis reinitialise au succes`() {
         var state = PinThrottleState()
         var now = 1_000L
