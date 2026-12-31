@@ -395,3 +395,49 @@ class RappelPiluleDe2xTest {
         }
     }
 }
+
+abstract class ParcoursCompact(locale: Locale, scale: Float) {
+    init {
+        Locale.setDefault(locale)
+    }
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(
+            density = com.android.resources.Density.XHIGH,
+            screenWidth = 720,
+            screenHeight = 1280,
+            locale = locale.language,
+            fontScale = scale,
+        ),
+    )
+
+    @Test
+    fun parcours() {
+        val state = Sample.state(logs = Sample.logs().filterNot { it.date == Sample.today })
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "sombre" else "clair"
+            for (home in listOf(true, false)) {
+                val screen = if (home) "accueil" else "noter"
+                paparazzi.snapshot("${screen}_$theme") {
+                    CompositionLocalProvider(LocalReduceMotion provides true) {
+                        LunaisonTheme(dark = dark) {
+                            // Réserver les barres système et, sur l'accueil, les onglets du Scaffold.
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                                .padding(top = 24.dp, bottom = if (home) 104.dp else 24.dp)) {
+                                if (home) {
+                                    HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {})
+                                } else {
+                                    LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+class ParcoursCompactFrTest : ParcoursCompact(Locale.FRENCH, 1f)
+class ParcoursCompactDe2xTest : ParcoursCompact(Locale.GERMAN, 2f)
