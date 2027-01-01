@@ -341,14 +341,11 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
         if (includePain) Text(painSentence, style = MaterialTheme.typography.bodyMedium)
     }
     LunaButton(
-        tr(
-            "Ouvrir la messagerie",
-            "Open messaging",
-            pl = "Otwórz komunikator",
-            uk = "Відкрити месенджер",
-            es = "Abrir mensajería",
-            de = "Messenger öffnen",
-        ),
+        if (partner.channel == PartnerChannel.OTHER) {
+            tr6("Choisir l’app", "Choose app", "Wybierz aplikację", "Вибрати застосунок", "Elegir aplicación", "App auswählen")
+        } else {
+            tr6("Ouvrir la messagerie", "Open messaging", "Otwórz komunikator", "Відкрити месенджер", "Abrir mensajería", "Messenger öffnen")
+        },
         onClick = { ShareLauncher.send(context, partner, outgoing) },
         icon = Icons.AutoMirrored.Filled.Send,
     )
