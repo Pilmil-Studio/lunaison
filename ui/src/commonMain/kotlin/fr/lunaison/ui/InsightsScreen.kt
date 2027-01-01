@@ -94,7 +94,6 @@ fun InsightsScreen(
                 "${prospectiveSummary.evaluatedCycles} Zyklen verglichen · Ende ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs Beginn ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
             )
             DisclosureSection(
-                eyebrow = tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
                 title = tr6("Comparaison fin et début de cycle", "Late vs early cycle comparison", "Porównanie końca i początku cyklu", "Порівняння кінця й початку циклу", "Comparación fin e inicio del ciclo", "Vergleich Zyklusende und Beginn"),
                 summary = summaryLine,
                 initiallyExpanded = false,
@@ -190,7 +189,6 @@ fun InsightsScreen(
 
         if (phasePatterns.isNotEmpty()) {
             DisclosureSection(
-                eyebrow = tr6("DÉTAIL PAR PHASE", "PHASE DETAIL", "SZCZEGÓŁY FAZ", "ДЕТАЛІ ЗА ФАЗАМИ", "DETALLE POR FASE", "PHASENDETAILS"),
                 title = tr("Votre cycle, phase par phase", "Your cycle, phase by phase", pl = "Twój cykl, faza po fazie", uk = "Ваш цикл, фаза за фазою", es = "Tu ciclo, fase por fase", de = "Dein Zyklus, Phase für Phase"),
                 summary = tr6(
                     "${phasePatterns.size} phase(s) renseignée(s)",

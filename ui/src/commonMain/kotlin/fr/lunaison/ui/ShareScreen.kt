@@ -342,28 +342,28 @@ private fun Composer(state: AppState, partner: Partner, onEdit: () -> Unit, onRe
     }
     LunaButton(
         tr(
-            "Partager avec ${partner.name}",
-            "Share with ${partner.name}",
-            pl = "Udostępnij dla: ${partner.name}",
-            uk = "Поділитися з ${partner.name}",
-            es = "Compartir con ${partner.name}",
-            de = "Mit ${partner.name} teilen",
+            "Ouvrir la messagerie",
+            "Open messaging",
+            pl = "Otwórz komunikator",
+            uk = "Відкрити месенджер",
+            es = "Abrir mensajería",
+            de = "Messenger öffnen",
         ),
         onClick = { ShareLauncher.send(context, partner, outgoing) },
         icon = Icons.AutoMirrored.Filled.Send,
     )
     Muted(
         tr(
-            "Ouvre ${partner.channel.label} avec le message prêt : vous le relisez avant l'envoi.",
-            "Opens ${partner.channel.label} with the message ready: you review it before sending.",
-            pl = "Otwiera aplikację ${partner.channel.label} z gotową wiadomością: możesz ją sprawdzić przed wysłaniem.",
-            uk = "Відкриває ${partner.channel.label} із готовим повідомленням: ви зможете перевірити його перед відправленням.",
-            es = "Abre ${partner.channel.label} con el mensaje preparado: puedes revisarlo antes de enviarlo.",
-            de = "Öffnet ${partner.channel.label} mit dem vorbereiteten Text: Du prüfst ihn vor dem Absenden.",
+            "Relisez le message dans votre messagerie avant de l’envoyer.",
+            "Review the message in your messaging app before sending it.",
+            pl = "Sprawdź wiadomość w komunikatorze przed wysłaniem.",
+            uk = "Перевірте повідомлення в месенджері перед надсиланням.",
+            es = "Revisa el mensaje en la aplicación de mensajería antes de enviarlo.",
+            de = "Prüfe die Nachricht vor dem Senden im Messenger.",
         ),
     )
     TextButton(onClick = onEdit) { Text(tr("Changer de contact ou de messagerie", "Change contact or messaging app", pl = "Zmień kontakt lub komunikator", uk = "Змінити контакт або месенджер", es = "Cambiar de contacto o de mensajería", de = "Kontakt oder Messenger wechseln")) }
-    TextButton(onClick = onRemove) { Text(tr("Ne plus partager", "Stop sharing", pl = "Przestań udostępniać", uk = "Припинити ділитися", es = "Dejar de compartir", de = "Nicht mehr teilen")) }
+    TextButton(onClick = onRemove) { Text(tr6("Retirer le contact", "Remove contact", "Usuń kontakt", "Видалити контакт", "Quitar contacto", "Kontakt entfernen")) }
 }
 
 /** Ce que transmet le code quand le cycle est suivi : tout le calendrier, ou seulement la prochaine plage. */

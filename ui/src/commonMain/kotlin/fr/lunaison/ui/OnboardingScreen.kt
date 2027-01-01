@@ -195,18 +195,10 @@ fun OnboardingScreen(
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
                 if (onQuickStart != null && !hasHistory && restoreOffer == null) {
                     LunaButton(
-                        tr6("Noter ma journée sans configuration", "Log today without setup", "Zapisz dzień bez konfiguracji", "Записати день без налаштування", "Registrar hoy sin configurar", "Heute ohne Einrichtung eintragen"),
+                        tr6("Noter aujourd’hui", "Log today", "Zapisz dzisiaj", "Записати сьогодні", "Registrar hoy", "Heute eintragen"),
                         onClick = onQuickStart,
                         style = LunaButtonStyle.Outlined,
                     )
-                    Muted(tr6(
-                        "Sans âge indiqué, les réglages pour les moins de 18 ans s’appliquent. Vous pouvez les modifier dans Ma situation.",
-                        "Until you enter your age, under-18 settings apply. Change them in My situation.",
-                        "Bez podania wieku obowiązują ustawienia dla osób poniżej 18 lat. Zmienisz je w sekcji Moja sytuacja.",
-                        "Без віку діють налаштування для осіб до 18 років. Їх можна змінити в розділі Моя ситуація.",
-                        "Sin edad se aplican los ajustes para menores de 18 años. Puedes cambiarlos en Mi situación.",
-                        "Ohne Altersangabe gelten die Einstellungen für unter 18-Jährige. Ändere sie unter Meine Situation.",
-                    ))
                 }
                 if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
@@ -435,12 +427,6 @@ fun OnboardingScreen(
                     LunaButton(tr("Je ne sais plus", "I don't remember", pl = "Nie pamiętam", uk = "Не пам’ятаю", es = "No me acuerdo", de = "Weiß ich nicht mehr"), onClick = { pickerState.selectedDateMillis = null }, style = LunaButtonStyle.Quiet)
                 } else {
                     Muted(tr("Sans date, Lunaison commencera ses estimations à votre première règle notée.", "Without a date, Lunaison will start estimating from the first period you log.", pl = "Bez daty Lunaison zacznie szacować od pierwszej zanotowanej miesiączki.", uk = "Без дати Lunaison почне оцінювати з першої записаної менструації.", es = "Sin fecha, Lunaison empezará a estimar con la primera regla que anotes.", de = "Ohne Datum beginnt Lunaison mit den Schätzungen ab der ersten eingetragenen Periode."))
-                    // Même effet que « Passer » : l'étape est quittée sans date, rien n'est enregistré.
-                    LunaButton(
-                        tr("Je ne m'en souviens pas", "I don't remember", pl = "Nie pamiętam", uk = "Я не пам'ятаю", es = "No me acuerdo", de = "Ich erinnere mich nicht"),
-                        onClick = { goNext() },
-                        style = LunaButtonStyle.Outlined,
-                    )
                 }
 
                 SectionTitle(tr("Durée habituelle du cycle", "Usual cycle length", pl = "Zwykła długość cyklu", uk = "Звичайна тривалість циклу", es = "Duración habitual del ciclo", de = "Übliche Zykluslänge"))
@@ -488,7 +474,6 @@ fun OnboardingScreen(
                     },
                     icon = Icons.Filled.Check,
                 )
-                LunaButton(skip, onClick = { goNext() }, style = LunaButtonStyle.Quiet)
             }
             OnboardingStep.LOCK -> {
                 PageTitle(tr("Verrouiller l'appli ?", "Lock the app?", pl = "Zablokować aplikację?", uk = "Заблокувати застосунок?", es = "¿Bloquear la aplicación?", de = "App sperren?"), onBack = back)

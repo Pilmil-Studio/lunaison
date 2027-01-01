@@ -40,7 +40,7 @@ internal fun PersonalTrends(state: AppState) {
             isSelected = { months == it },
             onToggle = { months = it },
         )
-        Text(tr("Jours renseignés", "Days logged", "Dni z wpisami", "Дні із записами", "Días registrados", "Erfasste Tage") +
+        Text(tr("Jours notés", "Days logged", "Dni z wpisami", "Дні із записами", "Días registrados", "Erfasste Tage") +
             "  ${data.loggedDays} / ${data.calendarDays}")
         if (data.painEntries > 0) {
             Text(

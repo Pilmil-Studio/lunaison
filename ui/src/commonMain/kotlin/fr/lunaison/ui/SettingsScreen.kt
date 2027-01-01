@@ -300,14 +300,6 @@ fun SettingsScreen(
                 )
                 if (!actions.isDecoy) {
                     val name = state.activeProfile?.name.orEmpty()
-                    Muted(tr6(
-                        "Une copie individuelle contient uniquement le profil actif. Utilisez les boutons de profil pour la restaurer. La copie complète inclut tous les profils.",
-                        "An individual copy contains only the active profile. Restore it using the profile buttons. A full backup includes all profiles.",
-                        "Kopia indywidualna obejmuje tylko aktywny profil. Przywróć ją przyciskami profilu. Pełna kopia obejmuje wszystkie profile.",
-                        "Окрема копія містить лише активний профіль. Відновіть її кнопками профілю. Повна копія містить усі профілі.",
-                        "La copia individual solo incluye el perfil activo. Restáurala con los botones de perfil. La copia completa incluye todos los perfiles.",
-                        "Die Einzelkopie enthält nur das aktive Profil. Nutze zum Wiederherstellen die Profiltasten. Die vollständige Sicherung enthält alle Profile.",
-                    ))
                     EncryptedBackupButton(
                         label = tr6("Sauvegarder ce profil", "Back up this profile", "Kopia tego profilu", "Зберегти профіль", "Guardar este perfil", "Dieses Profil sichern"),
                         fileName = "lunaison-profil.pilmil",
@@ -330,7 +322,7 @@ fun SettingsScreen(
                 }
                 if (fullBackupAllowed == true) {
                     EncryptedBackupButton(
-                        label = tr6("Sauvegarde complète", "Full backup", "Pełna kopia", "Повна копія", "Copia completa", "Vollständige Sicherung"),
+                        label = tr6("Sauvegarder tous les profils", "Back up all profiles", "Zapisz wszystkie profile", "Зберегти всі профілі", "Guardar todos los perfiles", "Alle Profile sichern"),
                         fileName = "lunaison.pilmil",
                         onProducePayload = { actions.exportBackup() },
                         onResult = { importResultMessage = it },
@@ -1117,7 +1109,13 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text(tr("Tout effacer ?", "Erase everything?", pl = "Usunąć wszystko?", uk = "Стерти все?", es = "¿Borrar todo?", de = "Alles löschen?")) },
-            text = { Text(tr("Toutes vos journées et vos réglages seront supprimés de ce téléphone. Ce n'est pas réversible.", "All your days and settings will be deleted from this phone. This cannot be undone.", pl = "Wszystkie Twoje dni i ustawienia zostaną usunięte z tego telefonu. Tego nie można cofnąć.", uk = "Усі ваші дні та налаштування буде видалено з цього телефону. Це неможливо скасувати.", es = "Todos tus días y ajustes se eliminarán de este teléfono. No se puede deshacer.", de = "Alle deine Tage und Einstellungen werden von diesem Telefon gelöscht. Das lässt sich nicht rückgängig machen.") + eraseAllProfilesNote(state) + if (autoBackupAvailable) " " + tr("Les fichiers de sauvegarde déjà écrits hors de l'appli (dossier de sauvegarde automatique, exports) ne sont pas supprimés.", "Backup files already written outside the app (automatic backup folder, exports) are not deleted.", pl = "Pliki kopii zapisane już poza aplikacją (folder automatycznej kopii, eksporty) nie są usuwane.", uk = "Файли копій, уже записані поза застосунком (тека автоматичної копії, експорти), не видаляються.", es = "Los archivos de copia ya escritos fuera de la app (carpeta de copia automática, exportaciones) no se borran.", de = "Bereits außerhalb der App geschriebene Sicherungsdateien (Ordner der automatischen Sicherung, Exporte) werden nicht gelöscht.") else "") },
+            text = {
+                Text(if (actions.isDecoy) {
+                    tr6("Les données de ce carnet seront effacées définitivement de ce téléphone.", "This journal’s data will be permanently erased from this phone.", "Dane tego dziennika zostaną trwale usunięte z telefonu.", "Дані цього щоденника буде остаточно видалено з телефона.", "Los datos de este diario se borrarán definitivamente del teléfono.", "Die Daten dieses Tagebuchs werden dauerhaft vom Telefon gelöscht.")
+                } else {
+                    tr6("Tous les profils et leurs réglages seront effacés définitivement de ce téléphone. Les fichiers exportés restent à leur emplacement.", "All profiles and their settings will be permanently erased from this phone. Exported files remain where you saved them.", "Wszystkie profile i ich ustawienia zostaną trwale usunięte z telefonu. Wyeksportowane pliki pozostaną w miejscu zapisu.", "Усі профілі та їхні налаштування буде остаточно видалено з телефона. Експортовані файли залишаться на місці.", "Todos los perfiles y sus ajustes se borrarán definitivamente del teléfono. Los archivos exportados permanecen donde se guardaron.", "Alle Profile und ihre Einstellungen werden dauerhaft vom Telefon gelöscht. Exportierte Dateien bleiben an ihrem Speicherort.")
+                })
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmErase = false

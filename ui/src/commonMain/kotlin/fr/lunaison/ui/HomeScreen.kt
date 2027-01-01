@@ -507,8 +507,6 @@ fun HomeScreen(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
                         )
-                        Text(tr("Vous pouvez ajouter une date passée ou commencer avec la prochaine saisie.", "You can add a past date or start with your next entry.", pl = "Możesz dodać wcześniejszą datę albo zacząć od kolejnego wpisu.", uk = "Можна додати минулу дату або почати з наступного запису.", es = "Puedes añadir una fecha pasada o empezar con la próxima anotación.", de = "Du kannst ein früheres Datum hinzufügen oder mit dem nächsten Eintrag beginnen."), style = MaterialTheme.typography.bodyMedium)
-                        LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
                     mainCycle != null -> CycleOverview(
                         mainCycle, showFertility, state.settings.irregularCyclesMode,
@@ -533,6 +531,11 @@ fun HomeScreen(
                 }
                 if (canStartPeriod) {
                     LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                }
+                if (!paused && recordedBleeding == null && cycle is CycleState.Unknown) {
+                    TextButton(onClick = onCalendar) {
+                        Text(tr6("Date passée", "Past date", "Wcześniejsza data", "Минула дата", "Fecha anterior", "Früheres Datum"))
+                    }
                 }
                 if (mainCycle != null) {
                     CycleDetails(mainCycle, showFertility, state.settings.irregularCyclesMode, onArticle)

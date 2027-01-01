@@ -55,7 +55,7 @@ import kotlinx.datetime.LocalDate
  */
 @Composable
 internal fun DisclosureSection(
-    eyebrow: String,
+    eyebrow: String = "",
     title: String,
     summary: String,
     initiallyExpanded: Boolean = false,

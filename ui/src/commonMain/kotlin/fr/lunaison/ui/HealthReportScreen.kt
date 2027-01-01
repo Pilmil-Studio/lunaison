@@ -183,7 +183,6 @@ fun HealthReportScreen(
         val recordedBleeding = report.recordedBleeding
 
         DisclosureSection(
-            eyebrow = tr6("PERSONNALISER", "CUSTOMIZE", "DOSTOSUJ", "НАЛАШТУВАТИ", "PERSONALIZAR", "ANPASSEN"),
             title = tr6(
                 "Période et rubriques incluses",
                 "Period and included sections",
@@ -214,18 +213,6 @@ fun HealthReportScreen(
                         "Цикли, тенденції за фазами й попередження зберігають власну історію.",
                         "Los ciclos, las tendencias por fase y las alertas conservan su propio historial.",
                         "Zyklen, Phasenmuster und Hinweise nutzen weiterhin ihren eigenen Verlauf.",
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    tr(
-                        fr = "Cochez les rubriques à afficher et exporter selon ce que vous souhaitez partager avec votre soignant :",
-                        en = "Choose the categories to display and export according to what you wish to share with your clinician:",
-                        pl = "Zaznacz rubryki do wyświetlenia i wyeksportowania, zależnie od tego, czym chcesz podzielić się z personelem medycznym:",
-                        uk = "Позначте розділи для показу та експорту залежно від того, чим ви хочете поділитися з медичним працівником:",
-                        es = "Marca las secciones que quieres mostrar y exportar según lo que desees compartir con tu profesional sanitario:",
-                        de = "Wähle die Rubriken aus, die angezeigt und exportiert werden sollen, je nachdem, was du mit deiner behandelnden Person teilen möchtest:",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

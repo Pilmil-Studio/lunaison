@@ -245,7 +245,7 @@ fun LogScreen(
                 label = { it.label },
                 leading = { FlowDrop(it.dropFill()) },
             )
-            Muted(tr("De simples traces ne marquent pas le début des règles.", "Spotting alone does not mark the start of a period.", pl = "Samo plamienie nie oznacza początku miesiączki.", uk = "Лише мажучі виділення не означають початку місячних.", es = "Un simple manchado no marca el inicio de la regla.", de = "Schmierblutung allein markiert nicht den Beginn der Periode."))
+            if (draft.flow == Flow.SPOTTING) Muted(tr("De simples traces ne marquent pas le début des règles.", "Spotting alone does not mark the start of a period.", pl = "Samo plamienie nie oznacza początku miesiączki.", uk = "Лише мажучі виділення не означають початку місячних.", es = "Un simple manchado no marca el inicio de la regla.", de = "Schmierblutung allein markiert nicht den Beginn der Periode."))
         }
 
         Section("pain", tr("Douleur", "Pain", pl = "Ból", uk = "Біль", es = "Dolor", de = "Schmerz"), painSummary(draft), draft.pain != null, alwaysOpen = true) {
@@ -265,13 +265,22 @@ fun LogScreen(
             )
             draft.pain?.let { Muted(it.description) }
             if (draft.pain != null && draft.pain != Pain.NONE) {
+                var showLocation by rememberSaveable(date) {
+                    mutableStateOf(draft.tags.any { it.painGroup == PainDetailGroup.LOCATION })
+                }
                 for (group in PainDetailGroup.entries) {
-                    Muted(when (group) {
-                        PainDetailGroup.IMPACT -> tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag")
-                        PainDetailGroup.LOCATION -> tr("Où avez-vous mal ?", "Where does it hurt?", "Gdzie boli?", "Де болить?", "¿Dónde te duele?", "Wo tut es weh?")
-                    })
                     if (group == PainDetailGroup.LOCATION) {
+                        TextButton(onClick = { showLocation = !showLocation }) {
+                            Text(if (showLocation) {
+                                tr6("Masquer la localisation", "Hide location", "Ukryj miejsce bólu", "Сховати місце болю", "Ocultar ubicación", "Ort ausblenden")
+                            } else {
+                                tr6("Préciser le lieu", "Specify location", "Wskaż miejsce bólu", "Вказати місце болю", "Indicar ubicación", "Ort angeben")
+                            })
+                        }
+                        if (!showLocation) continue
                         BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                    } else {
+                        Muted(tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag"))
                     }
                     ChoiceChips(
                         options = DayTag.entries.filter { it.painGroup == group },
@@ -498,7 +507,7 @@ fun LogScreen(
         AlertDialog(
             onDismissRequest = { pendingLeave = null },
             title = { Text(tr("Enregistrer les modifications ?", "Save your changes?", pl = "Zapisać zmiany?", uk = "Зберегти зміни?", es = "¿Guardar los cambios?", de = "Änderungen speichern?")) },
-            text = { Text(tr("Ce que vous venez de noter n'est pas encore enregistré.", "What you just logged is not saved yet.", pl = "To, co właśnie zanotowałaś, nie jest jeszcze zapisane.", uk = "Те, що ви щойно записали, ще не збережено.", es = "Lo que acabas de anotar aún no está guardado.", de = "Was du gerade eingetragen hast, ist noch nicht gespeichert.")) },
+            text = { Text(Format.dayMonthYear(date)) },
             confirmButton = {
                 TextButton(onClick = {
                     haptics.confirm()
