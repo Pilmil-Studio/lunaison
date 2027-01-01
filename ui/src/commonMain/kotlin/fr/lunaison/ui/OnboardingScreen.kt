@@ -158,7 +158,6 @@ fun OnboardingScreen(
                 }
                 if (showPrivacyDetails) {
                     LunaCard {
-                        Text(tr("Vos données restent sur ce téléphone", "Your data stays on this phone", pl = "Twoje dane zostają w tym telefonie", uk = "Ваші дані залишаються на цьому телефоні", es = "Tus datos se quedan en este teléfono", de = "Deine Daten bleiben auf diesem Handy"), style = MaterialTheme.typography.titleMedium)
                         Bullet(tr("Pas de compte, pas de serveur, pas de publicité, pas de traceur. Lunaison n'a même pas accès à Internet.", "No account, no server, no ads, no trackers. Lunaison does not even have Internet access.", pl = "Bez konta, bez serwera, bez reklam, bez śledzenia. Lunaison nie ma nawet dostępu do Internetu.", uk = "Без облікового запису, без сервера, без реклами, без трекерів. Lunaison навіть не має доступу до Інтернету.", es = "Sin cuenta, sin servidor, sin anuncios, sin rastreadores. Lunaison ni siquiera tiene acceso a Internet.", de = "Kein Konto, kein Server, keine Werbung, keine Tracker. Lunaison hat nicht einmal Internetzugriff."))
                         Bullet(tr("Aucune sauvegarde dans le nuage, sauf si vous l'activez vous-même. Rien n'est partagé sans que vous l'ayez choisi.", "No cloud backup unless you turn it on yourself. Nothing is shared unless you chose it.", pl = "Bez kopii zapasowej w chmurze, dopóki jej nie włączysz. Nic nie jest udostępniane bez Twojego wyboru.", uk = "Жодних копій у хмарі, доки ви самі їх не ввімкнете. Нічого не передається без вашого вибору.", es = "Sin copia en la nube salvo que tú la actives. No se comparte nada sin que lo elijas.", de = "Keine Cloud-Sicherung, solange du sie nicht selbst einschaltest. Nichts wird geteilt, was du nicht selbst gewählt hast."))
                         Bullet(tr("Un code à 4 chiffres facultatif verrouille l'appli. Vous pouvez tout effacer en un geste.", "An optional 4-digit PIN locks the app. You can erase everything in one tap.", pl = "Opcjonalny 4-cyfrowy kod blokuje aplikację. Możesz wszystko usunąć jednym dotknięciem.", uk = "Необов'язковий 4-значний код блокує застосунок. Ви можете стерти все одним дотиком.", es = "Un código opcional de 4 dígitos bloquea la aplicación. Puedes borrarlo todo con un toque.", de = "Ein optionaler 4-stelliger Code sperrt die App. Du kannst alles mit einem Tippen löschen."))
@@ -319,7 +318,7 @@ fun OnboardingScreen(
                     // Même plage que le moteur pour les moins de 18 ans (CycleConfig.normalCycleRange).
                     LunaCard { Text(underEighteenReassurance(), style = MaterialTheme.typography.bodyMedium) }
                 }
-                onboardingSituations(ageGroup).forEach { option ->
+                onboardingSituations(ageGroup).filter { current != null || it != Situation.UNSPECIFIED }.forEach { option ->
                     LunaButton(
                         option.label,
                         onClick = {
@@ -604,12 +603,12 @@ private fun OnboardingPage(step: OnboardingStep, content: @Composable ColumnScop
 /** Pourquoi l'accueil propose de restaurer une sauvegarde avant de commencer. */
 private fun restoreExplanation(reason: RestoreReason): String = when (reason) {
     RestoreReason.COPY_FOUND -> tr(
-        "Une sauvegarde chiffrée a été retrouvée sur ce téléphone, sans doute copiée depuis votre ancien téléphone. Entrez la phrase secrète que vous aviez définie pour la restaurer.",
-        "An encrypted backup was found on this phone, probably copied over from your old phone. Enter the secret phrase you set to restore it.",
-        pl = "Na tym telefonie znaleziono zaszyfrowaną kopię, prawdopodobnie przeniesioną ze starego telefonu. Wpisz tajną frazę, którą ustawiono, aby ją przywrócić.",
-        uk = "На цьому телефоні знайдено зашифровану копію, ймовірно перенесену зі старого телефона. Введіть таємну фразу, яку ви задали, щоб її відновити.",
-        es = "Se ha encontrado una copia cifrada en este teléfono, probablemente copiada desde tu teléfono anterior. Introduce la frase secreta que definiste para restaurarla.",
-        de = "Auf diesem Handy wurde eine verschlüsselte Sicherung gefunden, vermutlich von deinem alten Handy übertragen. Gib die geheime Phrase ein, die du festgelegt hast, um sie wiederherzustellen.",
+        "Une sauvegarde chiffrée a été retrouvée sur ce téléphone, sans doute copiée depuis votre ancien téléphone. Entrez le mot de passe de la sauvegarde pour la restaurer.",
+        "An encrypted backup was found on this phone, probably copied over from your old phone. Enter the backup password to restore it.",
+        pl = "Na tym telefonie znaleziono zaszyfrowaną kopię, prawdopodobnie przeniesioną ze starego telefonu. Wpisz hasło kopii zapasowej, aby ją przywrócić.",
+        uk = "На цьому телефоні знайдено зашифровану копію, ймовірно перенесену зі старого телефона. Введіть пароль резервної копії, щоб її відновити.",
+        es = "Se ha encontrado una copia cifrada en este teléfono, probablemente copiada desde tu teléfono anterior. Introduce la contraseña de la copia para restaurarla.",
+        de = "Auf diesem Handy wurde eine verschlüsselte Sicherung gefunden, vermutlich von deinem alten Handy übertragen. Gib das Passwort der Sicherung ein, um sie wiederherzustellen.",
     )
     RestoreReason.DATABASE_UNREADABLE -> tr(
         "Les données de ce téléphone ne peuvent pas être lues. Elles viennent sans doute d'un autre téléphone, et la clé qui les ouvre n'est pas passée avec elles. Elles ont été mises de côté, pas effacées. Si vous avez un fichier .pilmil, vous pouvez restaurer votre historique.",

@@ -119,7 +119,9 @@ internal fun RecordedBleedingCard(
             RecordedBleedingText.intervalRange(history)?.let { Text(it) }
             if (guide != null) {
                 IrregularCycleText.homeLines(guide, adult).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (guide.observedRange != null) Muted(IrregularCycleText.rangeNote())
+                if (guide.observedRange?.position == fr.lunaison.core.cycle.ObservedRangePosition.BEYOND) {
+                    Muted(IrregularCycleText.rangeNote())
+                }
             }
             TextButton(onClick = onHistory) {
                 Text(tr("Voir mon historique", "View my history", pl = "Zobacz historię", uk = "Переглянути історію", es = "Ver mi historial", de = "Verlauf ansehen"))

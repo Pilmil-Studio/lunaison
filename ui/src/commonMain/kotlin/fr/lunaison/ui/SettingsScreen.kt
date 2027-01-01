@@ -143,16 +143,6 @@ fun SettingsScreen(
     BackHandler(enabled = showPrivacy) { showPrivacy = false }
     // Partagés entre les réglages et la page de confidentialité.
     val discretionControls: @Composable () -> Unit = {
-        Muted(
-            tr6(
-                "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
-                "So that no one but you sees what Lunaison holds, even with your phone in their hands.",
-                "Aby nikt poza tobą nie zobaczył, co zawiera Lunaison, nawet mając twój telefon w ręku.",
-                "Щоб ніхто, крім вас, не бачив, що містить Lunaison, навіть тримаючи ваш телефон.",
-                "Para que nadie más que tú vea lo que contiene Lunaison, aunque tenga tu teléfono en la mano.",
-                "Damit niemand außer dir sieht, was Lunaison enthält, selbst mit deinem Telefon in der Hand.",
-            ),
-        )
         SwitchRow(
             tr("Verrouiller l'application par code à 4 chiffres", "Lock the app with a 4-digit PIN", pl = "Zablokuj aplikację 4-cyfrowym kodem", uk = "Заблокувати застосунок 4-значним кодом", es = "Bloquear la aplicación con un código de 4 dígitos", de = "App mit 4-stelligem Code sperren"),
             checked = settings.pinHash != null,
@@ -165,6 +155,7 @@ fun SettingsScreen(
                 }
             },
         )
+        Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
         val realPinHash = settings.pinHash
         if (realPinHash != null) {
             val biometric = discretion.biometric
@@ -214,13 +205,12 @@ fun SettingsScreen(
                 },
             )
         }
-        Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
-        Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
         SwitchRow(
             tr6("Notifications et widget discrets", "Discreet notifications and widget", "Dyskretne powiadomienia i widżet", "Непомітні сповіщення та віджет", "Notificaciones y widget discretos", "Unauffällige Benachrichtigungen und Widget"),
             checked = settings.discreetNotifications,
             onChange = { on -> actions.updateSettings { it.copy(discreetNotifications = on) } },
         )
+        Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
         Muted(
             tr6(
                 "Même téléphone déverrouillé, les rappels n'affichent que « Lunaison » et « Vous avez un rappel », sans bouton d'action, et le widget n'affiche plus le jour du cycle.",
@@ -332,7 +322,7 @@ fun SettingsScreen(
                     )
                     if (!actions.isDecoy) {
                         RestoreBackupButton(
-                            label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                            label = tr6("Restaurer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
                             onRestore = { actions.restoreBackup(it) },
                             onResult = { importResultMessage = it },
                         )
@@ -368,16 +358,6 @@ fun SettingsScreen(
         if (importAvailable) {
             SettingsDivider()
             SettingsSubtitle(tr6("Venir d'une autre appli", "Coming from another app", "Przejście z innej aplikacji", "Перехід з іншого застосунку", "Venir de otra aplicación", "Von einer anderen App wechseln"))
-            Muted(
-                tr6(
-                    "Reprenez votre historique de règles pour que les prévisions soient justes dès le début.",
-                    "Bring your period history over so predictions are accurate from the start.",
-                    "Przenieś historię miesiączek, aby prognozy były trafne od początku.",
-                    "Перенесіть історію менструацій, щоб прогнози були точними від початку.",
-                    "Trae tu historial de reglas para que las previsiones sean precisas desde el principio.",
-                    "Übernimm deinen Periodenverlauf, damit die Vorhersagen von Anfang an stimmen.",
-                ),
-            )
             LunaButton(
                 tr6("Importer mon historique", "Import my history", "Importuj moją historię", "Імпортувати мою історію", "Importar mi historial", "Meinen Verlauf importieren"),
                 onClick = { showImportSourceDialog = true },

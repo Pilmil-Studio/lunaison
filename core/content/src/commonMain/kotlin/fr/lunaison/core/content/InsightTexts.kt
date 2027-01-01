@@ -282,12 +282,12 @@ object InsightTexts {
         val checked = overview.predictionsChecked
         return when {
             error == null -> tr(
-                fr = "Il faut encore quelques cycles pour mesurer la justesse des prévisions.",
-                en = "A few more cycles are needed to measure how accurate the forecasts are.",
-                pl = "Potrzeba jeszcze kilku cykli, aby ocenić trafność prognoz.",
-                uk = "Потрібно ще кілька циклів, щоб оцінити точність прогнозів.",
-                es = "Hacen falta todavía algunos ciclos para medir la precisión de las previsiones.",
-                de = "Es braucht noch einige Zyklen, um die Genauigkeit der Vorhersagen zu messen.",
+                fr = "Il manque des dates de règles notées pour vérifier les estimations passées.",
+                en = "More logged period dates are needed to check past estimates.",
+                pl = "Do sprawdzenia wcześniejszych prognoz potrzeba więcej zapisanych dat miesiączek.",
+                uk = "Для перевірки попередніх прогнозів потрібно більше записаних дат місячних.",
+                es = "Hacen falta más fechas de reglas anotadas para comprobar las estimaciones anteriores.",
+                de = "Um frühere Schätzungen zu prüfen, braucht es mehr eingetragene Periodendaten.",
             )
             error == 0 -> tr(
                 fr = "Vos règles sont en général arrivées à la date estimée, sur $checked cycles vérifiés.",

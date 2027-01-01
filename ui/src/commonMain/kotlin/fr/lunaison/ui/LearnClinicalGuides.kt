@@ -258,7 +258,6 @@ fun ContraceptionGuideScreen(onBack: () -> Unit) {
             )
         }
         ClinicalGuideSourcesCard(listOf(Sources.TRUSSELL_2011, Sources.AMELI_CONTRACEPTION, Sources.FRANK_HERRMANN_2007))
-        Muted(tr("Cette fiche est informative et ne remplace pas une consultation médicale avec un professionnel de santé.", "This guide is for informational purposes and does not replace consultation with a healthcare professional.", pl = "Ten artykuł ma charakter informacyjny i nie zastępuje konsultacji medycznej z osobą z personelu medycznego.", uk = "Ця стаття має інформаційний характер і не замінює медичну консультацію з медичним працівником.", es = "Esta ficha es informativa y no sustituye una consulta médica con un profesional sanitario.", de = "Dieser Artikel dient der Information und ersetzt keine ärztliche Beratung durch medizinisches Fachpersonal."))
     }
 }
 
@@ -701,7 +700,6 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
             ),
         )
 
-        Muted(tr("Cette fiche est informative et ne remplace pas une consultation médicale avec un professionnel de santé.", "This guide is for informational purposes and does not replace consultation with a healthcare professional.", pl = "Ten artykuł ma charakter informacyjny i nie zastępuje konsultacji medycznej z osobą z personelu medycznego.", uk = "Ця стаття має інформаційний характер і не замінює медичну консультацію з медичним працівником.", es = "Esta ficha es informativa y no sustituye una consulta médica con un profesional sanitario.", de = "Dieser Artikel dient der Information und ersetzt keine ärztliche Beratung durch medizinisches Fachpersonal."))
     }
 }
 
@@ -851,7 +849,6 @@ fun PcosGuideScreen(onBack: () -> Unit) {
 
         ClinicalGuideSourcesCard(listOf(Sources.TEEDE_PCOS_2023, Sources.FIGO_2018))
 
-        Muted(tr("Cette fiche est informative et ne remplace pas une consultation médicale avec un professionnel de santé.", "This guide is for informational purposes and does not replace consultation with a healthcare professional.", pl = "Ten artykuł ma charakter informacyjny i nie zastępuje konsultacji medycznej z osobą z personelu medycznego.", uk = "Ця стаття має інформаційний характер і не замінює медичну консультацію з медичним працівником.", es = "Esta ficha es informativa y no sustituye una consulta médica con un profesional sanitario.", de = "Dieser Artikel dient der Information und ersetzt keine ärztliche Beratung durch medizinisches Fachpersonal."))
     }
 }
 
@@ -1008,7 +1005,6 @@ fun AdenomyosisGuideScreen(onBack: () -> Unit) {
             ),
         )
 
-        Muted(tr("Cette fiche est informative et ne remplace pas une consultation médicale avec un professionnel de santé.", "This guide is for informational purposes and does not replace consultation with a healthcare professional.", pl = "Ten artykuł ma charakter informacyjny i nie zastępuje konsultacji medycznej z osobą z personelu medycznego.", uk = "Ця стаття має інформаційний характер і не замінює медичну консультацію з медичним працівником.", es = "Esta ficha es informativa y no sustituye una consulta médica con un profesional sanitario.", de = "Dieser Artikel dient der Information und ersetzt keine ärztliche Beratung durch medizinisches Fachpersonal."))
     }
 }
 
@@ -1149,6 +1145,5 @@ fun PerimenopauseGuideScreen(onBack: () -> Unit) {
 
         ClinicalGuideSourcesCard(listOf(Sources.NICE_MENOPAUSE_2024, Sources.FIGO_2018, Sources.NHS_HEAVY_PERIODS))
 
-        Muted(tr("Cette fiche est informative et ne remplace pas une consultation médicale avec un professionnel de santé.", "This guide is for informational purposes and does not replace consultation with a healthcare professional.", pl = "Ten artykuł ma charakter informacyjny i nie zastępuje konsultacji medycznej z osobą z personelu medycznego.", uk = "Ця стаття має інформаційний характер і не замінює медичну консультацію з медичним працівником.", es = "Esta ficha es informativa y no sustituye una consulta médica con un profesional sanitario.", de = "Dieser Artikel dient der Information und ersetzt keine ärztliche Beratung durch medizinisches Fachpersonal."))
     }
 }

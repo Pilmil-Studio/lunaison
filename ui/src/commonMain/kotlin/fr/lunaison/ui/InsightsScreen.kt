@@ -129,7 +129,7 @@ fun InsightsScreen(
         }
 
         if (cycle != null && onHealthReport != null) LunaButton(
-            tr6("Bilan médical", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
+            tr6("Bilan de santé", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
             onClick = onHealthReport,
             style = LunaButtonStyle.Outlined,
         )

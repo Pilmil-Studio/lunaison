@@ -486,7 +486,7 @@ private fun CalendarShareSection(
     }
 
     LunaCard {
-        Text(
+        if (due == null) Text(
             tr(
                 "Votre partenaire voit vos dates dans son appli Lunaison. Pour les mettre à jour, redonnez-lui un code à chaque cycle.",
                 "Your partner sees your dates in their Lunaison app. To update them, give them a new code each cycle.",
