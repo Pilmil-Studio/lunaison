@@ -32,6 +32,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.focusable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -272,7 +277,13 @@ internal fun PeriodFlowDialog(onSave: suspend (Flow) -> Boolean, onDismiss: () -
                     ) { Text(flow.label) }
                 }
                 if (failed) {
-                    Text(tr("Enregistrement impossible.", "Could not save.", "Nie udało się zapisać.", "Не вдалося зберегти.", "No se pudo guardar.", "Speichern fehlgeschlagen."))
+                    val errorFocus = remember { FocusRequester() }
+                    Text(
+                        tr("Enregistrement impossible.", "Could not save.", "Nie udało się zapisać.", "Не вдалося зберегти.", "No se pudo guardar.", "Speichern fehlgeschlagen."),
+                        modifier = Modifier.focusRequester(errorFocus).focusable()
+                            .semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                    LaunchedEffect(errorFocus) { errorFocus.requestFocus() }
                 }
             }
         },
@@ -300,14 +311,18 @@ fun PeriodUndo(flow: Flow, onUndo: suspend () -> Boolean, onDone: () -> Unit) {
     val haptics = rememberHaptics()
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    val undoFocus = remember { FocusRequester() }
+    val message = if (failed) tr("Annulation impossible.", "Could not undo.", "Nie udało się cofnąć.", "Не вдалося скасувати.", "No se pudo deshacer.", "Rückgängig machen fehlgeschlagen.")
+            else tr("Flux enregistré", "Flow saved", "Zapisano krwawienie", "Інтенсивність збережено", "Flujo guardado", "Blutung gespeichert") + " · " + flow.label
+    LaunchedEffect(undoFocus) { undoFocus.requestFocus() }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(
-            if (failed) tr("Annulation impossible.", "Could not undo.", "Nie udało się cofnąć.", "Не вдалося скасувати.", "No se pudo deshacer.", "Rückgängig machen fehlgeschlagen.")
-            else tr("Flux enregistré", "Flow saved", "Zapisano krwawienie", "Інтенсивність збережено", "Flujo guardado", "Blutung gespeichert") + " · " + flow.label,
+            message,
             modifier = Modifier.align(Alignment.CenterVertically).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
         )
         TextButton(
+            modifier = Modifier.focusRequester(undoFocus).semantics { stateDescription = message },
             enabled = !saving,
             onClick = {
                 if (saving) return@TextButton
