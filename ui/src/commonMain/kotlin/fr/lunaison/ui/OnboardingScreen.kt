@@ -77,6 +77,8 @@ fun OnboardingScreen(
     startStep: OnboardingStep = OnboardingStep.WELCOME,
     onDemo: (() -> Unit)? = null,
     onQuickStart: (() -> Unit)? = null,
+    mainProfileName: String = fr.lunaison.core.data.Profile.defaultMainName(),
+    hasAdditionalProfiles: Boolean = false,
 ) {
     var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
@@ -187,7 +189,7 @@ fun OnboardingScreen(
                         onRestore = { actions.restoreBackup(it) },
                         onResult = { importMessage = it },
                         preselected = found,
-                        replacesData = hasHistory,
+                        replacesData = hasHistory || hasAdditionalProfiles,
                         primary = true,
                     )
                 }
@@ -227,7 +229,7 @@ fun OnboardingScreen(
                                     },
                                     onRestore = { actions.restoreBackup(it) },
                                     onResult = { importMessage = it },
-                                    replacesData = hasHistory,
+                                    replacesData = hasHistory || hasAdditionalProfiles,
                                 )
                                 RestoreBackupButton(
                                     label = tr6(
@@ -239,7 +241,7 @@ fun OnboardingScreen(
                                         "Einzelkopie im Hauptprofil wiederherstellen",
                                     ),
                                     individual = true,
-                                    destinationName = fr.lunaison.core.data.Profile.defaultMainName(),
+                                    destinationName = mainProfileName,
                                     onRestore = { actions.restoreIndividual(it, asNew = false) },
                                     onResult = { importMessage = it },
                                     replacesData = hasHistory,

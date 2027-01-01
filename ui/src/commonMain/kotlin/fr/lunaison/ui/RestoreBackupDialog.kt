@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,7 +76,7 @@ internal fun RestoreBackupDialog(
                             json,
                             overview,
                             restoreDestination(individual, replacesData, destinationName, overview),
-                            destinationName.takeIf { individual && replacesData },
+                            destinationName.takeIf { individual },
                             onRestore,
                         )
                     } catch (e: CancellationException) {
@@ -128,6 +129,7 @@ internal fun RestoreBackupDialog(
                         Text(Format.days(profile.daysCount), fontFamily = FontFamily.Monospace)
                     }
                 }
+                HorizontalDivider()
                 Text(preview.destination)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -187,7 +189,14 @@ private fun restoreDestination(individual: Boolean, replacesData: Boolean, name:
     overview.replacesAllProfiles ->
         tr6("Tous les profils du fichier seront restaurés.", "All profiles in the file will be restored.", "Wszystkie profile z pliku zostaną przywrócone.", "Усі профілі з файлу буде відновлено.", "Se restaurarán todos los perfiles del archivo.", "Alle Profile aus der Datei werden wiederhergestellt.")
     else ->
-        tr6("Profil de destination · Profil principal", "Destination profile · Main profile", "Profil docelowy · Profil główny", "Профіль призначення · Основний профіль", "Perfil de destino · Perfil principal", "Zielprofil · Hauptprofil")
+        tr6(
+            "La restauration concerne le profil principal. Les autres profils sont conservés.",
+            "This restores the main profile. Other profiles are kept.",
+            "Przywrócony zostanie profil główny. Pozostałe profile zostaną zachowane.",
+            "Буде відновлено основний профіль. Інші профілі буде збережено.",
+            "Se restaura el perfil principal. Los demás perfiles se conservan.",
+            "Das Hauptprofil wird wiederhergestellt. Die anderen Profile bleiben erhalten.",
+        )
 }
 
 internal fun invalidBackupMessage(): String = tr6(
