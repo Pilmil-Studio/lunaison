@@ -2,8 +2,10 @@ package fr.lunaison.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.BackupFailure
 import fr.lunaison.core.data.BackupFormatException
@@ -109,6 +112,8 @@ internal fun RestoreBackupDialog(
 
     val profiles = preview.overview.profiles.map { "${it.name} · ${Format.days(it.daysCount)}" }
     AlertDialog(
+        shape = RoundedCornerShape(4.dp),
+        tonalElevation = 0.dp,
         title = { Text(tr6("Aperçu de la sauvegarde", "Backup preview", "Podgląd kopii", "Перегляд копії", "Vista previa de la copia", "Sicherungsvorschau")) },
         onDismissRequest = { if (!busy) onDismiss() },
         text = {
@@ -117,7 +122,12 @@ internal fun RestoreBackupDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(tr6("Dans le fichier", "In the file", "W pliku", "У файлі", "En el archivo", "In der Datei"))
-                profiles.forEach { Text(it) }
+                preview.overview.profiles.forEach { profile ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(profile.name, Modifier.weight(1f))
+                        Text(Format.days(profile.daysCount), fontFamily = FontFamily.Monospace)
+                    }
+                }
                 Text(preview.destination)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
