@@ -19,16 +19,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -45,10 +49,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.designsystem.InfoPill
 import fr.lunaison.core.designsystem.LunaCard
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.tabular
 import fr.lunaison.core.model.DayLog
+import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.minusDays
 import fr.lunaison.core.model.tr
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /** « Noté aujourd'hui » : une pastille par information notée (flux, douleur, symptômes, humeurs, glaires, etc.), la note libre en texte discret. */
@@ -103,7 +110,7 @@ internal fun RecentDaysStrip(
 
     Surface(
         color = colors.surfaceContainerLow,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(4.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -195,7 +202,7 @@ internal fun RecentDaysStrip(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable(role = Role.Button) { onDayClick(date) }
                             .semantics { contentDescription = dayDescription(date, hasBleeding, !log.isEmpty) }
                             .padding(vertical = 4.dp),
@@ -227,4 +234,53 @@ internal fun RecentDaysStrip(
             }
         }
     }
+}
+
+@Composable
+internal fun PeriodFlowDialog(onSave: suspend (Flow) -> Boolean, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        shape = RoundedCornerShape(4.dp),
+        tonalElevation = 0.dp,
+        title = {
+            Text(tr("Intensité du flux", "Flow intensity", "Intensywność krwawienia", "Інтенсивність виділень", "Intensidad del flujo", "Blutungsstärke"))
+        },
+        text = {
+            Column {
+                Flow.entries.filter { it.isBleeding }.forEach { flow ->
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !saving,
+                        onClick = {
+                            if (saving) return@TextButton
+                            saving = true
+                            failed = false
+                            haptics.confirm()
+                            scope.launch {
+                                if (onSave(flow)) {
+                                    onDismiss()
+                                } else {
+                                    saving = false
+                                    failed = true
+                                }
+                            }
+                        },
+                    ) { Text(flow.label) }
+                }
+                if (failed) {
+                    Text(tr("Enregistrement impossible.", "Could not save.", "Nie udało się zapisać.", "Не вдалося зберегти.", "No se pudo guardar.", "Speichern fehlgeschlagen."))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text(tr("Annuler", "Cancel", "Anuluj", "Скасувати", "Cancelar", "Abbrechen"))
+            }
+        },
+    )
 }

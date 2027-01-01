@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
@@ -456,6 +455,7 @@ fun HomeScreen(
                         EmptyCycleRing(
                             tr("En pause", "Paused", pl = "Wstrzymane", uk = "Призупинено", es = "En pausa", de = "Pausiert"),
                             Modifier.align(Alignment.CenterHorizontally),
+                            maxSize = 216.dp,
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -507,6 +507,7 @@ fun HomeScreen(
                         EmptyCycleRing(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
+                            maxSize = 216.dp,
                         )
                         Text(tr("Première saisie", "First entry", pl = "Pierwszy wpis", uk = "Перший запис", es = "Primera anotación", de = "Erster Eintrag"), style = MaterialTheme.typography.titleLarge)
                         Text(tr("Vous pouvez ajouter une date passée ou commencer avec la prochaine saisie.", "You can add a past date or start with your next entry.", pl = "Możesz dodać wcześniejszą datę albo zacząć od kolejnego wpisu.", uk = "Можна додати минулу дату або почати з наступного запису.", es = "Puedes añadir una fecha pasada o empezar con la próxima anotación.", de = "Du kannst ein früheres Datum hinzufügen oder mit dem nächsten Eintrag beginnen."), style = MaterialTheme.typography.bodyMedium)
@@ -525,21 +526,26 @@ fun HomeScreen(
                 val haptics = rememberHaptics()
                 val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
                 val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
-                val startPeriod = {
-                    haptics.confirm()
-                    actions.startPeriod(todayLog)
-                    onLog(state.today, true)
-                }
                 if (mainCycle == null) {
                     LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
                 }
                 if (canStartPeriod) {
-                    LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                    var choosingFlow by rememberSaveable(state.today) { mutableStateOf(false) }
+                    LunaButton(periodLabel, onClick = {
+                        haptics.selection()
+                        choosingFlow = true
+                    }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                    if (choosingFlow) {
+                        PeriodFlowDialog(
+                            onSave = { flow -> actions.saveConfirmed(todayLog.copy(flow = flow)) },
+                            onDismiss = { choosingFlow = false },
+                        )
+                    }
                 }
+                QuickMoodRow(todayLog, onChange = actions::save)
                 if (mainCycle != null) {
                     CycleDetails(mainCycle, showFertility, state.settings.irregularCyclesMode, onArticle)
                 }
-                QuickMoodRow(todayLog, onChange = actions::save)
                 if (!todayLog.isEmpty) TodaySummary(todayLog, state.settings.reminders.medicationLabel)
                 // Discret, et seulement pour une personne en règles qui a activé ce rappel dans les réglages.
                 if (state.settings.protectionReminder && !state.settings.pregnancyMode && (inPeriod || todayLog.flow?.isBleeding == true)) {
@@ -870,9 +876,8 @@ private fun CycleOverview(
     onLog: () -> Unit,
     editing: Boolean,
 ) {
-    // Une hauteur minimale laisse la place au texte agrandi dans la page défilante.
     Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 480.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
@@ -880,7 +885,7 @@ private fun CycleOverview(
             cycle,
             showFertility = Format.showsFertileWindow(cycle, showFertility, irregular),
             irregular = irregular,
-            modifier = Modifier.widthIn(max = 264.dp),
+            modifier = Modifier.widthIn(max = 216.dp),
             container = MaterialTheme.colorScheme.background,
         )
         Text(
@@ -915,34 +920,12 @@ private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregu
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CycleRingLegend(cycle.phase, showWindow)
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        val haptics = rememberHaptics()
         when {
             irregular -> InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
             !cycle.inPeriod && cycle.stats.completedCycles < 2 -> InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
-            predicting -> {
-                val count = cycle.stats.completedCycles
-                Muted(tr(
-                    "Cycles complets enregistrés : $count",
-                    "Completed cycles recorded: $count",
-                    "Zapisane pełne cykle: $count",
-                    "Записано повних циклів: $count",
-                    "Ciclos completos registrados: $count",
-                    "Erfasste vollständige Zyklen: $count",
-                ))
-            }
         }
-        TextButton(
-            onClick = { onArticle("previsions") },
-            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-        ) {
-            Text(
-                tr("Détails", "Details", pl = "Szczegóły", uk = "Деталі", es = "Detalles", de = "Details"),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        // Restaure l'affichage textuel des dates fertiles ou de la raison du masquage.
         if (showWindow) {
             Format.fertileWindow(cycle)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
@@ -953,6 +936,39 @@ private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregu
             }
         }
         Text(Format.reliability(cycle.stats.confidence, cycle.stats.completedCycles), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        TextButton(onClick = {
+            haptics.selection()
+            expanded = !expanded
+        }) {
+            Text(
+                if (expanded) tr("Réduire", "Show less", "Zwiń", "Згорнути", "Mostrar menos", "Einklappen")
+                else tr("Détails", "Details", "Szczegóły", "Деталі", "Detalles", "Details"),
+            )
+        }
+        if (!expanded) return@Column
+        if (predicting && !irregular && cycle.stats.completedCycles >= 2) {
+            val count = cycle.stats.completedCycles
+            Muted(tr(
+                "Cycles complets enregistrés : $count",
+                "Completed cycles recorded: $count",
+                "Zapisane pełne cykle: $count",
+                "Записано повних циклів: $count",
+                "Ciclos completos registrados: $count",
+                "Erfasste vollständige Zyklen: $count",
+            ))
+        }
+        CycleRingLegend(cycle.phase, showWindow)
+        TextButton(
+            onClick = { onArticle("previsions") },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        ) {
+            Text(
+                tr("Prévisions", "Predictions", "Prognozy", "Прогнози", "Predicciones", "Vorhersagen"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Format.forecastBasis(cycle)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
