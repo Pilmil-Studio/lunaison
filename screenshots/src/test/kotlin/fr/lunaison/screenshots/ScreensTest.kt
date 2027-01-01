@@ -37,6 +37,7 @@ import fr.lunaison.ui.CalendarScreen
 import fr.lunaison.ui.InsightsScreen
 import fr.lunaison.ui.HealthReportScreen
 import fr.lunaison.ui.HomeScreen
+import fr.lunaison.ui.PeriodUndo
 import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.HormoneCurvesDiagram
 import fr.lunaison.ui.InteractiveUterusDiagram
@@ -425,6 +426,15 @@ abstract class ParcoursCompact(locale: Locale, scale: Float) {
         val state = Sample.state(logs = Sample.logs().filterNot { it.date == Sample.today })
         for (dark in listOf(false, true)) {
             val theme = if (dark) "sombre" else "clair"
+            paparazzi.snapshot("annulation_$theme") {
+                LunaisonTheme(dark = dark) {
+                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
+                        Column(Modifier.padding(20.dp)) {
+                            PeriodUndo(Flow.HEAVY, onUndo = { true }, onDone = {})
+                        }
+                    }
+                }
+            }
             for (home in listOf(true, false)) {
                 val screen = if (home) "accueil" else "noter"
                 paparazzi.snapshot("${screen}_$theme") {

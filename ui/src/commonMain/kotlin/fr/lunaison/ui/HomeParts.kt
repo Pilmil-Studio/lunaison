@@ -284,3 +284,39 @@ internal fun PeriodFlowDialog(onSave: suspend (Flow) -> Boolean, onDismiss: () -
         },
     )
 }
+
+internal data class PeriodChange(val date: LocalDate, val previous: Flow?, val chosen: Flow) {
+    fun undo(current: DayLog): DayLog? =
+        current.takeIf { it.date == date && it.flow == chosen }?.copy(flow = previous)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PeriodUndo(flow: Flow, onUndo: suspend () -> Boolean, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            if (failed) tr("Annulation impossible.", "Could not undo.", "Nie udało się cofnąć.", "Не вдалося скасувати.", "No se pudo deshacer.", "Rückgängig machen fehlgeschlagen.")
+            else tr("Flux enregistré", "Flow saved", "Zapisano krwawienie", "Інтенсивність збережено", "Flujo guardado", "Blutung gespeichert") + " · " + flow.label,
+            modifier = Modifier.align(Alignment.CenterVertically),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        TextButton(
+            enabled = !saving,
+            onClick = {
+                if (saving) return@TextButton
+                haptics.selection()
+                saving = true
+                scope.launch {
+                    if (onUndo()) onDone() else {
+                        failed = true
+                        saving = false
+                    }
+                }
+            },
+        ) { Text(tr("Annuler", "Undo", "Cofnij", "Скасувати", "Deshacer", "Rückgängig")) }
+    }
+}

@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -531,17 +532,34 @@ fun HomeScreen(
                 if (mainCycle == null) {
                     LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
                 }
+                var choosingFlow by rememberSaveable(state.today, state.activeProfileId) { mutableStateOf(false) }
+                var change by remember(state.today, state.activeProfileId) { mutableStateOf<PeriodChange?>(null) }
                 if (canStartPeriod) {
-                    var choosingFlow by rememberSaveable(state.today) { mutableStateOf(false) }
                     LunaButton(periodLabel, onClick = {
                         haptics.selection()
                         choosingFlow = true
                     }, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
-                    if (choosingFlow) {
-                        PeriodFlowDialog(
-                            onSave = { flow -> actions.saveConfirmed(todayLog.copy(flow = flow)) },
-                            onDismiss = { choosingFlow = false },
-                        )
+                }
+                if (choosingFlow) {
+                    PeriodFlowDialog(
+                        onSave = { flow ->
+                            val saved = actions.saveConfirmed(todayLog.copy(flow = flow))
+                            if (saved) change = PeriodChange(todayLog.date, todayLog.flow, flow)
+                            saved
+                        },
+                        onDismiss = { choosingFlow = false },
+                    )
+                }
+                change?.let { edit ->
+                    val timeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
+                        originalTimeoutMillis = 10_000L, containsControls = true, containsText = true,
+                    ) ?: 10_000L
+                    LaunchedEffect(edit, timeout) {
+                        kotlinx.coroutines.delay(timeout)
+                        change = null
+                    }
+                    edit.undo(todayLog)?.let { restored ->
+                        PeriodUndo(edit.chosen, onUndo = { actions.saveConfirmed(restored) }, onDone = { change = null })
                     }
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
