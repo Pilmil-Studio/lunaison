@@ -309,6 +309,7 @@ fun SettingsScreen(
                     if (state.profiles.size < Profile.MAX_PROFILES) {
                         RestoreBackupButton(
                             label = tr6("Restaurer dans un nouveau profil", "Restore as a new profile", "Przywróć jako nowy profil", "Відновити як новий профіль", "Restaurar en un perfil nuevo", "Als neues Profil wiederherstellen"),
+                            individual = true,
                             onRestore = { actions.restoreIndividual(it, true) },
                             onResult = { importResultMessage = it },
                             replacesData = false,
@@ -316,6 +317,8 @@ fun SettingsScreen(
                     }
                     RestoreBackupButton(
                         label = tr6("Remplacer ce profil ($name)", "Replace this profile ($name)", "Zastąp profil ($name)", "Замінити профіль ($name)", "Reemplazar perfil ($name)", "Profil ersetzen ($name)"),
+                        individual = true,
+                        destinationName = name,
                         onRestore = { actions.restoreIndividual(it, false) },
                         onResult = { importResultMessage = it },
                     )

@@ -187,7 +187,7 @@ fun OnboardingScreen(
                         onRestore = { actions.restoreBackup(it) },
                         onResult = { importMessage = it },
                         preselected = found,
-                        replacesData = false,
+                        replacesData = hasHistory,
                         primary = true,
                     )
                 }
@@ -227,7 +227,7 @@ fun OnboardingScreen(
                                     },
                                     onRestore = { actions.restoreBackup(it) },
                                     onResult = { importMessage = it },
-                                    replacesData = false,
+                                    replacesData = hasHistory,
                                 )
                                 RestoreBackupButton(
                                     label = tr6(
@@ -238,6 +238,8 @@ fun OnboardingScreen(
                                         "Restaurar una copia individual en el perfil principal",
                                         "Einzelkopie im Hauptprofil wiederherstellen",
                                     ),
+                                    individual = true,
+                                    destinationName = fr.lunaison.core.data.Profile.defaultMainName(),
                                     onRestore = { actions.restoreIndividual(it, asNew = false) },
                                     onResult = { importMessage = it },
                                     replacesData = hasHistory,

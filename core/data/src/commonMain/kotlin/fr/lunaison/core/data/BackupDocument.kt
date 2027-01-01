@@ -55,6 +55,13 @@ data class BackupContent(
     val profiles: List<BackupProfile>? = null,
 )
 
+data class BackupProfileOverview(val name: String, val daysCount: Int)
+
+data class BackupOverview(
+    val profiles: List<BackupProfileOverview>,
+    val replacesAllProfiles: Boolean,
+)
+
 object LunaisonBackup {
     const val FORMAT = "lunaison-backup"
     const val VERSION = 1
@@ -180,6 +187,16 @@ object LunaisonBackup {
         val content = decode(json, PROFILE_FORMAT)
         if (content.profiles != null) throw invalid("Plusieurs profils dans une copie individuelle")
         return content
+    }
+
+    fun overview(json: String, individual: Boolean): BackupOverview {
+        val content = if (individual) decodeProfile(json) else decode(json)
+        val name = content.settings?.myShareName?.let(Profile::cleanName) ?: Profile.defaultMainName()
+        val primary = BackupProfileOverview(name, content.logs.size)
+        val additional = content.profiles.orEmpty().sortedBy { it.position }.map {
+            BackupProfileOverview(it.name, it.logs.size)
+        }
+        return BackupOverview(listOf(primary) + additional, replacesAllProfiles = content.profiles != null)
     }
 
     private fun decode(json: String, format: String): BackupContent {
