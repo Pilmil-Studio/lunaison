@@ -3,10 +3,13 @@ package fr.lunaison.ui
 import kotlin.math.PI
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -15,10 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -27,6 +35,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -34,8 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.model.tr
 
 /** Un repère du schéma de la vulve : son numéro, son nom et sa courte explication. */
@@ -214,6 +226,8 @@ private fun vulvaLandmarks(): List<VulvaLandmark> = listOf(
 fun VulvaDiagram() {
     val colors = MaterialTheme.colorScheme
     val landmarks = vulvaLandmarks()
+    var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val haptics = rememberHaptics()
     val description = tr(
         fr = "Schéma éducatif de la vulve vue de face : il met en évidence les trois orifices distincts (sortie d'urine, entrée du vagin, digestion) ainsi que les zones du plaisir et de protection, du mont du pubis jusqu'à l'anus.",
         en = "Educational diagram of the vulva seen from the front: highlighting the three separate openings (urinary, vaginal, digestive) alongside pleasure and protective zones from the mons pubis down to the anus.",
@@ -223,6 +237,7 @@ fun VulvaDiagram() {
         de = "Pädagogisches Schema der Vulva von vorn: Zeigt die drei separaten Öffnungen (Harnröhre, Scheide, After) sowie Lust- und Schutzbereiche.",
     )
 
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     SectionTitle(
         tr(
             fr = "Anatomie externe : la vulve",
@@ -233,15 +248,15 @@ fun VulvaDiagram() {
             de = "Äußere Anatomie: die Vulva",
         ),
     )
-    LunaCard {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             tr(
-                fr = "La vulve regroupe toutes les parties intimes visibles à l'extérieur. Suivez les 9 repères pour explorer votre anatomie en toute liberté, sans tabou.",
-                en = "The vulva includes everything visible on the outside. Follow the 9 markers to explore your anatomy openly and with confidence.",
-                pl = "Srom to wszystkie narządy intymne widoczne na zewnątrz. Poznaj 9 punktów, by bez tabu zrozumieć swoje ciało.",
-                uk = "Вульва — це всі інтимні частини, видимі ззовні. Слідуйте за 9 позначками, щоб вільно й без табу пізнати своє тіло.",
-                es = "La vulva comprende todas las partes íntimas visibles en el exterior. Sigue los 9 puntos para explorar tu anatomía sin tabúes.",
-                de = "Die Vulva umfasst alle von außen sichtbaren Intimbereiche. Folge den 9 Markierungen, um deinen Körper ganz ohne Tabus zu verstehen.",
+                fr = "La vulve regroupe toutes les parties intimes visibles à l'extérieur. Touchez un repère pour découvrir la partie correspondante.",
+                en = "The vulva includes everything visible on the outside. Tap a marker to learn about that part.",
+                pl = "Srom to wszystkie narządy intymne widoczne na zewnątrz. Dotknij punktu, aby poznać daną część.",
+                uk = "Вульва — це всі інтимні частини, видимі ззовні. Торкніться позначки, щоб дізнатися про відповідну частину.",
+                es = "La vulva comprende todas las partes íntimas visibles en el exterior. Toca un punto para conocer esa parte.",
+                de = "Die Vulva umfasst alle von außen sichtbaren Intimbereiche. Tippe auf eine Markierung, um den Bereich kennenzulernen.",
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
@@ -255,15 +270,35 @@ fun VulvaDiagram() {
         val line = colors.onSurfaceVariant
         val opening = colors.surface
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceVariant.copy(alpha = 0.35f))
-                .semantics { contentDescription = description },
+                .clip(RoundedCornerShape(4.dp))
+                .background(colors.surfaceVariant.copy(alpha = 0.35f)),
         ) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(340.dp)) {
+            Canvas(modifier = Modifier.fillMaxWidth().height(340.dp).semantics { contentDescription = description }.pointerInput(Unit) {
+                detectTapGestures { point ->
+                    val bodyWidth = minOf(size.width * 0.60f, size.height * 0.68f)
+                    val x = (point.x - size.width / 2f) / bodyWidth
+                    val y = point.y / size.height
+                    if (x in -0.46f..0.46f && y in 0.06f..0.97f) {
+                        val targets = listOf(
+                            -0.16f to 0.12f, 0.04f to 0.27f, -0.02f to 0.325f,
+                            0.28f to 0.48f, -0.14f to 0.54f, 0.02f to 0.44f,
+                            -0.05f to 0.60f, 0.02f to 0.78f, -0.035f to 0.89f,
+                        )
+                        val index = targets.indices.minBy { i ->
+                            val (tx, ty) = targets[i]
+                            val dx = (x - tx) * bodyWidth
+                            val dy = (y - ty) * size.height
+                            dx * dx + dy * dy
+                        }
+                        selectedIndex = if (selectedIndex == index) null else index
+                        haptics.selection()
+                    }
+                }
+            }) {
                 val w = size.width
                 val h = size.height
                 val cx = w / 2f
@@ -518,52 +553,47 @@ fun VulvaDiagram() {
                 fun marker(number: Int, badge: Offset, target: Offset) {
                     drawLine(line.copy(alpha = 0.85f), badge, target, strokeWidth = 1.dp.toPx())
                     drawCircle(line, radius = 2.5.dp.toPx(), center = target)
-                    drawCircle(colors.primary, radius = 10.dp.toPx(), center = badge)
+                    drawCircle(if (selectedIndex == number - 1) colors.secondary else colors.primary, radius = 10.dp.toPx(), center = badge)
                     drawBadgeNumber(measurer, number.toString(), badge, badgeStyle)
                 }
 
                 val left = w * 0.07f
                 val right = w * 0.93f
                 marker(1, Offset(left, py(0.10f)), Offset(px(-0.16f), py(0.12f)))
-                marker(2, Offset(right, py(0.24f)), Offset(px(0.04f), py(0.27f)))
+                marker(2, Offset(right, py(0.20f)), Offset(px(0.04f), py(0.27f)))
                 marker(3, Offset(left, py(0.32f)), Offset(px(-0.02f), py(0.325f)))
-                marker(4, Offset(right, py(0.44f)), Offset(px(0.28f), py(0.48f)))
-                marker(5, Offset(left, py(0.52f)), Offset(px(-0.14f), py(0.54f)))
-                marker(6, Offset(right, py(0.40f)), Offset(px(0.02f), py(0.44f)))
+                marker(4, Offset(right, py(0.52f)), Offset(px(0.28f), py(0.48f)))
+                marker(5, Offset(left, py(0.49f)), Offset(px(-0.14f), py(0.54f)))
+                marker(6, Offset(right, py(0.36f)), Offset(px(0.02f), py(0.44f)))
                 marker(7, Offset(left, py(0.64f)), Offset(px(-0.05f), py(0.60f)))
                 marker(8, Offset(right, py(0.76f)), Offset(px(0.02f), py(0.78f)))
                 marker(9, Offset(left, py(0.89f)), Offset(px(-0.035f), py(0.89f)))
             }
+            val positions = listOf(
+                0.07f to 0.10f, 0.93f to 0.20f, 0.07f to 0.32f,
+                0.93f to 0.52f, 0.07f to 0.49f, 0.93f to 0.36f,
+                0.07f to 0.64f, 0.93f to 0.76f, 0.07f to 0.89f,
+            )
+            positions.forEachIndexed { index, (x, y) ->
+                Box(
+                    Modifier.offset(
+                        x = (maxWidth * x - 24.dp).coerceIn(0.dp, (maxWidth - 48.dp).coerceAtLeast(0.dp)),
+                        y = (340.dp * y - 24.dp).coerceIn(0.dp, 292.dp),
+                    ).size(48.dp)
+                        .clickable(role = Role.Button) {
+                            selectedIndex = if (selectedIndex == index) null else index
+                            haptics.selection()
+                        }
+                        .semantics { contentDescription = landmarks[index].title; selected = selectedIndex == index },
+                )
+            }
         }
 
-        // Légende numérotée
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            landmarks.forEachIndexed { index, item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Box(
-                        modifier = Modifier.size(22.dp).clip(CircleShape).background(colors.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            (index + 1).toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onPrimary,
-                        )
-                    }
-                    Column {
-                        Text(item.title, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            item.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
+        selectedIndex?.let { index ->
+            val item = landmarks[index]
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                Text(item.description, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground)
             }
         }
 
@@ -577,7 +607,9 @@ fun VulvaDiagram() {
                 de = "Jeder Körper ist einzigartig: Es gibt keine «Norm-Vulva». Ob die inneren Lippen länger sind, gewellt, asymmetrisch, hellrosa oder dunkel pigmentiert – alles ist vollkommen gesund und natürlich.",
             ),
             style = MaterialTheme.typography.bodyMedium,
+            color = colors.onBackground,
         )
+    }
     }
 }
 

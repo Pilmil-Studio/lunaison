@@ -5,6 +5,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.graphics.Shape
@@ -422,9 +424,7 @@ fun <T> SegmentedTabs(
 ) {
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
-    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
-    // Sur plusieurs lignes, une forme en gélule rognerait les onglets des coins.
-    val shape: Shape = if (largeText) RoundedCornerShape(28.dp) else CircleShape
+    val shape: Shape = RoundedCornerShape(4.dp)
     val container = modifier
         .fillMaxWidth()
         .clip(shape)
@@ -445,15 +445,8 @@ fun <T> SegmentedTabs(
             modifier = itemModifier,
         )
     }
-    if (largeText) {
-        // Grande police : les onglets se partagent la largeur et passent à la ligne, sans couper les mots.
-        FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            tabs.forEach { item(it, Modifier.weight(1f)) }
-        }
-    } else {
-        Row(container, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            tabs.forEach { item(it, Modifier.weight(1f)) }
-        }
+    FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        tabs.forEach { item(it, Modifier) }
     }
 }
 
@@ -465,7 +458,7 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(4.dp))
             .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -473,10 +466,12 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
     ) {
         Text(
             text,
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
             style = MaterialTheme.typography.labelMedium,
             color = content,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

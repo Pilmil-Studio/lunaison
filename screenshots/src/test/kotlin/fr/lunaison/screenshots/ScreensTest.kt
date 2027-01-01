@@ -441,3 +441,39 @@ abstract class ParcoursCompact(locale: Locale, scale: Float) {
 
 class ParcoursCompactFrTest : ParcoursCompact(Locale.FRENCH, 1f)
 class ParcoursCompactDe2xTest : ParcoursCompact(Locale.GERMAN, 2f)
+
+/** Lisibilité de l'accueil et du calendrier sur un téléphone en grande police. */
+class GrandePoliceCalendrierTest {
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(
+            density = com.android.resources.Density.XHIGH,
+            screenWidth = 720,
+            screenHeight = 2600,
+            locale = "fr",
+            fontScale = 2f,
+        ),
+    )
+
+    @Test
+    fun captures() {
+        Locale.setDefault(Locale.FRENCH)
+        val state = Sample.state()
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "sombre" else "clair"
+            for (home in listOf(true, false)) {
+                val screen = if (home) "accueil" else "calendrier"
+                paparazzi.snapshot("${screen}_$theme") {
+                    CompositionLocalProvider(LocalReduceMotion provides true) {
+                        LunaisonTheme(dark = dark) {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                if (home) HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {})
+                                else CalendarScreen(state, onDay = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
