@@ -104,13 +104,13 @@ fun OnboardingScreen(
     fun baseline() = OnboardingFlow.finalBaseline(current ?: Baseline(AgeGroup.UNDER_18), ageGroup, lastStart?.let { LocalDate.parse(it) }, usualLength, periodLength)
     fun result() = OnboardingResult(
         baseline = baseline(),
-        situation = situation,
+        situation = situation ?: Situation.UNSPECIFIED.takeIf { current == null },
         pregnancyLmp = pregnancyLmpDay?.let { LocalDate.ofEpochDay(it) }.takeIf { situation == Situation.PREGNANT },
         postpartumSince = postpartumDay?.let { LocalDate.ofEpochDay(it) }.takeIf { situation == Situation.POSTPARTUM },
     )
-    // [chosen] : la situation qui vient d'être choisie, pas encore relue depuis l'état (elle décide de sauter ou non l'écran du cycle).
-    fun goNext(chosen: Situation? = situation) {
-        OnboardingFlow.next(step, hasHistory, chosen)?.let { stepIndex = it.ordinal }
+    fun goNext(configure: Boolean = false) {
+        OnboardingFlow.next(step, hasHistory, situation, configure)?.let { stepIndex = it.ordinal }
+            ?: onFinish(result())
     }
     fun goBack() {
         val before = OnboardingFlow.previous(step, hasHistory, situation)
@@ -120,7 +120,6 @@ fun OnboardingScreen(
         situationName = chosen.name
         if (chosen != Situation.PREGNANT) pregnancyLmpDay = null
         if (chosen != Situation.POSTPARTUM) postpartumDay = null
-        goNext(chosen)
     }
     val back: (() -> Unit)? = if (step != OnboardingStep.WELCOME || onClose != null) ::goBack else null
     BackHandler(enabled = back != null) { goBack() }
@@ -193,8 +192,27 @@ fun OnboardingScreen(
                     )
                 }
 
+                SectionTitle(tr("Quel âge avez-vous ?", "How old are you?", pl = "Ile masz lat?", uk = "Скільки вам років?", es = "¿Cuántos años tienes?", de = "Wie alt bist du?"))
+                Text(
+                    tr("Les repères d'un cycle normal ne sont pas les mêmes les premières années après les premières règles. Votre réponse reste sur ce téléphone.", "What counts as a normal cycle is different in the first years after your first period. Your answer stays on this phone.", pl = "To, co uznaje się za normalny cykl, wygląda inaczej w pierwszych latach po pierwszej miesiączce. Twoja odpowiedź zostaje w tym telefonie.", uk = "Те, що вважається нормальним циклом, відрізняється в перші роки після першої менструації. Ваша відповідь залишається на цьому телефоні.", es = "Lo que se considera un ciclo normal es distinto en los primeros años tras la primera regla. Tu respuesta se queda en este teléfono.", de = "Was als normaler Zyklus gilt, ist in den ersten Jahren nach der ersten Periode anders. Deine Antwort bleibt auf diesem Handy."),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                LunaButton(tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "До 18 років", es = "Menos de 18 años", de = "Unter 18"), onClick = {
+                    ageGroup = AgeGroup.UNDER_18
+                    // Grossesse et post-partum ne sont pas proposés avant 18 ans à l'accueil : une réponse déjà donnée est oubliée.
+                    val kept = situation?.takeIf { it in onboardingSituations(AgeGroup.UNDER_18) }
+                    if (kept == null) {
+                        situationName = null
+                        pregnancyLmpDay = null
+                        postpartumDay = null
+                    }
+                    goNext()
+                }, style = LunaButtonStyle.Outlined)
+                LunaButton(tr("18 ans ou plus", "18 or over", pl = "18 lat lub więcej", uk = "18 років або більше", es = "18 años o más", de = "18 oder älter"), onClick = { ageGroup = AgeGroup.ADULT; goNext() }, style = LunaButtonStyle.Outlined)
+                if (OnboardingFlow.canSkip(step, ageAnswered = ageGroup != null)) {
+                    LunaButton(skip, onClick = { goNext() }, style = LunaButtonStyle.Quiet)
+                }
                 SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
-                LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
                 if (onQuickStart != null && !hasHistory && restoreOffer == null) {
                     LunaButton(
                         tr6("Noter ma journée sans configuration", "Log today without setup", "Zapisz dzień bez konfiguracji", "Записати день без налаштування", "Registrar hoy sin configurar", "Heute ohne Einrichtung eintragen"),
@@ -286,28 +304,6 @@ fun OnboardingScreen(
                     )
                 }
             }
-            OnboardingStep.AGE -> {
-                PageTitle(tr("Quel âge avez-vous ?", "How old are you?", pl = "Ile masz lat?", uk = "Скільки вам років?", es = "¿Cuántos años tienes?", de = "Wie alt bist du?"), onBack = back)
-                Text(
-                    tr("Les repères d'un cycle normal ne sont pas les mêmes les premières années après les premières règles. Votre réponse reste sur ce téléphone.", "What counts as a normal cycle is different in the first years after your first period. Your answer stays on this phone.", pl = "To, co uznaje się za normalny cykl, wygląda inaczej w pierwszych latach po pierwszej miesiączce. Twoja odpowiedź zostaje w tym telefonie.", uk = "Те, що вважається нормальним циклом, відрізняється в перші роки після першої менструації. Ваша відповідь залишається на цьому телефоні.", es = "Lo que se considera un ciclo normal es distinto en los primeros años tras la primera regla. Tu respuesta se queda en este teléfono.", de = "Was als normaler Zyklus gilt, ist in den ersten Jahren nach der ersten Periode anders. Deine Antwort bleibt auf diesem Handy."),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                LunaButton(tr("Moins de 18 ans", "Under 18", pl = "Poniżej 18 lat", uk = "До 18 років", es = "Menos de 18 años", de = "Unter 18"), onClick = {
-                    ageGroup = AgeGroup.UNDER_18
-                    // Grossesse et post-partum ne sont pas proposés avant 18 ans à l'accueil : une réponse déjà donnée est oubliée.
-                    val kept = situation?.takeIf { it in onboardingSituations(AgeGroup.UNDER_18) }
-                    if (kept == null) {
-                        situationName = null
-                        pregnancyLmpDay = null
-                        postpartumDay = null
-                    }
-                    goNext(kept)
-                }, style = LunaButtonStyle.Outlined)
-                LunaButton(tr("18 ans ou plus", "18 or over", pl = "18 lat lub więcej", uk = "18 років або більше", es = "18 años o más", de = "18 oder älter"), onClick = { ageGroup = AgeGroup.ADULT; goNext() }, style = LunaButtonStyle.Outlined)
-                if (OnboardingFlow.canSkip(step, ageAnswered = ageGroup != null)) {
-                    LunaButton(skip, onClick = { goNext() }, style = LunaButtonStyle.Quiet)
-                }
-            }
             OnboardingStep.SITUATION -> {
                 PageTitle(tr6("Votre situation", "Your situation", "Twoja sytuacja", "Ваша ситуація", "Tu situación", "Deine Situation"), onBack = back)
                 Text(
@@ -336,20 +332,28 @@ fun OnboardingScreen(
                                 else -> chooseSituation(option)
                             }
                         },
-                        style = LunaButtonStyle.Outlined,
+                        style = if (option == situation) LunaButtonStyle.Accent else LunaButtonStyle.Outlined,
                     )
                 }
-                // « Passer » vaut « Je préfère ne pas dire » au premier lancement ; rouvert depuis les réglages, il ne change rien.
                 LunaButton(
-                    skip,
-                    onClick = {
-                        if (current == null) {
-                            chooseSituation(Situation.UNSPECIFIED)
-                        } else {
-                            goNext()
-                        }
-                    },
-                    style = LunaButtonStyle.Quiet,
+                    tr6("Terminer", "Finish", "Zakończ", "Завершити", "Terminar", "Fertig"),
+                    onClick = { goNext() },
+                    icon = Icons.Filled.Check,
+                )
+                LunaButton(
+                    tr6("Personnaliser", "Customize", "Dostosuj", "Налаштувати", "Personalizar", "Anpassen"),
+                    onClick = { goNext(configure = true) },
+                    style = LunaButtonStyle.Outlined,
+                )
+                Muted(
+                    tr6(
+                        "Verrouillage et rappels facultatifs.",
+                        "Optional lock and reminders.",
+                        "Opcjonalna blokada i przypomnienia.",
+                        "Блокування та нагадування за бажанням.",
+                        "Bloqueo y recordatorios opcionales.",
+                        "Optionale Sperre und Erinnerungen.",
+                    ),
                 )
                 if (showPregnancyDate) {
                     PregnancyDateDialog(
