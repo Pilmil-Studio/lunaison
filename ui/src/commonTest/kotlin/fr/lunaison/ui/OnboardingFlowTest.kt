@@ -18,11 +18,11 @@ import fr.lunaison.core.model.of
 class OnboardingFlowTest {
 
     @Test
-    fun hasSixScreensWithTheSituationRightAfterTheAge() {
-        assertEquals(6, OnboardingStep.entries.size)
-        assertEquals(OnboardingStep.SITUATION, OnboardingFlow.next(OnboardingStep.AGE, hasHistory = false))
-        assertEquals(OnboardingStep.AGE, OnboardingFlow.previous(OnboardingStep.SITUATION, hasHistory = false))
-        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false))
+    fun standardPathEndsAfterTwoScreens() {
+        val path = generateSequence(OnboardingStep.WELCOME) { OnboardingFlow.next(it, hasHistory = false) }
+        assertEquals(listOf(OnboardingStep.WELCOME, OnboardingStep.SITUATION), path.toList())
+        assertEquals(OnboardingStep.WELCOME, OnboardingFlow.previous(OnboardingStep.SITUATION, hasHistory = false))
+        assertNull(OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = true))
     }
 
     @Test
@@ -33,17 +33,17 @@ class OnboardingFlowTest {
     }
 
     @Test
-    fun walksThroughEveryScreenInOrder() {
-        val path = generateSequence(OnboardingStep.WELCOME) { OnboardingFlow.next(it, hasHistory = false) }.toList()
+    fun optionalSetupVisitsEveryScreen() {
+        val path = generateSequence(OnboardingStep.WELCOME) { OnboardingFlow.next(it, hasHistory = false, configure = true) }.toList()
         assertEquals(OnboardingStep.entries.toList(), path)
         assertNull(OnboardingFlow.next(OnboardingStep.REMINDERS, hasHistory = false))
     }
 
     @Test
     fun skipsTheCycleScreenWhenAHistoryIsAlreadyThere() {
-        assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = true))
+        assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, configure = true, hasHistory = true))
         assertEquals(OnboardingStep.SITUATION, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = true))
-        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false))
+        assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, configure = true, hasHistory = false))
         assertEquals(OnboardingStep.CYCLE, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = false))
     }
 
@@ -51,7 +51,7 @@ class OnboardingFlowTest {
     fun skipsTheCycleScreenForPregnancyAndContinuousContraception() {
         listOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION, Situation.JOURNAL_ONLY).forEach { situation ->
             assertTrue(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
-            assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
+            assertEquals(OnboardingStep.LOCK, OnboardingFlow.next(OnboardingStep.SITUATION, configure = true, hasHistory = false, situation = situation), situation.name)
             assertEquals(OnboardingStep.SITUATION, OnboardingFlow.previous(OnboardingStep.LOCK, hasHistory = false, situation = situation), situation.name)
         }
     }
@@ -61,7 +61,7 @@ class OnboardingFlowTest {
         val others = Situation.entries - setOf(Situation.PREGNANT, Situation.CONTINUOUS_CONTRACEPTION, Situation.JOURNAL_ONLY)
         others.forEach { situation ->
             assertFalse(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = situation), situation.name)
-            assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, hasHistory = false, situation = situation), situation.name)
+            assertEquals(OnboardingStep.CYCLE, OnboardingFlow.next(OnboardingStep.SITUATION, configure = true, hasHistory = false, situation = situation), situation.name)
         }
         assertFalse(OnboardingFlow.skipsCycleScreen(hasHistory = false, situation = null))
     }
@@ -69,14 +69,12 @@ class OnboardingFlowTest {
     @Test
     fun backStopsAtTheFirstScreen() {
         assertNull(OnboardingFlow.previous(OnboardingStep.WELCOME, hasHistory = false))
-        assertEquals(OnboardingStep.WELCOME, OnboardingFlow.previous(OnboardingStep.AGE, hasHistory = false))
     }
 
     @Test
     fun skipIsOfferedOnlyOnceTheAgeIsKnown() {
         assertFalse(OnboardingFlow.canSkip(OnboardingStep.WELCOME, ageAnswered = false))
-        assertFalse(OnboardingFlow.canSkip(OnboardingStep.AGE, ageAnswered = false))
-        assertTrue(OnboardingFlow.canSkip(OnboardingStep.AGE, ageAnswered = true))
+        assertTrue(OnboardingFlow.canSkip(OnboardingStep.WELCOME, ageAnswered = true))
         listOf(OnboardingStep.SITUATION, OnboardingStep.CYCLE, OnboardingStep.LOCK, OnboardingStep.REMINDERS).forEach {
             assertTrue(OnboardingFlow.canSkip(it, ageAnswered = true), it.name)
         }

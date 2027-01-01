@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -42,35 +42,35 @@ internal fun DayLog.toggleMood(mood: Mood): DayLog = copy(moods = if (mood in mo
 internal fun QuickMoodRow(log: DayLog, onChange: (DayLog) -> Unit) {
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionTitle(tr("Comment vous sentez-vous ?", "How are you feeling?", pl = "Jak się czujesz?", uk = "Як ви почуваєтеся?", es = "¿Cómo te sientes?", de = "Wie fühlst du dich?"))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.15f) 2 else 4,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QUICK_MOODS.forEach { mood ->
                 val selected = mood in log.moods
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 64.dp)
+                        .weight(1f)
                         .toggleable(value = selected, role = Role.Checkbox) {
                             haptics.selection()
                             onChange(log.toggleMood(mood))
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = if (selected) colors.secondaryContainer else colors.surface,
-                        shadowElevation = 3.dp,
-                        border = if (selected) BorderStroke(2.dp, colors.secondary) else null,
+                        color = if (selected) colors.primaryContainer else colors.surface,
+                        shadowElevation = 0.dp,
+                        border = if (selected) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
                     ) {
-                        val ink = if (selected) colors.onSecondaryContainer else colors.onSurface
-                        Canvas(Modifier.size(60.dp)) { drawFace(mood, ink) }
+                        val ink = if (selected) colors.onPrimaryContainer else colors.onSurface
+                        Canvas(Modifier.size(48.dp)) { drawFace(mood, ink) }
                     }
-                    Text(mood.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                    Text(mood.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 }
             }
         }

@@ -107,7 +107,7 @@ internal fun DisclosureSection(
                 if (eyebrow.isNotBlank()) Text(eyebrow, style = monoLabel, color = colors.onSurfaceVariant)
                 Text(
                     title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (eyebrow.isBlank()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
                     color = colors.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )

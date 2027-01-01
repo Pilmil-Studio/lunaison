@@ -37,6 +37,7 @@ import fr.lunaison.ui.CalendarScreen
 import fr.lunaison.ui.InsightsScreen
 import fr.lunaison.ui.HealthReportScreen
 import fr.lunaison.ui.HomeScreen
+import fr.lunaison.ui.PeriodUndo
 import fr.lunaison.ui.LocalReduceMotion
 import fr.lunaison.ui.HormoneCurvesDiagram
 import fr.lunaison.ui.InteractiveUterusDiagram
@@ -143,7 +144,9 @@ abstract class LocalizedScreens(private val locale: Locale) {
     fun captures() {
         val state = Sample.state()
         shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
+        shot("bienvenue_sombre", dark = true) { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
         shot("situation") { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
+        shot("situation_sombre", dark = true) { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_regles") { HomeScreen(Sample.state(Sample.periodToday), NoActions, { _, _ -> }, {}, {}, {}) }
@@ -153,9 +156,14 @@ abstract class LocalizedScreens(private val locale: Locale) {
         }
         val irregular = AppState.compute(irregularLogs, Sample.settings.copy(irregularCyclesMode = true), Sample.today)
         shot("accueil_irregulier") { HomeScreen(irregular, NoActions, { _, _ -> }, {}, {}, {}) }
+        val pinned = AppState.compute(Sample.logs(), Sample.settings.copy(quickSymptoms = listOf(Symptom.FATIGUE, Symptom.BLOATING)), Sample.today)
+        shot("accueil_favoris") { HomeScreen(pinned, NoActions, { _, _ -> }, {}, {}, {}) }
+        shot("accueil_favoris_sombre", dark = true) { HomeScreen(pinned, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
+        shot("journee_sombre", dark = true) { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
         shot("tendances") { InsightsScreen(state, onBack = {}, onArticle = {}) }
+        shot("tendances_sombre", dark = true) { InsightsScreen(state, onBack = {}, onArticle = {}) }
         shot("consultation") { HealthReportScreen(state, onBack = {}) }
         shot("calendrier_sombre", dark = true) { CalendarScreen(state, onDay = {}) }
         shot("calendrier_regles") { CalendarScreen(Sample.state(Sample.periodToday), onDay = {}) }
@@ -168,6 +176,7 @@ abstract class LocalizedScreens(private val locale: Locale) {
         val calendarShare = AppState.compute(Sample.logs(), Sample.settings.copy(partnerSharedOn = Sample.today.minusDays(40)), Sample.today)
         shot("partage_calendrier") { ShareScreen(calendarShare, NoActions, onBack = {}, onArticle = {}) }
         shot("reglages") { SettingsScreen(state, NoActions, versionName = "0.1.0", onArticle = {}) }
+        shot("reglages_sombre", dark = true) { SettingsScreen(state, NoActions, versionName = "0.1.0", onArticle = {}) }
     }
 }
 
@@ -417,6 +426,15 @@ abstract class ParcoursCompact(locale: Locale, scale: Float) {
         val state = Sample.state(logs = Sample.logs().filterNot { it.date == Sample.today })
         for (dark in listOf(false, true)) {
             val theme = if (dark) "sombre" else "clair"
+            paparazzi.snapshot("annulation_$theme") {
+                LunaisonTheme(dark = dark) {
+                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
+                        Column(Modifier.padding(20.dp)) {
+                            PeriodUndo(Flow.HEAVY, onUndo = { true }, onDone = {})
+                        }
+                    }
+                }
+            }
             for (home in listOf(true, false)) {
                 val screen = if (home) "accueil" else "noter"
                 paparazzi.snapshot("${screen}_$theme") {
