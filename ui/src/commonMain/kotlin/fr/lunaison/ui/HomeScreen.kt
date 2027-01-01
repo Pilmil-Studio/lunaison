@@ -150,6 +150,7 @@ fun HomeScreen(
 ) {
     val cycle = state.cycle
     val todayLog = state.logFor(state.today)
+    val editScope = rememberCoroutineScope()
     val paused = state.settings.pausePredictions
     val recordedBleeding = state.recordedBleeding
     val followedList = state.followedPartnerCycles
@@ -430,7 +431,7 @@ fun HomeScreen(
                 val medicationLog = state.logFor(medicationDay)
                 fun answer(taken: Boolean, status: PillStatus) {
                     onMedicationReminderHandled()
-                    actions.save(medicationLog.copy(medicationTaken = taken, pillStatus = status))
+                    editScope.launch { actions.editDay(medicationLog) { it.copy(medicationTaken = taken, pillStatus = status) } }
                 }
                 PersistentMedicationCard(
                     reminders = state.settings.reminders,
@@ -543,7 +544,9 @@ fun HomeScreen(
                 if (choosingFlow) {
                     PeriodFlowDialog(
                         onSave = { flow ->
-                            val saved = actions.saveConfirmed(todayLog.copy(flow = flow))
+                            val saved = actions.editDay(todayLog) { current ->
+                                current.takeIf { it.flow == todayLog.flow }?.copy(flow = flow)
+                            }
                             if (saved) change = PeriodChange(todayLog.date, todayLog.flow, flow)
                             saved
                         },
@@ -558,17 +561,23 @@ fun HomeScreen(
                         kotlinx.coroutines.delay(timeout)
                         change = null
                     }
-                    edit.undo(todayLog)?.let { restored ->
-                        PeriodUndo(edit.chosen, onUndo = { actions.saveConfirmed(restored) }, onDone = { change = null })
+                    if (todayLog.flow == edit.chosen) {
+                        PeriodUndo(edit.chosen, onUndo = { actions.editDay(todayLog, edit::undo) }, onDone = { change = null })
                     }
                 }
-                QuickMoodRow(todayLog, onChange = actions::save)
+                QuickMoodRow(todayLog) { next ->
+                    editScope.launch { actions.editDay(todayLog) { it.copy(moods = it.moods.applyDelta(todayLog.moods, next.moods)) } }
+                }
                 if (state.settings.quickSymptoms.isNotEmpty()) {
                     val sections = remember(state.settings, state.logs, state.today, state.activeProfileId) {
                         chosenLogSections(state.settings, state.logs, state.today, state.remindersApplyToActiveProfile)
                     }
                     if (LogSection.SYMPTOMS in sections) {
-                        QuickSymptoms(state.settings.quickSymptoms, todayLog, actions::save)
+                        QuickSymptoms(state.settings.quickSymptoms, todayLog) { next ->
+                            editScope.launch {
+                                actions.editDay(todayLog) { it.copy(symptoms = it.symptoms.applyDelta(todayLog.symptoms, next.symptoms)) }
+                            }
+                        }
                     }
                 }
                 if (mainCycle != null) {

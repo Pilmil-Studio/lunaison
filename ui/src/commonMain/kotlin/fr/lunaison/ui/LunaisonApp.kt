@@ -89,6 +89,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.now
@@ -487,8 +489,29 @@ internal fun isMedicationLink(link: String): Boolean = link == LINK_MEDICATION |
 internal fun medicationLinkDate(link: String): LocalDate? =
     runCatching { LocalDate.parse(link.removePrefix("$LINK_MEDICATION/")) }.getOrNull()
 
-/** Ce que les écrans peuvent faire. Une interface, pour afficher les écrans sans base de données dans les captures. */
+/** Sérialise les saisies rapides du profil tant que Room n’a pas réémis la journée. */
+internal class JournalEdits(
+    private val load: suspend (LocalDate) -> DayLog,
+    private val save: suspend (DayLog) -> Unit,
+) {
+    private val mutex = Mutex()
+
+    suspend fun apply(date: LocalDate, transform: (DayLog) -> DayLog?): Boolean = mutex.withLock {
+        val updated = transform(load(date)) ?: return@withLock false
+        save(updated)
+        true
+    }
+}
+
+private fun LunaisonRepository.journalEdits() = JournalEdits(
+    load = { date -> withContext(Dispatchers.Default) { logsOnce().firstOrNull { it.date == date } ?: DayLog(date) } },
+    save = ::save,
+)
+
 interface Actions {
+    suspend fun editDay(displayed: DayLog, transform: (DayLog) -> DayLog?): Boolean =
+        transform(displayed)?.let { saveConfirmed(it) } ?: false
+
     fun save(log: DayLog)
 
     /** Enregistre [log] et attend la confirmation du stockage local. Renvoie faux en cas d'échec. */
@@ -556,6 +579,11 @@ class RepositoryActions(
     private val scope: kotlinx.coroutines.CoroutineScope,
 ) : Actions {
     private val repository: LunaisonRepository get() = active.repository
+
+    private val edits = repository.journalEdits()
+
+    override suspend fun editDay(displayed: DayLog, transform: (DayLog) -> DayLog?): Boolean =
+        scope.async { runCatchingCancellable { edits.apply(displayed.date, transform) }.getOrDefault(false) }.await()
 
     override fun save(log: DayLog) {
         scope.launch { repository.save(log) }
@@ -629,6 +657,11 @@ private class DecoyActions(
     override val isDecoy: Boolean get() = true
 
     // Une écriture qui arrive après la fermeture de la base en mémoire est ignorée, sans interrompre l'appli.
+    private val edits = repository.journalEdits()
+
+    override suspend fun editDay(displayed: DayLog, transform: (DayLog) -> DayLog?): Boolean =
+        scope.async { runCatchingCancellable { edits.apply(displayed.date, transform) }.getOrDefault(false) }.await()
+
     override fun save(log: DayLog) {
         scope.launch { runCatchingCancellable { repository.save(log) } }
     }

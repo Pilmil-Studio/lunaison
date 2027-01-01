@@ -285,6 +285,9 @@ internal fun PeriodFlowDialog(onSave: suspend (Flow) -> Boolean, onDismiss: () -
     )
 }
 
+internal fun <T> Set<T>.applyDelta(before: Set<T>, after: Set<T>): Set<T> =
+    (this - (before - after)) + (after - before)
+
 internal data class PeriodChange(val date: LocalDate, val previous: Flow?, val chosen: Flow) {
     fun undo(current: DayLog): DayLog? =
         current.takeIf { it.date == date && it.flow == chosen }?.copy(flow = previous)
@@ -301,7 +304,7 @@ fun PeriodUndo(flow: Flow, onUndo: suspend () -> Boolean, onDone: () -> Unit) {
         Text(
             if (failed) tr("Annulation impossible.", "Could not undo.", "Nie udało się cofnąć.", "Не вдалося скасувати.", "No se pudo deshacer.", "Rückgängig machen fehlgeschlagen.")
             else tr("Flux enregistré", "Flow saved", "Zapisano krwawienie", "Інтенсивність збережено", "Flujo guardado", "Blutung gespeichert") + " · " + flow.label,
-            modifier = Modifier.align(Alignment.CenterVertically),
+            modifier = Modifier.align(Alignment.CenterVertically).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
         )
         TextButton(
