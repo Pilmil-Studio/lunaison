@@ -1,5 +1,6 @@
 package fr.lunaison.ui
 
+import fr.lunaison.core.designsystem.tabular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -251,12 +252,19 @@ private fun CycleBars(overview: CycleOverview) {
             es = "Franja de 3 a 5 semanas (21–35 días)",
             de = "Bereich von 3 bis 5 Wochen (21–35 Tage)",
         ),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.tabular(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (overview.records.any { it.periodLength != null }) {
+        Muted(tr("La partie pleine indique les règles.", "The solid segment shows the period.", pl = "Pełna część oznacza miesiączkę.", uk = "Суцільна частина позначає менструацію.", es = "La parte sólida indica la regla.", de = "Der kräftigere Abschnitt zeigt die Periode."))
+    }
     val largeFont = LocalDensity.current.fontScale >= 1.3f
     overview.records.forEach { record ->
-        val description = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}")
+        val period = record.periodLength?.let { days ->
+            val duration = Format.days(days)
+            tr("Règles $duration", "Period $duration", pl = "Miesiączka $duration", uk = "Менструація $duration", es = "Regla $duration", de = "Periode $duration")
+        }
+        val description = tr("Cycle du ${Format.dayMonth(record.start)} : ${Format.days(record.length)}", "Cycle from ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", pl = "Cykl od ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", uk = "Цикл від ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", es = "Ciclo del ${Format.dayMonth(record.start)}: ${Format.days(record.length)}", de = "Zyklus ab ${Format.dayMonth(record.start)}: ${Format.days(record.length)}") + (period?.let { ", $it" } ?: "")
         val lengthLabel = tr("${record.length} j", "${record.length} d", pl = "${record.length} dn.", uk = "${record.length} дн.", es = "${record.length} d", de = "${record.length} T")
         val bar: @Composable (Modifier) -> Unit = { barModifier ->
             Box(
@@ -273,8 +281,13 @@ private fun CycleBars(overview: CycleOverview) {
                     Modifier
                         .fillMaxWidth(scale.fraction(record.length))
                         .height(10.dp)
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)),
-                )
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(4.dp)),
+                ) {
+                    record.periodLength?.let { days ->
+                        Box(Modifier.fillMaxWidth((days.toFloat() / record.length).coerceIn(0f, 1f))
+                            .height(10.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
+                    }
+                }
             }
         }
         if (largeFont) {
@@ -283,8 +296,8 @@ private fun CycleBars(overview: CycleOverview) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall)
-                    Text(lengthLabel, style = MaterialTheme.typography.bodySmall)
+                    Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall.tabular())
+                    Text(lengthLabel, style = MaterialTheme.typography.bodySmall.tabular())
                 }
                 bar(Modifier.fillMaxWidth())
             }
@@ -296,9 +309,9 @@ private fun CycleBars(overview: CycleOverview) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 84.dp))
+                Text(Format.dayMonth(record.start), style = MaterialTheme.typography.bodySmall.tabular(), modifier = Modifier.widthIn(min = 84.dp))
                 bar(Modifier.weight(1f))
-                Text(lengthLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.widthIn(min = 40.dp))
+                Text(lengthLabel, style = MaterialTheme.typography.bodySmall.tabular(), modifier = Modifier.widthIn(min = 40.dp))
             }
         }
     }

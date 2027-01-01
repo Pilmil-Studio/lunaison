@@ -9,6 +9,15 @@ class CalendarMarkTest {
     private val today = LocalDate(2026, 4, 12)
 
     @Test
+    fun emptyDaysOpenImmediatelyAndLoggedDaysShowTheirSummaryFirst() {
+        val yesterday = LocalDate(2026, 4, 11)
+        assertEquals(true, openCalendarEntry(yesterday, today, logged = false))
+        assertEquals(false, openCalendarEntry(yesterday, today, logged = true))
+        assertEquals(false, openCalendarEntry(yesterday, null, logged = true))
+        assertEquals(true, openCalendarEntry(yesterday, yesterday, logged = true))
+    }
+
+    @Test
     fun predictionsStartTodayAndNeverCoverPastDays() {
         assertEquals(DayMark.NONE, calendarMark(LocalDate(2026, 4, 11), today, null, predicted = true))
         assertEquals(DayMark.PREDICTED, calendarMark(today, today, null, predicted = true))

@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,11 +71,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.designsystem.CalendarColors
-import fr.lunaison.core.designsystem.LunaCard
-import fr.lunaison.core.designsystem.InfoPill
-import fr.lunaison.core.designsystem.SectionTitle
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.tabular
@@ -135,6 +131,9 @@ private enum class CalendarTab { CALENDAR, INSIGHTS, REPORT }
 private val CellHeight = 48.dp
 private val BandHeight = 36.dp
 
+internal fun openCalendarEntry(date: LocalDate, selection: LocalDate?, logged: Boolean): Boolean =
+    !logged || date == selection
+
 @Composable
 fun CalendarScreen(
     state: AppState,
@@ -144,7 +143,8 @@ fun CalendarScreen(
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(state.today).toString()) }
     val month = YearMonth.parse(monthText)
-    val known = state.cycle as? CycleState.Known
+    var selectedText by rememberSaveable { mutableStateOf(state.today.toString()) }
+    val selection = LocalDate.parse(selectedText).takeIf { YearMonth.from(it) == month && it <= state.today }
     // Pause des prévisions (grossesse, attente du retour des règles) : ni règles prévues ni fenêtre fertile.
     val projected = state.predictedKnown
     val predictions = remember(projected) { projected?.upcoming(3).orEmpty() }
@@ -158,7 +158,7 @@ fun CalendarScreen(
     fun markOf(date: LocalDate) = calendarMark(date, state.today, loggedDates[date]?.flow, date in predicted)
 
     Page {
-        PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"), subtitle = tr("Touchez un jour pour le noter ou le modifier.", "Tap a day to log or edit it.", pl = "Dotknij dnia, aby go zapisać lub zmienić.", uk = "Торкніться дня, щоб записати або змінити його.", es = "Toca un día para anotarlo o modificarlo.", de = "Tippe auf einen Tag, um ihn einzutragen oder zu ändern."))
+        PageTitle(tr("Calendrier", "Calendar", pl = "Kalendarz", uk = "Календар", es = "Calendario", de = "Kalender"))
         // Les deux autres onglets mènent aux écrans « cycles » (Analyse) et « bilan » (Bilan, avec PDF) : c'est leur seul point d'entrée, avec le rappel de l'écran Analyse.
         SegmentedTabs(
             tabs = if (onHealthReport == null) CalendarTab.entries.filterNot { it == CalendarTab.REPORT } else CalendarTab.entries,
@@ -184,6 +184,33 @@ fun CalendarScreen(
             monthText = next.toString()
         }
         MonthHeader(month, ::selectMonth)
+        if (selection != null) {
+            val log = loggedDates[selection]
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    Text(Format.dayMonthYear(selection), style = MaterialTheme.typography.labelLarge.tabular())
+                    val summary = log?.let {
+                        listOf(flowSummary(it), painSummary(it), symptomsSummary(it), moodsSummary(it))
+                            .filterNot { value -> value == nothingLogged() }
+                            .joinToString(" · ")
+                    }
+                    Text(
+                        when {
+                            summary == null -> nothingLogged()
+                            summary.isEmpty() -> tr("Jour noté", "Logged", pl = "Zapisano", uk = "Записано", es = "Registrado", de = "Eingetragen")
+                            else -> summary
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                TextButton(onClick = { haptics.selection(); onDay(selection) }) {
+                    Text(
+                        if (log == null) tr("Noter", "Log", pl = "Zapisz", uk = "Записати", es = "Anotar", de = "Eintragen")
+                        else tr("Modifier", "Edit", pl = "Edytuj", uk = "Змінити", es = "Editar", de = "Bearbeiten"),
+                    )
+                }
+            }
+        }
 
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
@@ -207,11 +234,15 @@ fun CalendarScreen(
                     )
                 }
         ) {
-            key(month) { MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, onDay) }
+            key(month) {
+                MonthGrid(month, state.today, ::markOf, loggedDates.keys, fertile, selection) { date ->
+                    haptics.selection()
+                    selectedText = date.toString()
+                    if (openCalendarEntry(date, selection, date in loggedDates)) onDay(date)
+                }
+            }
         }
         Legend(showWindow)
-
-        if (known != null) History(known)
     }
 }
 
@@ -250,6 +281,7 @@ private fun MonthGrid(
     markOf: (LocalDate) -> DayMark,
     logged: Set<LocalDate>,
     fertile: ClosedRange<LocalDate>?,
+    selection: LocalDate?,
     onDay: (LocalDate) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -287,7 +319,7 @@ private fun MonthGrid(
                                 joinEnd = banded && column < 6 && index < length - 1 && markOf(first.plusDays((index + 1).toLong())) == mark,
                                 column = column,
                             )
-                            DayCell(date, today, info, onDay)
+                            DayCell(date, today, info, date == selection, onDay)
                         }
                     }
                 }
@@ -369,7 +401,7 @@ private fun describeDay(date: LocalDate, today: LocalDate, info: CellInfo): Stri
 }
 
 @Composable
-private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (LocalDate) -> Unit) {
+private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, isSelected: Boolean, onDay: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val clickable = !date.isAfter(today)
     val isToday = date == today
@@ -385,6 +417,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     if (clickable) modifier = modifier.minimumInteractiveComponentSize().clickable { onDay(date) }
     modifier = modifier.clearAndSetSemantics {
         contentDescription = description
+        selected = isSelected
         if (clickable) {
             role = Role.Button
             onClick { onDay(date); true }
@@ -392,6 +425,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, onDay: (L
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         DayBand(info)
+        if (isSelected) Box(Modifier.fillMaxSize().border(1.dp, colors.primary))
         if (isToday) {
             val ringColor = CalendarColors.today
             val haloColor = colors.background
@@ -473,68 +507,5 @@ private fun LegendItem(label: String, swatch: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         swatch()
         Text(label, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun History(state: CycleState.Known) {
-    val cycles = state.cycles.filter { it.isPlausible }.takeLast(6).reversed()
-    SectionTitle(tr("Vos cycles", "Your cycles", pl = "Twoje cykle", uk = "Ваші цикли", es = "Tus ciclos", de = "Deine Zyklen"))
-    LunaCard {
-        if (cycles.isEmpty()) {
-            Text(tr("Dès que vous aurez noté deux débuts de règles, vos cycles apparaîtront ici.", "Once you have logged the start of two periods, your cycles will appear here.", pl = "Gdy zapiszesz początki dwóch miesiączek, Twoje cykle pojawią się tutaj.", uk = "Щойно ви запишете початок двох менструацій, ваші цикли з'являться тут.", es = "En cuanto hayas anotado dos inicios de regla, tus ciclos aparecerán aquí.", de = "Sobald du den Beginn von zwei Perioden eingetragen hast, erscheinen deine Zyklen hier."), style = MaterialTheme.typography.bodyMedium)
-        } else {
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoPill(tr("Cycle : ${Format.days(state.stats.cycleLength)}", "Cycle: ${Format.days(state.stats.cycleLength)}", pl = "Cykl: ${Format.days(state.stats.cycleLength)}", uk = "Цикл: ${Format.days(state.stats.cycleLength)}", es = "Ciclo: ${Format.days(state.stats.cycleLength)}", de = "Zyklus: ${Format.days(state.stats.cycleLength)}"))
-                InfoPill(tr("Règles : ${Format.days(state.stats.periodLength)}", "Period: ${Format.days(state.stats.periodLength)}", pl = "Miesiączka: ${Format.days(state.stats.periodLength)}", uk = "Менструація: ${Format.days(state.stats.periodLength)}", es = "Regla: ${Format.days(state.stats.periodLength)}", de = "Periode: ${Format.days(state.stats.periodLength)}"))
-            }
-            val longest = cycles.maxOf { it.length }.coerceAtLeast(1)
-            cycles.forEach { cycle ->
-                val period = state.periods.firstOrNull { it.start == cycle.start }
-                CycleBar(cycle.start, cycle.length, period?.length, longest)
-            }
-            Muted(tr("La partie foncée de chaque barre correspond aux règles. Un écart de quelques jours d'un cycle à l'autre est normal.", "The darker part of each bar is the period. A difference of a few days from one cycle to the next is normal.", pl = "Ciemniejsza część każdego paska to miesiączka. Różnica kilku dni między kolejnymi cyklami jest normalna.", uk = "Темніша частина кожної смужки це менструація. Різниця в кілька днів між одним циклом і наступним є нормальною.", es = "La parte más oscura de cada barra corresponde a la regla. Una diferencia de unos días de un ciclo a otro es normal.", de = "Der dunklere Teil jedes Balkens ist die Periode. Ein Unterschied von einigen Tagen von einem Zyklus zum nächsten ist normal."))
-        }
-    }
-}
-
-/** Une ligne par cycle : date de début, barre proportionnelle à la durée (règles en teinte foncée), durée en chiffres tabulaires. */
-@Composable
-private fun CycleBar(start: LocalDate, length: Int, periodLength: Int?, longest: Int) {
-    val colors = MaterialTheme.colorScheme
-    val largeFont = LocalDensity.current.fontScale >= 1.3f
-    val periodText = periodLength?.let { tr(", règles de ${Format.days(it)}", ", period of ${Format.days(it)}", pl = ", miesiączka: ${Format.days(it)}", uk = ", менструація: ${Format.days(it)}", es = ", regla de ${Format.days(it)}", de = ", Periode: ${Format.days(it)}") }.orEmpty()
-    val description = tr("Depuis le ${Format.dayMonth(start)} : ${Format.days(length)}$periodText", "From ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", pl = "Od ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", uk = "Від ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", es = "Desde el ${Format.dayMonth(start)}: ${Format.days(length)}$periodText", de = "Ab dem ${Format.dayMonth(start)}: ${Format.days(length)}$periodText")
-    val bar: @Composable (Modifier) -> Unit = { barModifier ->
-        Box(barModifier.height(12.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
-            Box(Modifier.fillMaxWidth(length.toFloat() / longest).fillMaxHeight().clip(CircleShape).background(colors.primary.copy(alpha = 0.55f))) {
-                if (periodLength != null) {
-                    Box(Modifier.fillMaxWidth((periodLength.toFloat() / length).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colors.secondary))
-                }
-            }
-        }
-    }
-    if (largeFont) {
-        Column(
-            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular())
-                Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular())
-            }
-            bar(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(Format.dayMonth(start), style = MaterialTheme.typography.labelMedium.tabular(), modifier = Modifier.widthIn(min = 56.dp))
-            bar(Modifier.weight(1f))
-            Text(Format.days(length), style = MaterialTheme.typography.labelMedium.tabular(), textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 64.dp))
-        }
     }
 }
