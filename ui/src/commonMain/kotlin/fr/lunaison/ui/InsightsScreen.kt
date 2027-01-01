@@ -94,7 +94,6 @@ fun InsightsScreen(
                 "${prospectiveSummary.evaluatedCycles} Zyklen verglichen · Ende ${prospectiveSummary.totalPremenstrualAffectedDays}/${prospectiveSummary.totalPremenstrualLoggedDays} vs Beginn ${prospectiveSummary.totalFollicularAffectedDays}/${prospectiveSummary.totalFollicularLoggedDays}",
             )
             DisclosureSection(
-                eyebrow = tr6("SUIVI PROSPECTIF", "PROSPECTIVE LOG", "ZAPIS PROSPEKTYWNY", "ПРОСПЕКТИВНИЙ ОБЛІК", "SEGUIMIENTO PROSPECTIVO", "PROSPEKTIVES PROTOKOLL"),
                 title = tr6("Comparaison fin et début de cycle", "Late vs early cycle comparison", "Porównanie końca i początku cyklu", "Порівняння кінця й початку циклу", "Comparación fin e inicio del ciclo", "Vergleich Zyklusende und Beginn"),
                 summary = summaryLine,
                 initiallyExpanded = false,
@@ -130,7 +129,7 @@ fun InsightsScreen(
         }
 
         if (cycle != null && onHealthReport != null) LunaButton(
-            tr6("Bilan médical", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
+            tr6("Bilan de santé", "Health report", "Raport medyczny", "Медичний звіт", "Informe médico", "Arztbericht"),
             onClick = onHealthReport,
             style = LunaButtonStyle.Outlined,
         )
@@ -156,7 +155,6 @@ fun InsightsScreen(
         if (duringPeriod != null && !duringPeriod.isEmpty) {
             SectionTitle(tr("Pendant vos règles", "During your period", pl = "Podczas miesiączki", uk = "Під час менструації", es = "Durante la regla", de = "Während der Periode"))
             LunaCard {
-                Text(tr("Lors de vos dernières règles, vous avez souvent noté :", "During your recent periods, you often logged:", pl = "Podczas ostatnich miesiączek często zapisywano:", uk = "Під час ваших останніх менструацій ви часто записували:", es = "En tus últimas reglas has anotado con frecuencia:", de = "Bei deinen letzten Perioden hast du häufig eingetragen:"), style = MaterialTheme.typography.bodyMedium)
                 duringPeriod.symptoms.forEach { (s, n) -> Bullet(tr("${s.label} (${Format.cyclesFr(n)} sur ${duringPeriod.cycles})", "${s.label} (${n} of ${duringPeriod.cycles} cycles)", pl = "${s.label} (cykle: ${n} z ${duringPeriod.cycles})", uk = "${s.label} (цикли: ${n} з ${duringPeriod.cycles})", es = "${s.label} (${n} de ${duringPeriod.cycles} ciclos)", de = "${s.label} (${n} von ${duringPeriod.cycles} Zyklen)")) }
                 duringPeriod.moods.forEach { (m, n) -> Bullet(tr("${m.label} (${Format.cyclesFr(n)} sur ${duringPeriod.cycles})", "${m.label} (${n} of ${duringPeriod.cycles} cycles)", pl = "${m.label} (cykle: ${n} z ${duringPeriod.cycles})", uk = "${m.label} (цикли: ${n} з ${duringPeriod.cycles})", es = "${m.label} (${n} de ${duringPeriod.cycles} ciclos)", de = "${m.label} (${n} von ${duringPeriod.cycles} Zyklen)")) }
             }
@@ -191,7 +189,6 @@ fun InsightsScreen(
 
         if (phasePatterns.isNotEmpty()) {
             DisclosureSection(
-                eyebrow = tr6("DÉTAIL PAR PHASE", "PHASE DETAIL", "SZCZEGÓŁY FAZ", "ДЕТАЛІ ЗА ФАЗАМИ", "DETALLE POR FASE", "PHASENDETAILS"),
                 title = tr("Votre cycle, phase par phase", "Your cycle, phase by phase", pl = "Twój cykl, faza po fazie", uk = "Ваш цикл, фаза за фазою", es = "Tu ciclo, fase por fase", de = "Dein Zyklus, Phase für Phase"),
                 summary = tr6(
                     "${phasePatterns.size} phase(s) renseignée(s)",

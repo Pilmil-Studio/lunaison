@@ -134,7 +134,7 @@ expect fun EncryptedBackupButton(
 )
 
 /**
- * Choisit un fichier .pilmil, demande le mot de passe et une confirmation explicite, puis appelle [onRestore]
+ * Choisit et déchiffre un fichier .pilmil, affiche son aperçu, puis appelle [onRestore] après confirmation
  * avec le document déchiffré. Une erreur (mot de passe, fichier corrompu, version inconnue) laisse les données intactes.
  */
 @Composable
@@ -148,6 +148,8 @@ expect fun RestoreBackupButton(
     replacesData: Boolean = true,
     /** Bouton principal (accueil d'arrivée) plutôt que bouton secondaire. */
     primary: Boolean = false,
+    individual: Boolean = false,
+    destinationName: String? = null,
 )
 
 /** La sauvegarde automatique vers un dossier choisi est disponible (Android seulement). */

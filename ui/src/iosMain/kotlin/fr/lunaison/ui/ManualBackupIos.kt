@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import fr.lunaison.core.data.BackupRestoreSummary
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
-import fr.pilmil.core.platform.backup.InvalidPassphraseException
 import fr.pilmil.core.platform.backup.IosBackupVault
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -105,14 +104,14 @@ actual fun RestoreBackupButton(
     preselected: ByteArray?,
     replacesData: Boolean,
     primary: Boolean,
+    individual: Boolean,
+    destinationName: String?,
 ) {
     val scope = rememberCoroutineScope()
     var encrypted by remember { mutableStateOf<ByteArray?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val startRestore: (ByteArray?) -> Unit = { bytes ->
         if (bytes != null && isPilmilV1(bytes)) {
-            error = null
             encrypted = bytes
         } else {
             onResult(restoreError)
@@ -149,44 +148,14 @@ actual fun RestoreBackupButton(
         },
     )
     val bytes = encrypted ?: return
-    if (!busy) BackupPasswordDialog(
-        creating = false,
-        action = if (replacesData) {
-            tr6("Remplacer mes données", "Replace my data", "Zastąp moje dane", "Замінити мої дані", "Reemplazar mis datos", "Meine Daten ersetzen")
-        } else {
-            tr6("Restaurer", "Restore", "Przywróć", "Відновити", "Restaurar", "Wiederherstellen")
-        },
-        message = if (replacesData) tr6(
-            "Cette sauvegarde remplacera vos données actuelles.",
-            "This backup will replace your current data.",
-            "Ta kopia zastąpi obecne dane.",
-            "Ця копія замінить поточні дані.",
-            "Esta copia reemplazará tus datos actuales.",
-            "Diese Sicherung ersetzt deine aktuellen Daten.",
-        ) else null,
-        error = error,
+    RestoreBackupDialog(
+        decrypt = { password -> IosBackupVault().decrypt(bytes, password) },
+        replacesData = replacesData,
+        individual = individual,
+        destinationName = destinationName,
+        onRestore = onRestore,
+        onResult = onResult,
         onDismiss = { encrypted = null },
-        onConfirm = { password ->
-            busy = true
-            scope.launch {
-                try {
-                    val payload = withContext(Dispatchers.Default) { IosBackupVault().decrypt(bytes, password) }
-                    onRestore(payload)
-                    encrypted = null
-                    onResult(tr6("Sauvegarde restaurée.", "Backup restored.", "Przywrócono kopię.", "Копію відновлено.", "Copia restaurada.", "Sicherung wiederhergestellt."))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: InvalidPassphraseException) {
-                    error = tr6("Mot de passe incorrect ou fichier modifié.", "Wrong password or modified file.", "Błędne hasło lub zmieniony plik.", "Неправильний пароль або змінений файл.", "Contraseña incorrecta o archivo modificado.", "Falsches Passwort oder veränderte Datei.")
-                } catch (_: Exception) {
-                    encrypted = null
-                    onResult(restoreError)
-                } finally {
-                    busy = false
-                    password.fill('\u0000')
-                }
-            }
-        },
     )
 }
 

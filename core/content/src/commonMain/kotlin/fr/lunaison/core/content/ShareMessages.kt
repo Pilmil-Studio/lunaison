@@ -570,12 +570,12 @@ object ShareMessages {
             de = "Meine Periode hat heute angefangen. In den nächsten Tagen habe ich vielleicht weniger Energie und Schmerzen.",
         )
         ShareKind.PAIN -> tr(
-            fr = "J'ai mal aujourd'hui (règles). Une bouillotte et un peu de calme me feraient du bien.",
-            en = "I'm in pain today (period). A hot water bottle and a bit of quiet would do me good.",
-            pl = "Dziś odczuwam ból (miesiączka). Termofor i trochę spokoju by mi pomogły.",
-            uk = "Сьогодні мені боляче (менструація). Грілка й трохи спокою мені б допомогли.",
-            es = "Hoy tengo dolor (regla). Una bolsa de agua caliente y un poco de calma me vendrían bien.",
-            de = "Ich habe heute Schmerzen (Periode). Eine Wärmflasche und etwas Ruhe würden mir guttun.",
+            fr = "J'ai mal aujourd'hui. Une bouillotte et un peu de calme me feraient du bien.",
+            en = "I'm in pain today. A hot water bottle and a bit of quiet would do me good.",
+            pl = "Dziś odczuwam ból. Termofor i trochę spokoju by mi pomogły.",
+            uk = "Сьогодні мені боляче. Грілка й трохи спокою мені б допомогли.",
+            es = "Hoy tengo dolor. Una bolsa de agua caliente y un poco de calma me vendrían bien.",
+            de = "Ich habe heute Schmerzen. Eine Wärmflasche und etwas Ruhe würden mir guttun.",
         )
         ShareKind.LISTEN -> tr(
             fr = "J’aimerais que tu m’écoutes un moment. Est-ce possible pour toi ?",

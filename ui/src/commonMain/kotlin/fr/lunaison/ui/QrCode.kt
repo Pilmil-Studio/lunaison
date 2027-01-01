@@ -312,12 +312,12 @@ fun PartnerSnapshotCard(
         } else if (stale) {
             Text(
                 tr(
-                    "Ces estimations datent d'avant les dernières règles probables : demandez un nouveau QR code.",
-                    "These estimates date from before the most likely latest period: ask for a new QR code.",
-                    pl = "Te prognozy pochodzą sprzed ostatniej prawdopodobnej miesiączki: poproś o nowy kod QR.",
-                    uk = "Ці оцінки були зроблені до останніх імовірних місячних: попросіть новий QR-код.",
-                    es = "Estas estimaciones son anteriores a la última regla probable: pide un nuevo código QR.",
-                    de = "Diese Schätzungen stammen von vor der wahrscheinlich letzten Periode: Bitte um einen neuen QR-Code.",
+                    "Estimations anciennes. Demandez un nouveau code.",
+                    "Older estimates. Ask for a new code.",
+                    pl = "Starsze prognozy. Poproś o nowy kod.",
+                    uk = "Застарілі оцінки. Попросіть новий код.",
+                    es = "Estimaciones antiguas. Pide un código nuevo.",
+                    de = "Ältere Schätzungen. Bitte um einen neuen Code.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = ink,
@@ -430,11 +430,6 @@ fun PartnerSnapshotCard(
                 }
             }
         }
-        Text(
-            tr("Rescannez ou demandez un nouveau code pour garder ces informations à jour.", "Rescan or ask for a new code to keep this information up to date.", pl = "Zeskanuj ponownie lub poproś o nowy kod, aby te informacje były aktualne.", uk = "Скануйте знову або попросіть новий код, щоб ці відомості залишалися актуальними.", es = "Vuelve a escanear o pide un nuevo código para mantener esta información al día.", de = "Scanne erneut oder bitte um einen neuen Code, damit diese Angaben aktuell bleiben."),
-            style = MaterialTheme.typography.bodySmall,
-            color = ink,
-        )
         if (onRescan != null || onRemove != null) {
             androidx.compose.foundation.layout.Row(
                 modifier = Modifier.fillMaxWidth(),

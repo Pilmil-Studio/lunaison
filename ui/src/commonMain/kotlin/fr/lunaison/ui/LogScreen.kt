@@ -1,5 +1,11 @@
 package fr.lunaison.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import fr.lunaison.core.designsystem.ChoiceChips
 import fr.lunaison.core.designsystem.LunaButton
 import fr.lunaison.core.designsystem.LunaButtonStyle
-import fr.lunaison.core.designsystem.CollapsibleSection
 import fr.lunaison.core.designsystem.SegmentedChoice
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.data.AppSettings
@@ -181,15 +186,6 @@ fun LogScreen(
             }
         }
 
-        if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
-            GroupTitle(tr("Symptômes fréquents", "Quick symptoms", pl = "Szybkie objawy", uk = "Швидкі симптоми", es = "Síntomas frecuentes", de = "Häufige Symptome"))
-            ChoiceChips(
-                options = state.settings.quickSymptoms,
-                label = { it.label },
-                isSelected = { it in draft.symptoms },
-                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
-            )
-        }
         val yesterdayLog = remember(date, state.logs) { state.logFor(date.minusDays(1)) }
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
             LunaButton(
@@ -213,7 +209,32 @@ fun LogScreen(
             content: @Composable ColumnScope.() -> Unit,
         ) {
             var expanded by rememberSaveable(dayKey, id, copyCount) { mutableStateOf(alwaysOpen || hasData) }
-            CollapsibleSection(title, summary, expanded, { expanded = it }, content = content)
+            val sectionState = if (expanded) tr("Déplié", "Expanded", pl = "Rozwinięte", uk = "Розгорнуто", es = "Desplegado", de = "Aufgeklappt")
+            else tr("Replié", "Collapsed", pl = "Zwinięte", uk = "Згорнуто", es = "Plegado", de = "Zugeklappt")
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button) {
+                        haptics.selection()
+                        expanded = !expanded
+                    }
+                    .semantics(mergeDescendants = true) {
+                        heading()
+                        stateDescription = sectionState
+                    }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    GroupTitle(title)
+                    if (!expanded && summary.isNotBlank()) Muted(summary)
+                }
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            }
+            if (expanded) Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
         }
 
         Section("flow", tr("Règles", "Period", pl = "Miesiączka", uk = "Місячні", es = "Regla", de = "Periode"), flowSummary(draft), draft.flow != null, alwaysOpen = true) {
@@ -224,7 +245,7 @@ fun LogScreen(
                 label = { it.label },
                 leading = { FlowDrop(it.dropFill()) },
             )
-            Muted(tr("De simples traces ne marquent pas le début des règles.", "Spotting alone does not mark the start of a period.", pl = "Samo plamienie nie oznacza początku miesiączki.", uk = "Лише мажучі виділення не означають початку місячних.", es = "Un simple manchado no marca el inicio de la regla.", de = "Schmierblutung allein markiert nicht den Beginn der Periode."))
+            if (draft.flow == Flow.SPOTTING) Muted(tr("De simples traces ne marquent pas le début des règles.", "Spotting alone does not mark the start of a period.", pl = "Samo plamienie nie oznacza początku miesiączki.", uk = "Лише мажучі виділення не означають початку місячних.", es = "Un simple manchado no marca el inicio de la regla.", de = "Schmierblutung allein markiert nicht den Beginn der Periode."))
         }
 
         Section("pain", tr("Douleur", "Pain", pl = "Ból", uk = "Біль", es = "Dolor", de = "Schmerz"), painSummary(draft), draft.pain != null, alwaysOpen = true) {
@@ -244,13 +265,22 @@ fun LogScreen(
             )
             draft.pain?.let { Muted(it.description) }
             if (draft.pain != null && draft.pain != Pain.NONE) {
+                var showLocation by rememberSaveable(date) {
+                    mutableStateOf(draft.tags.any { it.painGroup == PainDetailGroup.LOCATION })
+                }
                 for (group in PainDetailGroup.entries) {
-                    Muted(when (group) {
-                        PainDetailGroup.IMPACT -> tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag")
-                        PainDetailGroup.LOCATION -> tr("Où avez-vous mal ?", "Where does it hurt?", "Gdzie boli?", "Де болить?", "¿Dónde te duele?", "Wo tut es weh?")
-                    })
                     if (group == PainDetailGroup.LOCATION) {
+                        TextButton(onClick = { showLocation = !showLocation }) {
+                            Text(if (showLocation) {
+                                tr6("Masquer la localisation", "Hide location", "Ukryj miejsce bólu", "Сховати місце болю", "Ocultar ubicación", "Ort ausblenden")
+                            } else {
+                                tr6("Préciser le lieu", "Specify location", "Wskaż miejsce bólu", "Вказати місце болю", "Indicar ubicación", "Ort angeben")
+                            })
+                        }
+                        if (!showLocation) continue
                         BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                    } else {
+                        Muted(tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag"))
                     }
                     ChoiceChips(
                         options = DayTag.entries.filter { it.painGroup == group },
@@ -273,17 +303,22 @@ fun LogScreen(
             Symptom.URINARY_PAIN,
             Symptom.RADIATING_PAIN,
         )
-        val visibleSymptoms = if (state.settings.irregularCyclesMode || showAllSymptoms || painOpensMoreSymptoms(draft.pain) || draft.symptoms.any { it in extraSymptoms }) {
+        val otherSymptoms = if (state.settings.irregularCyclesMode || showAllSymptoms || painOpensMoreSymptoms(draft.pain) || draft.symptoms.any { it in extraSymptoms }) {
             Symptom.entries
         } else {
             Symptom.entries.filterNot { it in extraSymptoms }
         }
 
+        val visibleSymptoms = (state.settings.quickSymptoms + otherSymptoms).distinct()
+
         // Sections activables : celles que la personne a choisies, plus toute section qui a une valeur pour ce jour,
         // dans l'ordre de ce qu'elle note le plus. Température et poids forment un seul bloc « Mesures ».
         for (section in shownSections) {
             when (section) {
-                LogSection.SYMPTOMS -> Section("symptoms", section.title, symptomsSummary(draft), draft.symptoms.isNotEmpty()) {
+                LogSection.SYMPTOMS -> Section(
+                    "symptoms", section.title, symptomsSummary(draft), draft.symptoms.isNotEmpty(),
+                    alwaysOpen = state.settings.quickSymptoms.isNotEmpty(),
+                ) {
                     IconChoiceChips(
                         options = visibleSymptoms,
                         label = { it.label },
@@ -472,7 +507,7 @@ fun LogScreen(
         AlertDialog(
             onDismissRequest = { pendingLeave = null },
             title = { Text(tr("Enregistrer les modifications ?", "Save your changes?", pl = "Zapisać zmiany?", uk = "Зберегти зміни?", es = "¿Guardar los cambios?", de = "Änderungen speichern?")) },
-            text = { Text(tr("Ce que vous venez de noter n'est pas encore enregistré.", "What you just logged is not saved yet.", pl = "To, co właśnie zanotowałaś, nie jest jeszcze zapisane.", uk = "Те, що ви щойно записали, ще не збережено.", es = "Lo que acabas de anotar aún no está guardado.", de = "Was du gerade eingetragen hast, ist noch nicht gespeichert.")) },
+            text = { Text(Format.dayMonthYear(date)) },
             confirmButton = {
                 TextButton(onClick = {
                     haptics.confirm()

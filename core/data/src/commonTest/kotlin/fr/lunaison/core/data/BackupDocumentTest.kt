@@ -91,6 +91,33 @@ class BackupDocumentTest {
     }
 
     @Test
+    fun `aperçu de la sauvegarde complète avec profils proches et nombre de jours`() {
+        val content = BackupContent(logs, settings.copy(myShareName = "Camille"), listOf(
+            BackupProfile("camille2", "Camilla", 1, 1, emptyList(), null),
+        ))
+        val overview = LunaisonBackup.overview(LunaisonBackup.encode(content), individual = false)
+
+        assertTrue(overview.replacesAllProfiles)
+        assertEquals(
+            listOf(BackupProfileOverview("Camille", logs.size), BackupProfileOverview("Camilla", 0)),
+            overview.profiles,
+        )
+    }
+
+    @Test
+    fun `aperçu individuel valide le format et une ancienne sauvegarde conserve les autres profils`() {
+        val content = BackupContent(logs, settings.copy(myShareName = "Camilla"))
+        val individual = LunaisonBackup.encodeProfile(content)
+        val legacy = LunaisonBackup.encode(content)
+
+        assertEquals(listOf(BackupProfileOverview("Camilla", logs.size)), LunaisonBackup.overview(individual, true).profiles)
+        assertFalse(LunaisonBackup.overview(legacy, false).replacesAllProfiles)
+        assertTrue(LunaisonBackup.overview(LunaisonBackup.encode(content.copy(profiles = emptyList())), false).replacesAllProfiles)
+        assertFailsWith<BackupFormatException> { LunaisonBackup.overview(individual, false) }
+        assertFailsWith<BackupFormatException> { LunaisonBackup.overview(legacy, true) }
+    }
+
+    @Test
     fun `sauvegarde sans reglages`() {
         val back = LunaisonBackup.decode(LunaisonBackup.encode(BackupContent(emptyList(), null)))
         assertTrue(back.logs.isEmpty())

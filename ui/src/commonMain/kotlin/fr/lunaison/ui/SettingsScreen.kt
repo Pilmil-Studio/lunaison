@@ -143,16 +143,6 @@ fun SettingsScreen(
     BackHandler(enabled = showPrivacy) { showPrivacy = false }
     // Partagés entre les réglages et la page de confidentialité.
     val discretionControls: @Composable () -> Unit = {
-        Muted(
-            tr6(
-                "Pour que personne d'autre que vous ne voie ce que contient Lunaison, même avec votre téléphone en main.",
-                "So that no one but you sees what Lunaison holds, even with your phone in their hands.",
-                "Aby nikt poza tobą nie zobaczył, co zawiera Lunaison, nawet mając twój telefon w ręku.",
-                "Щоб ніхто, крім вас, не бачив, що містить Lunaison, навіть тримаючи ваш телефон.",
-                "Para que nadie más que tú vea lo que contiene Lunaison, aunque tenga tu teléfono en la mano.",
-                "Damit niemand außer dir sieht, was Lunaison enthält, selbst mit deinem Telefon in der Hand.",
-            ),
-        )
         SwitchRow(
             tr("Verrouiller l'application par code à 4 chiffres", "Lock the app with a 4-digit PIN", pl = "Zablokuj aplikację 4-cyfrowym kodem", uk = "Заблокувати застосунок 4-значним кодом", es = "Bloquear la aplicación con un código de 4 dígitos", de = "App mit 4-stelligem Code sperren"),
             checked = settings.pinHash != null,
@@ -165,6 +155,7 @@ fun SettingsScreen(
                 }
             },
         )
+        Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
         val realPinHash = settings.pinHash
         if (realPinHash != null) {
             val biometric = discretion.biometric
@@ -214,13 +205,12 @@ fun SettingsScreen(
                 },
             )
         }
-        Muted(tr("Quand le code est activé, l'aperçu de l'application est également masqué dans le sélecteur d'applications récentes.", "When the PIN is enabled, the app preview is also hidden in the recent apps switcher.", pl = "Gdy kod jest włączony, podgląd aplikacji jest też ukrywany w przełączniku ostatnich aplikacji.", uk = "Коли код увімкнено, попередній перегляд застосунку також приховується в перемикачі нещодавніх застосунків.", es = "Cuando el código está activado, la vista previa de la aplicación también se oculta en el selector de aplicaciones recientes.", de = "Ist der Code aktiviert, wird auch die Vorschau der App in der Übersicht der zuletzt verwendeten Apps ausgeblendet."))
-        Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
         SwitchRow(
             tr6("Notifications et widget discrets", "Discreet notifications and widget", "Dyskretne powiadomienia i widżet", "Непомітні сповіщення та віджет", "Notificaciones y widget discretos", "Unauffällige Benachrichtigungen und Widget"),
             checked = settings.discreetNotifications,
             onChange = { on -> actions.updateSettings { it.copy(discreetNotifications = on) } },
         )
+        Muted(tr("Sur l'écran verrouillé, les notifications n'affichent que « Lunaison ».", "On the lock screen, notifications only show \"Lunaison\".", pl = "Na ekranie blokady powiadomienia pokazują tylko „Lunaison”.", uk = "На заблокованому екрані сповіщення показують лише «Lunaison».", es = "En la pantalla de bloqueo, las notificaciones solo muestran «Lunaison».", de = "Auf dem Sperrbildschirm zeigen Benachrichtigungen nur „Lunaison“ an."))
         Muted(
             tr6(
                 "Même téléphone déverrouillé, les rappels n'affichent que « Lunaison » et « Vous avez un rappel », sans bouton d'action, et le widget n'affiche plus le jour du cycle.",
@@ -300,14 +290,6 @@ fun SettingsScreen(
                 )
                 if (!actions.isDecoy) {
                     val name = state.activeProfile?.name.orEmpty()
-                    Muted(tr6(
-                        "Une copie individuelle contient uniquement le profil actif. Utilisez les boutons de profil pour la restaurer. La copie complète inclut tous les profils.",
-                        "An individual copy contains only the active profile. Restore it using the profile buttons. A full backup includes all profiles.",
-                        "Kopia indywidualna obejmuje tylko aktywny profil. Przywróć ją przyciskami profilu. Pełna kopia obejmuje wszystkie profile.",
-                        "Окрема копія містить лише активний профіль. Відновіть її кнопками профілю. Повна копія містить усі профілі.",
-                        "La copia individual solo incluye el perfil activo. Restáurala con los botones de perfil. La copia completa incluye todos los perfiles.",
-                        "Die Einzelkopie enthält nur das aktive Profil. Nutze zum Wiederherstellen die Profiltasten. Die vollständige Sicherung enthält alle Profile.",
-                    ))
                     EncryptedBackupButton(
                         label = tr6("Sauvegarder ce profil", "Back up this profile", "Kopia tego profilu", "Зберегти профіль", "Guardar este perfil", "Dieses Profil sichern"),
                         fileName = "lunaison-profil.pilmil",
@@ -317,6 +299,7 @@ fun SettingsScreen(
                     if (state.profiles.size < Profile.MAX_PROFILES) {
                         RestoreBackupButton(
                             label = tr6("Restaurer dans un nouveau profil", "Restore as a new profile", "Przywróć jako nowy profil", "Відновити як новий профіль", "Restaurar en un perfil nuevo", "Als neues Profil wiederherstellen"),
+                            individual = true,
                             onRestore = { actions.restoreIndividual(it, true) },
                             onResult = { importResultMessage = it },
                             replacesData = false,
@@ -324,20 +307,22 @@ fun SettingsScreen(
                     }
                     RestoreBackupButton(
                         label = tr6("Remplacer ce profil ($name)", "Replace this profile ($name)", "Zastąp profil ($name)", "Замінити профіль ($name)", "Reemplazar perfil ($name)", "Profil ersetzen ($name)"),
+                        individual = true,
+                        destinationName = name,
                         onRestore = { actions.restoreIndividual(it, false) },
                         onResult = { importResultMessage = it },
                     )
                 }
                 if (fullBackupAllowed == true) {
                     EncryptedBackupButton(
-                        label = tr6("Sauvegarde complète", "Full backup", "Pełna kopia", "Повна копія", "Copia completa", "Vollständige Sicherung"),
+                        label = tr6("Sauvegarder tous les profils", "Back up all profiles", "Zapisz wszystkie profile", "Зберегти всі профілі", "Guardar todos los perfiles", "Alle Profile sichern"),
                         fileName = "lunaison.pilmil",
                         onProducePayload = { actions.exportBackup() },
                         onResult = { importResultMessage = it },
                     )
                     if (!actions.isDecoy) {
                         RestoreBackupButton(
-                            label = tr6("Récupérer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
+                            label = tr6("Restaurer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową", "Відновити резервну копію", "Recuperar una copia", "Sicherung wiederherstellen"),
                             onRestore = { actions.restoreBackup(it) },
                             onResult = { importResultMessage = it },
                         )
@@ -373,16 +358,6 @@ fun SettingsScreen(
         if (importAvailable) {
             SettingsDivider()
             SettingsSubtitle(tr6("Venir d'une autre appli", "Coming from another app", "Przejście z innej aplikacji", "Перехід з іншого застосунку", "Venir de otra aplicación", "Von einer anderen App wechseln"))
-            Muted(
-                tr6(
-                    "Reprenez votre historique de règles pour que les prévisions soient justes dès le début.",
-                    "Bring your period history over so predictions are accurate from the start.",
-                    "Przenieś historię miesiączek, aby prognozy były trafne od początku.",
-                    "Перенесіть історію менструацій, щоб прогнози були точними від початку.",
-                    "Trae tu historial de reglas para que las previsiones sean precisas desde el principio.",
-                    "Übernimm deinen Periodenverlauf, damit die Vorhersagen von Anfang an stimmen.",
-                ),
-            )
             LunaButton(
                 tr6("Importer mon historique", "Import my history", "Importuj moją historię", "Імпортувати мою історію", "Importar mi historial", "Meinen Verlauf importieren"),
                 onClick = { showImportSourceDialog = true },
@@ -1117,7 +1092,13 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text(tr("Tout effacer ?", "Erase everything?", pl = "Usunąć wszystko?", uk = "Стерти все?", es = "¿Borrar todo?", de = "Alles löschen?")) },
-            text = { Text(tr("Toutes vos journées et vos réglages seront supprimés de ce téléphone. Ce n'est pas réversible.", "All your days and settings will be deleted from this phone. This cannot be undone.", pl = "Wszystkie Twoje dni i ustawienia zostaną usunięte z tego telefonu. Tego nie można cofnąć.", uk = "Усі ваші дні та налаштування буде видалено з цього телефону. Це неможливо скасувати.", es = "Todos tus días y ajustes se eliminarán de este teléfono. No se puede deshacer.", de = "Alle deine Tage und Einstellungen werden von diesem Telefon gelöscht. Das lässt sich nicht rückgängig machen.") + eraseAllProfilesNote(state) + if (autoBackupAvailable) " " + tr("Les fichiers de sauvegarde déjà écrits hors de l'appli (dossier de sauvegarde automatique, exports) ne sont pas supprimés.", "Backup files already written outside the app (automatic backup folder, exports) are not deleted.", pl = "Pliki kopii zapisane już poza aplikacją (folder automatycznej kopii, eksporty) nie są usuwane.", uk = "Файли копій, уже записані поза застосунком (тека автоматичної копії, експорти), не видаляються.", es = "Los archivos de copia ya escritos fuera de la app (carpeta de copia automática, exportaciones) no se borran.", de = "Bereits außerhalb der App geschriebene Sicherungsdateien (Ordner der automatischen Sicherung, Exporte) werden nicht gelöscht.") else "") },
+            text = {
+                Text(if (actions.isDecoy) {
+                    tr6("Les données de ce carnet seront effacées définitivement de ce téléphone.", "This journal’s data will be permanently erased from this phone.", "Dane tego dziennika zostaną trwale usunięte z telefonu.", "Дані цього щоденника буде остаточно видалено з телефона.", "Los datos de este diario se borrarán definitivamente del teléfono.", "Die Daten dieses Tagebuchs werden dauerhaft vom Telefon gelöscht.")
+                } else {
+                    tr6("Tous les profils et leurs réglages seront effacés définitivement de ce téléphone. Les fichiers exportés restent à leur emplacement.", "All profiles and their settings will be permanently erased from this phone. Exported files remain where you saved them.", "Wszystkie profile i ich ustawienia zostaną trwale usunięte z telefonu. Wyeksportowane pliki pozostaną w miejscu zapisu.", "Усі профілі та їхні налаштування буде остаточно видалено з телефона. Експортовані файли залишаться на місці.", "Todos los perfiles y sus ajustes se borrarán definitivamente del teléfono. Los archivos exportados permanecen donde se guardaron.", "Alle Profile und ihre Einstellungen werden dauerhaft vom Telefon gelöscht. Exportierte Dateien bleiben an ihrem Speicherort.")
+                })
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmErase = false

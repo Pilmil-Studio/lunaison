@@ -77,6 +77,8 @@ fun OnboardingScreen(
     startStep: OnboardingStep = OnboardingStep.WELCOME,
     onDemo: (() -> Unit)? = null,
     onQuickStart: (() -> Unit)? = null,
+    mainProfileName: String = fr.lunaison.core.data.Profile.defaultMainName(),
+    hasAdditionalProfiles: Boolean = false,
 ) {
     var stepIndex by rememberSaveable { mutableIntStateOf(startStep.ordinal) }
     val step = OnboardingStep.entries[stepIndex]
@@ -133,7 +135,6 @@ fun OnboardingScreen(
         when (step) {
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
-                Text(tr("Un journal pour suivre vos règles, vos symptômes et ce que vous souhaitez garder en mémoire.", "A diary for your periods, symptoms, and anything you want to remember.", pl = "Dziennik miesiączek, objawów i tego, co chcesz zapamiętać.", uk = "Щоденник для місячних, симптомів і всього, що ви хочете запам’ятати.", es = "Un diario para tus reglas, tus síntomas y lo que quieras recordar.", de = "Ein Tagebuch für deine Periode, deine Symptome und alles, was du festhalten möchtest."), style = MaterialTheme.typography.bodyLarge)
                 // Une phrase, puis le détail à la demande : les trois puces d'avant se déplient sous « En savoir plus ».
                 Text(
                     tr6(
@@ -157,7 +158,6 @@ fun OnboardingScreen(
                 }
                 if (showPrivacyDetails) {
                     LunaCard {
-                        Text(tr("Vos données restent sur ce téléphone", "Your data stays on this phone", pl = "Twoje dane zostają w tym telefonie", uk = "Ваші дані залишаються на цьому телефоні", es = "Tus datos se quedan en este teléfono", de = "Deine Daten bleiben auf diesem Handy"), style = MaterialTheme.typography.titleMedium)
                         Bullet(tr("Pas de compte, pas de serveur, pas de publicité, pas de traceur. Lunaison n'a même pas accès à Internet.", "No account, no server, no ads, no trackers. Lunaison does not even have Internet access.", pl = "Bez konta, bez serwera, bez reklam, bez śledzenia. Lunaison nie ma nawet dostępu do Internetu.", uk = "Без облікового запису, без сервера, без реклами, без трекерів. Lunaison навіть не має доступу до Інтернету.", es = "Sin cuenta, sin servidor, sin anuncios, sin rastreadores. Lunaison ni siquiera tiene acceso a Internet.", de = "Kein Konto, kein Server, keine Werbung, keine Tracker. Lunaison hat nicht einmal Internetzugriff."))
                         Bullet(tr("Aucune sauvegarde dans le nuage, sauf si vous l'activez vous-même. Rien n'est partagé sans que vous l'ayez choisi.", "No cloud backup unless you turn it on yourself. Nothing is shared unless you chose it.", pl = "Bez kopii zapasowej w chmurze, dopóki jej nie włączysz. Nic nie jest udostępniane bez Twojego wyboru.", uk = "Жодних копій у хмарі, доки ви самі їх не ввімкнете. Нічого не передається без вашого вибору.", es = "Sin copia en la nube salvo que tú la actives. No se comparte nada sin que lo elijas.", de = "Keine Cloud-Sicherung, solange du sie nicht selbst einschaltest. Nichts wird geteilt, was du nicht selbst gewählt hast."))
                         Bullet(tr("Un code à 4 chiffres facultatif verrouille l'appli. Vous pouvez tout effacer en un geste.", "An optional 4-digit PIN locks the app. You can erase everything in one tap.", pl = "Opcjonalny 4-cyfrowy kod blokuje aplikację. Możesz wszystko usunąć jednym dotknięciem.", uk = "Необов'язковий 4-значний код блокує застосунок. Ви можете стерти все одним дотиком.", es = "Un código opcional de 4 dígitos bloquea la aplicación. Puedes borrarlo todo con un toque.", de = "Ein optionaler 4-stelliger Code sperrt die App. Du kannst alles mit einem Tippen löschen."))
@@ -188,27 +188,18 @@ fun OnboardingScreen(
                         onRestore = { actions.restoreBackup(it) },
                         onResult = { importMessage = it },
                         preselected = found,
-                        replacesData = false,
+                        replacesData = hasHistory || hasAdditionalProfiles,
                         primary = true,
                     )
                 }
 
-                SectionTitle(tr6("Que voulez-vous faire ?", "What would you like to do?", "Co chcesz zrobić?", "Що ви хочете зробити?", "¿Qué quieres hacer?", "Was möchtest du tun?"))
                 LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
                 if (onQuickStart != null && !hasHistory && restoreOffer == null) {
                     LunaButton(
-                        tr6("Noter ma journée sans configuration", "Log today without setup", "Zapisz dzień bez konfiguracji", "Записати день без налаштування", "Registrar hoy sin configurar", "Heute ohne Einrichtung eintragen"),
+                        tr6("Noter aujourd’hui", "Log today", "Zapisz dzisiaj", "Записати сьогодні", "Registrar hoy", "Heute eintragen"),
                         onClick = onQuickStart,
                         style = LunaButtonStyle.Outlined,
                     )
-                    Muted(tr6(
-                        "Sans âge indiqué, les réglages pour les moins de 18 ans s’appliquent. Vous pouvez les modifier dans Ma situation.",
-                        "Until you enter your age, under-18 settings apply. Change them in My situation.",
-                        "Bez podania wieku obowiązują ustawienia dla osób poniżej 18 lat. Zmienisz je w sekcji Moja sytuacja.",
-                        "Без віку діють налаштування для осіб до 18 років. Їх можна змінити в розділі Моя ситуація.",
-                        "Sin edad se aplican los ajustes para menores de 18 años. Puedes cambiarlos en Mi situación.",
-                        "Ohne Altersangabe gelten die Einstellungen für unter 18-Jährige. Ändere sie unter Meine Situation.",
-                    ))
                 }
                 if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
@@ -237,7 +228,7 @@ fun OnboardingScreen(
                                     },
                                     onRestore = { actions.restoreBackup(it) },
                                     onResult = { importMessage = it },
-                                    replacesData = false,
+                                    replacesData = hasHistory || hasAdditionalProfiles,
                                 )
                                 RestoreBackupButton(
                                     label = tr6(
@@ -248,6 +239,8 @@ fun OnboardingScreen(
                                         "Restaurar una copia individual en el perfil principal",
                                         "Einzelkopie im Hauptprofil wiederherstellen",
                                     ),
+                                    individual = true,
+                                    destinationName = mainProfileName,
                                     onRestore = { actions.restoreIndividual(it, asNew = false) },
                                     onResult = { importMessage = it },
                                     replacesData = hasHistory,
@@ -325,7 +318,7 @@ fun OnboardingScreen(
                     // Même plage que le moteur pour les moins de 18 ans (CycleConfig.normalCycleRange).
                     LunaCard { Text(underEighteenReassurance(), style = MaterialTheme.typography.bodyMedium) }
                 }
-                onboardingSituations(ageGroup).forEach { option ->
+                onboardingSituations(ageGroup).filter { current != null || it != Situation.UNSPECIFIED }.forEach { option ->
                     LunaButton(
                         option.label,
                         onClick = {
@@ -437,12 +430,6 @@ fun OnboardingScreen(
                     LunaButton(tr("Je ne sais plus", "I don't remember", pl = "Nie pamiętam", uk = "Не пам’ятаю", es = "No me acuerdo", de = "Weiß ich nicht mehr"), onClick = { pickerState.selectedDateMillis = null }, style = LunaButtonStyle.Quiet)
                 } else {
                     Muted(tr("Sans date, Lunaison commencera ses estimations à votre première règle notée.", "Without a date, Lunaison will start estimating from the first period you log.", pl = "Bez daty Lunaison zacznie szacować od pierwszej zanotowanej miesiączki.", uk = "Без дати Lunaison почне оцінювати з першої записаної менструації.", es = "Sin fecha, Lunaison empezará a estimar con la primera regla que anotes.", de = "Ohne Datum beginnt Lunaison mit den Schätzungen ab der ersten eingetragenen Periode."))
-                    // Même effet que « Passer » : l'étape est quittée sans date, rien n'est enregistré.
-                    LunaButton(
-                        tr("Je ne m'en souviens pas", "I don't remember", pl = "Nie pamiętam", uk = "Я не пам'ятаю", es = "No me acuerdo", de = "Ich erinnere mich nicht"),
-                        onClick = { goNext() },
-                        style = LunaButtonStyle.Outlined,
-                    )
                 }
 
                 SectionTitle(tr("Durée habituelle du cycle", "Usual cycle length", pl = "Zwykła długość cyklu", uk = "Звичайна тривалість циклу", es = "Duración habitual del ciclo", de = "Übliche Zykluslänge"))
@@ -490,7 +477,6 @@ fun OnboardingScreen(
                     },
                     icon = Icons.Filled.Check,
                 )
-                LunaButton(skip, onClick = { goNext() }, style = LunaButtonStyle.Quiet)
             }
             OnboardingStep.LOCK -> {
                 PageTitle(tr("Verrouiller l'appli ?", "Lock the app?", pl = "Zablokować aplikację?", uk = "Заблокувати застосунок?", es = "¿Bloquear la aplicación?", de = "App sperren?"), onBack = back)
@@ -617,12 +603,12 @@ private fun OnboardingPage(step: OnboardingStep, content: @Composable ColumnScop
 /** Pourquoi l'accueil propose de restaurer une sauvegarde avant de commencer. */
 private fun restoreExplanation(reason: RestoreReason): String = when (reason) {
     RestoreReason.COPY_FOUND -> tr(
-        "Une sauvegarde chiffrée a été retrouvée sur ce téléphone, sans doute copiée depuis votre ancien téléphone. Entrez la phrase secrète que vous aviez définie pour la restaurer.",
-        "An encrypted backup was found on this phone, probably copied over from your old phone. Enter the secret phrase you set to restore it.",
-        pl = "Na tym telefonie znaleziono zaszyfrowaną kopię, prawdopodobnie przeniesioną ze starego telefonu. Wpisz tajną frazę, którą ustawiono, aby ją przywrócić.",
-        uk = "На цьому телефоні знайдено зашифровану копію, ймовірно перенесену зі старого телефона. Введіть таємну фразу, яку ви задали, щоб її відновити.",
-        es = "Se ha encontrado una copia cifrada en este teléfono, probablemente copiada desde tu teléfono anterior. Introduce la frase secreta que definiste para restaurarla.",
-        de = "Auf diesem Handy wurde eine verschlüsselte Sicherung gefunden, vermutlich von deinem alten Handy übertragen. Gib die geheime Phrase ein, die du festgelegt hast, um sie wiederherzustellen.",
+        "Une sauvegarde chiffrée a été retrouvée sur ce téléphone, sans doute copiée depuis votre ancien téléphone. Entrez le mot de passe de la sauvegarde pour la restaurer.",
+        "An encrypted backup was found on this phone, probably copied over from your old phone. Enter the backup password to restore it.",
+        pl = "Na tym telefonie znaleziono zaszyfrowaną kopię, prawdopodobnie przeniesioną ze starego telefonu. Wpisz hasło kopii zapasowej, aby ją przywrócić.",
+        uk = "На цьому телефоні знайдено зашифровану копію, ймовірно перенесену зі старого телефона. Введіть пароль резервної копії, щоб її відновити.",
+        es = "Se ha encontrado una copia cifrada en este teléfono, probablemente copiada desde tu teléfono anterior. Introduce la contraseña de la copia para restaurarla.",
+        de = "Auf diesem Handy wurde eine verschlüsselte Sicherung gefunden, vermutlich von deinem alten Handy übertragen. Gib das Passwort der Sicherung ein, um sie wiederherzustellen.",
     )
     RestoreReason.DATABASE_UNREADABLE -> tr(
         "Les données de ce téléphone ne peuvent pas être lues. Elles viennent sans doute d'un autre téléphone, et la clé qui les ouvre n'est pas passée avec elles. Elles ont été mises de côté, pas effacées. Si vous avez un fichier .pilmil, vous pouvez restaurer votre historique.",

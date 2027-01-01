@@ -101,7 +101,6 @@ fun LearnScreen(
     Page {
         PageTitle(
             tr("Comprendre", "Learn", pl = "Wiedza", uk = "Довідник", es = "Aprender", de = "Wissen"),
-            subtitle = tr("Des fiches courtes, relues et sourcées pour mieux vivre son cycle.", "Short, reviewed and referenced guides to better understand your cycle.", pl = "Krótkie, sprawdzone i opatrzone źródłami artykuły, które pomagają lepiej przeżywać cykl.", uk = "Короткі, перевірені та підкріплені джерелами статті, щоб краще проживати свій цикл.", es = "Fichas breves, revisadas y con fuentes para vivir mejor tu ciclo.", de = "Kurze, geprüfte und mit Quellen belegte Artikel, um den eigenen Zyklus besser zu erleben."),
         )
 
         // Une seule rangée défilante : les quatre filtres ne prennent plus trois lignes.
@@ -144,11 +143,6 @@ fun LearnScreen(
                         Text(
                             tr("Schémas interactifs : anatomie et cycle", "Interactive diagrams: anatomy and cycle", pl = "Interaktywne schematy: anatomia i cykl", uk = "Інтерактивні схеми: анатомія та цикл", es = "Esquemas interactivos: anatomía y ciclo", de = "Interaktive Diagramme: Anatomie und Zyklus"),
                             style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            tr("Repères illustrés, organes et vagues hormonales expliqués simplement.", "Illustrated guide, organs and hormonal waves simply explained.", pl = "Ilustrowane wskazówki, narządy i fale hormonalne wyjaśnione prosto.", uk = "Ілюстровані орієнтири, органи та гормональні хвилі, пояснені просто.", es = "Esquemas ilustrados, órganos y oleadas hormonales explicados con sencillez.", de = "Illustrierte Orientierung, Organe und Hormonwellen einfach erklärt."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

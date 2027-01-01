@@ -426,6 +426,8 @@ private fun ProfileContent(
             },
             current = if (firstLaunch) null else currentSettings.baseline,
             hasHistory = currentLogs.isNotEmpty(),
+            mainProfileName = profileList.firstOrNull { it.id == Profile.MAIN_ID }?.name ?: Profile.defaultMainName(),
+            hasAdditionalProfiles = profileList.any { it.id != Profile.MAIN_ID },
             pinEnabled = currentSettings.pinHash != null,
             // Le code choisi pendant l'accueil ne doit pas redemander le déverrouillage tout de suite.
             onPinChosen = { pin ->

@@ -33,12 +33,13 @@ internal fun BackupPasswordDialog(
     onConfirm: (CharArray) -> Unit,
     message: String? = null,
     error: String? = null,
+    busy: Boolean = false,
 ) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     AlertDialog(
         title = { Text(backupPassword) },
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!busy) onDismiss() },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -55,7 +56,7 @@ internal fun BackupPasswordDialog(
                     ),
                 )
                 message?.let { Text(it) }
-                BackupPasswordField(password, { password = it }, backupPassword, error)
+                BackupPasswordField(password, { password = it }, backupPassword, error, enabled = !busy)
                 if (creating) BackupPasswordField(
                     confirmation,
                     { confirmation = it },
@@ -68,18 +69,19 @@ internal fun BackupPasswordDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = password.isNotEmpty() && (!creating || password.isNotBlank() && password == confirmation),
+                enabled = !busy && password.isNotEmpty() && (!creating || password.isNotBlank() && password == confirmation),
                 onClick = { onConfirm(password.toCharArray()) },
             ) { Text(action) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(cancelBackup) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(cancelBackup) } },
     )
 }
 
 @Composable
-private fun BackupPasswordField(value: String, onChange: (String) -> Unit, label: String, error: String?) {
+private fun BackupPasswordField(value: String, onChange: (String) -> Unit, label: String, error: String?, enabled: Boolean = true) {
     OutlinedTextField(
         value = value,
+        enabled = enabled,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },

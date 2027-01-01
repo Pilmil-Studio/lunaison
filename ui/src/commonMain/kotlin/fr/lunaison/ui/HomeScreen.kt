@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.Articles
-import fr.lunaison.core.content.DailyTip
 import fr.lunaison.core.content.InsightTexts
 import fr.lunaison.core.content.PhaseGuides
 import fr.lunaison.core.content.PhaseHormoneInfo
@@ -508,9 +507,6 @@ fun HomeScreen(
                             tr("Pas de cycle noté", "No cycle yet", pl = "Brak cyklu", uk = "Цикл ще не записано", es = "Aún sin ciclo", de = "Noch kein Zyklus"),
                             Modifier.align(Alignment.CenterHorizontally),
                         )
-                        Text(tr("Première saisie", "First entry", pl = "Pierwszy wpis", uk = "Перший запис", es = "Primera anotación", de = "Erster Eintrag"), style = MaterialTheme.typography.titleLarge)
-                        Text(tr("Vous pouvez ajouter une date passée ou commencer avec la prochaine saisie.", "You can add a past date or start with your next entry.", pl = "Możesz dodać wcześniejszą datę albo zacząć od kolejnego wpisu.", uk = "Можна додати минулу дату або почати з наступного запису.", es = "Puedes añadir una fecha pasada o empezar con la próxima anotación.", de = "Du kannst ein früheres Datum hinzufügen oder mit dem nächsten Eintrag beginnen."), style = MaterialTheme.typography.bodyMedium)
-                        LunaButton(tr("Ouvrir le calendrier", "Open the calendar", pl = "Otwórz kalendarz", uk = "Відкрити календар", es = "Abrir el calendario", de = "Kalender öffnen"), onClick = onCalendar)
                     }
                     mainCycle != null -> CycleOverview(
                         mainCycle, showFertility, state.settings.irregularCyclesMode,
@@ -535,6 +531,11 @@ fun HomeScreen(
                 }
                 if (canStartPeriod) {
                     LunaButton(periodLabel, onClick = startPeriod, style = LunaButtonStyle.Outlined, icon = Icons.Filled.Add)
+                }
+                if (!paused && recordedBleeding == null && cycle is CycleState.Unknown) {
+                    TextButton(onClick = onCalendar) {
+                        Text(tr6("Date passée", "Past date", "Wcześniejsza data", "Минула дата", "Fecha anterior", "Früheres Datum"))
+                    }
                 }
                 if (mainCycle != null) {
                     CycleDetails(mainCycle, showFertility, state.settings.irregularCyclesMode, onArticle)
@@ -566,7 +567,6 @@ fun HomeScreen(
                 recap = state.recap.takeIf { recordedBleeding == null },
                 partnerUpdate = partnerUpdateDue(state.settings, cycle),
                 backupReminder = !backupSnoozed && BackupReminder.shouldShowReminder(backupStatus, loggedDays, state.today),
-                discoverGuide = recordedBleeding == null && state.settings.showReadingSuggestions,
             )
             when (contextCard) {
                 is ContextCard.Alert -> AlertCard(
@@ -606,8 +606,7 @@ fun HomeScreen(
                     onOpenSettings = onBackupSettings,
                     onSnooze = { backupSnoozed = true },
                 )
-                ContextCard.DiscoverGuide -> DiscoverGuideCard(state = state, actions = actions, onArticle = onArticle)
-                null -> Unit
+                ContextCard.DiscoverGuide, null -> Unit
             }
 
             // Étage 4 : le contenu de la phase, puis le partage (réservé aux adultes).
@@ -635,7 +634,10 @@ fun HomeScreen(
                 ) { page ->
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         when (page) {
-                            0 -> PhaseCard(state, cycle, onArticle)
+                            0 -> {
+                                PhaseCard(state, cycle, onArticle)
+                                DiscoverGuideCard(state, actions, onArticle)
+                            }
                             1 -> UpcomingFrieze(
                                 cycle = cycle,
                                 todayLog = todayLog,
@@ -787,6 +789,13 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
     val knownPhase = state.predictedKnown?.phase.takeIf { state.recordedBleeding == null }
     val id = pickDiscoverGuide(today, state.settings, recentStrongPain, todayPain, knownPhase) ?: return
 
+    var showReading by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { showReading = !showReading }) {
+        Text(if (showReading) tr("Masquer les lectures", "Hide reading suggestions", pl = "Ukryj lektury", uk = "Сховати матеріали", es = "Ocultar lecturas", de = "Lesetipps ausblenden")
+        else tr("Suggestions de lecture", "Reading suggestions", pl = "Propozycje lektur", uk = "Що почитати", es = "Lecturas sugeridas", de = "Lesetipps"))
+    }
+    if (!showReading) return
+
     var visible by remember(state.activeProfileId, id, today) { mutableStateOf(false) }
     LaunchedEffect(state.activeProfileId, id, today, visible) {
         if (visible && state.settings.suggestionLastShown[id] != today) {
@@ -803,11 +812,9 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
     val modifier = Modifier
         .onGloballyPositioned { if (!it.boundsInWindow().isEmpty) visible = true }
         .clickable(role = Role.Button) { onArticle(id) }
-    val label = tr("À découvrir", "Good to know", pl = "Warto wiedzieć", uk = "Варто знати", es = "Para descubrir", de = "Gut zu wissen")
 
     when (id) {
         "contraception" -> LunaCard(modifier = modifier) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(contraceptionGuideTitle(), style = MaterialTheme.typography.titleMedium)
             Text(
                 contraceptionGuideSummary(),
@@ -816,7 +823,6 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
             )
         }
         "endometriose" -> LunaCard(modifier = modifier) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
             Text(tr("Comprendre l'endométriose", "Understanding endometriosis", pl = "Zrozumieć endometriozę", uk = "Розуміння ендометріозу", es = "Entender la endometriosis", de = "Endometriose verstehen"), style = MaterialTheme.typography.titleMedium)
             Text(
                 tr("Repères sur les douleurs pelviennes intenses et quand en parler à un soignant.", "Key facts on intense pelvic pain and when to talk to a clinician.", pl = "Najważniejsze informacje o silnym bólu miednicy i o tym, kiedy porozmawiać z lekarzem.", uk = "Орієнтири щодо сильного тазового болю і коли звернутися до лікаря.", es = "Claves sobre el dolor pélvico intenso y cuándo hablarlo con un profesional.", de = "Wichtiges zu starken Beckenschmerzen und wann du mit Fachpersonal sprechen solltest."),
@@ -827,7 +833,6 @@ private fun DiscoverGuideCard(state: AppState, actions: Actions, onArticle: (Str
         else -> {
             val article = Articles.byId(id) ?: return
             LunaCard(modifier = modifier) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 Text(article.title, style = MaterialTheme.typography.titleMedium)
                 Text(article.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -908,7 +913,6 @@ private fun CycleOverview(
 
 @Composable
 private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregular: Boolean, onArticle: (String) -> Unit) {
-    val predicting = !cycle.inPeriod && cycle.daysLate == 0
     val showWindow = Format.showsFertileWindow(cycle, showFertility, irregular)
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -919,17 +923,6 @@ private fun CycleDetails(cycle: CycleState.Known, showFertility: Boolean, irregu
         when {
             irregular -> InfoPill(tr("Cycles irréguliers : repères indicatifs", "Irregular cycles: approximate guide only", pl = "Nieregularne cykle: wartości orientacyjne", uk = "Нерегулярні цикли: орієнтовні межі", es = "Ciclos irregulares: referencias orientativas", de = "Unregelmäßige Zyklen: nur Richtwerte"))
             !cycle.inPeriod && cycle.stats.completedCycles < 2 -> InfoPill(tr("Phase estimée", "Estimated phase", pl = "Szacowana faza", uk = "Орієнтовна фаза", es = "Fase estimada", de = "Geschätzte Phase"))
-            predicting -> {
-                val count = cycle.stats.completedCycles
-                Muted(tr(
-                    "Cycles complets enregistrés : $count",
-                    "Completed cycles recorded: $count",
-                    "Zapisane pełne cykle: $count",
-                    "Записано повних циклів: $count",
-                    "Ciclos completos registrados: $count",
-                    "Erfasste vollständige Zyklen: $count",
-                ))
-            }
         }
         TextButton(
             onClick = { onArticle("previsions") },
@@ -1038,15 +1031,6 @@ private fun AlertCard(alert: AlertKind, onRead: () -> Unit, onDismiss: () -> Uni
 private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (String) -> Unit) {
     val guide = PhaseGuides.forPhase(cycle.phase)
     val pattern = PhasePatterns.compute(state.logs, cycle, cycle.phase)
-    var tipOffset by rememberSaveable(cycle.phase, state.today) { mutableStateOf(0) }
-    val seenTips = remember(cycle.phase, state.today) { androidx.compose.runtime.mutableStateListOf<String>() }
-    val tip = DailyTip.pick(
-        guide = guide,
-        date = state.today,
-        today = state.logs.firstOrNull { it.date == state.today },
-        offset = tipOffset,
-        excludeTexts = seenTips.toSet(),
-    )
     SectionTitle(tr("Ce qui se passe en ce moment", "What is happening right now", pl = "Co się teraz dzieje", uk = "Що відбувається зараз", es = "Lo que está pasando ahora", de = "Was gerade passiert"))
     // Ce qui est propre à la personne passe avant les conseils généraux.
     if (!pattern.isEmpty) {
@@ -1055,10 +1039,6 @@ private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (Stri
                 Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 Text(tr("Ce qui revient chez vous", "What comes back for you", pl = "Co u Ciebie powraca", uk = "Що у вас повторюється", es = "Lo que se repite en ti", de = "Was bei dir wiederkehrt"), style = MaterialTheme.typography.titleMedium)
             }
-            Text(
-                tr("Pendant cette phase, lors de vos cycles précédents, vous avez souvent noté :", "During this phase, in your previous cycles, you often logged:", pl = "W tej fazie, w poprzednich cyklach, często notowałaś:", uk = "У цій фазі в попередніх циклах ви часто записували:", es = "En esta fase, en tus ciclos anteriores, anotaste a menudo:", de = "In dieser Phase hast du in früheren Zyklen oft eingetragen:"),
-                style = MaterialTheme.typography.bodyMedium,
-            )
             pattern.symptoms.forEach { (symptom, count) -> Bullet(tr("${symptom.label} (${Format.cyclesFr(count)} sur ${pattern.cycles})", "${symptom.label} (${count} of ${pattern.cycles} cycles)", pl = "${symptom.label} (${count} z ${pattern.cycles} cykli)", uk = "${symptom.label} (${count} з ${pattern.cycles} циклів)", es = "${symptom.label} (${count} de ${pattern.cycles} ciclos)", de = "${symptom.label} (${count} von ${pattern.cycles} Zyklen)")) }
             pattern.moods.forEach { (mood, count) -> Bullet(tr("${mood.label} (${Format.cyclesFr(count)} sur ${pattern.cycles})", "${mood.label} (${count} of ${pattern.cycles} cycles)", pl = "${mood.label} (${count} z ${pattern.cycles} cykli)", uk = "${mood.label} (${count} з ${pattern.cycles} циклів)", es = "${mood.label} (${count} de ${pattern.cycles} ciclos)", de = "${mood.label} (${count} von ${pattern.cycles} Zyklen)")) }
         }
@@ -1066,26 +1046,7 @@ private fun PhaseCard(state: AppState, cycle: CycleState.Known, onArticle: (Stri
     LunaCard {
         Text(guide.name, style = MaterialTheme.typography.titleMedium)
         Text(guide.whatHappens, style = MaterialTheme.typography.bodyMedium)
-        if (tip != null) {
-            Text(tr("Le conseil du jour", "Tip of the day", pl = "Wskazówka dnia", uk = "Порада дня", es = "Consejo del día", de = "Tipp des Tages"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-            Text(tip.text, style = MaterialTheme.typography.bodyMedium)
-        }
-        HomeActions(Arrangement.SpaceBetween) {
-            if (tip != null && guide.tips.size > 1) {
-                TextButton(
-                    onClick = {
-                        if (tip.fr !in seenTips) {
-                            if (seenTips.size >= 4) seenTips.removeAt(0)
-                            seenTips.add(tip.fr)
-                        }
-                        tipOffset += 1
-                    },
-                ) {
-                    Text(tr("Autre repère", "Another tip", pl = "Inna wskazówka", uk = "Інша порада", es = "Otro consejo", de = "Noch ein Tipp"))
-                }
-            }
-            TextButton(onClick = { onArticle(guide.articleId) }) { Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren")) }
-        }
+        TextButton(onClick = { onArticle(guide.articleId) }) { Text(tr("En savoir plus", "Learn more", pl = "Dowiedz się więcej", uk = "Докладніше", es = "Saber más", de = "Mehr erfahren")) }
     }
     state.anticipation?.let { coming ->
         Muted(InsightTexts.anticipationLine(coming))
