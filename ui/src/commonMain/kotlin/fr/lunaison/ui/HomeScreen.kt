@@ -77,6 +77,8 @@ import fr.lunaison.core.designsystem.LunaCard
 import fr.lunaison.core.designsystem.SegmentedTabs
 import fr.lunaison.core.designsystem.rememberHaptics
 import fr.lunaison.core.designsystem.SectionTitle
+import fr.lunaison.core.data.chosenLogSections
+import fr.lunaison.core.model.LogSection
 import fr.lunaison.core.model.DayLog
 import fr.lunaison.core.model.Pain
 import fr.lunaison.core.model.PillStatus
@@ -438,7 +440,7 @@ fun HomeScreen(
                 )
             }
             // Le cycle d'abord : l'anneau, puis une seule action principale pleine, la seconde au contour.
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     pregnancyStatus != null -> PregnancyCard(
                         status = pregnancyStatus,
@@ -524,7 +526,7 @@ fun HomeScreen(
                 val inPeriod = known?.inPeriod == true
                 val canStartPeriod = !paused && !inPeriod && todayLog.flow?.isBleeding != true
                 val haptics = rememberHaptics()
-                val periodLabel = tr("Mes règles ont commencé", "My period has started", pl = "Zaczęła się miesiączka", uk = "Місячні почалися", es = "Me ha venido la regla", de = "Meine Periode hat begonnen")
+                val periodLabel = tr("Début des règles", "Period start", pl = "Początek miesiączki", uk = "Початок місячних", es = "Inicio del periodo", de = "Periodenbeginn")
                 val logLabel = if (todayLog.isEmpty) tr("Noter ma journée", "Log my day", pl = "Zanotuj mój dzień", uk = "Записати мій день", es = "Anotar mi día", de = "Meinen Tag eintragen") else tr("Modifier ma journée", "Edit my day", pl = "Edytuj mój dzień", uk = "Змінити мій день", es = "Editar mi día", de = "Meinen Tag bearbeiten")
                 if (mainCycle == null) {
                     LunaButton(logLabel, onClick = { onLog(state.today, false) }, style = LunaButtonStyle.Accent, icon = Icons.Filled.Edit)
@@ -543,6 +545,14 @@ fun HomeScreen(
                     }
                 }
                 QuickMoodRow(todayLog, onChange = actions::save)
+                if (state.settings.quickSymptoms.isNotEmpty()) {
+                    val sections = remember(state.settings, state.logs, state.today, state.activeProfileId) {
+                        chosenLogSections(state.settings, state.logs, state.today, state.remindersApplyToActiveProfile)
+                    }
+                    if (LogSection.SYMPTOMS in sections) {
+                        QuickSymptoms(state.settings.quickSymptoms, todayLog, actions::save)
+                    }
+                }
                 if (mainCycle != null) {
                     CycleDetails(mainCycle, showFertility, state.settings.irregularCyclesMode, onArticle)
                 }
@@ -858,12 +868,15 @@ private fun cycleSummary(cycle: CycleState.Known): String {
     if (cycle.next.earliest == cycle.next.latest) return "${rangeSentence(cycle)}."
     val from = Format.dayMonth(cycle.next.earliest)
     val to = Format.dayMonth(cycle.next.latest)
+    val sameMonth = cycle.next.earliest.year == cycle.next.latest.year &&
+        cycle.next.earliest.monthNumber == cycle.next.latest.monthNumber
+    val startDay = if (sameMonth) cycle.next.earliest.dayOfMonth.toString() else from
     return tr(
-        "Règles probables du $from au $to.",
+        "Règles probables du $startDay au $to.",
         "Period likely from $from to $to.",
-        pl = "Przewidywana miesiączka od $from do $to.",
-        uk = "Ймовірна менструація з $from до $to.",
-        es = "Regla probable del $from al $to.",
+        pl = "Przewidywana miesiączka od $startDay do $to.",
+        uk = "Ймовірна менструація з $startDay до $to.",
+        es = "Regla probable del $startDay al $to.",
         de = "Periode voraussichtlich $from – $to.",
     )
 }
@@ -885,7 +898,7 @@ private fun CycleOverview(
             cycle,
             showFertility = Format.showsFertileWindow(cycle, showFertility, irregular),
             irregular = irregular,
-            modifier = Modifier.widthIn(max = 216.dp),
+            modifier = Modifier.widthIn(max = 210.dp),
             container = MaterialTheme.colorScheme.background,
         )
         Text(

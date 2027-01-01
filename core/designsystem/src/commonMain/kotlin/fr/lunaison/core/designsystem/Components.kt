@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.clickable
@@ -43,13 +42,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -60,7 +60,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -88,27 +87,20 @@ fun LunaButton(
     }
     val colors = MaterialTheme.colorScheme
     when (style) {
-        LunaButtonStyle.Primary -> Button(
+        LunaButtonStyle.Primary, LunaButtonStyle.Accent -> Button(
             onClick = onClick,
-            modifier = modifier.fillMaxWidth().heightIn(min = 58.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
             enabled = enabled,
-            shape = CircleShape,
-            content = content,
-        )
-        LunaButtonStyle.Accent -> Button(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth().heightIn(min = 58.dp),
-            enabled = enabled,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary),
+            shape = ChipShape,
+            elevation = null,
             content = content,
         )
         LunaButtonStyle.Outlined -> OutlinedButton(
             onClick = onClick,
-            modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
             enabled = enabled,
-            shape = CircleShape,
-            border = BorderStroke(2.dp, colors.primary),
+            shape = ChipShape,
+            border = BorderStroke(1.dp, colors.outline),
             content = content,
         )
         LunaButtonStyle.Quiet -> TextButton(
@@ -131,11 +123,6 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Carte de contenu : papier clair à ombre douce le jour, surface tonale cernée d'un filet la nuit, coins de 26 dp.
- * Avec [featured], la carte est mise en avant sur `primaryContainer` (information principale de l'écran).
- * [container] permet une autre teinte tonale (par exemple `secondaryContainer`) ; le texte s'y adapte seul.
- */
 @Composable
 fun LunaCard(
     modifier: Modifier = Modifier,
@@ -143,43 +130,24 @@ fun LunaCard(
     container: Color = if (featured) MaterialTheme.colorScheme.primaryContainer else paperColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = cardShadow(),
-        border = cardBorder(),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        Surface(color = container, contentColor = contentColorFor(container)) {
+            val inset = if (container == paperColor()) 0.dp else 12.dp
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
+        }
     }
 }
 
-private val CardShape = RoundedCornerShape(26.dp)
-
-/** Surface d'une carte : papier clair et ombre douce le jour, surface tonale et filet la nuit. */
-@Composable
-fun paperColor(): Color {
-    val colors = MaterialTheme.colorScheme
-    return if (colors.surface.luminance() < 0.5f) colors.surfaceContainerLow else colors.surface
-}
+private val ChipShape = RoundedCornerShape(4.dp)
 
 @Composable
-private fun cardShadow() = CardDefaults.cardElevation(
-    defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 4.dp,
-)
-private val ChipShape = RoundedCornerShape(16.dp)
+fun paperColor(): Color = MaterialTheme.colorScheme.background
 
-@Composable
-private fun cardBorder(): BorderStroke? {
-    val colors = MaterialTheme.colorScheme
-    return if (colors.surface.luminance() < 0.5f) BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.08f)) else null
-}
-
-/**
- * Carte tonale repliable. Fermée, elle montre le [title] et un [summary] d'une ligne ; ouverte, elle révèle [content].
- * L'état est porté par l'appelant ([expanded], [onExpandedChange]). Accessible : rôle bouton, état « déplié » ou « replié »
- * annoncé, zone tactile d'au moins 64 dp. Le changement de taille est animé.
- */
 @Composable
 fun CollapsibleSection(
     title: String,
@@ -187,7 +155,8 @@ fun CollapsibleSection(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    container: Color = paperColor(),
+    reduceMotion: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val haptics = rememberHaptics()
@@ -201,16 +170,13 @@ fun CollapsibleSection(
     } else {
         tr("Déplier", "Expand", pl = "Rozwiń", uk = "Розгорнути", es = "Desplegar", de = "Aufklappen")
     }
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f)
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColorFor(container)),
-        elevation = cardShadow(),
-        border = cardBorder(),
-    ) {
-        // Animée à l'intérieur de la carte : sur la carte elle-même, le découpage rognerait son ombre.
-        Column(Modifier.animateContentSize()) {
+    val rotation by animateFloatAsState(
+        if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(160),
+    )
+    Column(modifier.fillMaxWidth().background(container)) {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        Column(if (reduceMotion) Modifier else Modifier.animateContentSize(tween(160))) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -222,8 +188,8 @@ fun CollapsibleSection(
                         stateDescription = stateText
                         heading()
                     }
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -239,11 +205,11 @@ fun CollapsibleSection(
                         )
                     }
                 }
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(28.dp).rotate(rotation))
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(22.dp).rotate(rotation))
             }
             if (expanded) {
                 Column(
-                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    Modifier.padding(bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )
@@ -259,11 +225,11 @@ fun CollapsibleSection(
     summary: String,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    container: Color = paperColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    CollapsibleSection(title, summary, expanded, { expanded = it }, modifier, container, content)
+    CollapsibleSection(title, summary, expanded, { expanded = it }, modifier, container, content = content)
 }
 
 /**
@@ -282,14 +248,12 @@ fun <T> SegmentedChoice(
     leading: (@Composable (T) -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
+    val shape = ChipShape
     val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val container = modifier
         .fillMaxWidth()
         .clip(shape)
-        .background(colors.surfaceContainerHigh)
-        .padding(4.dp)
+        .padding(vertical = 2.dp)
     val item: @Composable (T, Modifier) -> Unit = { option, itemModifier ->
         val isSelected = option == selected
         // Type explicite : sans lui, la lambda ne serait pas reconnue comme composable.
@@ -305,7 +269,7 @@ fun <T> SegmentedChoice(
                 haptics.selection()
                 onSelect(if (isSelected && allowDeselect) null else option)
             },
-            minHeight = if (leading != null) 64.dp else 48.dp,
+            minHeight = if (leading != null) 56.dp else 48.dp,
             labelLines = if (largeText) 2 else 1,
             leading = picture,
             modifier = itemModifier,
@@ -346,7 +310,7 @@ private fun SegmentOption(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val itemShape = RoundedCornerShape(16.dp)
+    val itemShape = ChipShape
     val background by animateColorAsState(if (selected) colors.primaryContainer else Color.Transparent)
     val content = if (selected) colors.onPrimaryContainer else colors.onSurface
     Box(
@@ -421,15 +385,12 @@ fun <T> SegmentedTabs(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val colors = MaterialTheme.colorScheme
     val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
-    // Sur plusieurs lignes, une forme en gélule rognerait les onglets des coins.
-    val shape: Shape = if (largeText) RoundedCornerShape(28.dp) else CircleShape
+    val shape = ChipShape
     val container = modifier
         .fillMaxWidth()
         .clip(shape)
-        .background(colors.surfaceContainerHigh)
-        .padding(4.dp)
+        .padding(vertical = 2.dp)
         .selectableGroup()
     val item: @Composable (T, Modifier) -> Unit = { tab, itemModifier ->
         val isSelected = tab == selected
@@ -465,7 +426,7 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(CircleShape)
+            .clip(ChipShape)
             .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -491,7 +452,7 @@ fun InfoPill(
 ) {
     Row(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(ChipShape)
             .background(container)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -536,13 +497,13 @@ fun <T> ChoiceChips(
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = colors.outlineVariant.copy(alpha = 0.45f),
+                    borderColor = colors.outlineVariant,
                     selectedBorderColor = colors.primary,
                     borderWidth = 1.dp,
                     selectedBorderWidth = 1.5.dp,
                 ),
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = colors.surfaceContainer,
+                    containerColor = Color.Transparent,
                     labelColor = colors.onSurface,
                     iconColor = colors.onSurfaceVariant,
                     selectedContainerColor = colors.primaryContainer,

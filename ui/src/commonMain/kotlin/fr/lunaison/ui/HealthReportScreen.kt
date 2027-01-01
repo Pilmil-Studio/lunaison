@@ -741,7 +741,7 @@ fun HealthReportScreen(
     }
     if (pdfReportAvailable && report != null) {
         // Barre fixe : l'export reste atteignable sans faire défiler tout le bilan.
-        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
             Column(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

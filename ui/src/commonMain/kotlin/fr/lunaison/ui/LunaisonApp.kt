@@ -81,7 +81,6 @@ import fr.lunaison.core.data.ProfileManager
 import fr.lunaison.core.model.AgeGroup
 import fr.lunaison.core.designsystem.LunaColors
 import fr.lunaison.core.model.DayLog
-import fr.lunaison.core.model.Flow
 import fr.lunaison.core.model.tr
 import fr.lunaison.ui.backup.RestoreOffer
 import kotlin.random.Random
@@ -474,7 +473,7 @@ private fun ProfileContent(
 
 const val LINK_LOG = "log"
 
-/** Raccourci « Mes règles ont commencé » : ouvre la journée du jour avec le début des règles déjà coché. */
+/** Raccourci « Mes règles ont commencé » : ouvre la saisie du flux sans présélection. */
 const val LINK_PERIOD = "regles"
 
 /** Rappel pilule : ouvre l'accueil avec la carte de confirmation mise en avant. */
@@ -496,11 +495,6 @@ interface Actions {
     suspend fun saveConfirmed(log: DayLog): Boolean {
         save(log)
         return true
-    }
-
-    /** « Mes règles ont commencé » : un flux moyen par défaut, modifiable ensuite. */
-    fun startPeriod(existing: DayLog) {
-        save(existing.copy(flow = existing.flow?.takeIf { it.isBleeding } ?: Flow.MEDIUM))
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings)
@@ -928,7 +922,7 @@ private fun SavedNoticeSnackbar(message: String) {
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

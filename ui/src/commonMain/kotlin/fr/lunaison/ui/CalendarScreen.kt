@@ -184,34 +184,6 @@ fun CalendarScreen(
             monthText = next.toString()
         }
         MonthHeader(month, ::selectMonth)
-        if (selection != null) {
-            val log = loggedDates[selection]
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                    Text(Format.dayMonthYear(selection), style = MaterialTheme.typography.labelLarge.tabular())
-                    val summary = log?.let {
-                        listOf(flowSummary(it), painSummary(it), symptomsSummary(it), moodsSummary(it))
-                            .filterNot { value -> value == nothingLogged() }
-                            .joinToString(" · ")
-                    }
-                    Text(
-                        when {
-                            summary == null -> nothingLogged()
-                            summary.isEmpty() -> tr("Jour noté", "Logged", pl = "Zapisano", uk = "Записано", es = "Registrado", de = "Eingetragen")
-                            else -> summary
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                TextButton(onClick = { haptics.selection(); onDay(selection) }) {
-                    Text(
-                        if (log == null) tr("Noter", "Log", pl = "Zapisz", uk = "Записати", es = "Anotar", de = "Eintragen")
-                        else tr("Modifier", "Edit", pl = "Edytuj", uk = "Змінити", es = "Editar", de = "Bearbeiten"),
-                    )
-                }
-            }
-        }
-
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
             modifier = Modifier
@@ -239,6 +211,33 @@ fun CalendarScreen(
                     haptics.selection()
                     selectedText = date.toString()
                     if (openCalendarEntry(date, selection, date in loggedDates)) onDay(date)
+                }
+            }
+        }
+        if (selection != null) {
+            val log = loggedDates[selection]
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    Text(Format.dayMonthYear(selection), style = MaterialTheme.typography.labelLarge.tabular())
+                    val summary = log?.let {
+                        listOf(flowSummary(it), painSummary(it), symptomsSummary(it), moodsSummary(it))
+                            .filterNot { value -> value == nothingLogged() }
+                            .joinToString(" · ")
+                    }
+                    Text(
+                        when {
+                            summary == null -> nothingLogged()
+                            summary.isEmpty() -> tr("Jour noté", "Logged", pl = "Zapisano", uk = "Записано", es = "Registrado", de = "Eingetragen")
+                            else -> summary
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                TextButton(onClick = { haptics.selection(); onDay(selection) }) {
+                    Text(
+                        if (log == null) tr("Noter", "Log", pl = "Zapisz", uk = "Записати", es = "Anotar", de = "Eintragen")
+                        else tr("Modifier", "Edit", pl = "Edytuj", uk = "Змінити", es = "Editar", de = "Bearbeiten"),
+                    )
                 }
             }
         }

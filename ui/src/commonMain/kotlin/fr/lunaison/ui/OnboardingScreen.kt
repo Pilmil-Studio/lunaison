@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
 import fr.lunaison.core.cycle.TermConvention
 import fr.lunaison.core.designsystem.LunaButton
@@ -132,7 +133,6 @@ fun OnboardingScreen(
         when (step) {
             OnboardingStep.WELCOME -> {
                 PageTitle(tr("Bienvenue dans Lunaison", "Welcome to Lunaison", pl = "Witaj w Lunaison", uk = "Ласкаво просимо до Lunaison", es = "Te damos la bienvenida a Lunaison", de = "Willkommen bei Lunaison"), onBack = back)
-                Text(tr("Un journal pour suivre vos règles, vos symptômes et ce que vous souhaitez garder en mémoire.", "A diary for your periods, symptoms, and anything you want to remember.", pl = "Dziennik miesiączek, objawów i tego, co chcesz zapamiętać.", uk = "Щоденник для місячних, симптомів і всього, що ви хочете запам’ятати.", es = "Un diario para tus reglas, tus síntomas y lo que quieras recordar.", de = "Ein Tagebuch für deine Periode, deine Symptome und alles, was du festhalten möchtest."), style = MaterialTheme.typography.bodyLarge)
                 // Une phrase, puis le détail à la demande : les trois puces d'avant se déplient sous « En savoir plus ».
                 Text(
                     tr6(
@@ -228,7 +228,7 @@ fun OnboardingScreen(
                         "Ohne Altersangabe gelten die Einstellungen für unter 18-Jährige. Ändere sie unter Meine Situation.",
                     ))
                 }
-                if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
+                if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Quiet)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
                 val canImport = actions != null && importAvailable
                 if (canImport || canRestore) {
@@ -332,7 +332,9 @@ fun OnboardingScreen(
                                 else -> chooseSituation(option)
                             }
                         },
-                        style = if (option == situation) LunaButtonStyle.Accent else LunaButtonStyle.Outlined,
+                        modifier = Modifier.semantics { selected = option == situation },
+                        icon = if (option == situation) Icons.Filled.Check else null,
+                        style = if (option == situation) LunaButtonStyle.Accent else LunaButtonStyle.Quiet,
                     )
                 }
                 LunaButton(

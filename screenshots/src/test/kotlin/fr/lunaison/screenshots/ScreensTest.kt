@@ -143,7 +143,9 @@ abstract class LocalizedScreens(private val locale: Locale) {
     fun captures() {
         val state = Sample.state()
         shot("bienvenue") { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
+        shot("bienvenue_sombre", dark = true) { OnboardingScreen(today = Sample.today, onFinish = {}, onDemo = {}) }
         shot("situation") { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
+        shot("situation_sombre", dark = true) { OnboardingScreen(today = Sample.today, onFinish = {}, startStep = OnboardingStep.SITUATION) }
         shot("accueil") { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_sombre", dark = true) { HomeScreen(state, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("accueil_regles") { HomeScreen(Sample.state(Sample.periodToday), NoActions, { _, _ -> }, {}, {}, {}) }
@@ -153,9 +155,14 @@ abstract class LocalizedScreens(private val locale: Locale) {
         }
         val irregular = AppState.compute(irregularLogs, Sample.settings.copy(irregularCyclesMode = true), Sample.today)
         shot("accueil_irregulier") { HomeScreen(irregular, NoActions, { _, _ -> }, {}, {}, {}) }
+        val pinned = AppState.compute(Sample.logs(), Sample.settings.copy(quickSymptoms = listOf(Symptom.FATIGUE, Symptom.BLOATING)), Sample.today)
+        shot("accueil_favoris") { HomeScreen(pinned, NoActions, { _, _ -> }, {}, {}, {}) }
+        shot("accueil_favoris_sombre", dark = true) { HomeScreen(pinned, NoActions, { _, _ -> }, {}, {}, {}) }
         shot("journee") { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
+        shot("journee_sombre", dark = true) { LogScreen(state, Sample.today, periodStart = false, onSave = {}, onBack = {}) }
         shot("calendrier") { CalendarScreen(state, onDay = {}) }
         shot("tendances") { InsightsScreen(state, onBack = {}, onArticle = {}) }
+        shot("tendances_sombre", dark = true) { InsightsScreen(state, onBack = {}, onArticle = {}) }
         shot("consultation") { HealthReportScreen(state, onBack = {}) }
         shot("calendrier_sombre", dark = true) { CalendarScreen(state, onDay = {}) }
         shot("calendrier_regles") { CalendarScreen(Sample.state(Sample.periodToday), onDay = {}) }
@@ -168,6 +175,7 @@ abstract class LocalizedScreens(private val locale: Locale) {
         val calendarShare = AppState.compute(Sample.logs(), Sample.settings.copy(partnerSharedOn = Sample.today.minusDays(40)), Sample.today)
         shot("partage_calendrier") { ShareScreen(calendarShare, NoActions, onBack = {}, onArticle = {}) }
         shot("reglages") { SettingsScreen(state, NoActions, versionName = "0.1.0", onArticle = {}) }
+        shot("reglages_sombre", dark = true) { SettingsScreen(state, NoActions, versionName = "0.1.0", onArticle = {}) }
     }
 }
 

@@ -214,17 +214,17 @@ internal fun <T> IconChoiceChips(
                     }
                     else -> null
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(4.dp),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = colors.outlineVariant.copy(alpha = 0.45f),
+                    borderColor = colors.outlineVariant,
                     selectedBorderColor = colors.primary,
                     borderWidth = 1.dp,
                     selectedBorderWidth = 1.5.dp,
                 ),
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = colors.surfaceContainer,
+                    containerColor = Color.Transparent,
                     labelColor = colors.onSurface,
                     iconColor = colors.onSurfaceVariant,
                     selectedContainerColor = colors.primaryContainer,

@@ -109,13 +109,7 @@ fun LogScreen(
     val savedNow by rememberUpdatedState(effectiveSaved)
     val draftSaver = remember { dayLogSaver { it != savedNow } }
     var draft by rememberSaveable(date, stateSaver = draftSaver) {
-        mutableStateOf(
-            if (periodStart && date == initialDate && effectiveSaved.flow?.isBleeding != true) {
-                effectiveSaved.copy(flow = Flow.MEDIUM)
-            } else {
-                effectiveSaved
-            },
-        )
+        mutableStateOf(effectiveSaved)
     }
 
     // Modifications non enregistrées : on demande avant de les perdre (retour ou changement de jour).
@@ -150,7 +144,7 @@ fun LogScreen(
         PageTitle(logScreenTitle(state.logTitleName()), onBack = { leave(onBack) })
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(4.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Row(
@@ -181,14 +175,8 @@ fun LogScreen(
             }
         }
 
-        if (LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
-            GroupTitle(tr("Symptômes fréquents", "Quick symptoms", pl = "Szybkie objawy", uk = "Швидкі симптоми", es = "Síntomas frecuentes", de = "Häufige Symptome"))
-            ChoiceChips(
-                options = state.settings.quickSymptoms,
-                label = { it.label },
-                isSelected = { it in draft.symptoms },
-                onToggle = { draft = draft.copy(symptoms = draft.symptoms.toggle(it)) },
-            )
+        if (!(periodStart && date == initialDate) && LogSection.SYMPTOMS in chosenSections && state.settings.quickSymptoms.isNotEmpty()) {
+            QuickSymptoms(state.settings.quickSymptoms, draft) { draft = it }
         }
         val yesterdayLog = remember(date, state.logs) { state.logFor(date.minusDays(1)) }
         if (canCopyYesterdayLog(yesterdayLog = yesterdayLog, draft = draft)) {
@@ -213,7 +201,7 @@ fun LogScreen(
             content: @Composable ColumnScope.() -> Unit,
         ) {
             var expanded by rememberSaveable(dayKey, id, copyCount) { mutableStateOf(alwaysOpen || hasData) }
-            CollapsibleSection(title, summary, expanded, { expanded = it }, content = content)
+            CollapsibleSection(title, summary, expanded, { expanded = it }, reduceMotion = LocalReduceMotion.current, content = content)
         }
 
         Section("flow", tr("Règles", "Period", pl = "Miesiączka", uk = "Місячні", es = "Regla", de = "Periode"), flowSummary(draft), draft.flow != null, alwaysOpen = true) {
@@ -412,7 +400,7 @@ fun LogScreen(
                                 ),
                             )
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(4.dp),
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                     )
@@ -543,6 +531,19 @@ fun LogScreen(
 }
 
 /** Sous-titre d'un groupe à l'intérieur d'une section. */
+@Composable
+internal fun QuickSymptoms(options: List<Symptom>, log: DayLog, onChange: (DayLog) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        GroupTitle(tr("Symptômes fréquents", "Quick symptoms", pl = "Szybkie objawy", uk = "Швидкі симптоми", es = "Síntomas frecuentes", de = "Häufige Symptome"))
+        ChoiceChips(
+            options = options,
+            label = { it.label },
+            isSelected = { it in log.symptoms },
+            onToggle = { onChange(log.copy(symptoms = log.symptoms.toggle(it))) },
+        )
+    }
+}
+
 @Composable
 private fun GroupTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
