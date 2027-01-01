@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.designsystem.numberLarge
@@ -290,13 +291,13 @@ fun CycleRing(
             ) {
                 Text(
                     tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"),
-                    style = labelStyle,
+                    style = labelStyle.copy(lineHeight = 1.2.em),
                     maxLines = 1,
                 )
-                Text("${cycle.dayOfCycle}", style = numberStyle, maxLines = 1)
+                Text("${cycle.dayOfCycle}", style = numberStyle.copy(lineHeight = 1.1.em), maxLines = 1)
                 Text(
                     Format.phaseShort(cycle.phase),
-                    style = phaseStyle,
+                    style = phaseStyle.copy(lineHeight = 1.15.em),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                 )

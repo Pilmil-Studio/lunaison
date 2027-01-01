@@ -10,8 +10,8 @@ import kotlinx.datetime.LocalDate
 import fr.lunaison.core.model.isAfter
 import fr.lunaison.core.model.minusDays
 
-/** Les six écrans de l'accueil, dans l'ordre. */
-enum class OnboardingStep { WELCOME, AGE, SITUATION, CYCLE, LOCK, REMINDERS }
+/** Accueil et situation, puis réglages facultatifs. */
+enum class OnboardingStep { WELCOME, SITUATION, CYCLE, LOCK, REMINDERS }
 
 /**
  * Ce que l'accueil a recueilli. [situation] vaut null quand rien n'a été répondu et qu'une situation existe déjà
@@ -58,7 +58,8 @@ object OnboardingFlow {
             situation == Situation.JOURNAL_ONLY
 
     /** Écran suivant, ou null après le dernier. L'écran du cycle est sauté selon [skipsCycleScreen]. */
-    fun next(step: OnboardingStep, hasHistory: Boolean, situation: Situation? = null): OnboardingStep? {
+    fun next(step: OnboardingStep, hasHistory: Boolean, situation: Situation? = null, configure: Boolean = false): OnboardingStep? {
+        if (step == OnboardingStep.SITUATION && !configure) return null
         val following = OnboardingStep.entries.getOrNull(step.ordinal + 1) ?: return null
         return if (following == OnboardingStep.CYCLE && skipsCycleScreen(hasHistory, situation)) next(following, hasHistory, situation) else following
     }
@@ -69,15 +70,8 @@ object OnboardingFlow {
         return if (before == OnboardingStep.CYCLE && skipsCycleScreen(hasHistory, situation)) previous(before, hasHistory, situation) else before
     }
 
-    /**
-     * « Passer » n'est proposé qu'une fois l'âge indiqué : il règle les repères du cycle et l'accès au partage.
-     * Le premier écran a son propre bouton « Commencer ».
-     */
-    fun canSkip(step: OnboardingStep, ageAnswered: Boolean): Boolean = when (step) {
-        OnboardingStep.WELCOME -> false
-        OnboardingStep.AGE -> ageAnswered
-        else -> true
-    }
+    fun canSkip(step: OnboardingStep, ageAnswered: Boolean): Boolean =
+        step != OnboardingStep.WELCOME || ageAnswered
 
     fun clampCycleLength(days: Int): Int = days.coerceIn(MIN_CYCLE_LENGTH, MAX_CYCLE_LENGTH)
     fun clampPeriodLength(days: Int): Int = days.coerceIn(MIN_PERIOD_LENGTH, MAX_PERIOD_LENGTH)

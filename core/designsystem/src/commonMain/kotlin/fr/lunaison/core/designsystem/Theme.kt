@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -29,10 +28,10 @@ object LunaColors {
     val PlumSoft = Color(0xFFF1E2EA)
     val Clay = Color(0xFFA8473F)
     val ClaySoft = Color(0xFFF6DCD6)
-    val Cream = Color(0xFFFBF5F2)
-    val Paper = Color(0xFFFFFCFA)
-    val Ink = Color(0xFF2A1F2D)
-    val InkMuted = Color(0xFF5E5162)
+    val Cream = Color(0xFFF9F8F6)
+    val Paper = Color(0xFFF9F8F6)
+    val Ink = Color(0xFF141413)
+    val InkMuted = Color(0xFF5A5854)
     /** Terre cuite sobre : réservée à l'effacement et à l'erreur de code PIN, toujours avec un texte. */
     val Error = Color(0xFF9C3B2B)
     val OnError = Color(0xFFFFFBF8)
@@ -40,17 +39,17 @@ object LunaColors {
     val ErrorNight = Color(0xFFF2A99B)
     val OnErrorNight = Color(0xFF2A0F0A)
     val ErrorContainerNight = Color(0xFF4A2A2C)
-    val Line = Color(0xFFE7DCE0)
+    val Line = Color(0xFFDBDAD6)
     val Outline = Color(0xFF85738A)
 
-    val Night = Color(0xFF1A1220)
-    val NightSurface = Color(0xFF241A2B)
-    val NightContainer = Color(0xFF34263C)
+    val Night = Color(0xFF111110)
+    val NightSurface = Color(0xFF111110)
+    val NightContainer = Color(0xFF292928)
     val Moon = Color(0xFFE8C9DA)
     val ClayNight = Color(0xFFE39A8F)
     val ClayNightSoft = Color(0xFF4A2A2C)
-    val TextNight = Color(0xFFF1E6EC)
-    val TextNightMuted = Color(0xFFC2B2C0)
+    val TextNight = Color(0xFFF2F0EB)
+    val TextNightMuted = Color(0xFFB8B4AC)
 }
 
 private val LightColors: ColorScheme = lightColorScheme(
@@ -64,7 +63,7 @@ private val LightColors: ColorScheme = lightColorScheme(
     onSecondaryContainer = LunaColors.Ink,
     // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 5,66 / 5,98 ; onTertiary 5,98 ; conteneur 8,21.
     tertiary = Color(0xFF2F6B6B),
-    onTertiary = Color(0xFFFFFCFA),
+    onTertiary = Color(0xFFF9F8F6),
     tertiaryContainer = Color(0xFFD6EAE8),
     onTertiaryContainer = Color(0xFF1D4747),
     background = LunaColors.Cream,
@@ -76,9 +75,9 @@ private val LightColors: ColorScheme = lightColorScheme(
     outline = LunaColors.Outline,
     outlineVariant = LunaColors.Line,
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF6ECEE),
-    surfaceContainer = Color(0xFFF3E6EC),
-    surfaceContainerHigh = Color(0xFFE7D9E1),
+    surfaceContainerLow = Color(0xFFF1F0ED),
+    surfaceContainer = Color(0xFFEDECE9),
+    surfaceContainerHigh = Color(0xFFE4E3DF),
     surfaceContainerHighest = Color(0xFFDBCED5),
     surfaceDim = Color(0xFFD4C7CE),
     surfaceBright = Color(0xFFFFFFFF),
@@ -99,7 +98,7 @@ private val DarkColors: ColorScheme = darkColorScheme(
     onSecondaryContainer = LunaColors.TextNight,
     // Fertile : bleu-vert/bleu/vert, teinte distincte de primary et secondary. Contraste tertiary/background / surface 9,76 / 8,94 ; onTertiary 9,76 ; conteneur 8,56.
     tertiary = Color(0xFF7FCBC4),
-    onTertiary = Color(0xFF1A1220),
+    onTertiary = Color(0xFF111110),
     tertiaryContainer = Color(0xFF1F4545),
     onTertiaryContainer = Color(0xFFCBEFEA),
     background = LunaColors.Night,
@@ -111,11 +110,11 @@ private val DarkColors: ColorScheme = darkColorScheme(
     outline = LunaColors.TextNightMuted,
     outlineVariant = LunaColors.NightContainer,
     surfaceContainerLowest = Color(0xFF150E1A),
-    surfaceContainerLow = Color(0xFF241A2B),
+    surfaceContainerLow = Color(0xFF111110),
     surfaceContainer = Color(0xFF2C2034),
     surfaceContainerHigh = Color(0xFF3C2F44),
     surfaceContainerHighest = Color(0xFF463A4E),
-    surfaceDim = Color(0xFF1A1220),
+    surfaceDim = Color(0xFF111110),
     surfaceBright = Color(0xFF4C4053),
     error = LunaColors.ErrorNight,
     onError = LunaColors.OnErrorNight,
@@ -374,8 +373,7 @@ fun nightSky(colors: ColorScheme): List<Color> = listOf(
     lerp(NightBase, colors.secondary, 0.38f),
 )
 
-/** Fond de page : le fond de la palette, réchauffé d'un soupçon de terre cuite. */
-fun pageColor(colors: ColorScheme): Color = colors.secondary.copy(alpha = 0.07f).compositeOver(colors.background)
+fun pageColor(colors: ColorScheme): Color = colors.background
 
 /** Vrai si le système fournit des couleurs dynamiques (Android 12 et plus) ; faux sur iOS et Android plus ancien. */
 expect val dynamicColorsSupported: Boolean
@@ -423,34 +421,30 @@ private fun style(
     letterSpacing = letterSpacing.sp,
 )
 
-/**
- * Échelle éditoriale chaleureuse : grands chiffres et titres d'écran en empattements doux (`FontFamily.Serif`),
- * titres de cartes, corps aéré (17 sp, jamais sous 14 sp) et libellés en Atkinson Hyperlegible Next.
- */
 private fun lunaTypography(family: FontFamily) = Typography(
     displayLarge = style(FontFamily.Serif, 64, FontWeight.SemiBold, 68, -0.8),
     displayMedium = style(FontFamily.Serif, 48, FontWeight.SemiBold, 54, -0.5),
     displaySmall = style(FontFamily.Serif, 36, FontWeight.SemiBold, 42, -0.25),
-    headlineLarge = style(FontFamily.Serif, 32, FontWeight.SemiBold, 38, -0.25),
+    headlineLarge = style(FontFamily.Serif, 28, FontWeight.SemiBold, 34, -0.25),
     headlineMedium = style(FontFamily.Serif, 28, FontWeight.SemiBold, 34, -0.15),
     headlineSmall = style(FontFamily.Serif, 24, FontWeight.SemiBold, 30),
-    titleLarge = style(family, 22, FontWeight.ExtraBold, 28),
+    titleLarge = style(family, 20, FontWeight.Bold, 26),
     titleMedium = style(family, 18, FontWeight.Bold, 24),
     titleSmall = style(family, 16, FontWeight.Bold, 22),
-    bodyLarge = style(family, 18, FontWeight.Normal, 27, 0.1),
-    bodyMedium = style(family, 17, FontWeight.Normal, 25, 0.1),
-    bodySmall = style(family, 15, FontWeight.Normal, 22, 0.1),
-    labelLarge = style(family, 18, FontWeight.Bold, 24),
+    bodyLarge = style(family, 16, FontWeight.Normal, 24, 0.1),
+    bodyMedium = style(family, 16, FontWeight.Normal, 24, 0.1),
+    bodySmall = style(family, 14, FontWeight.Normal, 20, 0.1),
+    labelLarge = style(family, 16, FontWeight.Bold, 24),
     labelMedium = style(family, 15, FontWeight.SemiBold, 20, 0.1),
     labelSmall = style(family, 14, FontWeight.SemiBold, 19, 0.2),
 )
 
 private val LunaShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(4.dp),
+    extraLarge = RoundedCornerShape(4.dp),
 )
 
 @Composable

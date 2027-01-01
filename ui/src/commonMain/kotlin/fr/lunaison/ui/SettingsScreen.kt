@@ -86,7 +86,7 @@ private val ThemePalette.swatch: Brush
         ThemePalette.SAGE -> SolidColor(Color(0xFF2E5443))
         ThemePalette.OCEAN -> SolidColor(Color(0xFF234A63))
         ThemePalette.TERRACOTTA -> SolidColor(Color(0xFF6E3828))
-        ThemePalette.DYNAMIC -> Brush.sweepGradient(listOf(Color(0xFF3D6FA8), Color(0xFF3F8A6A), Color(0xFFC08A3E), Color(0xFFB0506E), Color(0xFF3D6FA8)))
+        ThemePalette.DYNAMIC -> SolidColor(Color(0xFF515961))
     }
 
 @Composable
@@ -553,7 +553,10 @@ fun SettingsScreen(
                 discretionControls()
             }
 
-            SettingsGroup(dataTitle) { dataControls() }
+            SettingsGroup(
+                dataTitle,
+                summary = tr6("Sauvegarde, import et export", "Backup, import and export", "Kopia, import i eksport", "Резервна копія, імпорт та експорт", "Copia, importación y exportación", "Sicherung, Import und Export"),
+            ) { dataControls() }
 
             val anyReminder = reminders.periodReminder ||
                 reminders.logReminder != LogReminderMode.OFF ||
@@ -562,7 +565,7 @@ fun SettingsScreen(
             val remindersBlocked = anyReminder && !notifications.allowed
             SettingsGroup(
                 title = tr6("Affichage et rappels", "Display and reminders", "Wygląd i przypomnienia", "Вигляд і нагадування", "Apariencia y recordatorios", "Anzeige und Erinnerungen"),
-                summary = if (remindersBlocked) tr6("Notifications bloquées", "Notifications blocked", "Powiadomienia zablokowane", "Сповіщення заблоковано", "Notificaciones bloqueadas", "Benachrichtigungen blockiert") else "",
+                summary = if (remindersBlocked) tr6("Notifications bloquées", "Notifications blocked", "Powiadomienia zablokowane", "Сповіщення заблоковано", "Notificaciones bloqueadas", "Benachrichtigungen blockiert") else settings.themePalette.label,
                 initiallyExpanded = remindersInitiallyOpen,
             ) {
                 SettingsSubtitle(tr("Rappels", "Reminders", pl = "Przypomnienia", uk = "Нагадування", es = "Recordatorios", de = "Erinnerungen"))
@@ -825,7 +828,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsGroup(tr("À propos", "About", pl = "O aplikacji", uk = "Про застосунок", es = "Acerca de", de = "Über die App")) {
+            SettingsGroup(tr("À propos", "About", pl = "O aplikacji", uk = "Про застосунок", es = "Acerca de", de = "Über die App"), summary = versionName) {
                 LunaButton(
                     demoLauncherLabel(),
                     onClick = { showDemo = true },
