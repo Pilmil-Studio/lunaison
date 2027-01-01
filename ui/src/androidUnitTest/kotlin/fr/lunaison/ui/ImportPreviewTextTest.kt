@@ -23,6 +23,19 @@ class ImportPreviewTextTest {
     private val initial = Locale.getDefault()
     private val languages = listOf("fr", "en", "de", "es", "pl", "uk")
 
+    @Test
+    fun `une valeur inconnue est signalee meme sans ligne rejetee`() {
+        for (lang in languages) {
+            Locale.setDefault(Locale.forLanguageTag(lang))
+            val plan = csvPlan()
+            val preview = plan.preview.copy(skippedCount = 0)
+            val normal = importPlanLines(plan.copy(preview = preview))
+            val partial = importPlanLines(plan.copy(preview = preview.copy(unknownValues = 7)))
+            assertEquals(normal, partial.dropLast(1), lang)
+            assertTrue(partial.last().endsWith("7"), lang)
+        }
+    }
+
     @AfterTest
     fun restore() = Locale.setDefault(initial)
 
