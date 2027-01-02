@@ -11,7 +11,7 @@ Textes prêts à adapter. Rien n'a été envoyé ni publié. Ton sobre, faits v�
 - Rapport de consultation en PDF ; guides sourcés ([références](https://lunaison.pilmil.org/references.html)).
 - Pas un dispositif médical : ne diagnostique ni ne traite. L'estimation de la fenêtre fertile est désactivée par défaut, jamais proposée aux moins de 18 ans, et ne remplace pas la contraception.
 - Contact : contact@pilmil.org. Site : <https://lunaison.pilmil.org/>.
-- Visuels : `docs/marketing/out/{fr,en}/`, icône `fastlane/metadata/android/fr-FR/images/icon.png`.
+- Visuels : `docs/marketing/out/{fr,en}/`, icône `fastlane/metadata/android/fr-FR/images/icon.png`, vidéo site `docs/video/lunaison-presentation.mp4`, scripts réseaux courts `docs/marketing/scripts-videos-social.md`.
 
 ## Texte court (une ligne, 140 caractères)
 
