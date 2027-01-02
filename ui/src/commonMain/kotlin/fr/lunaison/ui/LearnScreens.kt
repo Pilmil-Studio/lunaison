@@ -174,12 +174,12 @@ fun LearnScreen(
             Text(tr("Le SOPK (ovaires polykystiques)", "PCOS (polycystic ovary syndrome)", pl = "PCOS (zespół policystycznych jajników)", uk = "СПКЯ (синдром полікістозних яєчників)", es = "El SOP (ovarios poliquísticos)", de = "PCOS (polyzystische Ovarien)"), style = MaterialTheme.typography.titleMedium)
             Text(
                 tr(
-                    fr = "Critères de Rotterdam, ovulations rares, hyperandrogénie et repères au quotidien.",
-                    en = "Rotterdam criteria, infrequent ovulation, hyperandrogenism and everyday management.",
-                    pl = "Kryteria rotterdamskie, rzadkie owulacje, hiperandrogenizm i wskazówki na co dzień.",
-                    uk = "Роттердамські критерії, рідкісні овуляції, гіперандрогенія та орієнтири на щодень.",
-                    es = "Criterios de Róterdam, ovulaciones infrecuentes, hiperandrogenismo y pautas del día a día.",
-                    de = "Rotterdam-Kriterien, seltene Eisprünge, Hyperandrogenismus und Orientierung im Alltag.",
+                    fr = "Cycles irréguliers, acné, pilosité marquée et repères simples au quotidien.",
+                    en = "Irregular cycles, acne, extra hair growth and simple everyday guidance.",
+                    pl = "Nieregularne cykle, trądzik, wzmożone owłosienie i proste wskazówki na co dzień.",
+                    uk = "Нерегулярні цикли, акне, підвищене оволосіння та прості орієнтири на щодень.",
+                    es = "Ciclos irregulares, acné, vello marcado y pautas sencillas para el día a día.",
+                    de = "Unregelmäßige Zyklen, Akne, stärkere Behaarung und einfache Orientierung im Alltag.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -210,12 +210,12 @@ fun LearnScreen(
             Text(tr("Endométriose & douleurs pelviennes", "Endometriosis & pelvic pain", pl = "Endometrioza i ból miednicy", uk = "Ендометріоз і тазовий біль", es = "Endometriosis y dolor pélvico", de = "Endometriose und Beckenschmerzen"), style = MaterialTheme.typography.titleMedium)
             Text(
                 tr(
-                    fr = "Comprendre les signaux d'alerte (les 5 « D »), le diagnostic et les pistes de soulagement au quotidien.",
-                    en = "Understand warning signs (the 5 'Ds'), diagnosis and everyday relief options.",
-                    pl = "Zrozumieć sygnały alarmowe (5 „D”), diagnostykę i sposoby łagodzenia dolegliwości na co dzień.",
-                    uk = "Розуміння тривожних сигналів (5 «Д»), діагностики та способів полегшення в повсякденному житті.",
-                    es = "Comprender las señales de alerta (las 5 «D»), el diagnóstico y las vías de alivio en el día a día.",
-                    de = "Warnzeichen (die 5 „D“), Diagnose und Wege zur Linderung im Alltag verstehen.",
+                    fr = "Reconnaître les douleurs qui ne sont pas normales, le parcours vers le diagnostic et ce qui soulage.",
+                    en = "Recognizing pain that is not normal, how it is diagnosed and what brings relief.",
+                    pl = "Rozpoznawanie bólu, który nie jest normalny, droga do diagnozy i co przynosi ulgę.",
+                    uk = "Розпізнавання болю, що не є нормою, шлях до діагнозу та що полегшує стан.",
+                    es = "Reconocer el dolor que no es normal, el diagnóstico y lo que alivia.",
+                    de = "Schmerzen erkennen, die nicht normal sind, Weg zur Diagnose und was hilft.",
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -236,7 +236,7 @@ fun LearnScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val healthArticles = Articles.all.filter { it.id in listOf("douleurs", "spm", "alimentation") }
+        val healthArticles = Articles.all.filter { it.id in listOf("douleurs", "spm", "alimentation", "fibromes") }
         healthArticles.forEach { article ->
             ArticleCard(article, onArticle)
         }
@@ -261,7 +261,7 @@ fun LearnScreen(
         // Catégorie 3 : Santé, quotidien et entourage
         if (selectedCategory == LearnCategory.ALL || selectedCategory == LearnCategory.LIFE) {
             SectionTitle(tr("Santé, quotidien et entourage", "Health, daily life and loved ones", pl = "Zdrowie, codzienność i otoczenie", uk = "Здоров'я, повсякденне життя та оточення", es = "Salud, día a día y entorno", de = "Gesundheit, Alltag und Umfeld"))
-            val lifeArticles = Articles.all.filter { it.id in listOf("consulter", "protections", "entourage") }
+            val lifeArticles = Articles.all.filter { it.id in listOf("consulter", "protections", "pertes", "entourage") }
             lifeArticles.forEach { article ->
                 ArticleCard(article, onArticle)
             }

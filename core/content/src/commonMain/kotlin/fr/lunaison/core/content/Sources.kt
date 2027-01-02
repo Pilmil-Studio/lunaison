@@ -85,6 +85,10 @@ object Sources {
         "NHS, Heavy periods, revu en 2026",
         "https://www.nhs.uk/conditions/heavy-periods/",
     )
+    val NHS_DISCHARGE = Source(
+        "NHS, Vaginal discharge",
+        "https://www.nhs.uk/conditions/vaginal-discharge/",
+    )
     val ANSES_TSS_2025 = Source(
         "Anses, Protections intimes : composition et choc toxique, toutes nos recommandations, 2025",
         "https://www.anses.fr/fr/content/protections-intimes-composition-et-choc-toxique-toutes-nos-recommandations",
@@ -116,7 +120,7 @@ object Sources {
         SANIDAD_ES_ENDOMETRIOSIS_2013, MOZ_UA_ENDOMETRIOSIS_2016,
         COCHRANE_NSAIDS_2015, COCHRANE_EXERCISE_2019, HEAT_2018, GINGER_2015,
         OMEGA3_2022, EFSA_IRON_2015, CALCIUM_PMS_1998, ENDOMETRIOSIS_2024,
-        MSD_PARAMETERS, NHS_HEAVY_PERIODS, ANSES_TSS_2025, TRUSSELL_2011, AMELI_CONTRACEPTION, FRANK_HERRMANN_2007,
+        MSD_PARAMETERS, NHS_HEAVY_PERIODS, NHS_DISCHARGE, ANSES_TSS_2025, TRUSSELL_2011, AMELI_CONTRACEPTION, FRANK_HERRMANN_2007,
         TEEDE_PCOS_2023, NICE_MENOPAUSE_2024,
     )
 }

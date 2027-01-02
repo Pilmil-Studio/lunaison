@@ -1,453 +1,497 @@
 package fr.lunaison.core.content
 
-/**
- * Artykuły w języku polskim, przetłumaczone z tekstów oryginalnych.
- * Identyczna struktura, identyfikatory i źródła kliniczne (w tym wytyczne PTGiP).
- */
+/** Artykuły po polsku. Krótkie zdania, najpierw język codzienny, bez pauzy em-dash. */
 internal object ArticlesPl {
 
     val cycle = Article(
         id = "cycle",
         title = "Zrozumieć swój cykl",
-        summary = "Co dzieje się w trakcie cyklu i dlaczego Twój cykl nie musi wyglądać dokładnie tak jak w podręcznikach.",
+        summary = "Co dzieje się podczas cyklu i dlaczego Twój nie musi wyglądać jak z podręcznika.",
         sections = listOf(
             Section(
                 "Czym jest cykl?",
                 listOf(
-                    "Cykl trwa od pierwszego dnia miesiączki do pierwszego dnia kolejnego krwawienia. Pierwszy dzień to dzień wyraźnego krwawienia: samo plamienie się nie liczy.",
-                    "W trakcie cyklu stężenie dwóch hormonów wydzielanych przez jajniki, estrogenów i progesteronu, rośnie i spada. Przygotowują one błonę śluzową macicy na ewentualną ciążę. Jeśli do niej nie dojdzie, błona się złuszcza: to właśnie miesiączka.",
+                    "Cykl trwa od pierwszego dnia jednej miesiączki do pierwszego dnia następnej. Pierwszy dzień to pierwszy dzień prawdziwego krwawienia: lekkie plamienie się nie liczy.",
+                    "W trakcie cyklu dwa hormony wytwarzane przez jajniki, estrogeny i progesteron, rosną i spadają. Przygotowują błonę śluzową macicy (endometrium) na ewentualną ciążę. Bez ciąży błona się złuszcza: to właśnie miesiączka.",
                 ),
             ),
             Section(
                 "Cztery fazy",
                 listOf(
-                    "Miesiączka: błona śluzowa macicy ulega złuszczeniu. Poziom hormonów jest najniższy.",
-                    "Faza folikularna: pęcherzyk dojrzewa w jajniku, a stężenie estrogenów rośnie.",
-                    "Owulacja: jajnik uwalnia komórkę jajową. Nie następuje w ściśle określonym dniu.",
-                    "Faza lutealna: progesteron dominuje aż do kolejnej miesiączki. Objawy przedmiesiączkowe pojawiają się najczęściej pod koniec tej fazy.",
+                    "Podczas miesiączki: błona śluzowa macicy się złuszcza. Hormony są najniżej.",
+                    "Po miesiączce (faza folikularna): w jajniku przygotowuje się komórka jajowa i rośnie poziom estrogenów.",
+                    "Owulacja: jajnik uwalnia komórkę jajową. Nie ma stałego dnia.",
+                    "Przed miesiączką (faza lutealna): progesteron przejmuje kontrolę aż do kolejnej miesiączki. Dolegliwości przedmiesiączkowe pojawiają się często pod koniec tego czasu.",
                 ),
             ),
             Section(
-                "Cykl 28-dniowy to średnia, a nie reguła",
+                "28 dni to średnia, nie norma",
                 listOf(
-                    "Badanie ponad 600 000 cykli wykazało średnią długość 29,3 dnia i zaledwie 13% cykli trwających dokładnie 28 dni. Owulacja nie u każdego przypada na 14. dzień: to faza przedowulacyjna różni się najbardziej u poszczególnych osób.",
-                    "U dorosłych cykl od 24 do 38 dni oraz krwawienie trwające do 8 dni mieszczą się w normie. Różnica kilku dni między kolejnymi cyklami jest naturalna.",
-                    "W okresie dojrzewania, przez pierwsze lata, cykle bywają nieregularne: większość trwa od 21 do 45 dni.",
+                    "Badanie ponad 600 000 cykli wykazało średnią długość 29,3 dnia i tylko 13 % cykli dokładnie 28-dniowych. Owulacja nie wypada u wszystkich w 14. dniu: najbardziej różni się czas przed owulacją.",
+                    "U dorosłych cykl trwający 24 do 38 dni i miesiączka do 8 dni mieszczą się w typowych ramach. Kilka dni różnicy między cyklami jest normalne.",
+                    "W okresie dojrzewania, przez pierwsze lata po pierwszej miesiączce, ciało dopiero szuka swojego rytmu. Cykle bez owulacji są częste, a długość 21 do 45 dni jest w tym wieku normalna.",
                 ),
             ),
             Section(
-                "Jak Lunaison wylicza przewidywania",
+                "Sport i fazy cyklu",
                 listOf(
-                    "Lunaison analizuje Twoje miesiączki i oblicza typową długość ostatnich cykli. Im więcej cykli zapiszesz, tym dokładniejsze są szacunki. Owulację wylicza się na około 13 dni przed kolejnym krwawieniem, ponieważ ta część cyklu jest najbardziej stabilna.",
-                    "Te szacunki ułatwiają organizację. Nie służą do zapobiegania ciąży.",
+                    "Badania zbierające wiele wyników pokazują, że wydolność sportowa prawie nie zmienia się w zależności od fazy cyklu. Lepiej dopasować wysiłek do dzisiejszej energii niż trzymać się sztywnego planu faz.",
+                ),
+            ),
+            Section(
+                "Jak Lunaison szacuje terminy",
+                listOf(
+                    "Lunaison obserwuje Twoje miesiączki i oblicza zwykłą długość ostatnich cykli. Im więcej cykli zapiszesz, tym pewniejsza prognoza. Owulacja jest szacowana około 13 dni przed następną miesiączką, bo ta część cyklu mało się zmienia.",
+                    "Te szacunki pomagają w planowaniu. Nie służą do unikania ciąży.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.FIGO_2018, Sources.ACOG_ADOLESCENTS_2015),
+        sources = ArticlesFr.cycle.sources,
     )
 
     val pain = Article(
         id = "douleurs",
         title = "Łagodzenie bólu miesiączkowego",
-        summary = "Co ma potwierdzoną skuteczność, co może pomóc i kiedy ból powinien skłonić do wizyty u lekarza.",
+        summary = "Co ma potwierdzone działanie, co może pomóc i kiedy warto iść do lekarza.",
         sections = listOf(
             Section(
                 "Skąd bierze się ból",
                 listOf(
-                    "Podczas miesiączki macica wytwarza prostaglandyny. Substancje te powodują jej skurcze, aby usunąć złuszczającą się błonę, a skurcze te wywołują ból. Dlatego leki hamujące wydzielanie prostaglandyn przynoszą ulgę.",
+                    "Podczas miesiączki macica kurczy się, by wydalić błonę śluzową (endometrium), pod wpływem naturalnych substancji zwanych prostaglandynami. Skurcze na chwilę uciskają naczynia krwionośne i mięśniowi brakuje tlenu, jak przy silnym skurczu. Dlatego leki przeciwzapalne i ciepło dobrze łagodzą ból.",
                 ),
             ),
             Section(
                 "Leki przeciwzapalne",
                 listOf(
-                    "Niesteroidowe leki przeciwzapalne (NLPZ), takie jak ibuprofen, łagodzą ból skuteczniej niż paracetamol. W badaniach klinicznych wyraźną ulgę odczuła połowa badanych, w porównaniu z niespełna jedną na pięć osób przyjmujących placebo.",
-                    "Działają najlepiej przyjęte na samym początku bólu lub krwawienia. Stosuj się do ulotki. Skonsultuj się z lekarzem lub farmaceutą w przypadku chorób żołądka, nerek, astmy czy podejrzenia ciąży.",
+                    "Leki przeciwzapalne, takie jak ibuprofen, zwykle pomagają lepiej niż paracetamol. W badaniach przynosiły wyraźną ulgę około połowie osób, wobec mniej niż jednej na pięć przy placebo.",
+                    "Najlepiej działają wzięte od razu na początku bólu lub miesiączki. Przestrzegaj ulotki. Zapytaj farmaceutę lub lekarza przy problemach z żołądkiem, nerkami, astmą, możliwej ciąży lub innych lekach.",
                 ),
             ),
             Section(
                 "Ciepło",
                 listOf(
-                    "Termofor lub kompres rozgrzewający na podbrzuszu rozluźnia mięśnie. W badaniach efekt był porównywalny ze środkami przeciwbólowymi. Uważaj na oparzenia: nie przykładaj silnego ciepła bezpośrednio na skórę.",
+                    "Termofor lub plaster rozgrzewający na podbrzuszu łagodzi ból. W badaniach efekt był zbliżony do leków przeciwzapalnych, choć badań jest wciąż mało. Uważaj na oparzenia: nigdy nie przykładaj bardzo gorącego źródła bezpośrednio do skóry.",
                 ),
             ),
             Section(
-                "Aktywność fizyczna",
+                "Ruch",
                 listOf(
-                    "Regularny umiarkowany ruch, około 3 razy w tygodniu po 45-60 minut, może zmniejszyć nasilenie bólu. Spacer, pływanie, joga: wybierz to, co sprawia Ci przyjemność.",
+                    "Regularna aktywność fizyczna, około trzy sesje po 45 do 60 minut tygodniowo, może wyraźnie zmniejszyć ból miesiączkowy. Dowody są umiarkowane, ale ryzyko małe. Spacer, pływanie, joga: wybierz to, co Ci odpowiada.",
                 ),
             ),
             Section(
                 "Imbir",
                 listOf(
-                    "Niewielkie badania sugerują, że sproszkowany imbir przyjmowany w pierwszych dniach krwawienia może zmniejszać ból. Dowody są skromne, ale warto spróbować jako uzupełnienie.",
+                    "Kilka małych badań sugeruje, że sproszkowany imbir w pierwszych dniach zmniejsza ból. Dowody są słabe. Można spróbować, ale nie zastąpi skutecznego leczenia.",
                 ),
             ),
             Section(
-                "Tabletka a ból miesiączkowy",
+                "Tabletki a ból",
                 listOf(
-                    "Dwuskładnikowa tabletka antykoncepcyjna umiarkowanie zmniejsza pierwotny ból miesiączkowy (przegląd Cochrane z 21 badań), ale nie usuwa go u każdej osoby i może wywoływać działania niepożądane, takie jak plamienia, bóle głowy lub nudności.",
-                    "Krwawienie w przerwie między blistrami to krwawienie z odstawienia, a nie cykl z owulacją. Utrzymujący się ból mimo antykoncepcji hormonalnej wymaga konsultacji lekarskiej, aby nie przeoczyć np. endometriozy.",
+                    "Tabletka dwuskładnikowa średnio umiarkowanie zmniejsza ból miesiączkowy, ale nie u każdego. Może też dawać działania niepożądane (nieregularne krwawienia, bóle głowy, nudności).",
+                    "Krwawienie w przerwie między opakowaniami nie jest prawdziwą miesiączką: wynika z przerwy w hormonach. Jeśli ból mimo tabletek się utrzymuje, warto go skonsultować.",
                 ),
             ),
             Section(
-                "Kiedy zgłosić się do lekarza",
+                "Kiedy iść do lekarza",
                 listOf(
-                    "Ból miesiączkowy jest częsty, ale ból, który uniemożliwia normalną naukę lub pracę, nie ustępuje po lekach przeciwzapalnych lub nasila się z wiekiem, nie jest czymś naturalnym. Może wskazywać na endometriozę lub inną przyczynę wymagającą leczenia.",
-                    "Porozmawiaj o tym z ginekologiem lub położną. Zapisuj swoje dolegliwości w Lunaison: dokładny dziennik jest bezcenną pomocą podczas wizyty.",
+                    "Bolesne miesiączki są częste, ale ból, który zatrzymuje w domu, nie ustępuje po lekach przeciwzapalnych lub nasila się z latami, nie jest normalny. Może oznaczać endometriozę lub inną przyczynę, którą da się leczyć.",
+                    "Porozmawiaj z lekarzem, położną lub ginekologiem. Zapisuj bóle w Lunaison: czytelna historia bardzo pomaga na wizycie.",
                 ),
             ),
         ),
-        sources = listOf(
-            Sources.COCHRANE_NSAIDS_2015,
-            Sources.HEAT_2018,
-            Sources.COCHRANE_EXERCISE_2019,
-            Sources.GINGER_2015,
-            Sources.ACOG_DYSMENORRHEA_2018,
-            Sources.ESHRE_ENDOMETRIOSIS_2022,
-            ResearchSources.COCHRANE_COCP_2023,
-        ),
+        sources = ArticlesFr.pain.sources,
     )
 
     val food = Article(
         id = "alimentation",
-        title = "Dieta a cykl",
-        summary = "Przede wszystkim żelazo. Poza tym rzetelne wskazówki i brak cudownych diet.",
+        title = "Dieta i miesiączka",
+        summary = "Przede wszystkim żelazo. Co do reszty: skromne wskazówki i bez cudownych diet.",
         sections = listOf(
             Section(
                 "Żelazo",
                 listOf(
-                    "Wraz z krwią traci się żelazo. Osoby miesiączkujące potrzebują go więcej: Europejski Urząd ds. Bezpieczeństwa Żywności (EFSA) zaleca 16 mg dziennie jako wartość referencyjną. Obfite miesiączki mogą prowadzić do niedoboru żelaza, zmęczenia i osłabienia.",
-                    "Najlepiej przyswajalne żelazo znajduje się w mięsie i rybach. Rośliny strączkowe (soczewica, ciecierzyca), tofu, pełnoziarniste zboża i zielone warzywa również je zawierają. Łącz je z witaminą C (cytrusy, papryka, kiwi) i unikaj picia kawy oraz herbaty w trakcie tych posiłków.",
-                    "Nie przyjmuj preparatów żelaza bez zalecenia lekarza: proste badanie krwi wykaże, czy suplementacja jest konieczna.",
+                    "Podczas miesiączki tracisz żelazo. Europejska norma dzienna to 16 mg. Obfite miesiączki mogą wyczerpać zapasy żelaza (ferrytynę), czasem nawet bez anemii, co powoduje zmęczenie i zadyszkę.",
+                    "Najlepiej wchłania się żelazo z mięsa, ryb i owoców morza. Rośliny strączkowe (soczewica, ciecierzyca), tofu, pełne ziarna i zielone warzywa też je zawierają. Łącz je z witaminą C (cytrusy, papryka, kiwi) i unikaj herbaty czy kawy podczas posiłku.",
+                    "Nie bierz suplementów żelaza bez porady lekarza: proste badanie krwi pokaże, czy są potrzebne.",
                 ),
             ),
             Section(
-                "Kwasy omega-3",
+                "Omega-3",
                 listOf(
-                    "Kwasy omega-3 obecne w tłustych rybach morskich (sardynki, makrela, łosoś), orzechach włoskich i oleju rzepakowym lub lnianym łagodziły ból w kilku próbach klinicznych. Warto włączyć je do codziennej diety.",
+                    "Kwasy omega-3 z tłustych ryb (sardynka, makrela, łosoś), orzechów włoskich i oleju rzepakowego nieco zmniejszały ból miesiączkowy w kilku badaniach. Warto włączyć je do urozmaiconej diety.",
                 ),
             ),
             Section(
                 "Wapń",
                 listOf(
-                    "Badanie wykazało, że odpowiednia podaż wapnia zmniejszała objawy zespołu napięcia przedmiesiączkowego. Nabiał, woda wysokozmineralizowana, migdały i tofu to świetne źródła.",
+                    "Jedno badanie pokazało, że dobry poziom wapnia zmniejszał dolegliwości przed miesiączką. Nabiał, woda bogata w wapń, migdały, zielone warzywa i tofu to dobre źródła.",
                 ),
             ),
             Section(
-                "Czego nauka nie potwierdza",
+                "Czego nie wiemy",
                 listOf(
-                    "Żaden produkt spożywczy nie likwiduje bólu miesiączkowego jak za dotknięciem czarodziejskiej różdżki, a restrykcyjne diety zmieniające jadłospis w każdej fazie cyklu nie mają potwierdzenia w rzetelnych badaniach. Urozmaicona dieta, nawodnienie i regularne posiłki to najlepsza podstawa.",
-                ),
-            ),
-            Section(
-                "Sport a fazy cyklu",
-                listOf(
-                    "Metaanaliza wydolności sportowej w różnych fazach cyklu wykazuje jedynie bardzo niewielki średni efekt przy dużych różnicach indywidualnych. Dostosowanie wysiłku do realnego samopoczucia sprawdza się lepiej niż sztywny plan pod fazy.",
+                    "Żaden produkt nie usuwa bólu miesiączkowego, a diety zmieniające cały jadłospis na każdą fazę cyklu nie mają solidnych dowodów. Urozmaicona dieta, woda i regularne posiłki to najlepsza podstawa.",
                 ),
             ),
         ),
-        sources = listOf(Sources.EFSA_IRON_2015, Sources.OMEGA3_2022, Sources.CALCIUM_PMS_1998, Sources.GINGER_2015, ResearchSources.MCNULTY_EXERCISE_2020),
+        sources = ArticlesFr.food.sources,
     )
 
     val pms = Article(
         id = "spm",
-        title = "Zespół napięcia przedmiesiączkowego (PMS)",
-        summary = "Objawy dni poprzedzających miesiączkę, co może pomóc i kiedy warto poprosić o wsparcie.",
+        title = "Zespół napięcia przedmiesiączkowego",
+        summary = "Objawy w dniach przed miesiączką, co może pomóc i kiedy prosić o wsparcie.",
         sections = listOf(
             Section(
-                "O czym mowa",
+                "O czym mówimy",
                 listOf(
-                    "W dniach przed krwawieniem wiele osób doświadcza tkliwości piersi, wzdęć, zmęczenia, drażliwości lub obniżonego nastroju. Zwykle mijają one w pierwszych dniach miesiączki.",
-                    "Zapisywanie ich w Lunaison pozwala sprawdzić, czy powtarzają się w każdym cyklu. Ekran główny podpowiada, jakie objawy pojawiały się wcześniej w Twojej obecnej fazie.",
+                    "W dniach przed miesiączką wiele osób odczuwa tkliwe piersi, wzdęcia, zmęczenie, drażliwość lub obniżony nastrój. Objawy zwykle mijają w pierwszych dniach krwawienia.",
+                    "Zapisywanie ich w Lunaison pozwala zobaczyć, czy wracają co cykl. Ekran główny pokazuje częste objawy w obecnej fazie.",
                 ),
             ),
             Section(
                 "Co może pomóc",
                 listOf(
-                    "Regularny ruch, odpowiednia ilość snu i stałe pory posiłków przynoszą ulgę. Odpowiednia dawka wapnia zmniejszała nasilenie objawów w badaniach klinicznych.",
-                    "Świadomość, że ten czas nadchodzi, pozwala zaplanować mniej obciążające dni i uprzedzić bliskich, co pozwala uniknąć wielu napięć.",
+                    "Regularny ruch, dobry sen i regularne posiłki często pomagają. Dobry poziom wapnia również pomógł w badaniu. Jeśli bardzo doskwiera Ci zmęczenie lub smutek, niedobór żelaza może się dokładać: badanie krwi to sprawdzi.",
+                    "Świadomość, że ten czas się zbliża, też ułatwia: lżejszy plan dnia lub uprzedzenie bliskich zmniejsza napięcie.",
                 ),
             ),
             Section(
                 "Kiedy szukać pomocy",
                 listOf(
-                    "Jeśli Twój nastrój drastycznie spada, a lęk lub złość niszczą relacje lub pracę, skonsultuj się z lekarzem. Ciężką postać, przedmiesiączkowe zaburzenie dysforyczne (PMDD), można skutecznie leczyć. W razie kryzysu psychicznego zadzwoń pod bezpłatny numer 116 123 (Kryzysowy Telefon Zaufania w Polsce) lub 112.",
+                    "Jeśli nastrój załamuje się w tych dniach, albo lęk i złość niszczą relacje lub pracę, porozmawiaj z lekarzem. Bardzo silna postać (przedmiesiączkowe zaburzenie dysforyczne) jest uleczalna. Jeśli pojawiają się czarne myśli, nie czekaj: zadzwoń pod 116 123 (Polska) lub 112 w Europie.",
                 ),
             ),
             Section(
-                "Zapisywanie dzień po dniu przez dwa cykle",
+                "Notowanie dzień po dniu przez dwa cykle",
                 listOf(
-                    "Z pamięci najlepiej pamięta się trudne dni i łatwo przypisać każde zmęczenie lub zdenerwowanie hormonom. Prowadzenie dziennika przez co najmniej dwa pełne cykle pozwala porównać końcówkę cyklu z jego początkiem.",
-                    "Taki obraz pomaga przygotować się do wizyty lekarskiej przy nasilonych objawach lub podejrzeniu PMDD. Dzień bez wpisu nie oznacza braku objawów.",
+                    "Pamięć najlepiej trzyma trudne dni i łatwo zrzucić wszystko na hormony. Codzienne krótkie notatki przez co najmniej dwa pełne cykle pomagają porównać koniec cyklu z jego początkiem.",
+                    "To bardzo przydatne na wizycie lekarskiej. Pusty dzień nigdy nie oznacza braku objawów.",
                 ),
             ),
         ),
-        sources = listOf(Sources.CALCIUM_PMS_1998, Sources.COCHRANE_EXERCISE_2019, ResearchSources.CPASS_PMDD_2017, ResearchSources.LI_VARIATION_2020),
+        sources = ArticlesFr.pms.sources,
     )
 
     val consult = Article(
         id = "consulter",
         title = "Kiedy udać się do lekarza",
-        summary = "Sygnały wymagające konsultacji medycznej oraz sytuacje nagłe.",
+        summary = "Sygnały wymagające porady lekarskiej i jak zadbać, by zostać wysłuchaną.",
         sections = listOf(
             Section(
-                "Umówienie wizyty",
+                "Umów wizytę",
                 listOf(
-                    "Skonsultuj się z ginekologiem lub lekarzem rodzinnym, jeśli zauważasz:",
-                    "ból, który uniemożliwia codzienne aktywności lub nie ustępuje po lekach przeciwzapalnych;",
-                    "krwawienia trwające dłużej niż 8 dni lub tak obfite, że wymagają wymiany podpaski czy tamponu co 1-2 godziny, albo ze skrzepami o średnicy powyżej 2,5 cm;",
-                    "cykle u dorosłych regularnie krótsze niż 24 dni lub dłuższe niż 38 dni (21 i 45 dni u nastolatek);",
-                    "brak miesiączki przez ponad trzy miesiące (po wykluczeniu ciąży);",
-                    "krwawienia między miesiączkami lub po stosunku;",
-                    "nietypowe zmęczenie i duszności przy obfitych krwawieniach, mogące świadczyć o anemii z niedoboru żelaza.",
+                    "U lekarza rodzinnego, położnej lub ginekologa, jeśli zauważysz:",
+                    "ból, który uniemożliwia codzienne zajęcia lub nie ustępuje po lekach przeciwzapalnych;",
+                    "miesiączki trwające dłużej niż 8 dni, lub tak obfite, że zmieniasz ochronę co 1 do 2 godzin, albo skrzepy większe niż ok. 2,5 cm;",
+                    "cykle regularnie krótsze niż 24 dni lub dłuższe niż 38 dni u dorosłych (21 i 45 dni u nastolatek);",
+                    "brak miesiączki przez ponad trzy miesiące bez ciąży;",
+                    "krwawienia między miesiączkami lub po stosunku, albo nietypową wydzielinę (silny zapach, świąd, pieczenie, kolor żółty lub zielony);",
+                    "nietypowe zmęczenie lub zadyszkę przy obfitych miesiączkach, możliwy znak niedoboru żelaza (nawet bez anemii).",
+                ),
+            ),
+            Section(
+                "Przygotowanie do wizyty",
+                listOf(
+                    "Jeśli obawiasz się, że ból zostanie zlekceważony, przygotuj jedno krótkie zdanie z notatek: „Oto moje trzy ostatnie cykle. Ten ból wyłącza mnie z pracy na dwa dni w miesiącu.”",
+                    "Możesz też zapytać: „Jakie przyczyny sprawdzamy i czy warto zbadać poziom żelaza (ferrytynę)?” Masz prawo poprosić o drugą opinię.",
                 ),
             ),
             Section(
                 "Endometrioza",
                 listOf(
-                    "Endometrioza dotyka około jednej na dziesięć osób miesiączkujących. Według wytycznych PTGiP i badań, diagnoza trwa średnio od 7 do 12 lat, często przez bagatelizowanie dolegliwości bólowych. Bardzo bolesne miesiączki, ból podczas współżycia czy oddawania moczu w czasie krwawienia to powody, by domagać się rzetelnej diagnostyki.",
+                    "Endometrioza dotyczy około jednej na dziesięć miesiączkujących osób. Diagnoza wciąż zajmuje średnio 7 do 12 lat, często bo ból jest bagatelizowany. Bardzo bolesne miesiączki, ból przy stosunku lub podczas korzystania z toalety w trakcie miesiączki zasługują na wysłuchanie.",
                 ),
             ),
             Section(
-                "Kiedy dzwonić pod numer alarmowy 112",
+                "Zadzwoń pod 112 lub jedź na SOR",
                 listOf(
-                    "Nagły, bardzo silny ból podbrzusza, zwłaszcza gdy istnieje możliwość ciąży.",
-                    "Bardzo obfite krwawienie z omdleniem, zawrotami głowy lub silną bladością.",
-                    "Gorączka połączona z silnym bólem podbrzusza.",
-                    "Nagła gorączka, wymioty, biegunka, wysypka przypominająca oparzenie słoneczne lub zasłabnięcie podczas noszenia tamponu lub kubeczka: natychmiast go wyjmij i wezwij pogotowie (podejrzenie wstrząsu toksycznego).",
+                    "Nagły, bardzo silny ból w dole brzucha, zwłaszcza jeśli możliwa jest ciąża.",
+                    "Bardzo obfite krwawienie z osłabieniem, zawrotami głowy lub bladością.",
+                    "Gorączka z bólem w dole brzucha.",
+                    "Nagła gorączka, wymioty, wysypka lub omdlenie podczas noszenia tamponu lub kubeczka: wyjmij go i zadzwoń pod 112 (możliwy zespół wstrząsu toksycznego).",
                 ),
             ),
         ),
-        sources = listOf(
-            Sources.FIGO_2018,
-            Sources.MSD_PARAMETERS,
-            Sources.NHS_HEAVY_PERIODS,
-            Sources.ACOG_ADOLESCENTS_2015,
-            Sources.ENDOMETRIOSIS_2024,
-            Sources.ACOG_DYSMENORRHEA_2018,
-            Sources.ESHRE_ENDOMETRIOSIS_2022,
-            Sources.PTGIP_ENDOMETRIOSIS_2024,
-            Sources.AWMF_DGGG_ENDOMETRIOSIS_2020,
-            Sources.SANIDAD_ES_ENDOMETRIOSIS_2013,
-            Sources.MOZ_UA_ENDOMETRIOSIS_2016,
+        sources = ArticlesFr.consult.sources,
+    )
+
+    val heavyBleedingCauses = Article(
+        id = "fibromes",
+        title = "Bardzo obfite miesiączki: mięśniaki i inne przyczyny",
+        summary = "Co może wyjaśniać bardzo obfite lub długie miesiączki i dlaczego są rozwiązania.",
+        sections = listOf(
+            Section(
+                "Kiedy krwawienie jest zbyt obfite?",
+                listOf(
+                    "Miesiączka dłuższa niż 8 dni, konieczność zmiany ochrony co 1 do 2 godzin, wstawanie w nocy lub skrzepy większe niż ok. 2,5 cm wymagają wizyty lekarskiej. Nie musisz się z tym godzić.",
+                ),
+            ),
+            Section(
+                "Częste przyczyny",
+                listOf(
+                    "Mięśniaki: łagodne (nienowotworowe) guzki w mięśniu macicy. Są bardzo częste i mogą nasilać krwawienia lub dawać uczucie ciężaru w podbrzuszu.",
+                    "Polipy: małe łagodne narośla na błonie śluzowej macicy, mogące powodować krwawienia między miesiączkami lub obfitszy przepływ.",
+                    "Zaburzenia krzepnięcia (np. choroba von Willebranda): krew krzepnie nieco słabiej. Jeśli miesiączki są bardzo obfite od samego początku, łatwo robią Ci się siniaki lub miewasz krwotoki z nosa, powiedz o tym lekarzowi.",
+                ),
+            ),
+            Section(
+                "Żelazo i badania",
+                listOf(
+                    "Obfite krwawienia stopniowo opróżniają zapasy żelaza (ferrytynę), powodując zmęczenie, rozdrażnienie i zadyszkę, czasem jeszcze przed anemią.",
+                    "Proste badanie krwi i w razie potrzeby USG często wskazują przyczynę. Są leczenia zmniejszające krwawienie i uzupełniające żelazo.",
+                ),
+            ),
         ),
+        sources = ArticlesFr.heavyBleedingCauses.sources,
+    )
+
+    val discharge = Article(
+        id = "pertes",
+        title = "Prawidłowa wydzielina czy infekcja?",
+        summary = "Jak rozpoznać zdrową wydzielinę zmieniającą się w cyklu i kiedy iść do lekarza.",
+        sections = listOf(
+            Section(
+                "Prawidłowa wydzielina",
+                listOf(
+                    "Biała lub przejrzysta wydzielina (śluz szyjkowy) jest całkowicie normalna: oczyszcza i chroni pochwę. Jej konsystencja zmienia się w cyklu, od bardziej suchej do rzadszej i rozciągliwej w okolicy owulacji.",
+                    "Nie ma przykrego zapachu i nie powoduje świądu ani pieczenia.",
+                ),
+            ),
+            Section(
+                "Objawy możliwej infekcji",
+                listOf(
+                    "Idź do lekarza, położnej lub poradni zdrowia seksualnego, jeśli zauważysz silny zapach, żółty, zielony lub szary kolor albo gęstą, grudkowatą konsystencję.",
+                    "Świąd, pieczenie przy oddawaniu moczu, ból w dole brzucha lub krwawienia między miesiączkami również wymagają sprawdzenia. Niektóre infekcje przenoszone drogą płciową (STI) łatwo zbadać i leczyć.",
+                ),
+            ),
+            Section(
+                "Codzienna higiena",
+                listOf(
+                    "Myj tylko zewnętrzne okolice ciepłą wodą i łagodnym, bezzapachowym mydłem. Unikaj perfumowanych żeli, chusteczek i irygacji pochwy: zaburzają naturalną florę.",
+                    "W ciąży każdą zmianę wyglądu lub zapachu wydzieliny zgłoś szybko położnej lub lekarzowi.",
+                ),
+            ),
+        ),
+        sources = ArticlesFr.discharge.sources,
     )
 
     val protection = Article(
         id = "protections",
-        title = "Środki higieniczne a TSS",
-        summary = "Bezpieczne korzystanie z tamponów i kubeczków w celu uniknięcia rzadkiego, lecz groźnego powikłania.",
+        title = "Środki higieniczne i wstrząs toksyczny",
+        summary = "Jak bezpiecznie używać tamponów i kubeczków, by ograniczyć rzadkie ale groźne ryzyko.",
         sections = listOf(
             Section(
-                "Zespół wstrząsu toksycznego (TSS)",
+                "Menstruacyjny zespół wstrząsu toksycznego",
                 listOf(
-                    "To rzadka infekcja wywołana przez toksynę gronkowca złocistego. Jest związana ze zbyt długim pozostawianiem środków higienicznych wewnątrz ciała.",
+                    "To rzadkie zakażenie wywołane toksyną bakterii (gronkowiec złocisty). Wiąże się ze zbyt długim noszeniem tamponu lub kubeczka.",
                 ),
             ),
             Section(
-                "Zasady bezpieczeństwa",
+                "Dobre nawyki",
                 listOf(
-                    "Myj ręce przed wymianą i po wymianie podpaski, tamponu lub kubeczka.",
-                    "Przestrzegaj maksymalnego czasu noszenia podanego na ulotce i nie przekraczaj go w nocy: do snu lepiej wybrać podpaskę lub majtki menstruacyjne.",
-                    "Stosuj najmniejszy stopień chłonności odpowiadający Twojemu krwawieniu i używaj tamponów wyłącznie w trakcie miesiączki.",
+                    "Myj ręce przed zmianą ochrony i po niej.",
+                    "Przestrzegaj maksymalnego czasu noszenia z ulotki i nie przekraczaj go w nocy: do spania lepsza jest podpaska lub majtki menstruacyjne.",
+                    "Wybieraj najmniejszą potrzebną chłonność i używaj tamponów tylko podczas miesiączki.",
                 ),
             ),
             Section(
-                "Objawy ostrzegawcze",
+                "Objawy alarmowe",
                 listOf(
-                    "Nagła gorączka, wymioty, biegunka, wysypka jak po słońcu lub zawroty głowy podczas używania tamponu lub kubeczka: wyjmij produkt i natychmiast wezwij pomoc medyczną.",
+                    "Nagła gorączka, wymioty lub biegunka, wysypka podobna do oparzenia słonecznego, osłabienie lub zawroty głowy z tamponem lub kubeczkiem: wyjmij go i zadzwoń pod 112.",
                 ),
             ),
         ),
-        sources = listOf(Sources.ANSES_TSS_2025),
+        sources = ArticlesFr.protection.sources,
     )
 
     val predictions = Article(
         id = "previsions",
         title = "Co mówią przewidywania",
-        summary = "Wskazówki przydatne w planowaniu, ale w żadnym wypadku nie metoda antykoncepcji.",
+        summary = "Przydatne szacunki do planowania, ale nie metoda antykoncepcji.",
         sections = listOf(
             Section(
-                "Przedział dat, a nie jeden dzień",
+                "Przedział, nie jedna data",
                 listOf(
-                    "Nawet przy bardzo regularnym cyklu jego długość waha się o kilka dni. Lunaison wskazuje prawdopodobny zakres dat, który staje się dokładniejszy wraz z liczbą zanotowanych cykli.",
+                    "Nawet przy regularnych cyklach długość waha się o kilka dni. Lunaison pokazuje więc prawdopodobny przedział dat, który zawęża się wraz z kolejnymi zapisami.",
                 ),
             ),
             Section(
-                "To nie jest antykoncepcja",
+                "Nie antykoncepcja",
                 listOf(
-                    "Owulacji nie da się przewidzieć bezbłędnie: Lunaison szacuje ją na podstawie wcześniejszych miesięcy, z marginesem błędu. Metody kalendarzowe zawodzą: około jedna na cztery osoby zachodzi w ciążę w ciągu roku ich typowego stosowania. W celu zapobiegania ciąży skonsultuj się ze specjalistą.",
+                    "Owulacji nie widać: Lunaison szacuje ją na podstawie miesiączek z marginesem błędu. Metody kalendarzykowe często zawodzą: nawet jedna na cztery osoby zachodzi w ciążę w ciągu roku. Po porodzie owulacja może też wystąpić przed pierwszą miesiączką. W sprawie antykoncepcji porozmawiaj z lekarzem.",
                 ),
             ),
             Section(
-                "Spóźniająca się miesiączka",
+                "Opóźnienie",
                 listOf(
-                    "Opóźnienie może wynikać ze stresu, podróży, infekcji, wahań wagi, intensywnego sportu, karmienia piersią lub ciąży. Jeśli ciąża jest możliwa, test z moczu jest zwykle wiarygodny od dnia spodziewanej miesiączki.",
+                    "Powodem może być stres, podróż, choroba, zmiana wagi, intensywny sport, karmienie piersią lub ciąża. Jeśli ciąża jest możliwa, test z moczu jest zwykle wiarygodny od dnia spodziewanej miesiączki, a jeszcze bardziej kilka dni później.",
                 ),
             ),
             Section(
-                "Zmienność i brakujące wpisy",
+                "Cykle się zmieniają",
                 listOf(
-                    "Duże badania populacyjne pokazują wyraźną zmienność między osobami i kolejnymi cyklami. Pusty dzień w aplikacji nigdy nie oznacza braku objawów ani krwawienia.",
+                    "Badania tysięcy osób pokazują, że każdy cykl trochę różni się od poprzedniego. Dzień bez wpisu nigdy nie oznacza braku objawów ani krwawienia.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, ResearchSources.GRIEGER_2020, ResearchSources.LI_VARIATION_2020),
+        sources = ArticlesFr.predictions.sources,
     )
 
     val partners = Article(
         id = "entourage",
         title = "Dla bliskich i partnerów",
-        summary = "Zrozumienie, przez co przechodzi organizm w trakcie cyklu, i jak pomagać bez narzucania się.",
+        summary = "Jak zrozumieć, co przeżywa osoba w trakcie cyklu, i pomagać bez narzucania się.",
         sections = listOf(
             Section(
-                "Warto wiedzieć",
+                "Co warto wiedzieć",
                 listOf(
-                    "Miesiączka i dni ją poprzedzające mogą wiązać się z realnym bólem, zmęczeniem i zmianami nastroju. Nie są to wymysły ani przesada.",
-                    "Każdy cykl i każda osoba są inne. Najlepszym sposobem, by dowiedzieć się, co pomaga, jest spokojne i życzliwe pytanie. Możesz też przeczytać artykuły o bólu miesiączkowym i PMS, aby lepiej zrozumieć, co się dzieje.",
+                    "Miesiączka i dni przed nią mogą wiązać się z realnym bólem, zmęczeniem i wahaniami nastroju. To nie przesada ani „siedzenie w głowie”.",
+                    "Każdy cykl jest inny. Najlepiej po prostu zapytać, co pomoże. Warto też przeczytać artykuły o bólu i PMS.",
                 ),
             ),
             Section(
                 "Co często pomaga",
                 listOf(
-                    "Przejęcie codziennych obowiązków domowych bez czekania na prośbę.",
-                    "Zaproponowanie ciepłego kompresu, posiłku, chwili spokoju lub po prostu swojej obecności.",
-                    "Unikanie kąśliwych uwag o nastroju: komentarze w stylu « Chyba masz okres » ranią, zamiast pomagać.",
+                    "Przejęcie codziennych obowiązków bez czekania na prośbę.",
+                    "Zaproponowanie termoforu, posiłku, spokoju albo po prostu obecności.",
+                    "Niekomentowanie nastroju: „pewnie masz okres” rani zamiast pomagać.",
                 ),
             ),
             Section(
                 "Co może niechcący zranić",
                 listOf(
-                    "Jakościowe badanie ENDOPART opisuje u partnerów poczucie bezradności, niepokój i brak rzetelnych informacji. Prace nad bólem w relacjach pokazują też, że uznanie cierpienia buduje bliskość, a bagatelizowanie izoluje.",
-                    "W praktyce zaufanie chroni pytanie o konkretną potrzebę, akceptacja zmian planów bez pretensji, unikanie nieproszonych rad medycznych oraz niekontrolowanie udostępniania w aplikacji.",
+                    "Wiele osób partnerskich czuje bezradność lub niepewność. Proste „wierzę Ci” i „co Ci pomoże?” buduje zaufanie. Bagatelizowanie bólu izoluje.",
+                    "Pytanie o konkretne potrzeby, akceptacja zmiany planów bez wyrzutów, unikanie nieproszonych rad medycznych i niekontrolowanie aplikacji dają spokój.",
                 ),
             ),
             Section(
                 "Co otrzymujesz",
                 listOf(
-                    "Jeśli otrzymujesz wiadomość z Lunaison, to dlatego, że dana osoba sama zdecydowała się ją wysłać w tym momencie. Nic nie jest udostępniane automatycznie. Uszanuj także dni, w których nic nie jest udostępniane: to jej pełne prawo.",
+                    "Jeśli ktoś wysyła Ci wiadomość z Lunaison, zrobił to świadomie w tym momencie. Nic nie jest udostępniane automatycznie. Uszanuj też dzień, gdy przestanie.",
                 ),
             ),
         ),
-        sources = listOf(ResearchSources.ENDOPART_2017, ResearchSources.CANO_WILLIAMS_PAIN_2010),
+        sources = ArticlesFr.partners.sources,
     )
 
     val symptothermie = Article(
         id = "symptothermie",
-        title = "Obserwacja śluzu i temperatury",
-        summary = "Jak śledzić oznaki owulacji w Lunaison, co może zaburzać pomiary i jakie są ich granice.",
+        title = "Obserwacja wydzieliny (śluzu) i temperatury",
+        summary = "Jak śledzić objawy owulacji w Lunaison, co zaburza pomiar i jakie są ograniczenia.",
         sections = listOf(
             Section(
-                "Śluz szyjkowy",
+                "Wydzielina (śluz szyjkowy)",
                 listOf(
-                    "Pod wpływem estrogenów wydzielina z szyjki macicy zmienia się w trakcie cyklu. Tuż po miesiączce odczucie jest często suche, a potem śluz staje się kremowy lub lepki.",
-                    "Przed owulacją śluz staje się obfitszy, przejrzysty i rozciągliwy, jak surowe białko jaja. Po owulacji progesteron szybko sprawia, że znów staje się suchy lub gęsty.",
+                    "Pod wpływem estrogenów wydzielina zmienia się w cyklu. Po miesiączce często jest sucho, potem wydzielina staje się kremowa lub lepka.",
+                    "Blisko owulacji jest obfitsza, przejrzysta i rozciągliwa jak surowe białko jaja. Po owulacji progesteron szybko ją zagęszcza. Przy silnym zapachu lub świądzie przeczytaj „Prawidłowa wydzielina czy infekcja?”.",
                 ),
             ),
             Section(
-                "Podstawowa temperatura ciała",
+                "Temperatura po przebudzeniu (podstawowa)",
                 listOf(
-                    "Temperaturę mierzy się rano po przebudzeniu, przed wstaniem z łóżka, najlepiej o stałej porze i tym samym termometrem. Po owulacji progesteron podnosi temperaturę spoczynkową o około 0,2 do 0,5 °C aż do kolejnej miesiączki.",
-                    "Pojedynczy wynik mogą zaburzyć różne czynniki: gorączka lub infekcja, bardzo krótka albo niespokojna noc, alkohol wieczorem, podróż lub duża zmiana godziny pobudki. W razie potrzeby zanotuj ten kontekst w komentarzu.",
+                    "Mierzy się ją rano po przebudzeniu przed wstaniem z łóżka, najlepiej o tej samej porze tym samym termometrem. Po owulacji progesteron podnosi ją o ok. 0,2 do 0,5 °C.",
+                    "Pomiar mogą zaburzyć gorączka, krótka noc, alkohol dzień wcześniej, podróż lub inna pora pobudki.",
                 ),
             ),
             Section(
-                "Co Lunaison robi z Twoją temperaturą",
+                "Co Lunaison robi z temperaturą",
                 listOf(
-                    "Lunaison szuka trwałego wzrostu: trzech kolejnych pomiarów powyżej sześciu poprzednich, przy czym trzeci jest co najmniej o 0,2 °C wyższy. Potrzeba więc co najmniej sześciu pomiarów przed wzrostem; dni bez pomiaru nie przeszkadzają.",
-                    "Wzrost potwierdza po fakcie, że owulacja prawdopodobnie nastąpiła dzień przed pierwszym wysokim pomiarem; nie przewiduje jej. Miesiączka zwykle zaczyna się 10 do 16 dni później. Lunaison przyjmuje 13 dni, dopóki nie zmierzy co najmniej dwóch Twoich cykli, a potem używa Twojej własnej wartości; data następnej miesiączki staje się wtedy dokładniejsza.",
-                    "Zafałszowany pomiar (gorączka, krótka noc, alkohol, inna godzina wstania) może wywołać fałszywy wzrost: lepiej go nie zapisywać albo go usunąć. Wartości poza zakresem 35,0–37,8 °C są pomijane.",
-                    "To obliczenie nie zastępuje metody poznanej z wykwalifikowaną instruktorką lub instruktorem i nie jest antykoncepcją.",
+                    "Szuka trwałego wzrostu: trzech pomiarów z rzędu powyżej sześciu poprzednich, gdzie trzeci jest o co najmniej 0,2 °C wyższy. Przerwy wcześniej nie przeszkadzają.",
+                    "Wzrost sugeruje po fakcie, że owulacja prawdopodobnie miała miejsce, bez dokładnego wskazywania dnia. Miesiączka zwykle pojawia się 10 do 16 dni później. Lunaison przyjmuje 13 dni do czasu zmierzenia co najmniej dwóch cykli.",
+                    "Zaburzony pomiar może dać fałszywy wzrost: lepiej go nie wpisywać lub usunąć. Wartości spoza 35,0–37,8 °C są pomijane.",
+                    "To obliczenie nie zastępuje metody wyuczonej na kursie i nie jest antykoncepcją.",
                 ),
             ),
             Section(
                 "Do czego służy ta obserwacja",
                 listOf(
-                    "Oba sygnały pozwalają potwierdzić po fakcie, że owulacja wystąpiła, lub lepiej wyznaczyć dni płodne przy staraniach o ciążę. Sama obserwacja bez ustrukturyzowanej nauki nie jest jednak niezawodną metodą antykoncepcji.",
+                    "Oba objawy sugerują po fakcie prawdopodobną owulację i pomagają wyczuć dni płodne przy staraniach o ciążę. Sama obserwacja bez szkolenia nie jest skuteczną antykoncepcją.",
                 ),
             ),
             Section(
-                "Termometr bazalny a zegarek lub pierścień",
+                "Termometr czy smartwatch",
                 listOf(
-                    "Zegarki i pierścienie mierzą nocną temperaturę skóry, która często oddaje dwufazowy trend, lecz mocniej zależy od temperatury pokoju i snu. Nie zastępuje porannej temperatury bazalnej w metodzie objawowo-termicznej.",
+                    "Zegarki i pierścienie mierzą w nocy temperaturę skóry. Często pokazują trend dwustopniowy, ale bardziej zależą od temperatury pokoju i snu. Nie zastępują temperatury po przebudzeniu.",
                 ),
             ),
         ),
-        sources = listOf(Sources.BULL_2019, Sources.TRUSSELL_2011, Sources.FRANK_HERRMANN_2007, ResearchSources.SHILAIH_WEARABLE_2018),
+        sources = ArticlesFr.symptothermie.sources,
     )
 
     val transitions = Article(
         id = "transitions",
-        title = "Pierwsze miesiączki, odstawienie tabletki i połóg",
-        summary = "Dlaczego cykle bywają nieregularne w okresach zmian hormonalnych i jak dostosować Lunaison.",
+        title = "Pierwsza miesiączka, odstawienie tabletek i połóg",
+        summary = "Dlaczego cykle są nieregularne przy dużych zmianach i jak ustawić Lunaison.",
         sections = listOf(
             Section(
-                "Pierwsze lata (okres dojrzewania)",
+                "Pierwsze lata (dojrzewanie)",
                 listOf(
-                    "Przez pierwsze dwa do trzech lat po pierwszej miesiączce komunikacja między mózgiem a jajnikami stopniowo dojrzewa. Cykle trwające od 21 do 45 dni, czasem bez owulacji, mieszczą się w normie dla tego wieku.",
+                    "Przez dwa do trzech lat po pierwszej miesiączce ciało stopniowo ustala rytm. Cykle 21 do 45 dni, czasem bez owulacji, są wtedy normalne.",
                 ),
             ),
             Section(
                 "Po odstawieniu antykoncepcji hormonalnej",
                 listOf(
-                    "Krwawienie podczas przyjmowania tabletki dwuskładnikowej nie jest naturalną miesiączką, lecz krwawieniem z odstawienia w przerwie. Po zakończeniu stosowania powrót owulacji i własnego rytmu cyklu może zająć od kilku tygodni do kilku miesięcy.",
+                    "Krwawienie przy tabletce dwuskładnikowej nie jest prawdziwą miesiączką, lecz efektem przerwy. Po odstawieniu naturalny cykl może wracać do rytmu przez tygodnie lub miesiące.",
                 ),
             ),
             Section(
                 "Połóg i karmienie piersią",
                 listOf(
-                    "Po porodzie powrót miesiączki przebiega bardzo różnie. Wyłączne i częste karmienie piersią często opóźnia owulację, ale pierwsza owulacja może pojawić się jeszcze przed pierwszym krwawieniem.",
-                    "W czasie ciąży, karmienia piersią lub ciągłej antykoncepcji wybierz odpowiednią sytuację w Ustawienia > Moja sytuacja: prognozy zostaną wtedy wstrzymane. Gdy cykle wrócą nieregularnie, wybierz zamiast tego „Nieregularne cykle”.",
+                    "Po porodzie powrót miesiączki bywa bardzo różny. Częste wyłączne karmienie piersią opóźnia owulację, ale pierwsza może pojawić się jeszcze przed pierwszą miesiączką.",
+                    "W ciąży, podczas karmienia lub stałej antykoncepcji wybierz odpowiednią opcję w Ustawienia > Moja sytuacja: prognozy się zatrzymają. Gdy cykle wrócą nieregularnie, wybierz „Nieregularne cykle”.",
                 ),
             ),
             Section(
                 "Perimenopauza",
                 listOf(
-                    "W okresie przejściowym przed menopauzą długość cykli staje się bardziej zmienna: utrzymujące się różnice o 7 dni lub więcej między kolejnymi cyklami, a następnie przerwy 60-dniowe lub dłuższe, to kryteria opisane w międzynarodowym systemie STRAW+10, często wraz z uderzeniami gorąca, nocnymi potami czy zaburzeniami snu.",
-                    "Lunaison nie stawia diagnozy perimenopauzy. Jeśli cykle stają się bardzo zmienne, włączenie opcji „Nieregularne cykle” w ustawieniach ogranicza mylące prognozy i zachowuje czytelny zapis na wizytę.",
+                    "W latach przed menopauzą długość cyklu częściej się zmienia: różnice tygodnia lub więcej między cyklami, potem przerwy dwumiesięczne i dłuższe, czasem z uderzeniami gorąca, nocnymi potami lub słabszym snem.",
+                    "Lunaison nie stawia diagnozy. „Nieregularne cykle” zapobiegają mylącym datom i dają przejrzystą historię dla lekarza.",
                 ),
             ),
         ),
-        sources = listOf(Sources.ACOG_ADOLESCENTS_2015, Sources.FIGO_2018, Sources.BULL_2019, ResearchSources.STRAW10_2012),
+        sources = ArticlesFr.transitions.sources,
     )
 
     val pillCalm = Article(
         id = "pilule-serenite",
-        title = "Tabletka: jak zmniejszyć obciążenie psychiczne",
-        summary = "Dlaczego lęk przed pominięciem dawki jest tak częsty, jakie fakty warto znać z wyprzedzeniem i jak odciążyć codzienność.",
+        title = "Tabletki: mniejsze obciążenie psychiczne",
+        summary = "Dlaczego strach przed pominięciem jest tak częsty i jak ułatwić sobie codzienność.",
         sections = listOf(
             Section(
-                "Dlaczego ten niepokój jest tak powszechny",
+                "Dlaczego to zmartwienie jest tak częste",
                 listOf(
-                    "Pamiętanie o tabletce o stałej porze każdego dnia roku to realne obciążenie psychiczne. Wątpliwość, czy przyjęło się dzisiejszą czy wczorajszą dawkę, zdarza się często. Pominięte tabletki to jedna z przyczyn różnicy między skutecznością przy stosowaniu idealnym a typowym: to nie brak odpowiedzialności.",
-                    "Stres nasila się przede wszystkim w niepewności. Gdy nie znasz dokładnego okna tolerancji swojej tabletki ani postępowania w razie opóźnienia, nawet dwudziestominutowy poślizg potrafi wywołać panikę.",
+                    "Codzienne pamiętanie o tabletce o stałej porze przez cały rok wymaga uwagi. Wątpliwość, czy wzięłaś dzisiejszą, zdarza się każdemu: zapomnienie nie oznacza braku odpowiedzialności.",
+                    "Niepokój bierze się głównie z niepewności. Bez znajomości okna czasowego nawet dwadzieścia minut spóźnienia potrafi wywołać panikę.",
                 ),
             ),
             Section(
-                "Poznaj swoje zasady zanim zdarzy się pominięcie",
+                "Spokojne trzymanie się zasad",
                 listOf(
-                    "Przeczytaj raz na spokojnie ulotkę swojej tabletki i zapamiętaj jedną liczbę: okno tolerancji. Francuskie ubezpieczenie zdrowotne podaje, że przy tabletce dwuskładnikowej (estrogen i progestagen) antykoncepcja pozostaje skuteczna, jeśli opóźnienie wynosi mniej niż 12 godzin. Przy tabletkach jednoskładnikowych okno to 3 godziny dla lewonorgestrelu i 12 godzin dla dezogestrelu. Zasady mogą się różnić zależnie od tabletki i kraju: rozstrzyga ulotka.",
-                    "Świadomość jasnego planu awaryjnego od razu uspokaja: postępuj według ulotki (przyjmij pominiętą tabletkę jak najszybciej i stosuj prezerwatywę przez 7 dni, jeśli jest to zalecane). Po ryzykownym współżyciu antykoncepcja awaryjna pozostaje możliwa przez 3 do 5 dni zależnie od metody, a farmaceuta, położna lub lekarz pomogą bez oceniania.",
+                    "Przeczytaj raz ulotkę w spokoju dla jednej liczby: okna tolerancji. Zwykle ochrona trwa poniżej 12 godzin przy tabletce dwuskładnikowej oraz 3, 12 lub 24 godzin (drospirenon) przy minipigułce zależnie od składu. W razie wątpliwości zapytaj farmaceutę: ulotka jest wiążąca.",
+                    "Jeśli okno minęło, zajrzyj do artykułu „Antykoncepcja i miesiączka”. Po ryzykownym stosunku antykoncepcja awaryjna jest możliwa przez 3 do 5 dni zależnie od metody.",
                 ),
             ),
             Section(
-                "Odciąż pamięć w codziennym rytmie",
+                "Odciążenie na co dzień",
                 listOf(
-                    "Opieraj się na nawykach zamiast samej silnej woli. Połącz przyjmowanie tabletki z czynnością wykonywaną automatycznie (mycie zębów, poranna kawa, podłączanie telefonu wieczorem) i trzymaj blister na widoku właśnie tam.",
-                    "Pozwól, by pilnowały tego zewnętrzne podpowiedzi. Dni tygodnia nadrukowane na blistrze od razu rozwiewają wątpliwości. W Lunaison na Androidzie stałe przypomnienie utrzymuje powiadomienie przypięte i ponawia je, dopóki nie wybierzesz „Przyjęte” lub „Nie przyjęto”, dzięki czemu odruchowe przesunięcie nie skasuje zadania.",
-                    "Jeśli jesteś w związku, ten ciężar nie musi spoczywać na jednej osobie. Wspólne przypomnienie, zapasowe prezerwatywy pod ręką bez zbędnego napięcia czy wspólne wizyty pomagają podzielić odpowiedzialność.",
+                    "Oprzyj się na nawykach zamiast samej pamięci. Połącz tabletkę z codzienną czynnością (mycie zębów, poranna kawa, ładowanie telefonu) i zostaw blister na widoku.",
+                    "Dni nadrukowane na blistrze od razu rozwiewają wątpliwości. W Lunaison na Androidzie stałe przypomnienie zostaje na ekranie, dopóki nie klikniesz „Wzięta” lub „Nie wzięta”.",
+                    "W związku ten ciężar nie musi spoczywać na jednej osobie. Wspólne przypomnienie lub prezerwatywy zapasowe bardzo pomagają.",
                 ),
             ),
             Section(
-                "Gdy stres nadal jest zbyt duży",
+                "Gdy stres pozostaje zbyt duży",
                 listOf(
-                    "Stosowanie tabletki nie powinno oznaczać życia w ciągłym napięciu. Jeśli obawa przed pominięciem wciąż Ci ciąży mimo rutyn i przypomnień, rozmowa z położną lub lekarzem jest w pełni zasadna.",
-                    "Czasem dużą ulgę przynosi zmiana pory, wybór preparatu o szerszym oknie tolerancji albo rozważenie metody wymagającej mniej codziennej uwagi (plaster, krążek, implant, wkładka, prezerwatywy lub inne). Dobra antykoncepcja to ta, która pasuje do Twojego życia.",
+                    "Branie tabletek nie powinno oznaczać ciągłego lęku. Porozmawiaj z położną, lekarzem lub ginekologiem, jeśli strach dalej Ci ciąży.",
+                    "Zmiana godziny lub inna metoda wymagająca mniej codziennej uwagi (plaster, pierścień, implant, wkładka, prezerwatywy) często daje dużą ulgę. Dobra antykoncepcja pasuje do Twojego życia.",
                 ),
             ),
         ),
-        sources = listOf(Sources.AMELI_CONTRACEPTION, Sources.TRUSSELL_2011),
+        sources = ArticlesFr.pillCalm.sources,
     )
 
-    val all: List<Article> = listOf(cycle, pain, pms, food, consult, protection, predictions, symptothermie, transitions, pillCalm, partners)
+    val all: List<Article> = listOf(cycle, pain, pms, food, consult, heavyBleedingCauses, discharge, protection, predictions, symptothermie, transitions, pillCalm, partners)
 }

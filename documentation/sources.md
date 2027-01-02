@@ -11,6 +11,7 @@ Chaque affirmation de santé de l'appli renvoie à l'une de ces références. El
 | Munro MG, Critchley HOD, Fraser IS (FIGO). *The two FIGO systems for normal and abnormal uterine bleeding symptoms and classification of causes of abnormal uterine bleeding in the reproductive years: 2018 revisions.* Int J Gynaecol Obstet, 2018;143(3):393-408. [doi:10.1002/ijgo.12666](https://doi.org/10.1002/ijgo.12666) | Repères adultes : cycle de 24 à 38 jours, règles de 8 jours au plus, écart entre cycles de 7 à 9 jours au plus |
 | Manuel MSD, *Normal Menstrual Parameters* (d'après la FIGO). [Lien](https://www.msdmanuals.com/professional/multimedia/table/normal-menstrual-parameters) | Paramètres menstruels normaux (durée, volume) |
 | NHS, *Heavy periods*, page revue le 2 juillet 2026. [Lien](https://www.nhs.uk/conditions/heavy-periods/) | Signes de règles abondantes : protection à changer toutes les 1 à 2 heures, coupe à vider plus souvent que prévu, caillots de plus de 2,5 cm environ |
+| NHS, *Vaginal discharge*. [Lien](https://www.nhs.uk/conditions/vaginal-discharge/) | Différence entre pertes normales et signes d'infection ou d'IST |
 | Bull JR et al. *Real-world menstrual cycle characteristics of more than 600,000 menstrual cycles.* npj Digital Medicine, 2019;2:83. [doi:10.1038/s41746-019-0152-7](https://doi.org/10.1038/s41746-019-0152-7) | Cycle moyen de 29,3 jours, 13 % de cycles de 28 jours, phase lutéale moyenne de 12,4 jours, variation moyenne de 2,6 jours d'un cycle à l'autre. Étude financée par Natural Cycles |
 | Frank-Herrmann P et al. *The effectiveness of a fertility awareness based method to avoid pregnancy in relation to a couple's sexual behaviour during the fertile time: a prospective longitudinal study.* Human Reproduction, 2007;22(5):1310-1319. [doi:10.1093/humrep/dem003](https://doi.org/10.1093/humrep/dem003) | Règle « 3 au-dessus de 6 » de la méthode symptothermique, reprise sans ses règles d'exception pour repérer la montée de température |
 | ACOG, Committee Opinion n° 651. *Menstruation in Girls and Adolescents: Using the Menstrual Cycle as a Vital Sign*, 2015. [Lien](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign) | Repères à l'adolescence : cycles de 21 à 45 jours, avis après 90 jours sans règles |
@@ -86,6 +87,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Munro MG et al. (FIGO), 2018](https://doi.org/10.1002/ijgo.12666)
 - [ACOG n° 651, 2015](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign)
+- [McNulty KL et al., 2020](https://doi.org/10.1007/s40279-020-01319-3)
 
 ### Soulager les douleurs de règles {#fiche-douleurs}
 
@@ -103,12 +105,12 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Mohammadi MM et al., 2022](https://pubmed.ncbi.nlm.nih.gov/35059756/)
 - [Thys-Jacobs S et al., 1998](https://doi.org/10.1016/S0002-9378(98)70377-1)
 - [Daily JW et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26177393/)
-- [McNulty KL et al., 2020](https://doi.org/10.1007/s40279-020-01319-3)
 
 ### Le syndrome prémenstruel {#fiche-spm}
 
 - [Thys-Jacobs S et al., 1998](https://doi.org/10.1016/S0002-9378(98)70377-1)
 - [Armour M et al., 2019](https://doi.org/10.1002/14651858.CD004142.pub4)
+- [EFSA, 2015](https://www.efsa.europa.eu/en/efsajournal/pub/4254)
 - [Eisenlohr-Moul TA et al. (C-PASS), 2017](https://doi.org/10.1176/appi.ajp.2016.15121510)
 - [Li K et al., 2020](https://doi.org/10.1038/s41746-020-0269-8)
 
@@ -117,6 +119,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Munro MG et al. (FIGO), 2018](https://doi.org/10.1002/ijgo.12666)
 - [Manuel MSD](https://www.msdmanuals.com/professional/multimedia/table/normal-menstrual-parameters)
 - [NHS, Heavy periods](https://www.nhs.uk/conditions/heavy-periods/)
+- [NHS, Vaginal discharge](https://www.nhs.uk/conditions/vaginal-discharge/)
 - [ACOG n° 651, 2015](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2015/12/menstruation-in-girls-and-adolescents-using-the-menstrual-cycle-as-a-vital-sign)
 - [Kvaskoff M (Inserm), 2024](https://doi.org/10.1051/qsp/2024048)
 - [ACOG n° 760, 2018](https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2018/12/dysmenorrhea-and-endometriosis-in-the-adolescent)
@@ -125,6 +128,17 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [AWMF / DGGG (Allemagne), 2020](https://register.awmf.org/de/leitlinien/detail/015-045)
 - [Ministerio de Sanidad (Espagne), 2013](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/pdf/equidad/ENDOMETRIOSIS.pdf)
 - [МОЗ України, arrêté n° 319, 2016](https://www.dec.gov.ua/cat_mtd/galuzevi-standarti-ta-klinichni-nastanovi/)
+
+### Règles très abondantes : fibromes et autres causes {#fiche-fibromes}
+
+- [Munro MG et al. (FIGO), 2018](https://doi.org/10.1002/ijgo.12666)
+- [Jain V, Munro MG, Critchley HOD (FIGO), 2023](https://doi.org/10.1002/ijgo.14946)
+- [NHS, Heavy periods](https://www.nhs.uk/conditions/heavy-periods/)
+- [EFSA, 2015](https://www.efsa.europa.eu/en/efsajournal/pub/4254)
+
+### Pertes blanches ou infection : comment faire la différence {#fiche-pertes}
+
+- [NHS, Vaginal discharge](https://www.nhs.uk/conditions/vaginal-discharge/)
 
 ### Protections et choc toxique {#fiche-protections}
 
@@ -142,7 +156,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Culley L, Law C, Hudson N et al. (ENDOPART), 2017](https://doi.org/10.1093/humrep/dex221)
 - [Cano A et Williams AC, 2010](https://doi.org/10.1016/j.pain.2009.10.010)
 
-### Observer sa glaire et sa température {#fiche-symptothermie}
+### Observer ses pertes (glaire) et sa température {#fiche-symptothermie}
 
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)
