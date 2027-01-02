@@ -83,7 +83,7 @@ object RightsSheets {
                                 de = "Alle Versicherten unter 26 Jahren, unabhängig vom Einkommen.",
                             ),
                             tr(
-                                "Les personnes qui ont la Complémentaire santé solidaire (C2S), quel que soit leur âge.",
+                                "Les personnes qui ont la Complémentaire santé solidaire (C2S, aide santé gratuite ou à petit prix), quel que soit leur âge.",
                                 "People with the Complémentaire santé solidaire (C2S), whatever their age.",
                                 pl = "Osoby objęte Complémentaire santé solidaire (C2S), bez względu na wiek.",
                                 uk = "Особи, які мають Complémentaire santé solidaire (C2S), незалежно від віку.",
@@ -186,7 +186,7 @@ object RightsSheets {
                         tr("Où l'obtenir, gratuitement", "Where to get it, for free", pl = "Gdzie ją dostać bezpłatnie", uk = "Де отримати безкоштовно", es = "Dónde conseguirla gratis", de = "Wo es sie kostenlos gibt"),
                         listOf(
                             tr(
-                                "En pharmacie, sans ordonnance. Avant 18 ans, c'est gratuit et anonyme : vous n'avez rien à présenter. À partir de 18 ans, c'est pris en charge à 100 % avec la carte Vitale, la carte AME ou une attestation de droits.",
+                                "En pharmacie, sans ordonnance. Avant 18 ans, c'est gratuit et anonyme : vous n'avez rien à présenter. À partir de 18 ans, c'est pris en charge à 100 % avec la carte Vitale, l'AME (aide médicale d'État) ou une attestation de droits.",
                                 "In a pharmacy, without a prescription. Under 18, it is free and anonymous: you don't need to show anything. From 18, it is fully covered with a carte Vitale, AME card or proof of insurance.",
                                 pl = "W aptece, bez recepty. Poniżej 18 lat bezpłatnie i anonimowo: nie trzeba niczego okazywać. Od 18 lat w 100% refundowana z kartą Vitale, kartą AME lub zaświadczeniem o ubezpieczeniu.",
                                 uk = "В аптеці, без рецепта. До 18 років безкоштовно й анонімно: нічого показувати не треба. З 18 років покривається на 100% з карткою Vitale, карткою AME або довідкою про страхування.",
@@ -194,7 +194,7 @@ object RightsSheets {
                                 de = "In der Apotheke, ohne Rezept. Unter 18 kostenlos und anonym: Du musst nichts vorzeigen. Ab 18 voll übernommen mit Carte Vitale, AME-Karte oder Versicherungsnachweis.",
                             ),
                             tr(
-                                "Aussi auprès de l'infirmerie scolaire ou universitaire, dans les centres de santé sexuelle (dont le Planning familial) et dans les CeGIDD, y compris sans couverture sociale.",
+                                "Aussi auprès de l'infirmerie scolaire ou universitaire, dans les centres de santé sexuelle (dont le Planning familial) et dans les CeGIDD (centres de dépistage gratuits), y compris sans couverture sociale.",
                                 "Also from the school or university nurse, sexual health centres (including Planning familial) and CeGIDD clinics, even without health insurance.",
                                 pl = "Także u pielęgniarki szkolnej lub uczelnianej, w ośrodkach zdrowia seksualnego (w tym Planning familial) i w CeGIDD, również bez ubezpieczenia.",
                                 uk = "Також у шкільному чи університетському медпункті, у центрах сексуального здоров'я (зокрема Planning familial) і в CeGIDD, навіть без страхування.",

@@ -474,7 +474,7 @@ internal fun SymptothermalSummarySection(
             )
             if (onArticle != null) {
                 TextButton(
-                    onClick = { onArticle("glaire-temperature") },
+                    onClick = { onArticle("symptothermie") },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(tr6("Lire", "Read", "Czytaj", "Читати", "Leer", "Lesen"))
