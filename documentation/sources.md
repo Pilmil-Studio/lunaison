@@ -156,7 +156,7 @@ Dans l'appli, chaque fiche renvoie vers cette partie, sans liste de références
 - [Culley L, Law C, Hudson N et al. (ENDOPART), 2017](https://doi.org/10.1093/humrep/dex221)
 - [Cano A et Williams AC, 2010](https://doi.org/10.1016/j.pain.2009.10.010)
 
-### Observer sa glaire et sa température {#fiche-symptothermie}
+### Observer ses pertes (glaire) et sa température {#fiche-symptothermie}
 
 - [Bull JR et al., 2019](https://doi.org/10.1038/s41746-019-0152-7)
 - [Trussell J, 2011](https://doi.org/10.1016/j.contraception.2011.01.021)

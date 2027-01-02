@@ -399,7 +399,7 @@ internal object ArticlesEs {
                 "Qué hace Lunaison con tu temperatura",
                 listOf(
                     "Busca una subida mantenida: tres medidas seguidas por encima de las seis anteriores, con la tercera al menos 0,2 °C más alta. Hacen falta seis medidas previas; los días sin dato no estorban.",
-                    "Una subida confirma después que la ovulación probablemente ocurrió la víspera del primer valor alto; no la predice antes. La regla suele llegar 10 a 16 días después. Lunaison usa 13 días hasta medir al menos dos de tus ciclos.",
+                    "Una subida sugiere después que probablemente hubo ovulación, sin poder fijar el día exacto; no la predice antes. La regla suele llegar 10 a 16 días después. Lunaison usa 13 días hasta medir al menos dos de tus ciclos.",
                     "Un dato alterado puede crear una falsa subida: mejor no anotarlo o borrarlo. Los valores fuera de 35,0–37,8 °C se ignoran.",
                     "Este cálculo no sustituye un método aprendido con formación ni es anticonceptivo.",
                 ),
@@ -407,7 +407,7 @@ internal object ArticlesEs {
             Section(
                 "Para qué sirve este seguimiento",
                 listOf(
-                    "Sirve para confirmar después que hubo ovulación o localizar mejor los días fértiles al buscar embarazo. Observar sin formación no sustituye un anticonceptivo fiable.",
+                    "Estas dos señales sugieren después que probablemente hubo ovulación y ayudan a localizar los días fértiles al buscar embarazo. Observar sin formación no sustituye un anticonceptivo fiable.",
                 ),
             ),
             Section(
@@ -470,7 +470,7 @@ internal object ArticlesEs {
             Section(
                 "Tener referencias claras",
                 listOf(
-                    "Lee una vez el prospecto con calma para recordar su margen de tolerancia. En general, sigue protegiendo con menos de 12 horas de retraso en píldora combinada y 3 o 12 horas en píldora de solo progestágeno según el nombre del envase. Pregunta en farmacia si dudas: el prospecto manda.",
+                    "Lee una vez el prospecto con calma para recordar su margen de tolerancia. En general, sigue protegiendo con menos de 12 horas de retraso en píldora combinada y 3, 12 o 24 horas (drospirenona) en píldora de solo progestágeno según el nombre del envase. Pregunta en farmacia si dudas: el prospecto manda.",
                     "Si pasaste ese margen, consulta la ficha «Anticoncepción y regla» para ver los pasos. Tras una relación de riesgo, la anticoncepción de urgencia sigue siendo opción entre 3 y 5 días según el método.",
                 ),
             ),

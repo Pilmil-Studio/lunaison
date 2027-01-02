@@ -451,7 +451,7 @@ internal object ArticlesFr {
                 "Ce que Lunaison fait de votre température",
                 listOf(
                     "Lunaison cherche une montée durable : trois relevés de suite au-dessus des six précédents, le troisième d'au moins 0,2 °C au-dessus. Il faut donc au moins six relevés avant la montée ; les jours sans relevé ne gênent pas.",
-                    "Une montée confirme après coup que l'ovulation a probablement eu lieu la veille du premier relevé haut ; elle ne la prévoit pas. Les règles suivent en général 10 à 16 jours plus tard. Lunaison compte 13 jours tant qu'elle n'a pas mesuré au moins deux de vos cycles, puis utilise votre propre valeur.",
+                    "Une montée suggère après coup qu'une ovulation a probablement eu lieu, sans pouvoir la dater avec précision ; elle ne la prévoit pas. Les règles suivent en général 10 à 16 jours plus tard. Lunaison compte 13 jours tant qu'elle n'a pas mesuré au moins deux de vos cycles, puis utilise votre propre valeur.",
                     "Un relevé faussé (fièvre, nuit courte, alcool, réveil décalé) peut créer une fausse montée : mieux vaut ne pas le noter, ou l'effacer. Les valeurs hors de 35,0–37,8 °C sont ignorées.",
                     "Ce calcul ne remplace pas une méthode apprise avec une formatrice ou un formateur, et il n'est pas une contraception.",
                 ),
@@ -459,7 +459,7 @@ internal object ArticlesFr {
             Section(
                 "À quoi sert ce suivi",
                 listOf(
-                    "Ces deux repères permettent de confirmer après coup que l'ovulation a eu lieu, ou de mieux repérer la période fertile dans un projet de grossesse. En revanche, l'observation seule sans apprentissage ne remplace pas une contraception fiable.",
+                    "Ces deux repères suggèrent après coup qu'une ovulation a probablement eu lieu, et aident à repérer la période fertile dans un projet de grossesse. En revanche, l'observation seule sans apprentissage ne remplace pas une contraception fiable.",
                 ),
             ),
             Section(
@@ -516,13 +516,13 @@ internal object ArticlesFr {
                 "Pourquoi cette inquiétude est si fréquente",
                 listOf(
                     "Penser à un comprimé chaque jour à heure régulière, toute l'année, demande beaucoup d'attention. Douter d'avoir pris celui d'aujourd'hui ou d'hier est très courant : oublier arrive à tout le monde, ce n'est pas un manque de sérieux.",
-                    "L'angoisse naît surtout du flou. Quand on ne connaît pas la marge de tolérance de sa pilule, un simple retard de vingt minutes peut faire paniquer pour rien.",
+                    "L'angoisse naît surtout du flou. Quand on ne connaît pas la marge de tolérance de sa pilule, un simple retard de vingt minutes peut suffire à vous inquiéter.",
                 ),
             ),
             Section(
                 "Garder ses repères au calme",
                 listOf(
-                    "Relisez une fois la notice de votre pilule au calme pour retenir un seul chiffre : son délai de tolérance. En général, la protection reste assurée pour un retard de moins de 12 heures avec une pilule combinée, et de 3 ou 12 heures avec une pilule progestative seule selon le nom sur la boîte. Demandez à votre pharmacien si vous doutez : la notice fait foi.",
+                    "Relisez une fois la notice de votre pilule au calme pour retenir un seul chiffre : son délai de tolérance. En général, la protection reste assurée pour un retard de moins de 12 heures avec une pilule combinée, et de 3, 12 ou 24 heures (drospirénone) avec une pilule progestative seule selon le nom sur la boîte. Demandez à votre pharmacien si vous doutez : la notice fait foi.",
                     "Si le délai est dépassé, une marche à suivre claire existe : consultez la fiche « Contraception & règles » pour le détail. Et en cas de rapport à risque, une contraception d'urgence reste possible pendant 3 à 5 jours selon la méthode.",
                 ),
             ),

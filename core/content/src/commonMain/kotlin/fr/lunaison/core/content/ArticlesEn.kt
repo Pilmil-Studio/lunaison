@@ -399,7 +399,7 @@ internal object ArticlesEn {
                 "What Lunaison does with your temperature",
                 listOf(
                     "Lunaison looks for a lasting rise: three readings in a row above the previous six, with the third at least 0.2 °C higher. At least six readings are needed before the rise; skipped days do not get in the way.",
-                    "A rise confirms afterwards that ovulation likely happened the day before the first high reading; it does not predict it in advance. Periods usually follow 10 to 16 days later. Lunaison uses 13 days until it has measured at least two of your cycles, then switches to your own value.",
+                    "A rise suggests afterwards that ovulation likely happened, without pinning down the exact day; it does not predict it in advance. Periods usually follow 10 to 16 days later. Lunaison uses 13 days until it has measured at least two of your cycles, then switches to your own value.",
                     "A skewed reading (fever, short night, alcohol, late wake-up) can create a false rise: it is better not to log it, or to delete it. Readings outside 35.0–37.8 °C are ignored.",
                     "This calculation does not replace a method learned with a trained teacher, and it is not contraception.",
                 ),
@@ -407,7 +407,7 @@ internal object ArticlesEn {
             Section(
                 "What this tracking is for",
                 listOf(
-                    "These two signs help confirm afterwards that ovulation happened, or spot the fertile window when trying to conceive. Observation alone without training is not reliable contraception.",
+                    "These two signs suggest afterwards that ovulation likely happened, and help spot the fertile window when trying to conceive. Observation alone without training is not reliable contraception.",
                 ),
             ),
             Section(
@@ -470,7 +470,7 @@ internal object ArticlesEn {
             Section(
                 "Key numbers to remember",
                 listOf(
-                    "Read your pill leaflet once when you are calm to remember one number: its grace window. In general, protection continues with a delay under 12 hours for a combined pill, and 3 or 12 hours for a progestin-only pill depending on the name on the box. Ask your pharmacist if unsure: your leaflet is the rule.",
+                    "Read your pill leaflet once when you are calm to remember one number: its grace window. In general, protection continues with a delay under 12 hours for a combined pill, and 3, 12 or 24 hours (drospirenone) for a progestin-only pill depending on the name on the box. Ask your pharmacist if unsure: your leaflet is the rule.",
                     "If the window has passed, there are clear steps to follow: see the \"Contraception & periods\" guide for details. After unprotected sex, emergency contraception remains an option for 3 to 5 days depending on the method.",
                 ),
             ),

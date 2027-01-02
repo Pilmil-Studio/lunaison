@@ -399,7 +399,7 @@ internal object ArticlesPl {
                 "Co Lunaison robi z temperaturą",
                 listOf(
                     "Szuka trwałego wzrostu: trzech pomiarów z rzędu powyżej sześciu poprzednich, gdzie trzeci jest o co najmniej 0,2 °C wyższy. Przerwy wcześniej nie przeszkadzają.",
-                    "Wzrost potwierdza po fakcie, że owulacja prawdopodobnie była dzień przed pierwszym wysokim wynikiem. Miesiączka zwykle pojawia się 10 do 16 dni później. Lunaison przyjmuje 13 dni do czasu zmierzenia co najmniej dwóch cykli.",
+                    "Wzrost sugeruje po fakcie, że owulacja prawdopodobnie miała miejsce, bez dokładnego wskazywania dnia. Miesiączka zwykle pojawia się 10 do 16 dni później. Lunaison przyjmuje 13 dni do czasu zmierzenia co najmniej dwóch cykli.",
                     "Zaburzony pomiar może dać fałszywy wzrost: lepiej go nie wpisywać lub usunąć. Wartości spoza 35,0–37,8 °C są pomijane.",
                     "To obliczenie nie zastępuje metody wyuczonej na kursie i nie jest antykoncepcją.",
                 ),
@@ -407,7 +407,7 @@ internal object ArticlesPl {
             Section(
                 "Do czego służy ta obserwacja",
                 listOf(
-                    "Pomaga potwierdzić owulację po fakcie lub lepiej wyczuć dni płodne przy staraniach o ciążę. Sama obserwacja bez szkolenia nie jest skuteczną antykoncepcją.",
+                    "Oba objawy sugerują po fakcie prawdopodobną owulację i pomagają wyczuć dni płodne przy staraniach o ciążę. Sama obserwacja bez szkolenia nie jest skuteczną antykoncepcją.",
                 ),
             ),
             Section(
@@ -470,7 +470,7 @@ internal object ArticlesPl {
             Section(
                 "Spokojne trzymanie się zasad",
                 listOf(
-                    "Przeczytaj raz ulotkę w spokoju dla jednej liczby: okna tolerancji. Zwykle ochrona trwa poniżej 12 godzin przy tabletce dwuskładnikowej oraz 3 lub 12 godzin przy minipigułce zależnie od składu. W razie wątpliwości zapytaj farmaceutę: ulotka jest wiążąca.",
+                    "Przeczytaj raz ulotkę w spokoju dla jednej liczby: okna tolerancji. Zwykle ochrona trwa poniżej 12 godzin przy tabletce dwuskładnikowej oraz 3, 12 lub 24 godzin (drospirenon) przy minipigułce zależnie od składu. W razie wątpliwości zapytaj farmaceutę: ulotka jest wiążąca.",
                     "Jeśli okno minęło, zajrzyj do artykułu „Antykoncepcja i miesiączka”. Po ryzykownym stosunku antykoncepcja awaryjna jest możliwa przez 3 do 5 dni zależnie od metody.",
                 ),
             ),

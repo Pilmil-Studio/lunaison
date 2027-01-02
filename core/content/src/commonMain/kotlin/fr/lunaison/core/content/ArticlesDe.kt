@@ -399,7 +399,7 @@ internal object ArticlesDe {
                 "Was Lunaison mit deinen Werten macht",
                 listOf(
                     "Gesucht wird ein anhaltender Anstieg: drei Werte in Folge über den sechs davor, der dritte mindestens 0,2 °C höher. Lücken vorher stören nicht.",
-                    "Ein Anstieg bestätigt im Nachhinein, dass ein Eisprung wahrscheinlich am Tag vor dem ersten hohen Wert war. Die Periode folgt meist 10 bis 16 Tage später. Lunaison nutzt 13 Tage, bis mindestens zwei eigene Zyklen gemessen sind.",
+                    "Ein Anstieg deutet im Nachhinein darauf hin, dass wahrscheinlich ein Eisprung stattgefunden hat, ohne den genauen Tag festzulegen. Die Periode folgt meist 10 bis 16 Tage später. Lunaison nutzt 13 Tage, bis mindestens zwei eigene Zyklen gemessen sind.",
                     "Ein gestörter Wert kann einen falschen Anstieg erzeugen: besser weglassen oder löschen. Werte außerhalb von 35,0–37,8 °C werden ignoriert.",
                     "Diese Rechnung ersetzt keine gelernte Methode und ist keine Verhütung.",
                 ),
@@ -407,7 +407,7 @@ internal object ArticlesDe {
             Section(
                 "Wofür das gut ist",
                 listOf(
-                    "Beide Zeichen bestätigen nachträglich einen Eisprung oder helfen bei Kinderwunsch. Ohne Anleitung ist das keine sichere Verhütung.",
+                    "Beide Zeichen deuten im Nachhinein auf einen wahrscheinlichen Eisprung hin und helfen bei Kinderwunsch. Ohne Anleitung ist das keine sichere Verhütung.",
                 ),
             ),
             Section(
@@ -470,7 +470,7 @@ internal object ArticlesDe {
             Section(
                 "Klare Orientierung behalten",
                 listOf(
-                    "Lies die Packungsbeilage einmal in Ruhe für eine Zahl: das Zeitfenster. Meist bleibt der Schutz unter 12 Stunden bei der Kombinationspille, und 3 oder 12 Stunden bei der Minipille je nach Wirkstoff. Frag in der Apotheke nach, wenn du unsicher bist.",
+                    "Lies die Packungsbeilage einmal in Ruhe für eine Zahl: das Zeitfenster. Meist bleibt der Schutz unter 12 Stunden bei der Kombinationspille, und 3, 12 oder 24 Stunden (Drospirenon) bei der Minipille je nach Wirkstoff. Frag in der Apotheke nach, wenn du unsicher bist.",
                     "Wurde das Fenster überschritten, schau in den Artikel „Verhütung und Periode“. Nach ungeschütztem Verkehr ist Notfallverhütung je nach Methode bis 3 oder 5 Tage möglich.",
                 ),
             ),
