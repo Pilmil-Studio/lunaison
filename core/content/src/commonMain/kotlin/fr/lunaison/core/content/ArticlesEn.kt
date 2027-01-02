@@ -225,13 +225,13 @@ internal object ArticlesEn {
             Section(
                 "When is bleeding considered too heavy?",
                 listOf(
-                    "Periods lasting more than 8 days, needing a change of pad or tampon every 1 to 2 hours, waking up at night to change protection, or passing clots larger than a large coin warrant a medical visit. You do not have to put up with it.",
+                    "Periods lasting more than 8 days, needing a change of pad or tampon every 1 to 2 hours, waking up at night to change protection, or passing clots larger than about 2.5 cm (1 inch) warrant a medical visit. You do not have to put up with it.",
                 ),
             ),
             Section(
                 "Common causes",
                 listOf(
-                    "Fibroids: small non-cancerous growths in the muscle of the uterus. They are very common and can make periods heavier or cause a heavy feeling in the lower belly.",
+                    "Fibroids: non-cancerous growths in the muscle of the uterus. They are very common and can make periods heavier or cause a heavy feeling in the lower belly.",
                     "Polyps: small non-cancerous growths on the lining of the uterus, which can cause bleeding between periods or heavier flow.",
                     "Bleeding disorders (such as von Willebrand disease): blood clots a little less easily. If your periods have been very heavy since they first started, or if you bruise easily or get frequent nosebleeds, mention it to your doctor.",
                 ),
@@ -407,7 +407,7 @@ internal object ArticlesEn {
             Section(
                 "What this tracking is for",
                 listOf(
-                    "These two signs help confirm afterwards that ovulation happened, or spot the fertile window when trying to conceive. Observation alone without structured training is not reliable contraception.",
+                    "These two signs help confirm afterwards that ovulation happened, or spot the fertile window when trying to conceive. Observation alone without training is not reliable contraception.",
                 ),
             ),
             Section(
@@ -468,7 +468,7 @@ internal object ArticlesEn {
                 ),
             ),
             Section(
-                "Keeping calm reference points",
+                "Key numbers to remember",
                 listOf(
                     "Read your pill leaflet once when you are calm to remember one number: its grace window. In general, protection continues with a delay under 12 hours for a combined pill, and 3 or 12 hours for a progestin-only pill depending on the name on the box. Ask your pharmacist if unsure: your leaflet is the rule.",
                     "If the window has passed, there are clear steps to follow: see the \"Contraception & periods\" guide for details. After unprotected sex, emergency contraception remains an option for 3 to 5 days depending on the method.",

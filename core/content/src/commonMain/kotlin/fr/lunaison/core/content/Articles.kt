@@ -283,7 +283,7 @@ internal object ArticlesFr {
             Section(
                 "Les causes fréquentes",
                 listOf(
-                    "Les fibromes : ce sont de petites masses bénignes (non cancéreuses) dans le muscle de l'utérus. Ils sont très fréquents et peuvent rendre les règles plus abondantes ou donner une sensation de poids dans le bas-ventre.",
+                    "Les fibromes : ce sont des masses bénignes (non cancéreuses) dans le muscle de l'utérus. Ils sont très fréquents et peuvent rendre les règles plus abondantes ou donner une sensation de poids dans le bas-ventre.",
                     "Les polypes : de petites excroissances bénignes sur la paroi de l'utérus, qui peuvent provoquer des saignements entre les règles ou des flux plus importants.",
                     "Un trouble de la coagulation (comme la maladie de von Willebrand) : le sang coagule un peu moins bien. Si vos règles sont très abondantes depuis les toutes premières règles, ou si vous avez souvent des bleus ou des saignements de nez, parlez-en au médecin.",
                 ),
@@ -307,7 +307,7 @@ internal object ArticlesFr {
             Section(
                 "Les pertes normales",
                 listOf(
-                    "Avoir des pertes blanches ou transparentes (glaire cervicale) est tout à fait normal : elles nettoient et protègent le vagin. Leur texture change selon le cycle, de plus sèche à plus fluide et élastique autour de l'ovulation.",
+                    "Avoir des pertes blanches ou transparentes (glaire cervicale) est tout à fait normal : elles nettoient et protègent le vagin. Leur texture change selon le cycle, d'une texture plus sèche à plus fluide et élastique autour de l'ovulation.",
                     "Elles ne sentent pas mauvais et ne provoquent ni démangeaisons ni brûlures.",
                 ),
             ),
@@ -322,7 +322,7 @@ internal object ArticlesFr {
                 "Prendre soin de soi au quotidien",
                 listOf(
                     "Lavez seulement l'extérieur avec de l'eau tiède et un savon doux sans parfum. Évitez les gels parfumés, les lingettes parfumées et les lavages à l'intérieur du vagin : ils déséquilibrent la flore naturelle.",
-                    "Si vous êtes enceinte et que vos pertes changent d'aspect ou d'odeur, prévenez votre sage-femme ou votre médecin sans attendre.",
+                    "Si vous êtes enceinte et que vos pertes changent d'aspect ou d'odeur, demandez avis à votre sage-femme ou votre médecin en cas de doute.",
                 ),
             ),
         ),

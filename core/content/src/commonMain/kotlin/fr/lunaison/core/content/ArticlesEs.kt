@@ -231,7 +231,7 @@ internal object ArticlesEs {
             Section(
                 "Causas frecuentes",
                 listOf(
-                    "Miomas (fibromas): pequeños bultos benignos (no cancerosos) en el músculo del útero. Son muy frecuentes y pueden hacer la regla más abundante o causar sensación de peso en el bajo vientre.",
+                    "Miomas (fibromas): bultos benignos (no cancerosos) en el músculo del útero. Son muy frecuentes y pueden hacer la regla más abundante o causar sensación de peso en el bajo vientre.",
                     "Pólipos: pequeños crecimientos benignos en la pared del útero que pueden causar sangrados entre reglas o mayor flujo.",
                     "Trastornos de la coagulación (como la enfermedad de von Willebrand): la sangre coagula un poco peor. Si tus reglas son muy abundantes desde la primera vez, o tienes moratones o sangrados nasales frecuentes, coméntalo al médico.",
                 ),

@@ -528,7 +528,7 @@ fun EndometriosisGuideScreen(onBack: () -> Unit) {
     val context = rememberPlatformContext()
 
     val overview = tr("Qu'est-ce que l'endométriose ?", "What is endometriosis?", pl = "Czym jest endometrioza?", uk = "Що таке ендометріоз?", es = "¿Qué es la endometriosis?", de = "Was ist Endometriose?")
-    val warningSigns = tr("Les 5 « D » : les principaux signaux d'alerte", "The 5 'Ds': primary warning signs", pl = "5 „D”: główne sygnały alarmowe", uk = "5 «Д»: основні тривожні сигнали", es = "Las 5 «D»: las principales señales de alerta", de = "Die 5 „D“: die wichtigsten Warnzeichen")
+    val warningSigns = tr("Les 5 douleurs qui doivent alerter", "5 pain signs to watch for", pl = "5 rodzajów bólu, na które warto zwrócić uwagę", uk = "5 видів болю, на які варто звернути увагу", es = "5 tipos de dolor que conviene vigilar", de = "5 Schmerzzeichen, auf die man achten sollte")
     val diagnosis = tr("Le parcours de diagnostic", "Diagnostic journey", pl = "Droga do diagnozy", uk = "Шлях до діагнозу", es = "El camino hacia el diagnóstico", de = "Der Weg zur Diagnose")
     val relief = tr("Pistes de soulagement au quotidien", "Everyday relief options", pl = "Sposoby łagodzenia dolegliwości na co dzień", uk = "Способи полегшення в повсякденному житті", es = "Vías de alivio en el día a día", de = "Linderung im Alltag")
     val resources = tr(
