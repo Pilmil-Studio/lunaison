@@ -1,0 +1,24 @@
+# Lunaison
+
+> Offline, free, open-source (MPL-2.0) Android menstrual cycle tracker by Pilmil Studio. No account, no ads, no trackers, no Internet permission.
+
+- Google Play: https://play.google.com/store/apps/details?id=fr.lunaison
+- Source code & APK: https://github.com/Pilmil-Studio/lunaison
+- Website: https://lunaison.pilmil.org/ (FR) · https://lunaison.pilmil.org/en/ (EN)
+- App languages: French, English, German, Spanish, Polish, Ukrainian (6 locales)
+
+## Key features & explicit limits
+
+- Log periods, pain, and symptoms strictly offline; estimate upcoming cycle dates locally.
+- Optional manual sharing to a partner (e.g. via QR code or message).
+- Explicit limit: Not a medical device. Not a method of contraception. Designed for ages 13 and over.
+
+## Free guides
+
+- [Painful periods (FR)](https://lunaison.pilmil.org/regles-douloureuses.html)
+- [Toxic shock syndrome prevention (FR)](https://lunaison.pilmil.org/choc-toxique.html)
+- [Period product reimbursement in France (FR)](https://lunaison.pilmil.org/remboursement-protections.html)
+- [Emergency contraception in France (FR)](https://lunaison.pilmil.org/contraception-urgence.html)
+- [How it works (EN)](https://lunaison.pilmil.org/en/how-it-works.html) · [Evidence (EN)](https://lunaison.pilmil.org/en/evidence.html)
+- [Privacy policy (FR)](https://lunaison.pilmil.org/confidentialite.html) · [EN](https://lunaison.pilmil.org/en/privacy.html)
+- [Pilmil Studio overview](https://pilmil.org/llms.txt)

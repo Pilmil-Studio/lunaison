@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 
+# https://lunaison.pilmil.org/llms.txt
+
 Sitemap: https://lunaison.pilmil.org/sitemap.xml
