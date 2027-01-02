@@ -764,7 +764,7 @@ fun HealthReportScreen(
                             de = "PDF wird erstellt...",
                         )
                     } else {
-                        tr(fr = "Exporter en PDF", en = "Export as PDF", pl = "Eksportuj do PDF", uk = "Експортувати в PDF", es = "Exportar a PDF", de = "Als PDF exportieren")
+                        tr6("Partager le PDF", "Share PDF", "Udostępnij PDF", "Поділитися PDF", "Compartir PDF", "PDF teilen")
                     },
                     onClick = {
                         if (!exporting) {
@@ -797,7 +797,7 @@ fun HealthReportScreen(
                 )
                 if (savePdf != null) {
                     LunaButton(
-                        tr(fr = "Télécharger le PDF", en = "Download the PDF", pl = "Pobierz PDF", uk = "Завантажити PDF", es = "Descargar el PDF", de = "PDF herunterladen"),
+                        tr6("Enregistrer le PDF", "Save PDF", "Zapisz PDF", "Зберегти PDF", "Guardar PDF", "PDF speichern"),
                         onClick = {
                             exportError = null
                             savePdf(report, state.settings.reminders.medicationLabel, state.logs, selectedSections, state.exportProfileName, ageGroup)

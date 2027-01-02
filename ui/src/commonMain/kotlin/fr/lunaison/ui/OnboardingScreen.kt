@@ -193,14 +193,14 @@ fun OnboardingScreen(
                     )
                 }
 
-                LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() })
-                if (onQuickStart != null && !hasHistory && restoreOffer == null) {
+                val canLogToday = onQuickStart != null && !hasHistory && restoreOffer == null
+                if (canLogToday && onQuickStart != null) {
                     LunaButton(
                         tr6("Noter aujourd’hui", "Log today", "Zapisz dzisiaj", "Записати сьогодні", "Registrar hoy", "Heute eintragen"),
                         onClick = onQuickStart,
-                        style = LunaButtonStyle.Outlined,
                     )
                 }
+                LunaButton(tr("Suivre mon cycle", "Track my cycle", pl = "Śledzić mój cykl", uk = "Стежити за своїм циклом", es = "Seguir mi ciclo", de = "Meinen Zyklus begleiten"), onClick = { goNext() }, style = if (canLogToday) LunaButtonStyle.Outlined else LunaButtonStyle.Primary)
                 if (onDemo != null) LunaButton(demoLauncherLabel(), onClick = onDemo, style = LunaButtonStyle.Outlined)
                 // « J'ai déjà des données » regroupe l'import depuis une autre appli et la restauration d'une sauvegarde Lunaison.
                 val canImport = actions != null && importAvailable

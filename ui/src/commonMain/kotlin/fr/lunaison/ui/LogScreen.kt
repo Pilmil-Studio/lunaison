@@ -265,29 +265,30 @@ fun LogScreen(
             )
             draft.pain?.let { Muted(it.description) }
             if (draft.pain != null && draft.pain != Pain.NONE) {
-                var showLocation by rememberSaveable(date) {
-                    mutableStateOf(draft.tags.any { it.painGroup == PainDetailGroup.LOCATION })
+                var showDetails by rememberSaveable(date) {
+                    mutableStateOf(draft.tags.any { it.painGroup != null })
                 }
-                for (group in PainDetailGroup.entries) {
-                    if (group == PainDetailGroup.LOCATION) {
-                        TextButton(onClick = { showLocation = !showLocation }) {
-                            Text(if (showLocation) {
-                                tr6("Masquer la localisation", "Hide location", "Ukryj miejsce bólu", "Сховати місце болю", "Ocultar ubicación", "Ort ausblenden")
-                            } else {
-                                tr6("Préciser le lieu", "Specify location", "Wskaż miejsce bólu", "Вказати місце болю", "Indicar ubicación", "Ort angeben")
-                            })
-                        }
-                        if (!showLocation) continue
-                        BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(if (showDetails) {
+                        tr6("Masquer les détails", "Hide details", "Ukryj szczegóły", "Сховати деталі", "Ocultar detalles", "Details ausblenden")
                     } else {
-                        Muted(tr("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag"))
+                        tr6("Préciser la douleur", "Pain details", "Szczegóły bólu", "Деталі болю", "Detalles del dolor", "Schmerzdetails")
+                    })
+                }
+                if (showDetails) {
+                    for (group in PainDetailGroup.entries) {
+                        if (group == PainDetailGroup.LOCATION) {
+                            BodyPainMap(draft.tags) { draft = draft.togglePainDetail(it) }
+                        } else {
+                            Muted(tr6("Impact sur la journée", "Impact on your day", "Wpływ na dzień", "Вплив на день", "Impacto en el día", "Auswirkungen im Alltag"))
+                        }
+                        ChoiceChips(
+                            options = DayTag.entries.filter { it.painGroup == group },
+                            label = { it.label },
+                            isSelected = { it in draft.tags },
+                            onToggle = { draft = draft.togglePainDetail(it) },
+                        )
                     }
-                    ChoiceChips(
-                        options = DayTag.entries.filter { it.painGroup == group },
-                        label = { it.label },
-                        isSelected = { it in draft.tags },
-                        onToggle = { draft = draft.togglePainDetail(it) },
-                    )
                 }
             }
         }
