@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -238,6 +240,7 @@ fun VulvaDiagram() {
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    HorizontalDivider(color = colors.outlineVariant)
     SectionTitle(
         tr(
             fr = "Anatomie externe : la vulve",
@@ -553,7 +556,10 @@ fun VulvaDiagram() {
                 fun marker(number: Int, badge: Offset, target: Offset) {
                     drawLine(line.copy(alpha = 0.85f), badge, target, strokeWidth = 1.dp.toPx())
                     drawCircle(line, radius = 2.5.dp.toPx(), center = target)
-                    drawCircle(if (selectedIndex == number - 1) colors.secondary else colors.primary, radius = 10.dp.toPx(), center = badge)
+                    if (selectedIndex == number - 1) {
+                        drawCircle(colors.onSurface, radius = 14.dp.toPx(), center = badge, style = Stroke(2.dp.toPx()))
+                    }
+                    drawCircle(colors.primary, radius = 10.dp.toPx(), center = badge)
                     drawBadgeNumber(measurer, number.toString(), badge, badgeStyle)
                 }
 
@@ -584,14 +590,30 @@ fun VulvaDiagram() {
                             selectedIndex = if (selectedIndex == index) null else index
                             haptics.selection()
                         }
-                        .semantics { contentDescription = landmarks[index].title; selected = selectedIndex == index },
+                        .semantics { contentDescription = "${index + 1}. ${landmarks[index].title}"; selected = selectedIndex == index },
                 )
+            }
+        }
+
+        var showLegend by rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { showLegend = !showLegend }) {
+            Text(tr("Légende", "Legend", pl = "Legenda", uk = "Легенда", es = "Leyenda", de = "Legende"))
+        }
+        if (showLegend) {
+            landmarks.forEachIndexed { index, item ->
+                TextButton(onClick = {
+                    selectedIndex = index
+                    showLegend = false
+                    haptics.selection()
+                }) {
+                    Text("${index + 1}. ${item.title}")
+                }
             }
         }
 
         selectedIndex?.let { index ->
             val item = landmarks[index]
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, color = colors.primary)
                 Text(item.description, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground)
             }

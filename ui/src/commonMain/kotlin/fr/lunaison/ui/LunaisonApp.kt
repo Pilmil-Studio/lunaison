@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -58,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -796,13 +798,14 @@ private fun MainScaffold(
                     de = "Hauptnavigation",
                 )
                 BoxWithConstraints {
-                    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE || maxWidth < 420.dp
+                    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
                     Column {
                         if (largeText) {
                             Tab.entries.firstOrNull { it.route == route }?.let { selected ->
+                                HorizontalDivider()
                                 Text(
                                     selected.label,
-                                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 4.dp),
+                                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.labelMedium,
                                     textAlign = TextAlign.Center,
                                 )

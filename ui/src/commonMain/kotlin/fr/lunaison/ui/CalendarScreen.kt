@@ -187,12 +187,14 @@ fun CalendarScreen(
             monthText = next.toString()
         }
         MonthHeader(month, ::selectMonth)
+        val gridScrolls = LocalDensity.current.fontScale > 2f
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .fadeOnChange(month)
-                .pointerInput(monthText) {
+                .pointerInput(monthText, gridScrolls) {
+                    if (gridScrolls) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragStart = { totalDrag = 0f },
                         onDragEnd = {
@@ -384,7 +386,7 @@ private fun Modifier.spottingBand(shape: Shape): Modifier =
 @Composable
 private fun DayBand(info: CellInfo) {
     val shape = bandShape(info.joinStart, info.joinEnd)
-    val base = Modifier.fillMaxWidth().height(BandHeight)
+    val base = Modifier.fillMaxWidth().height(BandHeight * LocalDensity.current.fontScale.coerceAtLeast(1f))
     when (info.mark) {
         DayMark.PERIOD -> Box(base.background(CalendarColors.period, shape))
         DayMark.SPOTTING -> Box(base.spottingBand(shape))
@@ -451,7 +453,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, isSelecte
                     },
             )
         }
-        Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
+        Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground, maxLines = 1, softWrap = false)
         if (info.fertile) {
             // Fenêtre fertile : simple filet sous la bande, volontairement discret et visible aussi aujourd'hui.
             Box(

@@ -5,8 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
@@ -407,8 +405,14 @@ fun <T> SegmentedTabs(
             modifier = itemModifier,
         )
     }
-    FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        tabs.forEach { item(it, Modifier) }
+    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+        FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { item(it, Modifier.weight(1f)) }
+        }
+    } else {
+        Row(container, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { item(it, Modifier.weight(1f)) }
+        }
     }
 }
 
@@ -428,12 +432,11 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
     ) {
         Text(
             text,
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
             style = MaterialTheme.typography.labelMedium,
             color = content,
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
