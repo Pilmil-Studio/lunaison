@@ -385,7 +385,6 @@ fun <T> SegmentedTabs(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val shape = ChipShape
     val container = modifier
         .fillMaxWidth()
@@ -406,8 +405,7 @@ fun <T> SegmentedTabs(
             modifier = itemModifier,
         )
     }
-    if (largeText) {
-        // Grande police : les onglets se partagent la largeur et passent à la ligne, sans couper les mots.
+    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
         FlowRow(container, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEach { item(it, Modifier.weight(1f)) }
         }
@@ -426,7 +424,7 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(ChipShape)
+            .clip(RoundedCornerShape(4.dp))
             .background(background)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -438,6 +436,7 @@ private fun TabItem(text: String, selected: Boolean, onClick: () -> Unit, modifi
             color = content,
             textAlign = TextAlign.Center,
             maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

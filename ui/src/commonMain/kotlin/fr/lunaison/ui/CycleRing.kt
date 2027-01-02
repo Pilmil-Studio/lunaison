@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import fr.lunaison.core.cycle.CycleState
 import fr.lunaison.core.cycle.Phase
 import fr.lunaison.core.designsystem.numberLarge
@@ -235,73 +236,87 @@ fun CycleRing(
         else -> 1f
     }
     val haloColor = phaseHaloColor(cycle.phase, colors)
-    RingBox(modifier, description) {
-        Canvas(Modifier.fillMaxSize()) {
-            val haloRadius = size.minDimension / 2f
-            if (haloRadius > 0f) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0f to haloColor.copy(alpha = 0.11f),
-                        0.65f to haloColor.copy(alpha = 0.05f),
-                        1f to Color.Transparent,
-                        center = center,
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        RingBox(modifier, description) {
+            Canvas(Modifier.fillMaxSize()) {
+                val haloRadius = size.minDimension / 2f
+                if (haloRadius > 0f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0f to haloColor.copy(alpha = 0.11f),
+                            0.65f to haloColor.copy(alpha = 0.05f),
+                            1f to Color.Transparent,
+                            center = center,
+                            radius = haloRadius,
+                        ),
                         radius = haloRadius,
-                    ),
-                    radius = haloRadius,
-                    center = center,
-                )
+                        center = center,
+                    )
+                }
+                val stroke = RING_STROKE.toPx()
+                val radius = size.minDimension / 2f - stroke * 1.4f
+                if (radius <= 0f) return@Canvas
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                val arcSize = Size(radius * 2f, radius * 2f)
+                drawCircle(track, radius, style = Stroke(stroke))
+                if (bandAlpha > 0f) {
+                    val band = colors.secondary
+                    val a = progress * bandAlpha
+                    drawBand(geometry, band, 0.12f * a, stroke * 2.6f, topLeft, arcSize)
+                    drawBand(geometry, band, 0.18f * a, stroke * 1.9f, topLeft, arcSize)
+                }
+                drawPhaseArcs(geometry, colors, cycle.phase, irregular, progress, stroke, radius, topLeft, arcSize)
+                if (bandAlpha > 0f) drawBand(geometry, colors.secondary, 0.38f * progress * bandAlpha, stroke, topLeft, arcSize)
+                drawTodayMarker(geometry.today, progress, content, container, stroke, radius)
             }
-            val stroke = RING_STROKE.toPx()
-            val radius = size.minDimension / 2f - stroke * 1.4f
-            if (radius <= 0f) return@Canvas
-            val topLeft = Offset(center.x - radius, center.y - radius)
-            val arcSize = Size(radius * 2f, radius * 2f)
-            drawCircle(track, radius, style = Stroke(stroke))
-            if (bandAlpha > 0f) {
-                val band = colors.secondary
-                val a = progress * bandAlpha
-                drawBand(geometry, band, 0.12f * a, stroke * 2.6f, topLeft, arcSize)
-                drawBand(geometry, band, 0.18f * a, stroke * 1.9f, topLeft, arcSize)
+            if (largeText) {
+                Text("${cycle.dayOfCycle}", style = MaterialTheme.typography.numberLarge.copy(fontSize = 32.sp), maxLines = 1)
             }
-            drawPhaseArcs(geometry, colors, cycle.phase, irregular, progress, stroke, radius, topLeft, arcSize)
-            if (bandAlpha > 0f) drawBand(geometry, colors.secondary, 0.38f * progress * bandAlpha, stroke, topLeft, arcSize)
-            drawTodayMarker(geometry.today, progress, content, container, stroke, radius)
-        }
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val density = LocalDensity.current
-            val innerWidth = (maxWidth - RING_STROKE * 4).coerceAtLeast(80.dp)
-            val maxNumberSp = with(density) { (innerWidth * 0.34f).toSp() }
-            val maxLabelSp = with(density) { (innerWidth * 0.11f).toSp() }
-            val maxPhaseSp = with(density) { (innerWidth * 0.14f).toSp() }
-            val labelStyle = MaterialTheme.typography.labelMedium.let {
-                if (it.fontSize.value > maxLabelSp.value) it.copy(fontSize = maxLabelSp) else it
-            }
-            val numberStyle = MaterialTheme.typography.numberLarge.let {
-                if (it.fontSize.value > maxNumberSp.value) it.copy(fontSize = maxNumberSp) else it
-            }
-            val phaseStyle = MaterialTheme.typography.titleMedium.let {
-                if (it.fontSize.value > maxPhaseSp.value) it.copy(fontSize = maxPhaseSp) else it
-            }
-            Column(
-                Modifier.widthIn(max = innerWidth).padding(horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            if (!largeText) BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"),
-                    style = labelStyle.copy(lineHeight = 1.2.em),
-                    maxLines = 1,
-                )
-                Text("${cycle.dayOfCycle}", style = numberStyle.copy(lineHeight = 1.1.em), maxLines = 1)
-                Text(
-                    Format.phaseShort(cycle.phase),
-                    style = phaseStyle.copy(lineHeight = 1.15.em),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
+                val density = LocalDensity.current
+                val innerWidth = (maxWidth - RING_STROKE * 4).coerceAtLeast(80.dp)
+                val maxNumberSp = with(density) { (innerWidth * 0.34f).toSp() }
+                val maxLabelSp = with(density) { (innerWidth * 0.11f).toSp() }
+                val maxPhaseSp = with(density) { (innerWidth * 0.14f).toSp() }
+                val labelStyle = MaterialTheme.typography.labelMedium.let {
+                    if (it.fontSize.value > maxLabelSp.value) it.copy(fontSize = maxLabelSp) else it
+                }
+                val numberStyle = MaterialTheme.typography.numberLarge.let {
+                    if (it.fontSize.value > maxNumberSp.value) it.copy(fontSize = maxNumberSp) else it
+                }
+                val phaseStyle = MaterialTheme.typography.titleMedium.let {
+                    if (it.fontSize.value > maxPhaseSp.value) it.copy(fontSize = maxPhaseSp) else it
+                }
+                Column(
+                    Modifier.widthIn(max = innerWidth).padding(horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        tr("Jour", "Day", pl = "Dzień", uk = "День", es = "Día", de = "Tag"),
+                        style = labelStyle.copy(lineHeight = 1.2.em),
+                        maxLines = 1,
+                    )
+                    Text("${cycle.dayOfCycle}", style = numberStyle.copy(lineHeight = 1.1.em), maxLines = 1)
+                    Text(
+                        Format.phaseShort(cycle.phase),
+                        style = phaseStyle.copy(lineHeight = 1.15.em),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                }
             }
+        }
+        if (largeText) {
+            Text(
+                tr("Jour ${cycle.dayOfCycle}", "Day ${cycle.dayOfCycle}", pl = "Dzień ${cycle.dayOfCycle}", uk = "День ${cycle.dayOfCycle}", es = "Día ${cycle.dayOfCycle}", de = "Tag ${cycle.dayOfCycle}") + " · " + Format.phaseShort(cycle.phase),
+                modifier = Modifier.clearAndSetSemantics { },
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

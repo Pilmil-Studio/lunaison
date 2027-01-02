@@ -12,9 +12,12 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -184,12 +187,14 @@ fun CalendarScreen(
             monthText = next.toString()
         }
         MonthHeader(month, ::selectMonth)
+        val gridScrolls = LocalDensity.current.fontScale > 2f
         var totalDrag by remember { mutableFloatStateOf(0f) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .fadeOnChange(month)
-                .pointerInput(monthText) {
+                .pointerInput(monthText, gridScrolls) {
+                    if (gridScrolls) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragStart = { totalDrag = 0f },
                         onDragEnd = {
@@ -284,41 +289,45 @@ private fun MonthGrid(
     onDay: (LocalDate) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            tr("LMMJVSD", "MTWTFSS", pl = "PWŚCPSN", uk = "ПВСЧПСН", es = "LMXJVSD", de = "MDMDFSS").map { it.toString() }.forEach {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clearAndSetSemantics { },
-                )
-            }
-        }
-        val first = month.atDay(1)
-        val offset = first.dayOfWeek.isoDayNumber - 1
-        val length = month.lengthOfMonth()
-        val rows = (offset + length + 6) / 7
-        for (row in 0 until rows) {
-            // Pas d'espace entre les colonnes : la bande doit se prolonger d'une case à l'autre.
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gridWidth = maxWidth * (scale / 2f).coerceAtLeast(1f)
+        Column(Modifier.horizontalScroll(rememberScrollState()).width(gridWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                for (column in 0 until 7) {
-                    val index = row * 7 + column - offset
-                    Box(Modifier.weight(1f).height(CellHeight), contentAlignment = Alignment.Center) {
-                        if (index in 0 until length) {
-                            val date = first.plusDays(index.toLong())
-                            val mark = markOf(date)
-                            val banded = mark != DayMark.NONE
-                            val info = CellInfo(
-                                mark = mark,
-                                logged = date in logged,
-                                fertile = fertile?.contains(date) == true,
-                                joinStart = banded && column > 0 && index > 0 && markOf(first.plusDays((index - 1).toLong())) == mark,
-                                joinEnd = banded && column < 6 && index < length - 1 && markOf(first.plusDays((index + 1).toLong())) == mark,
-                                column = column,
-                            )
-                            DayCell(date, today, info, date == selection, onDay)
+                tr("LMMJVSD", "MTWTFSS", pl = "PWŚCPSN", uk = "ПВСЧПСН", es = "LMXJVSD", de = "MDMDFSS").map { it.toString() }.forEach {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f).clearAndSetSemantics { },
+                    )
+                }
+            }
+            val first = month.atDay(1)
+            val offset = first.dayOfWeek.isoDayNumber - 1
+            val length = month.lengthOfMonth()
+            val rows = (offset + length + 6) / 7
+            for (row in 0 until rows) {
+                // Pas d'espace entre les colonnes : la bande doit se prolonger d'une case à l'autre.
+                Row(Modifier.fillMaxWidth()) {
+                    for (column in 0 until 7) {
+                        val index = row * 7 + column - offset
+                        Box(Modifier.weight(1f).height(CellHeight * scale), contentAlignment = Alignment.Center) {
+                            if (index in 0 until length) {
+                                val date = first.plusDays(index.toLong())
+                                val mark = markOf(date)
+                                val banded = mark != DayMark.NONE
+                                val info = CellInfo(
+                                    mark = mark,
+                                    logged = date in logged,
+                                    fertile = fertile?.contains(date) == true,
+                                    joinStart = banded && column > 0 && index > 0 && markOf(first.plusDays((index - 1).toLong())) == mark,
+                                    joinEnd = banded && column < 6 && index < length - 1 && markOf(first.plusDays((index + 1).toLong())) == mark,
+                                    column = column,
+                                )
+                                DayCell(date, today, info, date == selection, onDay)
+                            }
                         }
                     }
                 }
@@ -377,7 +386,7 @@ private fun Modifier.spottingBand(shape: Shape): Modifier =
 @Composable
 private fun DayBand(info: CellInfo) {
     val shape = bandShape(info.joinStart, info.joinEnd)
-    val base = Modifier.fillMaxWidth().height(BandHeight)
+    val base = Modifier.fillMaxWidth().height(BandHeight * LocalDensity.current.fontScale.coerceAtLeast(1f))
     when (info.mark) {
         DayMark.PERIOD -> Box(base.background(CalendarColors.period, shape))
         DayMark.SPOTTING -> Box(base.spottingBand(shape))
@@ -429,7 +438,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, isSelecte
             val ringColor = CalendarColors.today
             val haloColor = colors.background
             // Le cercle grandit avec le texte pour ne pas barrer le numéro, sans dépasser la case.
-            val ringSize = (BandHeight * LocalDensity.current.fontScale).coerceIn(BandHeight, CellHeight)
+            val ringSize = (BandHeight * LocalDensity.current.fontScale).coerceIn(BandHeight, CellHeight * LocalDensity.current.fontScale.coerceAtLeast(1f))
             Box(
                 Modifier
                     .size(ringSize)
@@ -444,7 +453,7 @@ private fun DayCell(date: LocalDate, today: LocalDate, info: CellInfo, isSelecte
                     },
             )
         }
-        Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground)
+        Text("${date.dayOfMonth}", style = MaterialTheme.typography.bodyMedium.tabular(), color = foreground, maxLines = 1, softWrap = false)
         if (info.fertile) {
             // Fenêtre fertile : simple filet sous la bande, volontairement discret et visible aussi aujourd'hui.
             Box(

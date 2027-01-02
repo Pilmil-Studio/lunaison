@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,10 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.content.Section
-import fr.lunaison.core.designsystem.SectionTitle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -87,7 +88,13 @@ internal class GuideContents(private val headings: List<String>) {
 
     @Composable
     fun Heading(index: Int) {
-        SectionTitle(headings[index], modifier = Modifier.bringIntoViewRequester(destinations[index]).padding(vertical = 4.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+            headings[index],
+            modifier = Modifier.bringIntoViewRequester(destinations[index]).padding(vertical = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
