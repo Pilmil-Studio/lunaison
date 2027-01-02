@@ -60,6 +60,7 @@ data class BackupProfileOverview(val name: String, val daysCount: Int)
 data class BackupOverview(
     val profiles: List<BackupProfileOverview>,
     val replacesAllProfiles: Boolean,
+    val individual: Boolean = false,
 )
 
 object LunaisonBackup {
@@ -189,23 +190,38 @@ object LunaisonBackup {
         return content
     }
 
-    fun overview(json: String, individual: Boolean): BackupOverview {
-        val content = if (individual) decodeProfile(json) else decode(json)
+    fun overview(json: String, individual: Boolean? = null): BackupOverview {
+        val root = parseDocument(json)
+        val format = when (individual) {
+            true -> PROFILE_FORMAT
+            false -> FORMAT
+            null -> root["format"].takeIf { it == FORMAT || it == PROFILE_FORMAT } as? String
+                ?: throw invalid("Ce fichier n'est pas une sauvegarde Lunaison")
+        }
+        val content = decode(root, format)
+        if (format == PROFILE_FORMAT && content.profiles != null) {
+            throw invalid("Plusieurs profils dans une copie individuelle")
+        }
         val name = content.settings?.myShareName?.let(Profile::cleanName) ?: Profile.defaultMainName()
         val primary = BackupProfileOverview(name, content.logs.size)
         val additional = content.profiles.orEmpty().sortedBy { it.position }.map {
             BackupProfileOverview(it.name, it.logs.size)
         }
-        return BackupOverview(listOf(primary) + additional, replacesAllProfiles = content.profiles != null)
+        return BackupOverview(listOf(primary) + additional, replacesAllProfiles = content.profiles != null, individual = format == PROFILE_FORMAT)
     }
 
-    private fun decode(json: String, format: String): BackupContent {
+    private fun decode(json: String, format: String): BackupContent = decode(parseDocument(json), format)
+
+    private fun parseDocument(json: String): Map<*, *> {
         val parsed = try {
             BackupJson.parse(json)
         } catch (e: BackupJson.ParseException) {
             throw invalid("JSON illisible ou tronqué : ${e.message}")
         }
-        val root = parsed as? Map<*, *> ?: throw invalid("Le document n'est pas un objet JSON")
+        return parsed as? Map<*, *> ?: throw invalid("Le document n'est pas un objet JSON")
+    }
+
+    private fun decode(root: Map<*, *>, format: String): BackupContent {
         if (root["format"] != format) throw invalid("Ce fichier n'est pas une sauvegarde Lunaison")
         val version = (root["version"] as? BackupJson.Number)?.asInt() ?: throw invalid("Version absente")
         if (version != VERSION) {

@@ -188,6 +188,8 @@ fun OnboardingScreen(
                         onRestore = { actions.restoreBackup(it) },
                         onResult = { importMessage = it },
                         preselected = found,
+                        destinationName = mainProfileName,
+                        restoreIndividual = { json, asNew -> actions.restoreIndividual(json, asNew) },
                         replacesData = hasHistory || hasAdditionalProfiles,
                         primary = true,
                     )
@@ -229,21 +231,8 @@ fun OnboardingScreen(
                                     onRestore = { actions.restoreBackup(it) },
                                     onResult = { importMessage = it },
                                     replacesData = hasHistory || hasAdditionalProfiles,
-                                )
-                                RestoreBackupButton(
-                                    label = tr6(
-                                        "Restaurer une copie individuelle dans le profil principal",
-                                        "Restore an individual backup to the main profile",
-                                        "Przywróć kopię indywidualną w profilu głównym",
-                                        "Відновити окрему копію в основному профілі",
-                                        "Restaurar una copia individual en el perfil principal",
-                                        "Einzelkopie im Hauptprofil wiederherstellen",
-                                    ),
-                                    individual = true,
                                     destinationName = mainProfileName,
-                                    onRestore = { actions.restoreIndividual(it, asNew = false) },
-                                    onResult = { importMessage = it },
-                                    replacesData = hasHistory,
+                                    restoreIndividual = { json, asNew -> actions.restoreIndividual(json, asNew) },
                                 )
                             }
                         }

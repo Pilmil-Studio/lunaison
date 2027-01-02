@@ -31,12 +31,12 @@ internal object IrregularCycleText {
         val to = Format.dayMonth(range.to)
         if (range.position != ObservedRangePosition.BEYOND) {
             return tr(
-                "Vos intervalles notés vont de $shortest à $longest : des règles entre le $from et le $to correspondraient à ce que vous avez déjà vécu.",
-                "Your recorded intervals range from $shortest to $longest: a period between $from and $to would match what you have already experienced.",
-                pl = "Twoje zapisane odstępy wynoszą od $shortest do $longest: miesiączka między $from a $to odpowiadałaby temu, czego już doświadczyłaś.",
-                uk = "Ваші записані проміжки становлять від $shortest до $longest: менструація між $from і $to відповідала б тому, що ви вже мали.",
-                es = "Tus intervalos anotados van de $shortest a $longest: una regla entre el $from y el $to coincidiría con lo que ya has vivido.",
-                de = "Deine eingetragenen Abstände liegen zwischen $shortest und $longest: Eine Periode zwischen $from und $to entspräche dem, was du schon erlebt hast.",
+                "Repère de votre historique · du $from au $to ($shortest à $longest entre deux règles).",
+                "Based on your history · $from to $to ($shortest to $longest between periods).",
+                pl = "Na podstawie historii · od $from do $to (od $shortest do $longest między miesiączkami).",
+                uk = "За вашими записами · з $from по $to (від $shortest до $longest між місячними).",
+                es = "Según tu historial · del $from al $to (de $shortest a $longest entre reglas).",
+                de = "Aus deinem Verlauf · $from bis $to ($shortest bis $longest zwischen den Perioden).",
             )
         }
         val beyond = tr(

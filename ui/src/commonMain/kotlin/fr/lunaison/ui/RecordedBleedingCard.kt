@@ -110,12 +110,13 @@ internal fun RecordedBleedingCard(
 ) {
     LunaCard(featured = onHistory != null) {
         Text(RecordedBleedingText.title(), style = MaterialTheme.typography.titleLarge)
-        Text(RecordedBleedingText.coverage(history), style = MaterialTheme.typography.bodySmall)
         if (onHistory == null) {
+            Text(RecordedBleedingText.coverage(history), style = MaterialTheme.typography.bodySmall)
             RecordedBleedingText.details(history).forEach { Bullet(it) }
             RecordedBleedingText.periodLines(history).forEach { Bullet(it) }
         } else {
             Text(RecordedBleedingText.latestStart(history))
+            Text(RecordedBleedingText.coverage(history), style = MaterialTheme.typography.bodySmall)
             RecordedBleedingText.intervalRange(history)?.let { Text(it) }
             if (guide != null) {
                 IrregularCycleText.homeLines(guide, adult).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }

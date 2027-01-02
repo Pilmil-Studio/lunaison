@@ -148,8 +148,10 @@ expect fun RestoreBackupButton(
     replacesData: Boolean = true,
     /** Bouton principal (accueil d'arrivée) plutôt que bouton secondaire. */
     primary: Boolean = false,
-    individual: Boolean = false,
+    allowFull: Boolean = true,
     destinationName: String? = null,
+    restoreIndividual: (suspend (String, Boolean) -> BackupRestoreSummary)? = null,
+    allowNewProfile: Boolean = false,
 )
 
 /** La sauvegarde automatique vers un dossier choisi est disponible (Android seulement). */

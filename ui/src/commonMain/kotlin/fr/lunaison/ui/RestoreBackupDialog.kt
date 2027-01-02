@@ -3,13 +3,18 @@ package fr.lunaison.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import fr.lunaison.core.data.BackupFailure
@@ -36,7 +43,12 @@ import kotlinx.coroutines.withContext
 private class PendingRestore(
     val json: String,
     val overview: BackupOverview,
+    val targets: List<RestoreTarget>,
+)
+
+private class RestoreTarget(
     val destination: String,
+    val replacesData: Boolean,
     val replacementName: String?,
     val apply: suspend (String) -> BackupRestoreSummary,
 )
@@ -45,7 +57,9 @@ private class PendingRestore(
 internal fun RestoreBackupDialog(
     decrypt: (CharArray) -> String,
     replacesData: Boolean,
-    individual: Boolean,
+    allowFull: Boolean,
+    restoreIndividual: (suspend (String, Boolean) -> BackupRestoreSummary)?,
+    allowNewProfile: Boolean,
     destinationName: String?,
     onRestore: suspend (String) -> BackupRestoreSummary,
     onResult: (String) -> Unit,
@@ -70,15 +84,27 @@ internal fun RestoreBackupDialog(
                     try {
                         val (json, overview) = withContext(Dispatchers.Default) {
                             val json = decrypt(password)
-                            json to LunaisonBackup.overview(json, individual)
+                            json to LunaisonBackup.overview(json)
                         }
-                        pending = PendingRestore(
-                            json,
-                            overview,
-                            restoreDestination(individual, replacesData, destinationName, overview),
-                            destinationName.takeIf { individual },
-                            onRestore,
-                        )
+                        val targets = buildList {
+                            if (overview.individual && restoreIndividual != null) {
+                                if (destinationName != null) add(RestoreTarget(
+                                    restoreDestination(true, replacesData, destinationName, overview),
+                                    replacesData,
+                                    destinationName,
+                                    { restoreIndividual(it, false) },
+                                ))
+                                if (allowNewProfile) add(RestoreTarget(
+                                    restoreDestination(true, false, null, overview),
+                                    false,
+                                    null,
+                                    { restoreIndividual(it, true) },
+                                ))
+                            } else if (!overview.individual && allowFull) {
+                                add(RestoreTarget(restoreDestination(false, replacesData, null, overview), replacesData, null, onRestore))
+                            }
+                        }
+                        pending = PendingRestore(json, overview, targets)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: InvalidPassphraseException) {
@@ -111,6 +137,8 @@ internal fun RestoreBackupDialog(
         return
     }
 
+    var target by remember(preview) { mutableStateOf(preview.targets.singleOrNull()) }
+    val selectedTarget = target
     val profiles = preview.overview.profiles.map { "${it.name} · ${Format.days(it.daysCount)}" }
     AlertDialog(
         shape = RoundedCornerShape(4.dp),
@@ -130,20 +158,47 @@ internal fun RestoreBackupDialog(
                     }
                 }
                 HorizontalDivider()
-                Text(preview.destination)
+                when (preview.targets.size) {
+                    0 -> Text(tr6(
+                        "Cette copie ne peut pas être restaurée ici.",
+                        "This backup cannot be restored here.",
+                        "Tej kopii nie można tutaj przywrócić.",
+                        "Цю копію тут неможливо відновити.",
+                        "Esta copia no se puede restaurar aquí.",
+                        "Diese Sicherung kann hier nicht wiederhergestellt werden.",
+                    ))
+                    1 -> Text(preview.targets.single().destination)
+                    else -> Column(Modifier.selectableGroup()) {
+                        preview.targets.forEach { option ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .selectable(
+                                        selected = target === option,
+                                        enabled = !busy,
+                                        role = Role.RadioButton,
+                                        onClick = { target = option },
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = target === option, onClick = null, enabled = !busy)
+                                Text(option.destination, Modifier.padding(start = 8.dp))
+                            }
+                        }
+                    }
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            TextButton(
+            if (selectedTarget != null) TextButton(
                 enabled = !busy,
                 onClick = {
                     busy = true
                     error = null
                     scope.launch {
                         try {
-                            val summary = preview.apply(preview.json)
-                            val restoredProfiles = preview.replacementName?.let { listOf("$it · ${Format.days(summary.daysCount)}") } ?: profiles
+                            val summary = selectedTarget.apply(preview.json)
+                            val restoredProfiles = selectedTarget.replacementName?.let { listOf("$it · ${Format.days(summary.daysCount)}") } ?: profiles
                             onDismiss()
                             onResult(tr6("Sauvegarde restaurée", "Backup restored", "Kopia przywrócona", "Копію відновлено", "Copia restaurada", "Sicherung wiederhergestellt") +
                                 "\n" + restoredProfiles.joinToString("\n"))
@@ -164,7 +219,7 @@ internal fun RestoreBackupDialog(
                     }
                 },
             ) {
-                Text(if (replacesData) {
+                Text(if (selectedTarget.replacesData) {
                     tr6("Remplacer", "Replace", "Zastąp", "Замінити", "Reemplazar", "Ersetzen")
                 } else {
                     tr6("Restaurer", "Restore", "Przywróć", "Відновити", "Restaurar", "Wiederherstellen")
@@ -206,4 +261,9 @@ internal fun invalidBackupMessage(): String = tr6(
     "Файл неможливо прочитати або це несумісна копія.",
     "El archivo no se puede leer o no es una copia compatible.",
     "Die Datei ist unlesbar oder keine kompatible Sicherung.",
+)
+
+internal fun restoreBackupLabel() = tr6(
+    "Restaurer une sauvegarde", "Restore a backup", "Przywróć kopię zapasową",
+    "Відновити резервну копію", "Restaurar una copia", "Sicherung wiederherstellen",
 )

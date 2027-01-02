@@ -111,6 +111,8 @@ class BackupDocumentTest {
         val legacy = LunaisonBackup.encode(content)
 
         assertEquals(listOf(BackupProfileOverview("Camilla", logs.size)), LunaisonBackup.overview(individual, true).profiles)
+        assertTrue(LunaisonBackup.overview(individual).individual)
+        assertFalse(LunaisonBackup.overview(legacy).individual)
         assertFalse(LunaisonBackup.overview(legacy, false).replacesAllProfiles)
         assertTrue(LunaisonBackup.overview(LunaisonBackup.encode(content.copy(profiles = emptyList())), false).replacesAllProfiles)
         assertFailsWith<BackupFormatException> { LunaisonBackup.overview(individual, false) }

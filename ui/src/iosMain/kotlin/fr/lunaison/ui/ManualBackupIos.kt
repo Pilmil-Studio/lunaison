@@ -104,8 +104,10 @@ actual fun RestoreBackupButton(
     preselected: ByteArray?,
     replacesData: Boolean,
     primary: Boolean,
-    individual: Boolean,
+    allowFull: Boolean,
     destinationName: String?,
+    restoreIndividual: (suspend (String, Boolean) -> BackupRestoreSummary)?,
+    allowNewProfile: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     var encrypted by remember { mutableStateOf<ByteArray?>(null) }
@@ -151,7 +153,9 @@ actual fun RestoreBackupButton(
     RestoreBackupDialog(
         decrypt = { password -> IosBackupVault().decrypt(bytes, password) },
         replacesData = replacesData,
-        individual = individual,
+        allowFull = allowFull,
+        restoreIndividual = restoreIndividual,
+        allowNewProfile = allowNewProfile,
         destinationName = destinationName,
         onRestore = onRestore,
         onResult = onResult,

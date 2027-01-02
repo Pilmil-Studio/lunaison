@@ -443,8 +443,10 @@ actual fun RestoreBackupButton(
     preselected: ByteArray?,
     replacesData: Boolean,
     primary: Boolean,
-    individual: Boolean,
+    allowFull: Boolean,
     destinationName: String?,
+    restoreIndividual: (suspend (String, Boolean) -> BackupRestoreSummary)?,
+    allowNewProfile: Boolean,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -485,7 +487,9 @@ actual fun RestoreBackupButton(
     RestoreBackupDialog(
         decrypt = { password -> fr.pilmil.core.platform.backup.AndroidBackupVault().decrypt(bytes, password) },
         replacesData = replacesData,
-        individual = individual,
+        allowFull = allowFull,
+        restoreIndividual = restoreIndividual,
+        allowNewProfile = allowNewProfile,
         destinationName = destinationName,
         onRestore = onRestore,
         onResult = onResult,
