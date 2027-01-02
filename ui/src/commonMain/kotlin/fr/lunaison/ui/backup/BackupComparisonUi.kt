@@ -105,12 +105,12 @@ fun BackupComparisonContent(isIos: Boolean) {
                 "Verschlüsselte Sicherung (.pilmil)",
             ),
             protection = tr6(
-                "AES-256-GCM + mot de passe choisi. Illisible sans la phrase.",
-                "AES-256-GCM + chosen password. Unreadable without the passphrase.",
-                "AES-256-GCM + wybrane hasło. Nieczytelna bez frazy.",
-                "AES-256-GCM + обраний пароль. Нечитабельна без фрази.",
-                "AES-256-GCM + contraseña elegida. Ilegible sin la frase.",
-                "AES-256-GCM + eigenes Passwort. Ohne Phrase nicht lesbar.",
+                "Protégée par mot de passe (chiffrement AES-256-GCM). Illisible sans lui.",
+                "Password-protected (AES-256-GCM encryption). Unreadable without it.",
+                "Zabezpieczona hasłem (szyfrowanie AES-256-GCM). Nieczytelna bez niego.",
+                "Захищена паролем (шифрування AES-256-GCM). Нечитабельна без нього.",
+                "Protegida con contraseña (cifrado AES-256-GCM). Ilegible sin ella.",
+                "Passwortgeschützt (AES-256-GCM-Verschlüsselung). Ohne Passwort nicht lesbar.",
             ),
             scope = tr6(
                 "Tous les profils, journées et réglages (sauf codes PIN et biométrie).",
@@ -132,12 +132,12 @@ fun BackupComparisonContent(isIos: Boolean) {
         BackupModeRow(
             code = "CSV",
             title = tr6(
-                "Tableau CSV (en clair)",
-                "CSV spreadsheet (unencrypted)",
-                "Arkusz CSV (niezaszyfrowany)",
-                "Таблиця CSV (відкритий текст)",
-                "Tabla CSV (sin cifrar)",
-                "CSV-Tabelle (unverschlüsselt)",
+                "Fichier tableur CSV (non protégé)",
+                "CSV spreadsheet (unprotected)",
+                "Arkusz CSV (niezabezpieczony)",
+                "Таблиця CSV (без пароля)",
+                "Tabla CSV (sin proteger)",
+                "CSV-Tabelle (ungeschützt)",
             ),
             protection = tr6(
                 "Aucun chiffrement ni mot de passe. Lisible par toute application.",

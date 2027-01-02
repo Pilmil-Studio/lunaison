@@ -2,7 +2,7 @@
 
 Lunaison es un diario del ciclo y de los síntomas para todas las personas que menstrúan, desde la adolescencia hasta la perimenopausia. Lunaison no es un producto sanitario: no diagnostica, trata, cura ni previene ninguna enfermedad, y no es un método anticonceptivo. Para consejo médico, diagnóstico o tratamiento, consulta a un profesional sanitario.
 
-Libre (MPL-2.0), gratuita, sin anuncios, sin cuenta y sin internet: Lunaison no solicita ningún permiso de red. Tus datos del ciclo se guardan en tu teléfono y la aplicación no los envía a ningún servidor. Solo salen de él si tú lo decides: exportación, envío a tu pareja o copia cifrada con una frase secreta, en una carpeta que elijas o, si la activas (Android 12 o posterior), en tu cuenta de Google.
+Gratuita, sin anuncios, sin cuenta y sin internet: Lunaison no tiene acceso a internet y su código es abierto (open source), así que cualquiera puede comprobar qué hace. Tus datos del ciclo se guardan en tu teléfono y la aplicación no los envía a ningún servidor. Solo salen de él si tú lo decides: exportación, envío a tu pareja o copia protegida con contraseña en una carpeta que elijas o, si la activas (Android 12 o posterior), en tu cuenta de Google.
 
 ANOTA TU DÍA EN POCOS SEGUNDOS
 • Sangrado, dolor, síntomas, estado de ánimo, anticoncepción o medicación y una nota personal.

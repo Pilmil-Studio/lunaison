@@ -57,16 +57,16 @@
       <p>Rien. Lunaison n'a pas la permission d'accéder à Internet : elle ne peut techniquement rien envoyer. Personne, pas même l'auteur de l'application, n'a accès à vos données.</p>
 
       <h2>Sauvegarde : à votre choix, sans serveur</h2>
-      <p>Par défaut, Lunaison ne copie rien en dehors de votre téléphone. Sur Android, vous pouvez activer dans les réglages une sauvegarde automatique : chaque jour, si vos données ont changé, l'appli écrit un fichier .pilmil dans un dossier que vous choisissez avec le sélecteur de fichiers du système (Lunaison n'a pas d'accès général au stockage). Ce fichier est chiffré avant d'être écrit, avec une phrase secrète que vous définissez. La phrase reste sur votre téléphone, protégée par le coffre de clés d'Android, et n'est envoyée nulle part. Si vous l'oubliez, personne ne peut rouvrir la sauvegarde : ni vous, ni l'auteur de l'application, ni personne d'autre. Les trois derniers fichiers sont conservés. Si le dossier appartient à un service en ligne que vous utilisez déjà, c'est ce service qui synchronise le fichier, sous son propre contrôle.</p>
-      <p>En option, désactivée par défaut (Android 12 ou plus) : laisser Android copier le dernier fichier de sauvegarde dans votre compte Google. Seul ce fichier, déjà chiffré par votre phrase secrète, est concerné : jamais la base de données ni les clés. Android le chiffre en plus avec le code de verrouillage de votre téléphone. Désactiver le réglage n'efface pas une copie déjà envoyée, que vous pouvez supprimer depuis la sauvegarde de votre compte Google. Le transfert direct d'un téléphone à l'autre, au moment de configurer un nouvel appareil, emporte ce même fichier chiffré et rien d'autre.</p>
+      <p>Par défaut, Lunaison ne copie rien en dehors de votre téléphone. Sur Android, vous pouvez activer dans les réglages une sauvegarde automatique : chaque jour, si vos données ont changé, l'appli écrit un fichier .pilmil dans un dossier que vous choisissez avec le sélecteur de fichiers du système (Lunaison n'a pas d'accès général au stockage). Ce fichier est protégé (chiffré) avant d'être écrit, avec un mot de passe que vous définissez. Ce mot de passe reste sur votre téléphone, protégé par la sécurité d'Android (coffre de clés), et n'est envoyé nulle part. Si vous l'oubliez, personne ne peut rouvrir la sauvegarde : ni vous, ni l'auteur de l'application, ni personne d'autre. Les trois derniers fichiers sont conservés. Si le dossier appartient à un service en ligne que vous utilisez déjà, c'est ce service qui synchronise le fichier, sous son propre contrôle.</p>
+      <p>En option, désactivée par défaut (Android 12 ou plus) : laisser Android copier le dernier fichier de sauvegarde dans votre compte Google. Seul ce fichier, déjà protégé par votre mot de passe, est concerné : jamais la base de données ni les clés. Android le protège en plus avec le code de verrouillage de votre téléphone. Désactiver le réglage n'efface pas une copie déjà envoyée, que vous pouvez supprimer depuis la sauvegarde de votre compte Google. Le transfert direct d'un téléphone à l'autre, au moment de configurer un nouvel appareil, emporte ce même fichier protégé et rien d'autre.</p>
       <p>Sur iOS, la sauvegarde chiffrée d'Apple (iCloud, si vous l'avez activée sur votre iPhone) inclut par défaut les données locales de l'application sous votre seul contrôle et votre compte Apple ; un réglage dans Lunaison permet de l'exclure à tout moment.</p>
 
       <h2>Changer de téléphone ou d'application</h2>
-      <p>Sur Android, votre journal est enregistré dans une base chiffrée dont la clé est protégée par le téléphone lui-même et ne peut pas en sortir. La base ne part donc dans aucune copie. Pour retrouver votre journal sur un autre téléphone, trois chemins existent, tous protégés par une phrase ou un mot de passe que vous détenez :</p>
+      <p>Sur Android, votre journal est enregistré dans une base chiffrée dont la clé est protégée par le téléphone lui-même et ne peut pas en sortir. La base ne part donc dans aucune copie. Pour retrouver votre journal sur un autre téléphone, trois chemins existent, tous protégés par un mot de passe que vous détenez :</p>
       <ul>
-        <li>le fichier de la sauvegarde automatique : sur le nouveau téléphone, choisissez « Restaurer une sauvegarde » à l'ouverture de Lunaison, sélectionnez le fichier .pilmil et entrez la phrase secrète ;</li>
-        <li>si vous l'avez activée, la copie faite par Android : le nouveau téléphone retrouve le fichier et Lunaison vous demande la phrase secrète pour le restaurer ;</li>
-        <li>une sauvegarde chiffrée créée à la main depuis les réglages, avec un mot de passe de votre choix.</li>
+        <li>le fichier de la sauvegarde automatique : sur le nouveau téléphone, choisissez « Restaurer une sauvegarde » à l'ouverture de Lunaison, sélectionnez le fichier .pilmil et entrez le mot de passe ;</li>
+        <li>si vous l'avez activée, la copie faite par Android : le nouveau téléphone retrouve le fichier et Lunaison vous demande le mot de passe pour le restaurer ;</li>
+        <li>une sauvegarde protégée créée à la main depuis les réglages, avec un mot de passe de votre choix.</li>
       </ul>
       <p>Vous pouvez aussi exporter vos données au format tableur depuis les réglages : vous choisissez où enregistrer le fichier.</p>
       <p>Pour quitter une application propriétaire sans perdre vos années d'historique, Lunaison permet d'importer directement vos données (y compris les archives ZIP chiffrées de l'application Calendrier des règles ou des fichiers CSV). Le déchiffrement et l'importation se font sur votre appareil, sans envoyer le moindre octet sur Internet. Sur Android, une archive ZIP non chiffrée (un export Apple Santé, par exemple) est d'abord copiée dans un fichier temporaire, dans le stockage privé de l'application ; cette copie est supprimée après l'import, ou au démarrage suivant si l'application a été arrêtée entre-temps.</p>
@@ -93,8 +93,8 @@
       <h2>Vos droits</h2>
       <p>Comme aucune donnée personnelle n'est collectée par l'auteur de Lunaison, il n'y a pas de données à consulter, rectifier ou supprimer de notre côté. Pour toute question : <a href="mailto:contact@pilmil.org">contact@pilmil.org</a>.</p>
 
-      <h2>Code ouvert</h2>
-      <p>Le code de Lunaison est public et libre : chacun peut vérifier ce qui précède en le lisant sur <a href="https://github.com/Pilmil-Studio/lunaison">GitHub</a>.</p>
+      <h2>Code ouvert (open source)</h2>
+      <p>Le code de Lunaison est public (logiciel libre, licence MPL-2.0) : chacun peut vérifier ce qui précède en le lisant sur <a href="https://github.com/Pilmil-Studio/lunaison">GitHub</a>.</p>
     </article>
   </main>
   <footer class="site-footer">

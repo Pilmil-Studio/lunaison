@@ -198,7 +198,7 @@ fun SettingsScreen(
         // Avec le leurre, ces deux réglages restent invisibles : ils n'existent pas pour la personne qui les voit.
         if (settings.pinHash != null && !actions.isDecoy) {
             SwitchRow(
-                tr("Code PIN leurre (ouvre un journal factice)", "Decoy PIN (opens dummy data)", pl = "Zastępczy kod PIN (otwiera fikcyjne dane)", uk = "Фальшивий PIN-код (відкриває фіктивні дані)", es = "PIN señuelo (abre datos ficticios)", de = "Tarn-PIN (öffnet Beispieldaten)"),
+                tr("Code discret (ouvre un faux journal)", "Discreet PIN (opens a fake diary)", pl = "Dyskretny kod PIN (otwiera fałszywy dziennik)", uk = "Дискретний PIN-код (відкриває фальшивий щоденник)", es = "PIN discreto (abre un diario falso)", de = "Diskrete PIN (öffnet ein falsches Tagebuch)"),
                 checked = settings.decoyPinHash != null,
                 onChange = { on ->
                     if (on) showDecoyPinSetup = true
@@ -206,7 +206,7 @@ fun SettingsScreen(
                 },
             )
             SwitchRow(
-                tr("Code PIN d'effacement rapide", "Quick-wipe PIN", pl = "Kod PIN szybkiego usuwania", uk = "PIN-код швидкого видалення", es = "PIN de borrado rápido", de = "Schnelllösch-PIN"),
+                tr("Code d'urgence (efface tout)", "Emergency wipe PIN", pl = "Awaryjny PIN (usuwa wszystko)", uk = "Аварійний PIN (стирає все)", es = "PIN de emergencia (borra todo)", de = "Notfall-PIN (löscht alles)"),
                 checked = settings.wipePinHash != null,
                 onChange = { on ->
                     if (on) showWipeExplain = true
@@ -530,11 +530,11 @@ fun SettingsScreen(
                     )
                 }
                 SwitchRow(
-                    tr("Suivre les signes d'ovulation (glaire cervicale, température)", "Track ovulation signs (cervical mucus, temperature)", pl = "Śledź oznaki owulacji (śluz szyjkowy, temperatura)", uk = "Стежити за ознаками овуляції (цервікальний слиз, температура)", es = "Seguir los signos de ovulación (moco cervical, temperatura)", de = "Eisprungzeichen verfolgen (Zervixschleim, Temperatur)"),
+                    tr("Suivre les signes d'ovulation (pertes blanches, température)", "Track ovulation signs (cervical mucus, temperature)", pl = "Śledź oznaki owulacji (śluz szyjkowy, temperatura)", uk = "Стежити за ознаками овуляції (цервікальний слиз, температура)", es = "Seguir los signos de ovulación (moco cervical, temperatura)", de = "Eisprungzeichen verfolgen (Zervixschleim, Temperatur)"),
                     checked = settings.trackOvulationSigns,
                     onChange = { on -> actions.updateSettings { it.copy(trackOvulationSigns = on) } },
                 )
-                Muted(tr("Permet de noter chaque jour l'aspect de la glaire et la température basale au réveil pour repérer l'ovulation.", "Allows logging cervical mucus and morning basal temperature to track ovulation signs.", pl = "Pozwala codziennie zapisywać wygląd śluzu i podstawową temperaturę ciała po przebudzeniu, aby rozpoznać owulację.", uk = "Дає змогу щодня записувати вигляд слизу та базальну температуру після пробудження, щоб відстежувати овуляцію.", es = "Permite anotar cada día el aspecto del moco y la temperatura basal al despertar para detectar la ovulación.", de = "Ermöglicht es, jeden Tag das Aussehen des Zervixschleims und die Basaltemperatur nach dem Aufwachen einzutragen, um den Eisprung zu erkennen."))
+                Muted(tr("Permet de noter chaque jour les pertes (glaire cervicale) et la température au réveil pour repérer l'ovulation.", "Allows logging cervical mucus and morning temperature to track ovulation signs.", pl = "Pozwala codziennie zapisywać śluz i temperaturę po przebudzeniu, aby rozpoznać owulację.", uk = "Дає змогу щодня записувати слиз і температуру після пробудження, щоб відстежувати овуляцію.", es = "Permite anotar cada día el moco cervical y la temperatura al despertar para detectar la ovulación.", de = "Ermöglicht es, jeden Tag den Zervixschleim und die Temperatur nach dem Aufwachen einzutragen, um den Eisprung zu erkennen."))
                 SettingsDivider()
                 // Même fenêtre que le lien en bas de la saisie du jour.
                 LunaButton(chooseSectionsLabel(), onClick = { showLogSectionsChoice = true }, style = LunaButtonStyle.Outlined)
@@ -837,24 +837,24 @@ fun SettingsScreen(
                 Text("Lunaison $versionName", style = MaterialTheme.typography.titleSmall)
                 Text(
                     tr(
-                        "100 % hors-ligne • Zéro pisteur, zéro compte • Code source libre et auditable",
-                        "100% offline • Zero trackers, zero account • Open and auditable source code",
-                        pl = "100% offline • Bez trackerów, bez konta • Otwarty i audytowalny kod źródłowy",
-                        uk = "100% офлайн • Без трекерів, без облікового запису • Відкритий вихідний код",
-                        es = "100 % sin conexión • Cero rastreadores, cero cuentas • Código abierto y auditable",
-                        de = "100 % offline • Keine Tracker, kein Konto • Freier und auditierbarer Quellcode",
+                        "Sans Internet • Sans suivi ni compte • Code ouvert (open source)",
+                        "100% offline • No tracking, no account • Open source",
+                        pl = "100% offline • Bez śledzenia, bez konta • Otwarty kod",
+                        uk = "100% офлайн • Без стеження, без акаунта • Відкритий код",
+                        es = "100 % sin conexión • Sin seguimiento, sin cuenta • Código abierto",
+                        de = "100 % offline • Kein Tracking, kein Konto • Open Source",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     tr(
-                        "Libre (MPL-2.0), gratuit, sans publicité. Ce n'est ni un dispositif médical ni une méthode de contraception.",
-                        "Free and open source (MPL-2.0), no ads. It is neither a medical device nor a method of contraception.",
-                        pl = "Wolne i otwarte (MPL-2.0), darmowe, bez reklam. Nie jest to wyrób medyczny ani metoda antykoncepcji.",
-                        uk = "Вільне та відкрите (MPL-2.0), без реклами. Це не медичний виріб і не метод контрацепції.",
-                        es = "Libre y abierto (MPL-2.0), gratuito, sin anuncios. No es un producto sanitario ni un método anticonceptivo.",
-                        de = "Frei und quelloffen (MPL-2.0), kostenlos, werbefrei. Weder Medizinprodukt noch Verhütungsmethode.",
+                        "Logiciel libre (MPL-2.0), gratuit, sans publicité. Ce n'est ni un dispositif médical ni une méthode de contraception.",
+                        "Open source (MPL-2.0), free, no ads. It is neither a medical device nor a method of contraception.",
+                        pl = "Otwarte oprogramowanie (MPL-2.0), darmowe, bez reklam. Nie jest to wyrób medyczny ani metoda antykoncepcji.",
+                        uk = "Відкрите ПЗ (MPL-2.0), безкоштовне, без реклами. Це не медичний виріб і не метод контрацепції.",
+                        es = "Código abierto (MPL-2.0), gratuito, sin anuncios. No es un producto sanitario ni un método anticonceptivo.",
+                        de = "Open Source (MPL-2.0), kostenlos, werbefrei. Weder Medizinprodukt noch Verhütungsmethode.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -891,12 +891,12 @@ fun SettingsScreen(
                         ShareLauncher.shareAny(
                             context,
                             tr(
-                                "Lunaison, suivi du cycle libre, sans compte et sans Internet : ${Links.WEBSITE}",
-                                "Lunaison, a free period tracker with no account and no Internet: ${Links.WEBSITE}",
-                                pl = "Lunaison, wolny kalendarz cyklu bez konta i bez internetu: ${Links.WEBSITE}",
-                                uk = "Lunaison, вільний трекер циклу без облікового запису та без інтернету: ${Links.WEBSITE}",
-                                es = "Lunaison, seguimiento del ciclo libre, sin cuenta y sin Internet: ${Links.WEBSITE}",
-                                de = "Lunaison, freier Zyklustracker ohne Konto und ohne Internet: ${Links.WEBSITE}",
+                                "Lunaison, suivi du cycle gratuit à code ouvert, sans compte et sans Internet : ${Links.WEBSITE}",
+                                "Lunaison, a free open source period tracker with no account and no Internet: ${Links.WEBSITE}",
+                                pl = "Lunaison, darmowy kalendarz cyklu z otwartym kodem, bez konta i bez internetu: ${Links.WEBSITE}",
+                                uk = "Lunaison, безкоштовний трекер циклу з відкритим кодом, без акаунта та без інтернету: ${Links.WEBSITE}",
+                                es = "Lunaison, seguimiento del ciclo gratuito y de código abierto, sin cuenta y sin Internet: ${Links.WEBSITE}",
+                                de = "Lunaison, kostenloser Open-Source-Zyklustracker ohne Konto und ohne Internet: ${Links.WEBSITE}",
                             ),
                         )
                     },
@@ -957,14 +957,14 @@ fun SettingsScreen(
                 actions.updateSettings { it.copy(decoyPinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showDecoyPinSetup = false },
-            title = tr("Code PIN leurre", "Decoy PIN", pl = "Zastępczy kod PIN", uk = "Фальшивий PIN-код", es = "PIN señuelo", de = "Tarn-PIN"),
+            title = tr("Code discret", "Discreet PIN", pl = "Dyskretny kod PIN", uk = "Дискретний PIN-код", es = "PIN discreto", de = "Diskrete PIN"),
             description = tr(
-                "Ce code ouvre Lunaison sur un journal factice, créé en mémoire et effacé au verrouillage : vos vraies données restent cachées. Choisissez un code différent de votre code de verrouillage.",
-                "This code opens Lunaison on a dummy log, created in memory and erased when the app locks: your real data stays hidden. Choose a code different from your lock code.",
-                pl = "Ten kod otwiera Lunaison na fikcyjnym dzienniku, tworzonym w pamięci i usuwanym przy blokadzie: Twoje prawdziwe dane pozostają ukryte. Wybierz kod inny niż kod blokady.",
-                uk = "Цей код відкриває Lunaison на фіктивному щоденнику, створеному в пам'яті й стертому під час блокування: ваші справжні дані залишаються прихованими. Оберіть код, відмінний від коду блокування.",
-                es = "Este código abre Lunaison en un diario ficticio, creado en memoria y borrado al bloquear: tus datos reales siguen ocultos. Elige un código distinto del código de bloqueo.",
-                de = "Dieser Code öffnet Lunaison mit einem Beispieltagebuch, das im Speicher erzeugt und beim Sperren gelöscht wird: Deine echten Daten bleiben verborgen. Wähle einen Code, der sich vom Sperrcode unterscheidet.",
+                "Ce code ouvre Lunaison sur un faux journal, qui disparaît au verrouillage : vos vraies données restent cachées. Choisissez un code différent de votre code de verrouillage.",
+                "This code opens Lunaison on a fake diary, erased when the app locks: your real data stays hidden. Choose a code different from your lock code.",
+                pl = "Ten kod otwiera Lunaison na fałszywym dzienniku, który znika po zablokowaniu: Twoje prawdziwe dane pozostają ukryte. Wybierz kod inny niż kod blokady.",
+                uk = "Цей код відкриває Lunaison на фальшивому щоденнику, який зникає після блокування: ваші справжні дані залишаються прихованими. Оберіть код, відмінний від коду блокування.",
+                es = "Este código abre Lunaison en un diario falso, que se borra al bloquear: tus datos reales siguen ocultos. Elige un código distinto del código de bloqueo.",
+                de = "Dieser Code öffnet Lunaison mit einem falschen Tagebuch, das beim Sperren verschwindet: Deine echten Daten bleiben verborgen. Wähle einen Code, der sich vom Sperrcode unterscheidet.",
             ),
             isRejected = { pin -> pinMatchesAny(pin, mainHash, wipeHash) },
             rejectedMessage = pinTakenMessage,
@@ -973,7 +973,7 @@ fun SettingsScreen(
     if (showWipeExplain) {
         AlertDialog(
             onDismissRequest = { showWipeExplain = false },
-            title = { Text(tr("Activer l'effacement rapide ?", "Turn on quick wipe?", pl = "Włączyć szybkie usuwanie?", uk = "Увімкнути швидке видалення?", es = "¿Activar el borrado rápido?", de = "Schnelllöschung aktivieren?")) },
+            title = { Text(tr("Activer le code d'urgence ?", "Turn on emergency wipe PIN?", pl = "Włączyć awaryjny PIN?", uk = "Увімкнути аварійний PIN?", es = "¿Activar el PIN de emergencia?", de = "Notfall-PIN aktivieren?")) },
             text = {
                 Text(
                     tr(
@@ -1004,14 +1004,14 @@ fun SettingsScreen(
                 actions.updateSettings { it.copy(wipePinHash = AppSettings.hashPin(pin)) }
             },
             onDismiss = { showWipePinSetup = false },
-            title = tr("Code d'effacement rapide", "Quick-wipe code", pl = "Kod szybkiego usuwania", uk = "Код швидкого видалення", es = "Código de borrado rápido", de = "Schnelllöschcode"),
+            title = tr("Code d'urgence", "Emergency wipe PIN", pl = "Awaryjny kod PIN", uk = "Аварійний PIN-код", es = "PIN de emergencia", de = "Notfall-PIN"),
             description = tr(
-                "Choisissez un code à 4 chiffres, différent de votre code de verrouillage et du code leurre. Le saisir sur l'écran de verrouillage efface tout, sans confirmation.",
-                "Choose a 4-digit code, different from your lock code and the decoy code. Entering it on the lock screen erases everything, with no confirmation.",
-                pl = "Wybierz 4-cyfrowy kod, inny niż kod blokady i kod zastępczy. Wpisanie go na ekranie blokady usuwa wszystko, bez potwierdzenia.",
-                uk = "Оберіть 4-значний код, відмінний від коду блокування та фальшивого коду. Введення його на екрані блокування стирає все, без підтвердження.",
-                es = "Elige un código de 4 dígitos, distinto del código de bloqueo y del código señuelo. Introducirlo en la pantalla de bloqueo lo borra todo, sin confirmación.",
-                de = "Wähle einen 4-stelligen Code, der sich vom Sperrcode und vom Tarncode unterscheidet. Gibst du ihn auf dem Sperrbildschirm ein, wird alles ohne Rückfrage gelöscht.",
+                "Choisissez un code à 4 chiffres, différent de votre code principal et du code discret. Le saisir sur l'écran de verrouillage efface tout, sans confirmation.",
+                "Choose a 4-digit code, different from your main lock code and discreet PIN. Entering it on the lock screen erases everything, with no confirmation.",
+                pl = "Wybierz 4-cyfrowy kod, inny niż kod główny i dyskretny kod PIN. Wpisanie go na ekranie blokady usuwa wszystko, bez potwierdzenia.",
+                uk = "Оберіть 4-значний код, відмінний від основного коду та дискретного PIN. Введення його на екрані блокування стирає все, без підтвердження.",
+                es = "Elige un código de 4 dígitos, distinto del código principal y del PIN discreto. Introducirlo en la pantalla de bloqueo lo borra todo, sin confirmación.",
+                de = "Wähle einen 4-stelligen Code, der sich vom Hauptcode und der diskreten PIN unterscheidet. Gibst du ihn auf dem Sperrbildschirm ein, wird alles ohne Rückfrage gelöscht.",
             ),
             isRejected = { pin -> pinMatchesAny(pin, mainHash, decoyHash) },
             rejectedMessage = pinTakenMessage,

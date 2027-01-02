@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi du cycle menstruel hors ligne | Lunaison</title>
-  <meta name="description" content="Notez vos règles et vos symptômes, et voyez quand attendre les prochaines. Lunaison est une appli libre et gratuite de suivi du cycle, sans compte ni Internet.">
+  <meta name="description" content="Notez vos règles et vos symptômes, et voyez quand attendre les prochaines. Lunaison est gratuite, à code ouvert (open source), sans compte ni Internet.">
   <meta property="og:title" content="Suivi du cycle menstruel hors ligne | Lunaison">
-  <meta property="og:description" content="Notez vos règles et vos symptômes, et voyez quand attendre les prochaines. Lunaison est une appli libre et gratuite de suivi du cycle, sans compte ni Internet.">
+  <meta property="og:description" content="Notez vos règles et vos symptômes, et voyez quand attendre les prochaines. Lunaison est gratuite, à code ouvert (open source), sans compte ni Internet.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lunaison.pilmil.org/">
   <meta property="og:image" content="https://lunaison.pilmil.org/marketing/out/fr/social.png">
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="pilmil.css">
   <link rel="stylesheet" href="style.css">
 <link rel="canonical" href="https://lunaison.pilmil.org/">
-<script type="application/ld+json" data-ref="app">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Lunaison", "operatingSystem": "Android", "applicationCategory": "HealthApplication", "description": "Notez vos règles, voyez à peu près quand arrivent les prochaines et comprenez ce qui se passe. Appli Android gratuite et libre, sans compte et sans Internet.", "url": "https://lunaison.pilmil.org/", "inLanguage": "fr", "installUrl": "https://play.google.com/store/apps/details?id=fr.lunaison", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "isAccessibleForFree": true, "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": "Pilmil Studio", "url": "https://pilmil.org/"}}</script>
+<script type="application/ld+json" data-ref="app">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Lunaison", "operatingSystem": "Android", "applicationCategory": "HealthApplication", "description": "Notez vos règles, voyez à peu près quand arrivent les prochaines et comprenez ce qui se passe. Appli Android gratuite, à code ouvert (open source), sans compte et sans Internet.", "url": "https://lunaison.pilmil.org/", "inLanguage": "fr", "installUrl": "https://play.google.com/store/apps/details?id=fr.lunaison", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "isAccessibleForFree": true, "license": "https://www.mozilla.org/MPL/2.0/", "author": {"@type": "Organization", "name": "Pilmil Studio", "url": "https://pilmil.org/"}}</script>
 </head>
 <body class="page-pm">
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -141,10 +141,10 @@
       <ul class="more">
         <li><strong>Partenaire (18 ans et plus)</strong> : des messages déjà rédigés envoyés avec la messagerie de votre choix, des conseils pour la personne qui vous accompagne et une fiche pour l'entourage, un partage d'un téléphone à l'autre par QR Code ou par message, sans serveur. Vous pouvez suivre le cycle de plusieurs partenaires.</li>
         <li><strong>Plusieurs profils sur un même téléphone</strong> (jusqu'à 6, par exemple un parent et ses ados) : chaque personne a son propre historique et ses propres repères.</li>
-        <li><strong>Repères d'ovulation facultatifs</strong> (glaire, température), sans clavier.</li>
+        <li><strong>Repères d'ovulation facultatifs</strong> (pertes blanches / glaire cervicale, température au réveil), sans clavier.</li>
         <li><strong>Une minute de respiration guidée</strong> pour relâcher la tension, avec les crampes ou avant les règles.</li>
-        <li><strong>Votre historique</strong> : import depuis l'application <em>Calendrier des règles</em>, fait sur votre téléphone ; export en fichier tableur ; sauvegarde chiffrée par mot de passe, à la demande ou automatique chaque jour (Android) ; effacement complet en un geste.</li>
-        <li><strong>Un code à 4 chiffres facultatif</strong> verrouille l'appli et masque son aperçu dans la liste des applis récentes. Sur Android, les données de l'appli sont chiffrées sur le téléphone.</li>
+        <li><strong>Votre historique</strong> : import depuis l'application <em>Calendrier des règles</em>, fait sur votre téléphone ; export en fichier tableur ; sauvegarde protégée par mot de passe, à la demande ou automatique chaque jour (Android) ; effacement complet en un geste.</li>
+        <li><strong>Un code à 4 chiffres facultatif</strong> verrouille l'appli et masque son aperçu dans la liste des applis récentes. Un code discret ouvre un faux journal et un code d'urgence efface tout sans confirmation. Sur Android, les données de l'appli sont chiffrées sur le téléphone.</li>
         <li><strong>Quatre palettes de couleurs</strong>, claires et sombres, et un widget d'accueil discret.</li>
       </ul>
       <div class="callout">
@@ -208,7 +208,7 @@
             <summary>Format de la sauvegarde chiffrée</summary>
             <p>Sur Android, le fichier <code>.pilmil</code> contient le journal et les réglages, sans le code PIN. Il est compressé (GZIP) puis chiffré en AES-256-GCM, avec une clé tirée de votre mot de passe (PBKDF2-HMAC-SHA256, 600 000 itérations). Sans ce mot de passe, le fichier est illisible.</p>
           </details>
-          <p>Le code est public, sous licence MPL-2.0, sans aucune IA embarquée : les règles du moteur sont déterministes et testées, et le projet est maintenu par Pilmil Studio (association loi 1901).</p>
+          <p>Le code est public (logiciel libre, licence MPL-2.0), sans aucune IA embarquée : les calculs suivent des règles simples et vérifiables, et le projet est maintenu par Pilmil Studio (association loi 1901).</p>
           <ul>
             <li><a href="https://github.com/Pilmil-Studio/lunaison">Code source</a></li>
             <li><a href="confidentialite.html">Confidentialité</a></li>
@@ -224,7 +224,7 @@
       <details><summary>J'ai moins de 18 ans, je peux l'utiliser ?</summary><p>Oui. Lunaison s'adresse aux 13 ans et plus, sans vérifier l'âge : elle demande seulement si vous avez moins de 18 ans. Si c'est le cas, les repères de cycle sont adaptés aux premières années de règles, plus irrégulières, et le partage avec un ou une partenaire est désactivé.</p></details>
       <details><summary>Et si je change de téléphone ?</summary><p>Sur Android, enregistrez une sauvegarde chiffrée depuis les réglages, avec un mot de passe que vous choisissez, ou activez la sauvegarde automatique, puis restaurez-la sur le nouveau téléphone. Tous les profils du téléphone sont dans la sauvegarde.</p></details>
       <details><summary>Y aura-t-il une version iPhone ?</summary><p>Une version iOS partageant le même moteur hors ligne est en préparation. En attendant, Lunaison est disponible sur Android via Google Play et en APK signé sur GitHub.</p></details>
-      <details><summary>Qui est derrière Lunaison ?</summary><p>Nous sommes Pilmil Studio, une association française. Nous développons des applis libres qui fonctionnent hors ligne.</p></details>
+      <details><summary>Qui est derrière Lunaison ?</summary><p>Nous sommes Pilmil Studio, une association française. Nous développons des applis gratuites, à code ouvert (open source), qui fonctionnent hors ligne.</p></details>
       <p class="source"><a href="questions.html">Toutes les questions</a></p>
     </section>
   </main>

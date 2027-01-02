@@ -2,7 +2,7 @@ Kiedy zaczęła się ostatnia miesiączka? Przez ile dni ból utrudniał codzien
 
 Lunaison to dziennik cyklu i objawów dla wszystkich osób, które miesiączkują: od nastolatek po okres okołomenopauzalny. Lunaison nie jest wyrobem medycznym: nie diagnozuje, nie leczy ani nie zapobiega żadnej chorobie i nie jest metodą antykoncepcji. Po poradę, diagnozę lub leczenie zwróć się do lekarza.
 
-Wolne oprogramowanie (MPL-2.0), darmowe, bez reklam, bez konta i bez internetu: Lunaison nie prosi o żadne uprawnienie sieciowe. Dane o cyklu są zapisywane w Twoim telefonie, a aplikacja nie wysyła ich na żaden serwer. Opuszczają telefon tylko wtedy, gdy o tym zdecydujesz: eksport, udostępnienie lub kopia zaszyfrowana tajną frazą, w wybranym folderze albo, jeśli to włączysz (Android 12 lub nowszy), na Twoim koncie Google.
+Darmowa, bez reklam, bez konta i bez internetu: Lunaison nie ma dostępu do internetu, a jej kod jest otwarty (open source), więc każdy może sprawdzić, co robi. Dane o cyklu są zapisywane w Twoim telefonie, a aplikacja nie wysyła ich na żaden serwer. Opuszczają telefon tylko wtedy, gdy o tym zdecydujesz: eksport, udostępnienie lub kopia zabezpieczona hasłem w wybranym folderze albo, jeśli to włączysz (Android 12 lub nowszy), na Twoim koncie Google.
 
 ZAPISZ DZIEŃ W KILKA SEKUND
 • Krwawienie, ból, objawy, nastrój, antykoncepcja lub leki oraz osobista notatka.

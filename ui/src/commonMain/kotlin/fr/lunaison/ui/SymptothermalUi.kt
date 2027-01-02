@@ -237,8 +237,8 @@ internal fun SymptothermalSummarySection(
             "Temperaturanstieg erkannt. Schleimhöhepunkt in diesem Zyklus nicht bestätigt.",
         )
         summary.mucusPeakDay != null && summary.peakConfirmed -> tr6(
-            "Jour sommet de glaire confirmé (3 jours décroissants après). Aucune montée thermique repérée.",
-            "Mucus peak confirmed (3 lower days after). No thermal shift detected yet.",
+            "Jour où la glaire est la plus filante confirmé (3 jours décroissants après). Pas de montée de température repérée.",
+            "Peak mucus day confirmed (3 lower days after). No temperature rise detected yet.",
             "Potwierdzono szczyt śluzu (3 niższe dni po nim). Brak wykrytego skoku temperatury.",
             "Підтверджено пік слизу (3 нижчі дні після). Підйому температури поки немає.",
             "Pico de moco confirmado (3 días descendentes después). Sin subida térmica aún.",
@@ -274,12 +274,12 @@ internal fun SymptothermalSummarySection(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                tr6("SYMPTOTHERMIE", "SYMPTOTHERMAL", "METODA OBJAWOWO-TERMICZNA", "СИМПТОТЕРМАЛЬНИЙ МЕТОД", "SINTOTÉRMICO", "SYMPTOTHERMAL"),
+                tr6("SUIVI TEMPÉRATURE ET GLAIRE", "TEMPERATURE AND MUCUS", "TEMPERATURA I ŚLUZ", "ТЕМПЕРАТУРА І СЛИЗ", "TEMPERATURA Y MOCO", "TEMPERATUR UND SCHLEIM"),
                 style = MonoSectionLabel,
                 color = colors.onSurfaceVariant,
             )
             Text(
-                tr6("Température et glaire", "Temperature and mucus", "Temperatura i śluz", "Температура і слиз", "Temperatura y moco", "Temperatur und Schleim"),
+                tr6("Repères d'ovulation (symptothermie)", "Ovulation signs (symptothermal)", "Oznaki owulacji (metoda objawowo-termiczna)", "Ознаки овуляції (симптотермальний)", "Signos de ovulación (sintotérmico)", "Eisprungzeichen (symptothermal)"),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )

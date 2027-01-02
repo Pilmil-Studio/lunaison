@@ -111,23 +111,23 @@ fun PilmilLegalBlock(modifier: Modifier = Modifier) {
         Text(
             text = tr(
                 "Éditeur : Pilmil Studio (France).\n" +
-                    "Confidentialité : 100 % hors-ligne, aucune permission réseau, aucun traceur, aucun compte.\n" +
-                    "Licence : logiciel libre MPL-2.0 · Contact : contact@pilmil.org · pilmil.org",
+                    "Confidentialité : hors ligne, sans accès à Internet, sans suivi ni compte.\n" +
+                    "Licence : logiciel libre (open source, MPL-2.0) · contact@pilmil.org · pilmil.org",
                 "Publisher: Pilmil Studio (France).\n" +
-                    "Privacy: 100% offline, no network permission, no trackers, no account.\n" +
-                    "License: open-source MPL-2.0 · Contact: contact@pilmil.org · pilmil.org",
+                    "Privacy: offline, no Internet access, no tracking, no account.\n" +
+                    "License: open source (MPL-2.0) · contact@pilmil.org · pilmil.org",
                 pl = "Wydawca: Pilmil Studio (Francja).\n" +
-                    "Prywatność: 100% offline, brak dostępu do sieci, brak trackerów, brak konta.\n" +
-                    "Licencja: otwarte oprogramowanie MPL-2.0 · Kontakt: contact@pilmil.org · pilmil.org",
+                    "Prywatność: offline, bez dostępu do internetu, bez śledzenia i konta.\n" +
+                    "Licencja: otwarty kod (MPL-2.0) · contact@pilmil.org · pilmil.org",
                 uk = "Видавець: Pilmil Studio (Франція).\n" +
-                    "Конфіденційність: 100% офлайн, без доступу до мережі, без трекерів і облікового запису.\n" +
-                    "Ліцензія: вільне ПЗ MPL-2.0 · Контакт: contact@pilmil.org · pilmil.org",
+                    "Конфіденційність: офлайн, без доступу до інтернету, без стеження й акаунта.\n" +
+                    "Ліцензія: відкритий код (MPL-2.0) · contact@pilmil.org · pilmil.org",
                 es = "Editor: Pilmil Studio (Francia).\n" +
-                    "Privacidad: 100 % sin conexión, sin permiso de red, sin rastreadores, sin cuenta.\n" +
-                    "Licencia: software libre MPL-2.0 · Contacto: contact@pilmil.org · pilmil.org",
+                    "Privacidad: sin conexión, sin acceso a internet, sin seguimiento ni cuenta.\n" +
+                    "Licencia: código abierto (MPL-2.0) · contact@pilmil.org · pilmil.org",
                 de = "Herausgeber: Pilmil Studio (Frankreich).\n" +
-                    "Datenschutz: 100 % offline, keine Netzwerkberechtigung, keine Tracker, kein Konto.\n" +
-                    "Lizenz: Freie Software MPL-2.0 · Kontakt: contact@pilmil.org · pilmil.org",
+                    "Datenschutz: offline, kein Internetzugang, kein Tracking, kein Konto.\n" +
+                    "Lizenz: Open Source (MPL-2.0) · contact@pilmil.org · pilmil.org",
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

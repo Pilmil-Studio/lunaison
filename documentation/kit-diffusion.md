@@ -15,13 +15,13 @@ Textes prêts à adapter. Rien n'a été envoyé ni publié. Ton sobre, faits v�
 
 ## Texte court (une ligne, 140 caractères)
 
-fr : Lunaison, suivi du cycle libre et gratuit : sans compte, sans Internet, vos données restent sur votre téléphone.
+fr : Lunaison, suivi du cycle gratuit à code ouvert (open source) : sans compte, sans Internet, vos données restent sur votre téléphone.
 
 en: Lunaison is a free, open source period tracker with no account and no Internet permission. Your data stays on your phone.
 
 ## Texte moyen (annuaires)
 
-fr : Lunaison permet de noter ses règles, symptômes et humeurs, d'estimer la date des prochaines règles avec une fourchette, et de lire des fiches sourcées sur chaque phase du cycle. L'appli n'a pas de permission Internet, pas de compte et pas de traceur ; elle est libre (MPL-2.0). Elle produit un rapport PDF à montrer en consultation et sauvegarde ses données dans un fichier chiffré que la personne garde. Disponible en six langues.
+fr : Lunaison permet de noter ses règles, symptômes et humeurs, d'estimer la date des prochaines règles avec une fourchette, et de lire des fiches sourcées sur chaque étape du cycle. L'appli n'a pas accès à Internet, pas de compte et pas de suivi ; son code est ouvert (open source, licence MPL-2.0). Elle produit un bilan PDF d'une page à montrer en consultation et sauvegarde ses données dans un fichier protégé par mot de passe que la personne garde. Disponible en six langues.
 
 en: Lunaison lets you log periods, symptoms and mood, estimate your next period with a range, and read referenced guides on each phase. The app has no Internet permission, no account and no trackers; it is open source (MPL-2.0). It generates a one-page PDF report for medical appointments and backs up to an encrypted file you keep. Six languages.
 

@@ -1,29 +1,33 @@
-Lunaison est une application de suivi du cycle menstruel et des symptômes intimes, conçue pour toutes les personnes menstruées (adolescentes, adultes, péri-ménopause). Lunaison n'est pas un dispositif médical : elle ne diagnostique, ne traite, ne guérit ni ne prévient aucune maladie, et n'est pas une méthode de contraception. Pour un avis médical, un diagnostic ou un traitement, consultez un ou une professionnelle de santé.
+Quand ont commencé vos dernières règles ? Combien de jours la douleur vous a-t-elle gênée ? Lunaison vous aide à retrouver vos notes, pour vous et pour vos rendez-vous médicaux.
 
-Libre (MPL-2.0), gratuite, sans publicité ni inscription. Lunaison n'a aucune permission réseau et fonctionne sans connexion Internet. Vos données sont enregistrées sur votre téléphone et l'application ne les envoie à aucun serveur. Elles n'en sortent que si vous le décidez : export, partage, ou sauvegarde chiffrée par une phrase secrète, dans un dossier de votre choix ou, si vous l'activez (Android 12 ou plus), dans votre compte Google.
+Lunaison est une application de suivi du cycle menstruel et des symptômes, conçue pour toutes les personnes qui ont leurs règles (adolescentes, adultes, périménopause). Lunaison n'est pas un dispositif médical : elle ne diagnostique, ne traite, ne guérit ni ne prévient aucune maladie, et n'est pas une méthode de contraception. Pour un avis médical, un diagnostic ou un traitement, consultez un ou une professionnelle de santé.
 
-La date des prochaines règles est estimée à partir de vos derniers cycles et affichée sous forme de fourchette, pas de date unique.
+Gratuite, sans pub, sans compte et sans Internet. Son code est ouvert (open source) : tout le monde peut vérifier ce qu'elle fait. Lunaison n'a aucun accès à Internet et n'envoie vos données à aucun serveur. Elles restent sur votre téléphone et n'en sortent que si vous le décidez : export, partage, ou sauvegarde protégée par mot de passe dans un dossier de votre choix ou, si vous l'activez (Android 12 ou plus), dans votre compte Google.
 
-CALENDRIER ET SUIVI PHYSIOLOGIQUE
-• Calendrier des règles notées et prévues, avec des repères sur les phases du cycle.
-• Saisie quotidienne adaptée à votre situation : flux, douleurs (décrites par leur impact), symptômes (dont douleur pelvienne, endométriose, péri-ménopause), humeur, glaire, contraception, traitements et tags de contexte du jour.
-• Mode grossesse, post-partum, péri-ménopause, SOPK et cycles irréguliers : prédictions élargies ou mises en pause sans alerte de retard.
-• Jusqu'à 6 profils distincts sur un même téléphone.
-• Schéma interactif de l'appareil reproducteur : explorez l'anatomie utérine et ovarienne et déplacez la glissière du cycle (J1 à J28) pour observer l'épaississement de l'endomètre, la maturation folliculaire, l'ovulation et l'involution du corps jaune.
-• Bilan PDF à montrer en consultation (1 page) : durée médiane et régularité des 6 derniers cycles (repères FIGO/ACOG) et indicateurs 90 jours (les 5 « D ») prêts pour un rendez-vous médical.
+La date des prochaines règles est estimée à partir de vos derniers cycles et affichée sous forme de fourchette, jamais comme une date exacte.
 
-PÉDAGOGIE MÉDICALE ET ÉDUCATION
-• Fiches courtes, rigoureuses et sourcées (ACOG, ESHRE, FIGO, Inserm) pour comprendre son corps sans métaphores infantilisantes.
-• Repères physiologiques clairs sur la variabilité naturelle du cycle chez l'adolescente (21 à 45 jours selon l'ACOG 2015).
-• Guide d'information et signaux d'alerte sur l'endométriose et les douleurs invalidantes.
+CALENDRIER ET SUIVI AU QUOTIDIEN
+• Calendrier des règles notées et prévues, avec les grandes étapes du cycle en langage simple.
+• Saisie rapide adaptée à votre situation : flux, douleurs (décrites par leur impact sur votre journée), symptômes (dont douleurs du bas-ventre, endométriose, périménopause), humeur, pertes blanches (glaire cervicale), contraception, traitements et facteurs du jour (stress, fatigue, voyage…).
+• Modes grossesse, post-partum, périménopause, SOPK et cycles irréguliers : fourchettes élargies ou prévisions en pause, sans alerte de retard.
+• Jusqu'à 6 profils séparés sur un même téléphone.
+• Schéma interactif de l'utérus et des ovaires : déplacez le curseur jour par jour pour voir comment le corps évolue pendant le cycle (paroi de l'utérus, préparation de l'ovule, ovulation).
+• Bilan PDF d'une page à montrer en consultation : durée habituelle et régularité de vos 6 derniers cycles, plus un résumé de vos 90 derniers jours (douleurs, saignements, impact quotidien).
 
-RESPECT ABSOLU DE LA VIE PRIVÉE
-• Aucune collecte de données, aucun traceur, aucun identifiant publicitaire.
-• Verrouillage par code PIN, code PIN leurre (données fictives) et code d'effacement rapide.
+COMPRENDRE SON CORPS
+• Fiches courtes, claires et appuyées sur des sources médicales reconnues, sans ton infantilisant.
+• Repères adaptés sur la variabilité naturelle du cycle chez l'adolescente (21 à 45 jours selon les repères américains de gynécologie).
+• Guide clair sur l'endométriose, les douleurs qui empêchent de vivre normalement et les signes qui justifient d'en parler à un soignant.
+
+VIE PRIVÉE ET SÉCURITÉ
+• Aucune collecte de données, aucun suivi, aucune publicité.
+• Verrouillage par code PIN, code discret (ouvre un faux journal) et code d'urgence (efface tout sans confirmation).
 • Partage avec un ou une partenaire (à partir de 18 ans), sans serveur, par QR code ou message.
-• Import local avec aperçu préalable : Calendrier des règles (Period Calendar), Clue, drip. ou CSV.
-• Health Connect (facultatif, lecture seule) : import des règles et du flux enregistrés par d'autres applis. Lunaison n'écrit rien dans Health Connect.
-• Sauvegarde chiffrée (.pilmil) et export CSV.
-• Interface disponible en 6 langues.
+• Import depuis votre téléphone avec aperçu avant validation : Calendrier des règles, Clue, drip. ou fichier tableur (CSV).
+• Import depuis Health Connect (facultatif, lecture seule) : récupère les règles et le flux enregistrés par d'autres applis. Lunaison n'écrit rien dans Health Connect.
+• Sauvegarde protégée par mot de passe (.pilmil) et export tableur (CSV).
+• Application disponible en 6 langues.
 
-Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
+Une estimation de la période fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.
+
+Logiciel libre (licence MPL-2.0) : code public sur GitHub.

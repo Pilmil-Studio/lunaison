@@ -69,7 +69,7 @@ object PlatformParityMatrix {
             title = tr6("Sauvegarde chiffrée .pilmil", "Encrypted .pilmil backup", "Zaszyfrowana kopia .pilmil", "Зашифрована копія .pilmil", "Copia cifrada .pilmil", "Verschlüsselte .pilmil-Sicherung"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.AVAILABLE,
-            note = tr6("Export et restauration manuels chiffrés AES-256-GCM (format v1).", "Manual encrypted export and restore with AES-256-GCM (v1 format).", "Ręczny eksport i odtwarzanie szyfrowane AES-256-GCM (format v1).", "Ручний експорт і відновлення з шифруванням AES-256-GCM (формат v1).", "Exportación y restauración manuales cifradas con AES-256-GCM (v1).", "Manueller Export und Wiederherstellung mit AES-256-GCM (Format v1)."),
+            note = tr6("Export et restauration manuels protégés par mot de passe (AES-256-GCM).", "Manual password-protected export and restore (AES-256-GCM).", "Ręczny eksport i odtwarzanie chronione hasłem (AES-256-GCM).", "Ручний експорт і відновлення під паролем (AES-256-GCM).", "Exportación y restauración manuales con contraseña (AES-256-GCM).", "Manueller passwortgeschützter Export und Wiederherstellung (AES-256-GCM)."),
         ),
         PlatformCapability(
             id = "auto_backup_folder",
@@ -115,7 +115,7 @@ object PlatformParityMatrix {
         ),
         PlatformCapability(
             id = "health_store",
-            title = tr6("Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit", "Health Connect / HealthKit"),
+            title = tr6("Données Santé (Health Connect / Apple Santé)", "Health app import (Health Connect / Apple Health)", "Dane zdrowotne (Health Connect / Apple Health)", "Дані здоров'я (Health Connect / Apple Health)", "Datos de salud (Health Connect / Apple Salud)", "Gesundheitsdaten (Health Connect / Apple Health)"),
             androidStatus = CapabilityStatus.AVAILABLE,
             iosStatus = CapabilityStatus.PARTIAL,
             note = tr6("Lecture seule à la demande depuis Health Connect (Android) ou HealthKit (iOS). Pas encore vérifié sur iPhone.", "Read-only on-demand import from Health Connect (Android) or HealthKit (iOS). Not yet verified on a physical iPhone.", "Import tylko do odczytu z Health Connect (Android) lub HealthKit (iOS). Jeszcze niezweryfikowane na iPhonie.", "Імпорт лише для читання з Health Connect (Android) або HealthKit (iOS). Ще не перевірено на iPhone.", "Importación de solo lectura desde Health Connect (Android) o HealthKit (iOS). Aún no verificado en iPhone.", "Schreibgeschützter Import auf Abruf aus Health Connect (Android) oder HealthKit (iOS). Auf dem iPhone noch nicht geprüft."),

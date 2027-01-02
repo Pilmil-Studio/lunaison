@@ -2,7 +2,7 @@ Wann hat deine letzte Periode begonnen? An wie vielen Tagen haben Schmerzen dein
 
 Lunaison ist ein Zyklus- und Symptomtagebuch für alle Menschen, die menstruieren: von Jugendlichen bis zur Perimenopause. Lunaison ist kein Medizinprodukt und diagnostiziert, behandelt, heilt oder verhindert keine Erkrankung. Lunaison ist keine Verhütungsmethode. Für medizinischen Rat, Diagnose oder Behandlung wende dich an eine Ärztin oder einen Arzt.
 
-Frei (MPL-2.0), kostenlos, ohne Werbung, ohne Konto und ohne Internet: Lunaison fordert keine Netzwerkberechtigung an. Deine Zyklusdaten werden auf deinem Telefon gespeichert, die App sendet sie an keinen Server. Sie verlassen das Telefon nur, wenn du es willst: Export, Teilen oder eine mit einer geheimen Passphrase verschlüsselte Sicherung in einem Ordner deiner Wahl oder, wenn du es einschaltest (ab Android 12), in deinem Google-Konto.
+Kostenlos, ohne Werbung, ohne Konto und ohne Internet: Lunaison hat keinen Zugang zum Internet und ist quelloffen (open source), sodass jede Person prüfen kann, was die App tut. Deine Zyklusdaten werden auf deinem Telefon gespeichert, die App sendet sie an keinen Server. Sie verlassen das Telefon nur, wenn du es willst: Export, Teilen oder eine passwortgeschützte Sicherung in einem Ordner deiner Wahl oder, wenn du es einschaltest (ab Android 12), in deinem Google-Konto.
 
 TAGEBUCH IN WENIGEN SEKUNDEN
 • Blutung, Schmerzen, Symptome, Stimmung, Verhütung oder Medikamente und eine persönliche Notiz.
