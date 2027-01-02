@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comment ça marche : Lunaison</title>
+  <title>Comment Lunaison estime la date des prochaines règles</title>
   <meta name="description" content="Comment Lunaison reconnaît vos règles, estime les suivantes, place les phases et signale ce qui mérite un avis médical.">
   <meta property="og:title" content="Comment ça marche : Lunaison">
   <meta property="og:description" content="Comment Lunaison reconnaît vos règles, estime les suivantes, place les phases et signale ce qui mérite un avis médical.">
@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="en" href="en/how-it-works.html">
   <link rel="stylesheet" href="style.css">
 <link rel="canonical" href="https://lunaison.pilmil.org/fonctionnement.html">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Comment ça marche : Lunaison", "description": "Comment Lunaison reconnaît vos règles, estime les suivantes, place les phases et signale ce qui mérite un avis médical.", "inLanguage": "fr", "url": "https://lunaison.pilmil.org/fonctionnement.html"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Lunaison", "item": "https://lunaison.pilmil.org/"}, {"@type": "ListItem", "position": 2, "name": "Comment ça marche : Lunaison", "item": "https://lunaison.pilmil.org/fonctionnement.html"}]}]</script>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -168,43 +169,44 @@
             <tr>
               <td><strong>1. Détection des règles</strong></td>
               <td>Un épisode de règles commence au premier jour de flux réel (<code>LIGHT</code>, <code>MEDIUM</code> ou <code>HEAVY</code> ; les simples traces <code>SPOTTING</code> sont exclues). Jusqu'à 2 jours sans flux noté au milieu ne coupent pas l'épisode (<code>MAX_GAP_IN_PERIOD = 3</code>).</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/Periods.kt"><code>Periods.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/CycleConfig.kt"><code>CycleConfig.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/Periods.kt"><code>Periods.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleConfig.kt"><code>CycleConfig.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>2. Filtrage et durée médiane du cycle</strong></td>
               <td>Seuls les cycles complets de <code>15</code> à <code>90</code> jours (<code>MIN_PLAUSIBLE_CYCLE</code>, <code>MAX_PLAUSIBLE_CYCLE</code>) sont retenus, sur les <code>6</code> derniers cycles (<code>CYCLES_FOR_PREDICTION = 6</code>). Durée estimée = médiane entière des cycles retenus (ou moyenne avec la durée déclarée s'il n'y a qu'un cycle).</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/test/kotlin/fr/lunaison/core/cycle/CycleAnalyzerTest.kt"><code>CycleAnalyzerTest.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonTest/kotlin/fr/lunaison/core/cycle/CycleAnalyzerTest.kt"><code>CycleAnalyzerTest.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>3. Largeur de la fourchette (incertitude)</strong></td>
               <td>À partir de 3 cycles complets : demi-largeur <code>spread = clamp(ceil(&sigma;), 2, 7)</code> jours autour de la date médiane, où <code>&sigma;</code> est l'écart-type de vos 6 derniers cycles. Pour 2 cycles : <code>&plusmn;3</code> jours ; sans historique : <code>&plusmn;4</code> jours (<code>PROVISIONAL_SPREAD</code>).</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>4. Ovulation et phases du cycle</strong></td>
               <td>Ovulation estimée à <code>prochaines_règles - 13 jours</code> (<code>LUTEAL_DAYS = 13</code>), entourée d'une fenêtre d'ovulation de <code>&plusmn;2 jours</code> (<code>OVULATION_WINDOW = 2</code>). Estimation de la fenêtre fertile, de <code>ovulation - 5 j</code> à <code>ovulation + 1 j</code>. Une estimation de la fenêtre fertile existe pour les adultes qui l'activent dans les réglages. Elle est désactivée par défaut, n'est jamais proposée aux moins de 18 ans, est souvent fausse et ne remplace pas une contraception.</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/CycleAnalyzer.kt"><code>CycleAnalyzer.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>5. Corrélation symptômes / phases</strong></td>
               <td>Un symptôme ou une humeur n'est associé à une phase que s'il apparaît dans au moins <code>2</code> cycles (<code>MIN_CYCLES_FOR_STATS = 2</code>), dans au moins <code>50 %</code> des cycles renseignés, et avec une fréquence dans la phase au moins <code>2,0 fois</code> supérieure au reste du cycle (<code>PATTERN_ENRICHMENT = 2.0</code>, dès que <code>&ge; 5</code> jours hors phase sont renseignés).</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/PhasePatterns.kt"><code>PhasePatterns.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/test/kotlin/fr/lunaison/core/cycle/CycleInsightsTest.kt"><code>CycleInsightsTest.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/PhasePatterns.kt"><code>PhasePatterns.kt</code></a><br><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonTest/kotlin/fr/lunaison/core/cycle/CycleInsightsTest.kt"><code>CycleInsightsTest.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>6. Signaux médicaux (FIGO / ACOG / NHS)</strong></td>
               <td>Évaluation déterministe sur les 3 derniers cycles (règles <code>&gt; 8 j</code>, écart min/max <code>&gt; 9 j</code> sur au moins 4 cycles, cycle hors <code>24..38 j</code> ou <code>21..45 j</code> avant 18 ans, absence <code>&gt; 90 j</code>, douleur forte ou ménorragie répétée sur <code>&ge; 2</code> des 3 dernières règles).</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/main/kotlin/fr/lunaison/core/cycle/Alerts.kt"><code>Alerts.kt</code></a></td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/cycle/src/commonMain/kotlin/fr/lunaison/core/cycle/Alerts.kt"><code>Alerts.kt</code></a></td>
             </tr>
             <tr>
               <td><strong>7. Jeton de partage et de mise à jour partenaire hors-ligne</strong></td>
-              <td>Chaîne unique <code>LUNA1:&lt;base64url&gt;</code> encodant uniquement <code>v1|prénom|datePartage|duréeHabituelle|fertilité|début1:durée1,...</code> sur les 6 dernières règles (fusionnées et dédoublonnées localement via <code>PartnerSnapshot.mergeWith</code> lors de chaque mise à jour). Aucune note personnelle, aucun symptôme et aucune humeur n'y figurent.</td>
-              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/model/src/main/kotlin/fr/lunaison/core/model/PartnerSnapshot.kt"><code>PartnerSnapshot.kt</code></a></td>
+              <td>Le préfixe LUNA1: reste commun à plusieurs versions. La v4 peut inclure le mode de partage et des informations sur la douleur. Le code est lisible par son destinataire.</td>
+              <td><a href="https://github.com/Pilmil-Studio/lunaison/blob/main/core/model/src/commonMain/kotlin/fr/lunaison/core/model/PartnerSnapshot.kt"><code>PartnerSnapshot.kt</code></a></td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
-  </main>
+  <h2>Import, bilan et partage</h2><p>Un export Flo ou Clue est lu sur l’appareil. L’aperçu permet de comparer les dates reconnues avant d’écrire dans le calendrier. Pour interpréter le bilan, distinguez les jours sans saisie des jours où vous avez renseigné une absence de douleur. Le partage transmet une copie datée. Une tendance de douleur n’est incluse que si vous le choisissez.</p><h2>À lire aussi</h2><ul><li><a href="importer-donnees-clue-flo-drip.html">Importer son historique Flo, Clue ou drip.</a></li><li><a href="preparer-consultation-gynecologique.html">Préparer un rendez-vous avec son bilan de cycle</a></li><li><a href="partager-cycle-partenaire-sans-compte.html">Partager des repères de cycle sans compte</a></li></ul>
+</main>
   <footer class="site-footer">
     <div class="wrap">
       <p><img src="pilmil-logo.svg" alt="" width="18" height="18" style="vertical-align:-3px;margin-right:6px"><a href="https://pilmil.org/"><strong>Pilmil Studio</strong></a> · France · MPL-2.0</p>

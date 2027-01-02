@@ -125,3 +125,7 @@ Contact: [contact@pilmil.org](mailto:contact@pilmil.org). Distributed under the 
 ## Transparency and maintenance
 
 Lunaison embeds no artificial intelligence and no black-box model: the cycle engine is purely deterministic and covered by automated tests. Health guides are grounded in public clinical sources (HAS, NHS, CNGOF, INSERM, ACOG, FIGO, ESHRE), and the project is actively maintained under MPL-2.0 by Pilmil Studio on GitHub.
+
+## Guides
+
+[Mode d’emploi](https://lunaison.pilmil.org/guides.html) · [User guides](https://lunaison.pilmil.org/en/guides.html)

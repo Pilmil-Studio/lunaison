@@ -156,7 +156,7 @@ h1, h2, h3 { text-wrap: balance; }
 .site-footer { border-top: 1px solid var(--line); margin-top: var(--space-6); padding: var(--space-4) 0; color: var(--text-muted); font-size: 1rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.prose a, .section a, .site-footer a { overflow-wrap: anywhere; }
+main code, .prose a, .section a, .site-footer a { overflow-wrap: anywhere; }
 
 /* Pages de contenu : schémas, niveaux de preuve, questions fréquentes. */
 .lead { font-size: var(--step-1); color: var(--text-muted); }
