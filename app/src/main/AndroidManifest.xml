@@ -137,5 +137,17 @@
                 android:resource="@xml/lunaison_widget_info" />
         </receiver>
 
+        <!-- Tuile des réglages rapides : ouvre seulement la journée du jour, le code reste demandé. -->
+        <service
+            android:name=".tiles.LogTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/tile_log"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
     </application>
 </manifest>

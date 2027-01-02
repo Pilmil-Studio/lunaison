@@ -1,0 +1,3 @@
+/* Phrases Siri de « Noter ma journée ». */
+"Note my day in ${applicationName}" = "Anotar mi día en ${applicationName}";
+"${applicationName} note my day" = "${applicationName} anotar mi día";

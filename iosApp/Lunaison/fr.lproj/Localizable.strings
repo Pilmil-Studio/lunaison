@@ -1,0 +1,5 @@
+/* Raccourcis (App Intents) : ils ouvrent seulement Lunaison. */
+"intent.log.title" = "Noter ma journée";
+"intent.log.description" = "Ouvre Lunaison sur la journée d'aujourd'hui. Le code est demandé comme d'habitude.";
+"intent.period.title" = "Mes règles ont commencé";
+"intent.period.description" = "Ouvre Lunaison pour noter le début de vos règles. Le code est demandé comme d'habitude.";
