@@ -80,12 +80,12 @@ internal fun importPlanLines(plan: ImportPlan): List<String> {
     val kept = plan.keptExisting
     if (kept > 0) {
         lines += tr(
-            "Journées déjà notées dans Lunaison, conservées telles quelles : $kept",
-            "Days already logged in Lunaison, kept as they are: $kept",
-            pl = "Dni już zapisane w Lunaison, pozostaną bez zmian: $kept",
-            uk = "Дні, уже записані в Lunaison, залишаться без змін: $kept",
-            es = "Días ya anotados en Lunaison, se conservan tal cual: $kept",
-            de = "Bereits in Lunaison eingetragene Tage bleiben unverändert: $kept",
+            "Journées déjà notées dans Lunaison, aucune donnée ajoutée pour ces dates : $kept",
+            "Days already logged in Lunaison, no data will be added for these dates: $kept",
+            pl = "Dni już zapisane w Lunaison, bez dodawania danych dla tych dni: $kept",
+            uk = "Дні, уже записані в Lunaison, дані за ці дні не додаватимуться: $kept",
+            es = "Días ya anotados en Lunaison, no se añadirán datos para esas fechas: $kept",
+            de = "Bereits in Lunaison eingetragene Tage, für diese Tage werden keine Daten ergänzt: $kept",
         )
     }
     val fresh = plan.toWrite.size
@@ -98,6 +98,17 @@ internal fun importPlanLines(plan: ImportPlan): List<String> {
             uk = "Параметри циклу з джерела: буде заповнено лише ті поля, що ще порожні",
             es = "Datos del ciclo de la fuente: solo se completarán los campos que sigan vacíos",
             de = "Zyklusangaben aus der Quelle: Es werden nur noch leere Felder ergänzt",
+        )
+    }
+    val unknown = preview.unknownValues
+    if (unknown > 0) {
+        lines += tr(
+            fr = "Valeurs non reconnues et non importées : $unknown",
+            en = "Unrecognized values excluded from import: $unknown",
+            pl = "Nierozpoznane wartości pominięte przy imporcie: $unknown",
+            uk = "Нерозпізнані значення, пропущені під час імпорту: $unknown",
+            es = "Valores no reconocidos que no se importarán: $unknown",
+            de = "Nicht erkannte Werte, die nicht importiert werden: $unknown",
         )
     }
     val skipped = preview.skippedCount
